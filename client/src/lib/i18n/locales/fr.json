@@ -1,0 +1,25 @@
+{
+  "meta": {
+    "siteName": "Amir Parfume",
+    "defaultDescription": "Ouds orientaux, grands parfums et inspirations. Paiement à la livraison dans les 69 wilayas. Boutique à Mohammadia, Alger."
+  },
+  "nav": {
+    "skip": "Aller au contenu",
+    "home": "Accueil",
+    "switchLanguage": "عربي",
+    "switchLanguageLabel": "Afficher le site en arabe"
+  },
+  "home": {
+    "title": "La boutique en ligne arrive",
+    "body": "Le site est en construction. En attendant, la boutique de Mohammadia vous accueille et répond sur WhatsApp.",
+    "whatsapp": "Écrire sur WhatsApp",
+    "directions": "Itinéraire"
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "body": "Cette page n’existe pas ou a été déplacée.",
+    "back": "Retour à l’accueil"
+  },
+  "error": { "title": "Une erreur est survenue", "body": "Réessayez dans un instant." },
+  "currency": "DA"
+}

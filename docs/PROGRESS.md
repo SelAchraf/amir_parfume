@@ -1,0 +1,36 @@
+# Progress log
+
+## 2026-12-02 — Phase 0: Questionnaire
+- Ran the questionnaire (§12) and saved the answers in `PROJECT.md` and `DECISIONS.md` (D-001 to D-017).
+- Read the store's Instagram: name « امير للعطور », TikTok @amir_parfume, bio mentions oud, dupes and bakhoor. The Google Maps listing could not be read automatically.
+- Bakhoor confirmed as a sold category (D-004 updated).
+- Store info received: Mohammadia 16131, 0540567653, opening hours from Google Maps. WhatsApp +213540567653, confirmed by the owner. No open items left; Phase 0 is closed.
+- `pnpm check`: not applicable yet (no code).
+
+## 2026-12-02 — Phase 1: Plan
+- Wrote PRODUCT.md, AGENTS.md, CLAUDE.md, README.md, IMAGE_PLAN.md; docs ARCHITECTURE (system diagram, request lifecycle, modules, ERD, auth, images, caching), DESIGN, SECURITY, SEO, DEPLOYMENT and TEST_DEPLOYMENT skeletons; D-018…D-022.
+- Logo redrawn from scratch: crown-stopper flacon line art + Bodoni wordmark + Amiri tagline. Text converted to outlines with Inkscape. Exports: lockup and horizontal (dark/light), icon, favicon SVG + 32/180/192/512 PNG, OG 1200×630. Generator: `docs/design/logo/build.sh`.
+- Mockups: `docs/design/mockups/a-champagne-vitrine.html` and `b-safran-etagere.html` (shared `base.css` / `mockup.js`, FR + AR, `#ar` opens Arabic). Demo data is labelled; flacons are placeholders.
+- **Impeccable audit (mockups):**
+  - Design hook: 2 low-contrast findings in A (placeholder and concentration tags at `#6E6E74`) → fixed by switching to `--fumee` (7.0:1). `--fumee-fonce` is now non-text only. B: no findings.
+  - Visual review at 1440 px and 360 px, LTR and RTL. Fixed: section h2s rendering at the browser default size; Bodoni hairlines vanishing at mid sizes (optical size tuned); stray floor line cutting the hero flacon; B quick-buy sizes not rendering (script name clash); cart icon pushed off-screen at 360 px (wishlist hidden below 420 px); prices and sizes scrambled in RTL (numbers isolated as LTR runs).
+  - Contrast verified: ivoire 17.6:1, fumée 7.0:1, champagne 8.7:1, safran 6.7:1, noir on safran 6.7:1.
+  - Left as is: the brand marquee and the "Promotions" tab are kept even though promotions are deferred (D-008). The tab shows variants that have a compare-at price, which exists at launch.
+- `pnpm check`: not applicable yet (no code until Phase 2).
+- **Impeccable detector pass 2 (26 findings):**
+  - Fixed: 10 px labels raised to 11 px ("Visuel provisoire", "EAU DE PARFUM", mockup label); wide tracking on those labels reduced to 0.02em; tight 1.0 line height on them raised to 1.3; the italic word in the A hero is now roman (accent colour kept).
+  - Ignored per file, recorded in `.impeccable/config.json` with reasons: `marquee` (the brief §8 asks for a brand marquee; it pauses on hover and stops under reduced motion) and `cramped-padding` (false positive: the inset is on the child `.wrap` / `li` / `a`, 10–128 px, not on the bordered section; checked in screenshots).
+  - Remaining: 0 unsuppressed findings.
+
+## 2026-12-02 — Phase 1 approved; Phase 2: Scaffold & data
+- Owner decisions: accent **champagne** + homepage **A « Vitrine »** (D-002), logo approved (D-001), **SSR** confirmed (D-019).
+- **Monorepo:** pnpm 12 workspaces (`client`, `server`). Node 24.23 is provided by pnpm `devEngines` because the system Node 20 is too old (D-024). Prettier, EditorConfig, Renovate, `docker-compose.yml` dev DB on :5433 (D-025).
+- **Server:** Express 5 + Zod 4 env validation, helmet (CSP `default-src 'none'`, HSTS, nosniff, Permissions-Policy), CORS allow-list, 100 kb body limit, generic JSON errors with request id, pino with PII redaction, `/api/v1/health`, hourly expired-session sweep. Libraries: money (integer DA), Algerian mobile normalizer, slugify, argon2id hashing.
+- **Prisma 7.10:** full schema (catalog, variants + multi-barcodes, notes pyramid, generic attributes, wilayas/communes, orders + call attempts + status history, stock movements, users/sessions/audit, pages, settings, slug redirects). Migration `20261202094604_init` applied.
+- **Seeds** (idempotent; a second run gives identical counts): 7 settings keys with real store info, 69 wilayas (loi 26-06 / décret 26-206) with placeholder fees by zone (D-023), 1,541 communes (MIT dataset, cross-checked with a second source; see `seeds/NOTICE.md`), 7 categories (incl. Bakhoor), 13 brands, 5 attributes, 36 notes, 6 CMS pages (FR/AR, marked for review), super-admin from env, 22 demo products / 27 variants covering every gender and concentration (bakhoor in grams, brume, huile, coffret, décants), valid EAN-13 demo barcodes. Policy in D-026.
+- `user:recover` CLI tested. `pnpm docs:catalog` generated `docs/catalog/{categories,brands,attributes}.md`.
+- **Client:** React Router 8 framework mode with SSR (`appDirectory: src`), FR at `/` and AR at `/ar`, with `<html lang dir>` set on the server (verified with curl: `fr-DZ ltr` / `ar-DZ rtl`), hreflang + canonical + OG via `lib/seo.ts`, per-request i18next instances, Tailwind 4 tokens from DESIGN.md, fonts subset to WOFF2 (≈1.4 MB TTF → ≈340 KB, `unicode-range` split), logo set / favicons / OG in `public/`, labelled placeholder images `public/perfumes/b1–b5.png`. Holding page + 404 (returns HTTP 404).
+- **Checks:** `pnpm check` green: ESLint, `tsc` (both packages), **49 tests** (server 36, client 13), `pnpm audit --prod` with no known vulnerabilities. The server production build boots and answers `/api/v1/health` with `{"status":"ok","db":"up"}` and the hardening headers.
+- **Performance:** storefront JS 134 KB gzip total (budget 170 KB); CSS 3.4 KB gzip.
+- **Impeccable / visual check (holding page):** screenshots at 360 px FR + AR and 1440 px; RTL mirrors correctly; phone number isolated as an LTR run. This is a temporary page, so the full audit is due with the Phase 4 storefront.
+- **Open:** the owner should review the placeholder delivery fees (D-023). Amiri subsets are still about 113 KB each and are only loaded on Arabic pages; trim them further in Phase 8.

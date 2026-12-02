@@ -1,0 +1,65 @@
+[
+  {
+    "slug": "orientaux",
+    "nameFr": "Orientaux",
+    "nameAr": "عطور شرقية",
+    "descriptionFr": "Ouds, ambres et musc des maisons du Golfe : Lattafa, Ard Al Zaafaran, Afnan…",
+    "descriptionAr": "عود وعنبر ومسك من دور الخليج: لطافة، أرض الزعفران، أفنان…",
+    "sort": 1,
+    "image": "b2.png"
+  },
+  {
+    "slug": "inspires",
+    "nameFr": "Inspirés",
+    "nameAr": "مستوحاة",
+    "descriptionFr": "Des créations d'autres maisons inspirées du profil olfactif d'un grand parfum, avec le nom de l'original.",
+    "descriptionAr": "إبداعات لدور أخرى مستوحاة من رائحة عطر شهير، مع ذكر اسم الأصل.",
+    "sort": 2,
+    "image": "b1.png"
+  },
+  {
+    "slug": "designer",
+    "nameFr": "Designer",
+    "nameAr": "مصممون",
+    "descriptionFr": "Les grandes maisons de parfum internationales.",
+    "descriptionAr": "دور العطور العالمية الكبرى.",
+    "sort": 3,
+    "image": "b4.png"
+  },
+  {
+    "slug": "niche",
+    "nameFr": "Niche",
+    "nameAr": "نيش",
+    "descriptionFr": "Créations confidentielles, tirages limités.",
+    "descriptionAr": "إبداعات نادرة وإصدارات محدودة.",
+    "sort": 4,
+    "image": "b3.png"
+  },
+  {
+    "slug": "bakhoor",
+    "nameFr": "Bakhoor",
+    "nameAr": "بخور",
+    "descriptionFr": "Encens à brûler pour la maison et les vêtements.",
+    "descriptionAr": "بخور للبيت والملابس.",
+    "sort": 5,
+    "image": "b5.png"
+  },
+  {
+    "slug": "coffrets",
+    "nameFr": "Coffrets",
+    "nameAr": "علب هدايا",
+    "descriptionFr": "Coffrets prêts à offrir.",
+    "descriptionAr": "علب جاهزة للإهداء.",
+    "sort": 6,
+    "image": "b4.png"
+  },
+  {
+    "slug": "brumes-et-huiles",
+    "nameFr": "Brumes & huiles",
+    "nameAr": "بخاخ وزيوت",
+    "descriptionFr": "Brumes pour le corps et les cheveux, huiles parfumées.",
+    "descriptionAr": "بخاخ للجسم والشعر وزيوت عطرية.",
+    "sort": 7,
+    "image": "b3.png"
+  }
+]

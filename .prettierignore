@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+**/build
+**/dist
+**/.react-router
+**/generated
+server/prisma/migrations
+server/prisma/seeds/communes.json
+docs/design/mockups
+docs/design/logo
+*.md

@@ -1,0 +1,613 @@
+// Amir Parfume — authoritative data model.
+// Rules: every change = a new migration (`pnpm --filter server db:migrate`); never edit an applied migration.
+// Money is integer dinars (D-022). Customer-facing labels have Fr + Ar fields.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  runtime             = "nodejs"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────── Enums ─────────────
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  VENDEUR
+}
+
+enum Gender {
+  HOMME
+  FEMME
+  MIXTE
+}
+
+enum ProductStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+/// Null on a variant for products without a concentration (bakhoor, D-004).
+enum Concentration {
+  EXTRAIT
+  PARFUM
+  EDP
+  EDT
+  EDC
+  HUILE
+  BRUME
+}
+
+enum SizeUnit {
+  ML
+  G
+}
+
+enum AttributeType {
+  SINGLE
+  MULTI
+}
+
+enum NoteLayer {
+  TOP
+  HEART
+  BASE
+}
+
+enum OrderSource {
+  WEB
+  BOUTIQUE
+}
+
+enum OrderStatus {
+  NOUVELLE
+  CONFIRMEE
+  PREPAREE
+  EXPEDIEE
+  LIVREE
+  RETOURNEE
+  ANNULEE
+}
+
+enum DeliveryMode {
+  HOME
+  DESK
+  PICKUP
+}
+
+enum PaymentMethod {
+  COD
+  CASH
+}
+
+enum CallOutcome {
+  PAS_DE_REPONSE
+  RAPPELER
+  CONFIRMEE
+  ANNULEE
+  FAUX_NUMERO
+}
+
+enum StockReason {
+  RECEPTION
+  CASSE
+  INVENTAIRE
+  RETOUR
+  VENTE_WEB
+  VENTE_BOUTIQUE
+  RESERVATION
+  LIBERATION
+}
+
+enum RedirectEntity {
+  PRODUCT
+  CATEGORY
+  BRAND
+  PAGE
+}
+
+// ───────────── Staff & auth ─────────────
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  role         Role
+  passwordHash String
+  isActive     Boolean   @default(true)
+  totpSecret   String?
+  failedLogins Int       @default(0)
+  lockedUntil  DateTime?
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  sessions       Session[]
+  auditLogs      AuditLog[]
+  posSales       Order[]            @relation("PosSeller")
+  callAttempts   CallAttempt[]
+  statusEvents   OrderStatusEvent[]
+  stockMovements StockMovement[]
+  blacklisted    PhoneBlacklist[]
+
+  @@map("users")
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  userId     String
+  tokenHash  String   @unique
+  csrfToken  String
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  expiresAt  DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  diff      Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ───────────── Catalog ─────────────
+
+model Category {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  nameFr        String
+  nameAr        String
+  descriptionFr String?
+  descriptionAr String?
+  imagePublicId String?
+  imageUrl      String?
+  sort          Int      @default(0)
+  isActive      Boolean  @default(true)
+  seoTitleFr    String?
+  seoTitleAr    String?
+  seoDescFr     String?
+  seoDescAr     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  products Product[]
+
+  @@map("categories")
+}
+
+model Brand {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  name          String
+  country       String?
+  descriptionFr String?
+  descriptionAr String?
+  logoPublicId  String?
+  logoUrl       String?
+  sort          Int      @default(0)
+  isActive      Boolean  @default(true)
+  seoTitleFr    String?
+  seoTitleAr    String?
+  seoDescFr     String?
+  seoDescAr     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  products Product[]
+
+  @@map("brands")
+}
+
+model Product {
+  id            String        @id @default(cuid())
+  slug          String        @unique
+  nameFr        String
+  nameAr        String?
+  gender        Gender
+  status        ProductStatus @default(DRAFT)
+  categoryId    String
+  brandId       String
+  descriptionFr String?
+  descriptionAr String?
+
+  /// « Inspiré de » (D-005): plain text name of the original, plus optional link to a catalog product.
+  inspiredByName      String?
+  inspiredByProductId String?
+
+  isNew        Boolean @default(false)
+  isBestSeller Boolean @default(false)
+  isFeatured   Boolean @default(false)
+
+  seoTitleFr String?
+  seoTitleAr String?
+  seoDescFr  String?
+  seoDescAr  String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  /// Soft delete → storefront answers 410 Gone.
+  deletedAt DateTime?
+
+  category   Category                @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  brand      Brand                   @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  inspiredBy Product?                @relation("InspiredBy", fields: [inspiredByProductId], references: [id], onDelete: SetNull)
+  inspiring  Product[]               @relation("InspiredBy")
+  variants   Variant[]
+  images     ProductImage[]
+  notes      ProductNote[]
+  attributes ProductAttributeValue[]
+
+  @@index([categoryId, status])
+  @@index([brandId])
+  @@index([gender])
+  @@index([status, createdAt])
+  @@map("products")
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  publicId  String?
+  url       String
+  width     Int
+  height    Int
+  altFr     String?
+  altAr     String?
+  sort      Int     @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, sort])
+  @@map("product_images")
+}
+
+model Variant {
+  id                String         @id @default(cuid())
+  productId         String
+  /// Internal only; customers and the POS use barcodes.
+  sku               String         @unique
+  concentration     Concentration?
+  size              Decimal        @db.Decimal(7, 1)
+  sizeUnit          SizeUnit       @default(ML)
+  priceDa           Int
+  compareAtDa       Int?
+  stock             Int            @default(0)
+  reserved          Int            @default(0)
+  lowStockThreshold Int            @default(2)
+  isActive          Boolean        @default(true)
+  sort              Int            @default(0)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  product        Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  barcodes       Barcode[]
+  stockMovements StockMovement[]
+  orderItems     OrderItem[]
+
+  @@index([productId])
+  @@index([priceDa])
+  @@map("variants")
+}
+
+/// A variant may carry several barcodes (restocks with different codes).
+model Barcode {
+  id        String   @id @default(cuid())
+  variantId String
+  code      String   @unique
+  createdAt DateTime @default(now())
+
+  variant Variant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@index([variantId])
+  @@map("barcodes")
+}
+
+model Note {
+  id     String @id @default(cuid())
+  slug   String @unique
+  nameFr String
+  nameAr String
+
+  products ProductNote[]
+
+  @@map("notes")
+}
+
+model ProductNote {
+  productId String
+  noteId    String
+  layer     NoteLayer
+  sort      Int       @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  note    Note    @relation(fields: [noteId], references: [id], onDelete: Restrict)
+
+  @@id([productId, noteId, layer])
+  @@index([noteId])
+  @@map("product_notes")
+}
+
+/// Admin-managed attributes (family, season, occasion, longevity, sillage…): new ones need no migration.
+model Attribute {
+  id           String        @id @default(cuid())
+  slug         String        @unique
+  nameFr       String
+  nameAr       String
+  type         AttributeType
+  isFilterable Boolean       @default(true)
+  sort         Int           @default(0)
+
+  values AttributeValue[]
+
+  @@map("attributes")
+}
+
+model AttributeValue {
+  id          String @id @default(cuid())
+  attributeId String
+  slug        String
+  labelFr     String
+  labelAr     String
+  sort        Int    @default(0)
+
+  attribute Attribute               @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+  products  ProductAttributeValue[]
+
+  @@unique([attributeId, slug])
+  @@map("attribute_values")
+}
+
+model ProductAttributeValue {
+  productId        String
+  attributeValueId String
+
+  product        Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  attributeValue AttributeValue @relation(fields: [attributeValueId], references: [id], onDelete: Cascade)
+
+  @@id([productId, attributeValueId])
+  @@index([attributeValueId])
+  @@map("product_attribute_values")
+}
+
+model SlugRedirect {
+  id        String         @id @default(cuid())
+  entity    RedirectEntity
+  oldSlug   String
+  targetId  String
+  createdAt DateTime       @default(now())
+
+  @@unique([entity, oldSlug])
+  @@map("slug_redirects")
+}
+
+// ───────────── Delivery ─────────────
+
+model Wilaya {
+  /// Official code 1..69 (loi 26-06, décret 26-206).
+  code         Int     @id
+  nameFr       String
+  nameAr       String
+  homeFeeDa    Int
+  deskFeeDa    Int
+  homeEnabled  Boolean @default(true)
+  deskEnabled  Boolean @default(true)
+  /// Estimated delivery delay in days (min–max shown to customers).
+  delayMinDays Int     @default(1)
+  delayMaxDays Int     @default(3)
+
+  communes Commune[]
+  orders   Order[]
+
+  @@map("wilayas")
+}
+
+model Commune {
+  /// Dataset id (stable across seeds).
+  id         Int     @id
+  wilayaCode Int
+  nameFr     String
+  nameAr     String
+  postCode   String?
+  dairaFr    String?
+  dairaAr    String?
+
+  wilaya Wilaya  @relation(fields: [wilayaCode], references: [code], onDelete: Restrict)
+  orders Order[]
+
+  @@index([wilayaCode])
+  @@map("communes")
+}
+
+// ───────────── Orders ─────────────
+
+model Order {
+  id                 String        @id @default(cuid())
+  /// Human number, e.g. AP-2026-000123.
+  number             String        @unique
+  source             OrderSource
+  status             OrderStatus   @default(NOUVELLE)
+  customerName       String
+  phone              String
+  /// +213XXXXXXXXX, used for duplicate detection, blacklist and tracking.
+  phoneNormalized    String
+  wilayaCode         Int?
+  communeId          Int?
+  address            String?
+  deliveryMode       DeliveryMode
+  note               String?
+  subtotalDa         Int
+  deliveryFeeDa      Int           @default(0)
+  discountDa         Int           @default(0)
+  totalDa            Int
+  paymentMethod      PaymentMethod
+  /// POS only: cash handed over (change = amountReceivedDa − totalDa).
+  amountReceivedDa   Int?
+  carrierName        String?
+  trackingNumber     String?
+  isFlaggedDuplicate Boolean       @default(false)
+  cancelReason       String?
+  /// Hash of the client IP (never the raw IP) for abuse checks.
+  ipHash             String?
+  sellerId           String?
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  confirmedAt DateTime?
+  shippedAt   DateTime?
+  deliveredAt DateTime?
+
+  wilaya         Wilaya?            @relation(fields: [wilayaCode], references: [code], onDelete: Restrict)
+  commune        Commune?           @relation(fields: [communeId], references: [id], onDelete: Restrict)
+  seller         User?              @relation("PosSeller", fields: [sellerId], references: [id], onDelete: SetNull)
+  items          OrderItem[]
+  statusEvents   OrderStatusEvent[]
+  callAttempts   CallAttempt[]
+  stockMovements StockMovement[]
+
+  @@index([status, createdAt])
+  @@index([phoneNormalized])
+  @@index([wilayaCode])
+  @@index([source, createdAt])
+  @@index([sellerId, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                   String  @id @default(cuid())
+  orderId              String
+  variantId            String?
+  productNameSnapshot  String
+  variantLabelSnapshot String
+  unitPriceDa          Int
+  qty                  Int
+  lineTotalDa          Int
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant Variant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([variantId])
+  @@map("order_items")
+}
+
+model OrderStatusEvent {
+  id         String       @id @default(cuid())
+  orderId    String
+  fromStatus OrderStatus?
+  toStatus   OrderStatus
+  userId     String?
+  note       String?
+  createdAt  DateTime     @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user  User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+  @@map("order_status_events")
+}
+
+model CallAttempt {
+  id         String      @id @default(cuid())
+  orderId    String
+  agentId    String?
+  outcome    CallOutcome
+  note       String?
+  callbackAt DateTime?
+  createdAt  DateTime    @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  agent User? @relation(fields: [agentId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+  @@index([callbackAt])
+  @@map("call_attempts")
+}
+
+model PhoneBlacklist {
+  phoneNormalized String   @id
+  reason          String?
+  createdById     String?
+  createdAt       DateTime @default(now())
+
+  createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@map("phone_blacklist")
+}
+
+// ───────────── Inventory ─────────────
+
+model StockMovement {
+  id        String      @id @default(cuid())
+  variantId String
+  /// Signed change applied to `stock` (or to `reserved` for RESERVATION / LIBERATION).
+  delta     Int
+  reason    StockReason
+  orderId   String?
+  userId    String?
+  note      String?
+  createdAt DateTime    @default(now())
+
+  variant Variant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  order   Order?  @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([variantId, createdAt])
+  @@index([orderId])
+  @@map("stock_movements")
+}
+
+// ───────────── Content & settings ─────────────
+
+model Page {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  titleFr     String
+  titleAr     String
+  /// Sanitized HTML (sanitize-html allow-list on write).
+  bodyFr      String
+  bodyAr      String
+  seoTitleFr  String?
+  seoTitleAr  String?
+  seoDescFr   String?
+  seoDescAr   String?
+  isPublished Boolean  @default(false)
+  /// Seeded drafts stay flagged until the owner reviews them.
+  needsReview Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("pages")
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}

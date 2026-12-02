@@ -1,0 +1,80 @@
+[
+  {
+    "slug": "lattafa",
+    "name": "Lattafa",
+    "country": "Émirats arabes unis",
+    "sort": 1
+  },
+  {
+    "slug": "ard-al-zaafaran",
+    "name": "Ard Al Zaafaran",
+    "country": "Émirats arabes unis",
+    "sort": 2
+  },
+  {
+    "slug": "afnan",
+    "name": "Afnan",
+    "country": "Émirats arabes unis",
+    "sort": 3
+  },
+  {
+    "slug": "armaf",
+    "name": "Armaf",
+    "country": "Émirats arabes unis",
+    "sort": 4
+  },
+  {
+    "slug": "rasasi",
+    "name": "Rasasi",
+    "country": "Émirats arabes unis",
+    "sort": 5
+  },
+  {
+    "slug": "al-haramain",
+    "name": "Al Haramain",
+    "country": "Émirats arabes unis",
+    "sort": 6
+  },
+  {
+    "slug": "maison-alhambra",
+    "name": "Maison Alhambra",
+    "country": "Émirats arabes unis",
+    "sort": 7
+  },
+  {
+    "slug": "french-avenue",
+    "name": "French Avenue",
+    "country": "Émirats arabes unis",
+    "sort": 8
+  },
+  {
+    "slug": "dior",
+    "name": "Dior",
+    "country": "France",
+    "sort": 20
+  },
+  {
+    "slug": "yves-saint-laurent",
+    "name": "Yves Saint Laurent",
+    "country": "France",
+    "sort": 21
+  },
+  {
+    "slug": "jean-paul-gaultier",
+    "name": "Jean Paul Gaultier",
+    "country": "France",
+    "sort": 22
+  },
+  {
+    "slug": "creed",
+    "name": "Creed",
+    "country": "France",
+    "sort": 30
+  },
+  {
+    "slug": "4711",
+    "name": "4711",
+    "country": "Allemagne",
+    "sort": 23
+  }
+]

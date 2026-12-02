@@ -1,0 +1,21 @@
+# Deployment — Hostinger VPS (production)
+
+> Skeleton (Phase 1). Commands and files are filled in and tested in Phase 9; scripts will live in `deploy/`.
+
+## Target
+Ubuntu LTS VPS · Node LTS (via nvm, version from `.nvmrc`) · pnpm · PostgreSQL · nginx · Certbot · systemd units `amir-web` (port 3000) and `amir-api` (port 4000).
+
+## Outline
+1. **Server hardening:** non-root deploy user, SSH keys only, `PasswordAuthentication no`, UFW (22/80/443), fail2ban, unattended-upgrades, timezone Africa/Algiers.
+2. **PostgreSQL:** database `amir`, app role with only the privileges it needs (no superuser), local connections only.
+3. **App layout:** `/srv/amir/releases/<timestamp>`, `/srv/amir/current` symlink, `/srv/amir/shared/.env.{api,web}` (mode 600).
+4. **Release** (`deploy/scripts/release.sh`): fetch → `pnpm install --frozen-lockfile` → `pnpm build` → `pnpm --filter server exec prisma migrate deploy` → switch the symlink → `systemctl reload` → health check `/api/v1/health` → keep the last 5 releases.
+5. **Rollback** (`rollback.sh`): point the symlink at the previous release and restart. Migrations are forward-only, so a release that changed the schema needs a compatible previous build.
+6. **nginx:** HTTP→HTTPS, TLS 1.2+, HSTS, gzip + brotli, `server_tokens off`, `/api` → 4000, everything else → 3000, `/assets` immutable cache.
+7. **TLS:** `certbot --nginx -d <domain> -d www.<domain>`, auto-renew timer.
+8. **Backups:** nightly `pg_dump -Fc` → encrypted with `age` → copied off-server; 14 daily and 8 weekly copies kept; restore is tested monthly with `deploy/scripts/restore.sh` into a scratch database.
+9. **Logs:** journald + logrotate for nginx; app logs are JSON without PII.
+10. **Search Console:** verify the domain with a DNS TXT record, submit `/sitemap.xml`, check the Rich Results Test on a product URL.
+
+## Open
+- Domain not chosen yet (see PROJECT.md).

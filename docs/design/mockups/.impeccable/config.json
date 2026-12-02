@@ -1,0 +1,44 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "docs/design/mockups/a-champagne-vitrine.html"
+        ],
+        "createdAt": "2026-12-02T09:38:26.468Z",
+        "reason": "owner brief §8 explicitly requests a brand marquee; it pauses on hover and stops under prefers-reduced-motion"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/design/mockups/a-champagne-vitrine.html"
+        ],
+        "createdAt": "2026-12-02T09:38:26.476Z",
+        "reason": "false positive: inset lives on the child .wrap/li/a (10-128px padding), not on the bordered section itself; verified in screenshots"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "docs/design/mockups/b-safran-etagere.html"
+        ],
+        "createdAt": "2026-12-02T09:38:26.484Z",
+        "reason": "owner brief §8 explicitly requests a brand marquee; it pauses on hover and stops under prefers-reduced-motion"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/design/mockups/b-safran-etagere.html"
+        ],
+        "createdAt": "2026-12-02T09:38:26.491Z",
+        "reason": "false positive: inset lives on the child .wrap/li/a (10-128px padding), not on the bordered section itself; verified in screenshots"
+      }
+    ]
+  }
+}

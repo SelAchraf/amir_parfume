@@ -1,0 +1,80 @@
+[
+  {
+    "slug": "famille",
+    "nameFr": "Famille olfactive",
+    "nameAr": "العائلة العطرية",
+    "type": "MULTI",
+    "isFilterable": true,
+    "sort": 1,
+    "values": [
+      { "slug": "oud-boise", "labelFr": "Oud & boisé", "labelAr": "عودي وخشبي" },
+      { "slug": "ambre", "labelFr": "Ambré", "labelAr": "عنبري" },
+      { "slug": "oriental-epice", "labelFr": "Oriental épicé", "labelAr": "شرقي حار" },
+      { "slug": "gourmand", "labelFr": "Gourmand", "labelAr": "حلو" },
+      { "slug": "floral", "labelFr": "Floral", "labelAr": "زهري" },
+      { "slug": "frais", "labelFr": "Frais", "labelAr": "منعش" },
+      { "slug": "musque", "labelFr": "Musqué", "labelAr": "مسكي" },
+      { "slug": "aromatique", "labelFr": "Aromatique", "labelAr": "عطري" }
+    ]
+  },
+  {
+    "slug": "saison",
+    "nameFr": "Saison",
+    "nameAr": "الموسم",
+    "type": "MULTI",
+    "isFilterable": true,
+    "sort": 2,
+    "values": [
+      { "slug": "printemps", "labelFr": "Printemps", "labelAr": "الربيع" },
+      { "slug": "ete", "labelFr": "Été", "labelAr": "الصيف" },
+      { "slug": "automne", "labelFr": "Automne", "labelAr": "الخريف" },
+      { "slug": "hiver", "labelFr": "Hiver", "labelAr": "الشتاء" }
+    ]
+  },
+  {
+    "slug": "occasion",
+    "nameFr": "Occasion",
+    "nameAr": "المناسبة",
+    "type": "MULTI",
+    "isFilterable": true,
+    "sort": 3,
+    "values": [
+      { "slug": "quotidien", "labelFr": "Quotidien", "labelAr": "يومي" },
+      { "slug": "bureau", "labelFr": "Bureau", "labelAr": "العمل" },
+      { "slug": "soiree", "labelFr": "Soirée", "labelAr": "سهرة" },
+      { "slug": "evenement", "labelFr": "Mariage & fêtes", "labelAr": "أعراس ومناسبات" }
+    ]
+  },
+  {
+    "slug": "tenue",
+    "nameFr": "Tenue",
+    "nameAr": "الثبات",
+    "type": "SINGLE",
+    "isFilterable": false,
+    "sort": 4,
+    "values": [
+      { "slug": "legere", "labelFr": "Légère (2–4 h)", "labelAr": "خفيف (2–4 ساعات)" },
+      { "slug": "moderee", "labelFr": "Modérée (4–6 h)", "labelAr": "متوسط (4–6 ساعات)" },
+      { "slug": "longue", "labelFr": "Longue (6–10 h)", "labelAr": "طويل (6–10 ساعات)" },
+      {
+        "slug": "tres-longue",
+        "labelFr": "Très longue (10 h +)",
+        "labelAr": "طويل جداً (+10 ساعات)"
+      }
+    ]
+  },
+  {
+    "slug": "sillage",
+    "nameFr": "Sillage",
+    "nameAr": "الفوحان",
+    "type": "SINGLE",
+    "isFilterable": false,
+    "sort": 5,
+    "values": [
+      { "slug": "intime", "labelFr": "Intime", "labelAr": "قريب من الجلد" },
+      { "slug": "modere", "labelFr": "Modéré", "labelAr": "متوسط" },
+      { "slug": "fort", "labelFr": "Fort", "labelAr": "قوي" },
+      { "slug": "enorme", "labelFr": "Énorme", "labelAr": "قوي جداً" }
+    ]
+  }
+]

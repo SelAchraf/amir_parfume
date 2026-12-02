@@ -1,0 +1,126 @@
+# Decisions (ADRs)
+
+Format: context → decision → consequences. Status: Accepted unless noted.
+
+## D-001 — Store name and brand
+- **Context:** The logo reads "AMIR PARFUME". An older Instagram account was called "The Perfume HQ".
+- **Decision:** The brand is **Amir Parfume**, spelling kept. The logo will be redrawn as a clean SVG: new crown and bottle line-art, with none of the stock illustration or its watermark.
+- **Consequences:** The logo set in `docs/design/logo/` was **approved by the owner on 2026-12-02**.
+
+## D-002 — Accent colour and homepage (decided 2026-12-02)
+- **Decision:** **Champagne** `#C8A96A` (hover `#DCC392`), with homepage composition **A "Vitrine"** (lit shop-window hero, product label with sizes and add-to-cart, trust ledger, asymmetric shop grid, family index, « Inspiré de » pairing, category mosaic, hours). Saffron is dropped.
+
+## D-003 — Catalog model (accepted as proposed)
+- Gender: enum on Product (`HOMME | FEMME | MIXTE`).
+- Category: one per product (Designer, Niche, Oriental, Dupe/Inspiré, plus Coffrets and Body & huiles, see D-004). Each category has an image, FR/AR names and a slug.
+- Brand: its own table.
+- Variant: concentration enum (`EXTRAIT | PARFUM | EDP | EDT | EDC | HUILE | BRUME`), size in ml, price, compare-at price, stock and **several barcodes**. The SKU is internal only.
+- Attributes: generic, admin-managed (single or multi-select, filterable flag, FR/AR) for family, season, occasion, longevity and sillage.
+- Notes library, linked to products with a layer (top / heart / base).
+- Collections: flags (`isNew`, `isBestSeller`, `isFeatured`). "Promotion" is derived from the compare-at price.
+- Dupe link: optional `inspiredByName` text, plus an optional relation to a catalog product.
+
+## D-004 — Extra product types
+- **Décants** are variants (5 / 10 ml) of the same product, not separate products.
+- **Coffrets** form a category. Contents are described in the description for now; a structured pack model comes with promotions (D-008).
+- **Body mists and oils** are products whose variant concentration is `BRUME` or `HUILE`.
+- **Bakhoor (confirmed 2026-12-02):** its own category, « Bakhoor » / « بخور ». Bakhoor products use `gender = MIXTE`. A variant's `concentration` is **nullable** (null for bakhoor), and its size is in **grams**, so the variant gets `sizeUnit: ML | G`. Notes and family attributes still apply. Product pages hide the concentration, the longevity/sillage indicators and the « Inspiré de » block when they don't apply.
+
+## D-005 — Dupes
+- **Decision:** Show « Inspiré de X » / « مستوحى من X » as **plain text**: no logo of the original brand, and never the words "copie" or "replica". A short notice on dupe product pages says the product is an original creation inspired by the scent's olfactive profile and is not affiliated with the original brand.
+
+## D-006 — Payment
+- **Decision:** Cash on delivery only. `Order.paymentMethod` is an enum (`COD` today) so CIB, Edahabia or BaridiMob can be added later without reshaping orders.
+
+## D-007 — Delivery
+- Home and stop-desk fees per wilaya (69), no free-shipping threshold.
+- No carrier chosen, so tracking is manual: the admin enters the tracking number and carrier name.
+- A `DeliveryProvider` interface is defined in the server, with only a manual implementation. Yalidine or ZR Express can be added later behind it.
+
+## D-008 — Promotions deferred
+- **Decision:** No promo codes, quantity offers or packs at launch. Only the per-variant compare-at price (strike-through price and % badge).
+- **Consequences:** The order totals service has a single `applyDiscounts()` step that does nothing today, so promotions can be added later without rewriting checkout. The checkout UI has no promo field.
+
+## D-009 — Order confirmation workflow
+- Statuses: `NOUVELLE → CONFIRMEE → PREPAREE → EXPEDIEE → LIVREE | RETOURNEE | ANNULEE`.
+- Call attempts are logged with an outcome (`PAS_DE_REPONSE`, `RAPPELER`, `CONFIRMEE`, `ANNULEE`, `FAUX_NUMERO`), a note, the agent and a time. The admin has a "To confirm" queue sorted by the next callback.
+- Stock is reserved when the order is placed, released on Annulée or Retournée, and released automatically if the order is not confirmed after N days (configurable).
+
+## D-010 — Returns
+- Refund or exchange within 7 days, **sealed products only**. The CMS "Livraison & retours" page is seeded from this and marked for review.
+
+## D-011 — POS hardware unknown
+- Scanner: any keyboard-wedge (USB or Bluetooth HID) scanner works with the same input handling, so no driver is needed.
+- Receipt: browser print with CSS for **58 mm and 80 mm**, selected in Store settings (default 80 mm). A PDF/A4 fallback is available when no thermal printer is connected.
+
+## D-012 — Customers and marketing
+- Guest checkout only. Orders are tracked with the order number and phone.
+- Local wishlist (localStorage).
+- No reviews, newsletter, WhatsApp opt-in or **tracking pixels**. The CSP therefore allows only own origins and Cloudinary.
+
+## D-013 — Languages
+- French is the default, Arabic is full RTL, no English. URLs: `/` = FR (default), `/ar/...` = Arabic. hreflang `fr-DZ`, `ar-DZ`, x-default → FR.
+
+## D-014 — Product photos (Accepted with caution)
+- **Context:** The owner has no photos and plans to have them scraped from another website after the build.
+- **Decision:** Not done now. When it comes up, check first that the source allows reuse: brand press kits or the supplier's official assets are fine; another shop's own photos are not. Images are re-uploaded to Cloudinary, never hotlinked. A short photo guide for in-store shots is included as a fallback.
+- Demo seed images until then: neutral placeholders in `client/public/perfumes/`.
+
+## D-015 — Roles (matrix from §6 confirmed)
+| Area | Super-admin | Admin | Vendeur |
+|---|---|---|---|
+| Dashboard | full | full | own sales only |
+| POS | ✓ | ✓ | ✓ |
+| Orders | ✓ | ✓ | view + call log + status up to Confirmée/Annulée |
+| Catalog (products, categories, brands, attributes) | ✓ | ✓ | read |
+| Stock | ✓ | ✓ | read |
+| Delivery fees, Store info, Pages | ✓ | ✓ | — |
+| Users | ✓ | admins/vendeurs only | — |
+
+- Cost prices: **not tracked** (owner's answer), so this column is dropped.
+- Deny by default. Guards are enforced on the server for every route.
+
+## D-016 — Notifications
+- In-admin only: polling every 30 s, or SSE, for new orders, with a sound and an unread badge. No email, Telegram or WhatsApp.
+
+## D-017 — Admin UX target
+- The owner edits products on **desktop**, so forms are dense, keyboard-friendly and in two columns. Admin layouts still work on tablet but are not optimised for phone, except the POS and the order "To confirm" queue.
+
+## D-018 — Typography and design system (Phase 1)
+- **Decision:** Bodoni Moda (display) + Manrope (UI) for Latin; Amiri (display) + Tajawal (UI) for Arabic. All are SIL OFL, self-hosted and subset. Tokens are in DESIGN.md.
+- **Consequences:** No licensing cost. Bodoni needs optical-size control (`opsz`), because the default poster cut is too thin on phones.
+
+## D-019 — Rendering: React Router framework mode with SSR (Accepted by the owner, 2026-12-02)
+- **Context:** The storefront must be indexable, and WhatsApp and Instagram previews need real HTML. Prices and stock change often, so pages prerendered at build time would go stale between deploys.
+- **Options:** (a) client SPA + a prerender step: stale prices, needs a rebuild on every catalog edit; (b) Vike: replaces React Router, which conflicts with the pinned "React Router data routers with loaders"; (c) **React Router framework mode** (v8, the current major): the same loaders API, SSR per request, Vite-based.
+- **Decision:** (c). Storefront routes render on the server in a `web` Node process. Admin routes are client-only (`clientLoader`, lazy). The api stays a separate Express process.
+- **Consequences:** One extra Node process on the VPS. React Router requires `root.tsx` and `routes.ts` at the top of its app directory, so they live in `client/src/` (`appDirectory: "src"`) instead of `client/src/app/router.tsx`. `src/app/` keeps the locale boundary; the rest of the §3 folder shape is unchanged. Staging web runs on Vercel with the React Router preset.
+
+## D-020 — URL scheme
+- French unprefixed, Arabic under `/ar`. Latin slugs shared by both languages. Product URL is `/parfum/{brand}-{name}` with no gender segment, so editing the gender doesn't break links. Details in SEO.md.
+
+## D-021 — Sessions instead of JWT
+- Opaque token in an httpOnly cookie; the DB stores its hash. Revocation is immediate (logout everywhere, disabling a user), which signed JWTs can't do without a denylist. Details in ARCHITECTURE.md §5.
+
+## D-022 — Money as integer dinars
+- `Int` DA everywhere (price, compare-at, fees, totals). No floats and no subunits.
+
+## D-023 — Delivery fees seeded as placeholders by zone (review before launch)
+- **Context:** The owner's real fees are unknown and no carrier is chosen (D-007).
+- **Decision:** `delivery-rates.json` seeds every wilaya by zone (home / stop-desk DA, delay in days): Alger 400/250 (1–2) · nearby (Blida, Boumerdès, Tipaza) 600/400 (1–2) · north 700/450 (2–3) · highlands, including the new wilayas 59–69, 800/550 (2–4) · south 1100/700 (3–6) · far south 1500/1000 (5–8). The setting `delivery.ratesNeedReview = true` keeps a reminder in the admin until the owner saves real fees.
+- **Wilaya list:** 69 wilayas and 1,541 communes per loi 26-06 and décret 26-206 (59 Aflou … 69 El Abiodh Sidi Cheikh). The new wilayas only start operating on 1 January 2027, and carriers may still route those communes under their former wilaya. This is to be checked with the chosen carrier (D-007). Data source and licence are in `server/prisma/seeds/NOTICE.md`.
+
+## D-024 — Toolchain versions (Phase 2)
+- **Node 24 LTS**, pinned through pnpm `devEngines.runtime` (pnpm downloads it for this repo, so nothing global changes) and `.nvmrc` for servers. The machine's Node 20 is past end of life and too old for Prisma 7 and React Router 8.
+- **TypeScript 5.9**: TypeScript 7 is out, but typescript-eslint supports only < 6.1.
+- **Prisma 7.10** (stable): the `prisma-client` generator → `server/src/generated/prisma`, datasource URL in `prisma.config.ts`, client through `@prisma/adapter-pg`. The npm `latest` tag points at an 8.0 release candidate, which is deliberately not used.
+- **React Router 8.5**, Vite 8, Tailwind 4, Vitest 5, ESLint 10, Express 5, Zod 4.
+- Native build scripts are limited to `argon2`, `esbuild` and `prisma` (`allowBuilds` in `pnpm-workspace.yaml`).
+
+## D-025 — Development database in Docker
+- `docker compose up -d db` (Postgres 18) on `127.0.0.1:5433`, so it doesn't touch the machine's own PostgreSQL on 5432.
+
+## D-026 — Seed policy
+- Re-running the seed never overwrites owner edits: categories, brands, pages, settings and fees are created once (`update: {}`). Reference data (wilaya and commune names, notes) is refreshed.
+- Demo products load only with `SEED_DEMO=true`. Their SKUs start with `DEMO-`, barcodes are valid EAN-13 in the 20 in-store prefix, and images are labelled placeholders (`client/public/perfumes/b1–b5.png`). Never seed demo data in production.
+- The super-admin is created from `SUPERADMIN_*` env only if no super-admin exists. Recovery: `pnpm --filter server user:recover -- --email <email>`.

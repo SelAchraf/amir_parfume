@@ -1,0 +1,40 @@
+import express from "express";
+import helmet from "helmet";
+import cors from "cors";
+import cookieParser from "cookie-parser";
+import { env } from "./config/env.js";
+import { apiRouter } from "./routes.js";
+import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
+
+export function createApp() {
+  const app = express();
+  app.disable("x-powered-by");
+  app.set("trust proxy", 1); // one hop: nginx (prod) / Render & Vercel proxy (staging)
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        useDefaults: true,
+        directives: {
+          "default-src": ["'none'"],
+          "img-src": ["'self'", "https://res.cloudinary.com", "data:"],
+          "frame-ancestors": ["'none'"],
+        },
+      },
+      strictTransportSecurity: { maxAge: 31_536_000, includeSubDomains: true },
+      referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+    }),
+  );
+  app.use((_req, res, next) => {
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    next();
+  });
+  app.use(cors({ origin: env.CORS_ORIGINS, credentials: true }));
+  app.use(express.json({ limit: "100kb" }));
+  app.use(cookieParser());
+
+  app.use("/api/v1", apiRouter());
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+  return app;
+}

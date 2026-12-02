@@ -1,0 +1,21 @@
+node_modules/
+dist/
+build/
+.react-router/
+coverage/
+*.log
+.DS_Store
+
+# env and secrets
+.env
+.env.*
+!.env.example
+
+# generated
+server/src/generated/
+
+# impeccable runtime dirs
+.impeccable/questions/
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/config.local.json

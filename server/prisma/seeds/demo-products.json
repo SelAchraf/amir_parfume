@@ -1,0 +1,909 @@
+{
+  "_note": "DEMO catalogue: names are real houses, prices/stock/barcodes are illustrative. Seeded only when SEED_DEMO=true; SKUs start with DEMO-.",
+  "products": [
+    {
+      "slug": "lattafa-khamrah",
+      "nameFr": "Khamrah",
+      "nameAr": "خمرة",
+      "brand": "lattafa",
+      "category": "orientaux",
+      "gender": "MIXTE",
+      "descriptionFr": "Cannelle, datte et praline sur un fond d'oud et d'ambre. Chaud et gourmand, pour les soirs d'hiver.",
+      "descriptionAr": "قرفة وتمر وبرالين على قاعدة من العود والعنبر. دافئ وحلو لأمسيات الشتاء.",
+      "inspiredByName": null,
+      "isNew": false,
+      "isBestSeller": true,
+      "isFeatured": true,
+      "images": ["b4.png"],
+      "notes": {
+        "TOP": ["cannelle", "cardamome", "bergamote"],
+        "HEART": ["datte", "praline", "tubereuse"],
+        "BASE": ["vanille", "feve-tonka", "benjoin", "oud"]
+      },
+      "attributes": {
+        "famille": ["gourmand", "oriental-epice"],
+        "saison": ["automne", "hiver"],
+        "occasion": ["soiree"],
+        "tenue": ["longue"],
+        "sillage": ["fort"]
+      },
+      "variants": [
+        {
+          "sku": "DEMO-KHAMRAH-10",
+          "concentration": "EDP",
+          "size": 10,
+          "sizeUnit": "ML",
+          "priceDa": 1200,
+          "compareAtDa": null,
+          "stock": 15,
+          "barcodes": ["2000000000015"]
+        },
+        {
+          "sku": "DEMO-KHAMRAH-100",
+          "concentration": "EDP",
+          "size": 100,
+          "sizeUnit": "ML",
+          "priceDa": 6900,
+          "compareAtDa": null,
+          "stock": 8,
+          "barcodes": ["2000000000022"]
+        }
+      ]
+    },
+    {
+      "slug": "lattafa-ana-abiyedh-rouge",
+      "nameFr": "Ana Abiyedh Rouge",
+      "nameAr": "أنا الأبيض روج",
+      "brand": "lattafa",
+      "category": "inspires",
+      "gender": "MIXTE",
+      "descriptionFr": "Ambré, safran et cèdre : un sillage lumineux et sucré.",
+      "descriptionAr": "عنبر وزعفران وأرز: فوحان مشرق وحلو.",
+      "inspiredByName": "Baccarat Rouge 540 — Maison Francis Kurkdjian",
+      "isNew": true,
+      "isBestSeller": false,
+      "isFeatured": false,
+      "images": ["b1.png"],
+      "notes": {
+        "TOP": ["safran"],
+        "HEART": ["jasmin", "ambroxan"],
+        "BASE": ["cedre", "ambre"]
+      },
+      "attributes": {
+        "famille": ["ambre"],
+        "saison": ["automne", "hiver", "printemps"],
+        "occasion": ["soiree", "evenement"],
+        "tenue": ["longue"],
+        "sillage": ["fort"]
+      },
+      "variants": [
+        {
+          "sku": "DEMO-ABR-10",
+          "concentration": "EDP",
+          "size": 10,
+          "sizeUnit": "ML",
+          "priceDa": 900,
+          "compareAtDa": null,
+          "stock": 20,
+          "barcodes": ["2000000000039"]
+        },
+        {
+          "sku": "DEMO-ABR-60",
+          "concentration": "EDP",
+          "size": 60,
+          "sizeUnit": "ML",
+          "priceDa": 4200,
+          "compareAtDa": 4900,
+          "stock": 6,
+          "barcodes": ["2000000000046"]
+        }
+      ]
+    },
+    {
+      "slug": "lattafa-asad",
+      "nameFr": "Asad",
+      "nameAr": "أسد",
+      "brand": "lattafa",
+      "category": "inspires",
+      "gender": "HOMME",
+      "descriptionFr": "Poivre, tabac et vanille sur un fond ambré. Puissant et chaleureux.",
+      "descriptionAr": "فلفل وتبغ وفانيليا على قاعدة عنبرية. قوي ودافئ.",
+      "inspiredByName": "Sauvage Elixir — Dior",
+      "isNew": false,
+      "isBestSeller": true,
+      "isFeatured": false,
+      "images": ["b4.png"],
+      "notes": {
+        "TOP": ["poivre-rose", "ananas"],
+        "HEART": ["tabac", "lavande"],
+        "BASE": ["vanille", "ambre", "benjoin"]
+      },
+      "attributes": {
+        "famille": ["oriental-epice", "ambre"],
+        "saison": ["automne", "hiver"],
+        "occasion": ["soiree"],
+        "tenue": ["longue"],
+        "sillage": ["fort"]
+      },
+      "variants": [
+        {
+          "sku": "DEMO-ASAD-100",
+          "concentration": "EDP",
+          "size": 100,
+          "sizeUnit": "ML",
+          "priceDa": 4800,
+          "compareAtDa": null,
+          "stock": 10,
+          "barcodes": ["2000000000053"]
+        }
+      ]
+    },
+    {
+      "slug": "lattafa-yara",
+      "nameFr": "Yara",
+      "nameAr": "يارا",
+      "brand": "lattafa",
+      "category": "orientaux",
+      "gender": "FEMME",
+      "descriptionFr": "Orchidée, notes fruitées et vanille crémeuse. Doux et poudré.",
+      "descriptionAr": "زهور وفواكه وفانيليا كريمية. ناعم وبودري.",
+      "inspiredByName": null,
+      "isNew": false,
+      "isBestSeller": true,
+      "isFeatured": false,
+      "images": ["b3.png"],
+      "notes": {
+        "TOP": ["fleur-doranger", "pamplemousse"],
+        "HEART": ["jasmin", "iris"],
+        "BASE": ["vanille", "musc-blanc", "santal"]
+      },
+      "attributes": {
+        "famille": ["gourmand", "floral"],
+        "saison": ["printemps", "ete"],
+        "occasion": ["quotidien", "bureau"],
+        "tenue": ["moderee"],
+        "sillage": ["modere"]
+      },
+      "variants": [
+        {
+          "sku": "DEMO-YARA-100",
+          "concentration": "EDP",
+          "size": 100,
+          "sizeUnit": "ML",
+          "priceDa": 4500,
+          "compareAtDa": null,
+          "stock": 12,
+          "barcodes": ["2000000000060"]
+        }
+      ]
+    },
+    {
+      "slug": "ard-al-zaafaran-dirham-oud",
+      "nameFr": "Dirham Oud",
+      "nameAr": "درهم عود",
+      "brand": "ard-al-zaafaran",
+      "category": "orientaux",
+      "gender": "MIXTE",
+      "descriptionFr": "Oud, safran et rose. Un classique oriental profond.",
+      "descriptionAr": "عود وزعفران وورد. عطر شرقي عميق.",
+      "inspiredByName": null,
+      "isNew": true,
+      "isBestSeller": false,
+      "isFeatured": true,
+      "images": ["b2.png"],
+      "notes": {
+        "TOP": ["safran"],
+        "HEART": ["rose"],
+        "BASE": ["oud", "santal", "musc-blanc"]
+      },
+      "attributes": {
+        "famille": ["oud-boise", "oriental-epice"],
+        "saison": ["automne", "hiver"],
+        "occasion": ["soiree", "evenement"],
+        "tenue": ["tres-longue"],
+        "sillage": ["fort"]
+      },
+      "variants": [
+        {
+          "sku": "DEMO-DIRHAM-10",
+          "concentration": "EDP",
+          "size": 10,
+          "sizeUnit": "ML",
+          "priceDa": 800,
+          "compareAtDa": null,
+          "stock": 25,
+          "barcodes": ["2000000000077"]
+        },
+        {
+          "sku": "DEMO-DIRHAM-100",
+          "concentration": "EDP",
+          "size": 100,
+          "sizeUnit": "ML",
+          "priceDa": 3900,
+          "compareAtDa": null,
+          "stock": 14,
+          "barcodes": ["2000000000084"]
+        }
+      ]
+    },
+    {
+      "slug": "ard-al-zaafaran-mousuf",
+      "nameFr": "Mousuf",
+      "nameAr": "موصوف",
+      "brand": "ard-al-zaafaran",
+      "category": "orientaux",
+      "gender": "HOMME",
+      "descriptionFr": "Ambre, musc et bois secs. Sobre et tenace.",
+      "descriptionAr": "عنبر ومسك وأخشاب. رزين وثابت.",
+      "inspiredByName": null,
+      "isNew": true,
+      "isBestSeller": false,
+      "isFeatured": false,
+      "images": ["b1.png"],
+      "notes": {
+        "TOP": ["bergamote", "cardamome"],
+        "HEART": ["lavande", "iris"],
+        "BASE": ["ambre", "musc-blanc", "cedre"]
+      },
+      "attributes": {
+        "famille": ["ambre", "oud-boise"],
+        "saison": ["automne", "hiver"],
+        "occasion": ["quotidien", "bureau"],
+        "tenue": ["longue"],
+        "sillage": ["modere"]
+      },
+      "variants": [
+        {
+          "sku": "DEMO-MOUSUF-100",
+          "concentration": "EDP",
+          "size": 100,
+          "sizeUnit": "ML",
+          "priceDa": 3200,
+          "compareAtDa": null,
+          "stock": 18,
+          "barcodes": ["2000000000091"]
+        }
+      ]
+    },
+    {
+      "slug": "afnan-9-pm",
+      "nameFr": "9 PM",
+      "nameAr": null,
+      "brand": "afnan",
+      "category": "inspires",
+      "gender": "HOMME",
+      "descriptionFr": "Pomme, cannelle et vanille. Sucré et séducteur, taillé pour la nuit.",
+      "descriptionAr": "تفاح وقرفة وفانيليا. حلو وجذاب للسهرات.",
+      "inspiredByName": "Ultra Male — Jean Paul Gaultier",
+      "isNew": true,
+      "isBestSeller": true,
+      "isFeatured": false,
+      "images": ["b3.png"],
+      "notes": {
+        "TOP": ["pomme", "cannelle", "lavande"],
+        "HEART": ["fleur-doranger"],
+        "BASE": ["vanille", "feve-tonka", "ambre", "patchouli"]
+      },
+      "attributes": {
+        "famille": ["gourmand", "oriental-epice"],
+        "saison": ["automne", "hiver"],
+        "occasion": ["soiree"],
+        "tenue": ["longue"],
+        "sillage": ["fort"]
+      },
+      "variants": [
+        {
+          "sku": "DEMO-9PM-100",
+          "concentration": "EDP",
+          "size": 100,
+          "sizeUnit": "ML",
+          "priceDa": 6500,
+          "compareAtDa": null,
+          "stock": 9,
+          "barcodes": ["2000000000107"]
+        }
+      ]
+    },
+    {
+      "slug": "armaf-club-de-nuit-intense-man",
+      "nameFr": "Club de Nuit Intense Man",
+      "nameAr": null,
+      "brand": "armaf",
+      "category": "inspires",
+      "gender": "HOMME",
+      "descriptionFr": "Ananas, bouleau fumé et musc. Fruité et boisé.",
+      "descriptionAr": "أناناس وبتولا مدخن ومسك. فاكهي وخشبي.",
+      "inspiredByName": "Aventus — Creed",
+      "isNew": false,
+      "isBestSeller": true,
+      "isFeatured": false,
+      "images": ["b4.png"],
+      "notes": {
+        "TOP": ["ananas", "citron", "pomme"],
+        "HEART": ["bouleau", "jasmin"],
+        "BASE": ["musc-blanc", "ambre", "patchouli"]
+      },
+      "attributes": {
+        "famille": ["frais", "oud-boise"],
+        "saison": ["printemps", "ete", "automne"],
+        "occasion": ["quotidien", "soiree"],
+        "tenue": ["longue"],
+        "sillage": ["fort"]
+      },
+      "variants": [
+        {
+          "sku": "DEMO-CDNIM-105",
+          "concentration": "EDT",
+          "size": 105,
+          "sizeUnit": "ML",
+          "priceDa": 7200,
+          "compareAtDa": 7900,
+          "stock": 5,
+          "barcodes": ["2000000000114"]
+        }
+      ]
+    },
+    {
+      "slug": "rasasi-hawas-for-him",
+      "nameFr": "Hawas for Him",
+      "nameAr": null,
+      "brand": "rasasi",
+      "category": "orientaux",
+      "gender": "HOMME",
+      "descriptionFr": "Notes marines, pomme et cannelle. Frais pour l'été.",
+      "descriptionAr": "نفحات بحرية وتفاح وقرفة. منعش للصيف.",
+      "inspiredByName": null,
+      "isNew": false,
+      "isBestSeller": false,
+      "isFeatured": false,
+      "images": ["b1.png"],
+      "notes": {
+        "TOP": ["pomme", "bergamote", "citron"],
+        "HEART": ["notes-marines", "cannelle"],
+        "BASE": ["ambroxan", "musc-blanc", "patchouli"]
+      },
+      "attributes": {
+        "famille": ["frais", "aromatique"],
+        "saison": ["printemps", "ete"],
+        "occasion": ["quotidien", "bureau"],
+        "tenue": ["moderee"],
+        "sillage": ["modere"]
+      },
+      "variants": [
+        {
+          "sku": "DEMO-HAWAS-100",
+          "concentration": "EDP",
+          "size": 100,
+          "sizeUnit": "ML",
+          "priceDa": 6200,
+          "compareAtDa": null,
+          "stock": 7,
+          "barcodes": ["2000000000121"]
+        }
+      ]
+    },
+    {
+      "slug": "al-haramain-amber-oud-gold-edition",
+      "nameFr": "Amber Oud Gold Edition",
+      "nameAr": null,
+      "brand": "al-haramain",
+      "category": "orientaux",
+      "gender": "MIXTE",
+      "descriptionFr": "Notes vertes, ambre et vanille. Rond et sucré.",
+      "descriptionAr": "نفحات خضراء وعنبر وفانيليا. ناعم وحلو.",
+      "inspiredByName": null,
+      "isNew": false,
+      "isBestSeller": false,
+      "isFeatured": false,
+      "images": ["b4.png"],
+      "notes": {
+        "TOP": ["bergamote"],
+        "HEART": ["ananas", "miel"],
+        "BASE": ["ambre", "vanille", "musc-blanc"]
+      },
+      "attributes": {
+        "famille": ["ambre", "gourmand"],
+        "saison": ["automne", "hiver"],
+        "occasion": ["soiree", "evenement"],
+        "tenue": ["tres-longue"],
+        "sillage": ["enorme"]
+      },
+      "variants": [
+        {
+          "sku": "DEMO-AOGE-120",
+          "concentration": "EDP",
+          "size": 120,
+          "sizeUnit": "ML",
+          "priceDa": 8500,
+          "compareAtDa": null,
+          "stock": 4,
+          "barcodes": ["2000000000138"]
+        }
+      ]
+    },
+    {
+      "slug": "maison-alhambra-delilah",
+      "nameFr": "Delilah",
+      "nameAr": null,
+      "brand": "maison-alhambra",
+      "category": "inspires",
+      "gender": "FEMME",
+      "descriptionFr": "Rose, litchi et vanille. Floral, fruité et poudré.",
+      "descriptionAr": "ورد وليتشي وفانيليا. زهري وفاكهي وبودري.",
+      "inspiredByName": "Delina — Parfums de Marly",
+      "isNew": false,
+      "isBestSeller": false,
+      "isFeatured": false,
+      "images": ["b3.png"],
+      "notes": {
+        "TOP": ["bergamote"],
+        "HEART": ["rose", "jasmin"],
+        "BASE": ["vanille", "musc-blanc", "encens"]
+      },
+      "attributes": {
+        "famille": ["floral"],
+        "saison": ["printemps"],
+        "occasion": ["quotidien", "evenement"],
+        "tenue": ["moderee"],
+        "sillage": ["modere"]
+      },
+      "variants": [
+        {
+          "sku": "DEMO-DELILAH-100",
+          "concentration": "EDP",
+          "size": 100,
+          "sizeUnit": "ML",
+          "priceDa": 4200,
+          "compareAtDa": null,
+          "stock": 10,
+          "barcodes": ["2000000000145"]
+        }
+      ]
+    },
+    {
+      "slug": "lattafa-fakhar-femme",
+      "nameFr": "Fakhar Femme",
+      "nameAr": null,
+      "brand": "lattafa",
+      "category": "orientaux",
+      "gender": "FEMME",
+      "descriptionFr": "Fleurs blanches et vanille. Lumineux et féminin.",
+      "descriptionAr": "زهور بيضاء وفانيليا. مشرق وأنثوي.",
+      "inspiredByName": null,
+      "isNew": false,
+      "isBestSeller": false,
+      "isFeatured": false,
+      "images": ["b1.png"],
+      "notes": {
+        "TOP": ["pamplemousse", "bergamote"],
+        "HEART": ["tubereuse", "jasmin", "fleur-doranger"],
+        "BASE": ["vanille", "musc-blanc", "cedre"]
+      },
+      "attributes": {
+        "famille": ["floral"],
+        "saison": ["printemps", "ete"],
+        "occasion": ["quotidien", "bureau"],
+        "tenue": ["moderee"],
+        "sillage": ["modere"]
+      },
+      "variants": [
+        {
+          "sku": "DEMO-FAKHARF-100",
+          "concentration": "EDP",
+          "size": 100,
+          "sizeUnit": "ML",
+          "priceDa": 4300,
+          "compareAtDa": null,
+          "stock": 11,
+          "barcodes": ["2000000000152"]
+        }
+      ]
+    },
+    {
+      "slug": "dior-sauvage",
+      "nameFr": "Sauvage",
+      "nameAr": null,
+      "brand": "dior",
+      "category": "designer",
+      "gender": "HOMME",
+      "descriptionFr": "Bergamote poivrée et ambroxan. Frais et magnétique, en eau de toilette ou eau de parfum.",
+      "descriptionAr": "برغموت وفلفل وأمبروكسان. منعش وجذاب، بتركيز ماء التواليت أو ماء العطر.",
+      "inspiredByName": null,
+      "isNew": false,
+      "isBestSeller": false,
+      "isFeatured": true,
+      "images": ["b4.png"],
+      "notes": {
+        "TOP": ["bergamote", "poivre-rose"],
+        "HEART": ["lavande"],
+        "BASE": ["ambroxan", "cedre"]
+      },
+      "attributes": {
+        "famille": ["frais", "aromatique"],
+        "saison": ["printemps", "ete", "automne"],
+        "occasion": ["quotidien", "bureau", "soiree"],
+        "tenue": ["longue"],
+        "sillage": ["fort"]
+      },
+      "variants": [
+        {
+          "sku": "DEMO-SAUVAGE-EDT-100",
+          "concentration": "EDT",
+          "size": 100,
+          "sizeUnit": "ML",
+          "priceDa": 22000,
+          "compareAtDa": null,
+          "stock": 3,
+          "barcodes": ["2000000000169"]
+        },
+        {
+          "sku": "DEMO-SAUVAGE-EDP-100",
+          "concentration": "EDP",
+          "size": 100,
+          "sizeUnit": "ML",
+          "priceDa": 25500,
+          "compareAtDa": null,
+          "stock": 2,
+          "barcodes": ["2000000000176"]
+        }
+      ]
+    },
+    {
+      "slug": "yves-saint-laurent-libre",
+      "nameFr": "Libre",
+      "nameAr": null,
+      "brand": "yves-saint-laurent",
+      "category": "designer",
+      "gender": "FEMME",
+      "descriptionFr": "Lavande et fleur d'oranger sur un fond vanillé.",
+      "descriptionAr": "خزامى وزهر البرتقال على قاعدة فانيليا.",
+      "inspiredByName": null,
+      "isNew": false,
+      "isBestSeller": false,
+      "isFeatured": false,
+      "images": ["b3.png"],
+      "notes": {
+        "TOP": ["lavande", "bergamote"],
+        "HEART": ["fleur-doranger", "jasmin"],
+        "BASE": ["vanille", "musc-blanc", "ambre"]
+      },
+      "attributes": {
+        "famille": ["floral", "aromatique"],
+        "saison": ["printemps", "automne"],
+        "occasion": ["bureau", "soiree"],
+        "tenue": ["longue"],
+        "sillage": ["modere"]
+      },
+      "variants": [
+        {
+          "sku": "DEMO-LIBRE-50",
+          "concentration": "EDP",
+          "size": 50,
+          "sizeUnit": "ML",
+          "priceDa": 19500,
+          "compareAtDa": null,
+          "stock": 2,
+          "barcodes": ["2000000000183"]
+        },
+        {
+          "sku": "DEMO-LIBRE-90",
+          "concentration": "EDP",
+          "size": 90,
+          "sizeUnit": "ML",
+          "priceDa": 26500,
+          "compareAtDa": null,
+          "stock": 1,
+          "barcodes": ["2000000000190"]
+        }
+      ]
+    },
+    {
+      "slug": "jean-paul-gaultier-le-male-le-parfum",
+      "nameFr": "Le Male Le Parfum",
+      "nameAr": null,
+      "brand": "jean-paul-gaultier",
+      "category": "designer",
+      "gender": "HOMME",
+      "descriptionFr": "Cardamome, lavande et vanille. Élégant et ambré.",
+      "descriptionAr": "هيل وخزامى وفانيليا. أنيق وعنبري.",
+      "inspiredByName": null,
+      "isNew": false,
+      "isBestSeller": false,
+      "isFeatured": false,
+      "images": ["b1.png"],
+      "notes": {
+        "TOP": ["cardamome"],
+        "HEART": ["lavande", "iris"],
+        "BASE": ["vanille", "benjoin"]
+      },
+      "attributes": {
+        "famille": ["ambre", "aromatique"],
+        "saison": ["automne", "hiver"],
+        "occasion": ["soiree"],
+        "tenue": ["longue"],
+        "sillage": ["fort"]
+      },
+      "variants": [
+        {
+          "sku": "DEMO-LMLP-75",
+          "concentration": "PARFUM",
+          "size": 75,
+          "sizeUnit": "ML",
+          "priceDa": 21000,
+          "compareAtDa": null,
+          "stock": 2,
+          "barcodes": ["2000000000206"]
+        }
+      ]
+    },
+    {
+      "slug": "creed-aventus",
+      "nameFr": "Aventus",
+      "nameAr": null,
+      "brand": "creed",
+      "category": "niche",
+      "gender": "HOMME",
+      "descriptionFr": "Ananas, bouleau et musc. La référence fruitée-boisée.",
+      "descriptionAr": "أناناس وبتولا ومسك. المرجع الفاكهي الخشبي.",
+      "inspiredByName": null,
+      "isNew": false,
+      "isBestSeller": false,
+      "isFeatured": false,
+      "images": ["b2.png"],
+      "notes": {
+        "TOP": ["ananas", "bergamote", "pomme"],
+        "HEART": ["bouleau", "jasmin", "patchouli"],
+        "BASE": ["musc-blanc", "ambre", "vanille"]
+      },
+      "attributes": {
+        "famille": ["frais", "oud-boise"],
+        "saison": ["printemps", "ete"],
+        "occasion": ["bureau", "soiree"],
+        "tenue": ["longue"],
+        "sillage": ["fort"]
+      },
+      "variants": [
+        {
+          "sku": "DEMO-AVENTUS-100",
+          "concentration": "EDP",
+          "size": 100,
+          "sizeUnit": "ML",
+          "priceDa": 58000,
+          "compareAtDa": null,
+          "stock": 1,
+          "barcodes": ["2000000000213"]
+        }
+      ]
+    },
+    {
+      "slug": "afnan-supremacy-collectors-edition",
+      "nameFr": "Supremacy Collector's Edition",
+      "nameAr": null,
+      "brand": "afnan",
+      "category": "orientaux",
+      "gender": "HOMME",
+      "descriptionFr": "Extrait boisé et fumé, cuir et patchouli. Très tenace.",
+      "descriptionAr": "خلاصة عطر خشبية مدخنة بالجلد والباتشولي. ثابت جداً.",
+      "inspiredByName": null,
+      "isNew": true,
+      "isBestSeller": false,
+      "isFeatured": false,
+      "images": ["b4.png"],
+      "notes": {
+        "TOP": ["bergamote", "pomme"],
+        "HEART": ["cuir", "patchouli"],
+        "BASE": ["ambre", "musc-blanc", "oud"]
+      },
+      "attributes": {
+        "famille": ["oud-boise"],
+        "saison": ["automne", "hiver"],
+        "occasion": ["soiree"],
+        "tenue": ["tres-longue"],
+        "sillage": ["fort"]
+      },
+      "variants": [
+        {
+          "sku": "DEMO-SUPCE-100",
+          "concentration": "EXTRAIT",
+          "size": 100,
+          "sizeUnit": "ML",
+          "priceDa": 7800,
+          "compareAtDa": null,
+          "stock": 6,
+          "barcodes": ["2000000000220"]
+        }
+      ]
+    },
+    {
+      "slug": "4711-echt-kolnisch-wasser",
+      "nameFr": "Echt Kölnisch Wasser",
+      "nameAr": null,
+      "brand": "4711",
+      "category": "designer",
+      "gender": "MIXTE",
+      "descriptionFr": "Eau de Cologne classique : agrumes, romarin et néroli. Très frais.",
+      "descriptionAr": "كولونيا كلاسيكية: حمضيات وإكليل الجبل ونيرولي. منعش جداً.",
+      "inspiredByName": null,
+      "isNew": false,
+      "isBestSeller": false,
+      "isFeatured": false,
+      "images": ["b1.png"],
+      "notes": {
+        "TOP": ["citron", "bergamote"],
+        "HEART": ["lavande", "fleur-doranger"],
+        "BASE": ["musc-blanc"]
+      },
+      "attributes": {
+        "famille": ["frais", "aromatique"],
+        "saison": ["ete"],
+        "occasion": ["quotidien"],
+        "tenue": ["legere"],
+        "sillage": ["intime"]
+      },
+      "variants": [
+        {
+          "sku": "DEMO-4711-100",
+          "concentration": "EDC",
+          "size": 100,
+          "sizeUnit": "ML",
+          "priceDa": 2900,
+          "compareAtDa": null,
+          "stock": 10,
+          "barcodes": ["2000000000237"]
+        }
+      ]
+    },
+    {
+      "slug": "ard-al-zaafaran-bakhoor-dirham",
+      "nameFr": "Bakhoor Dirham",
+      "nameAr": "بخور درهم",
+      "brand": "ard-al-zaafaran",
+      "category": "bakhoor",
+      "gender": "MIXTE",
+      "descriptionFr": "Morceaux de bakhoor parfumés au oud et à la rose, à brûler sur charbon.",
+      "descriptionAr": "قطع بخور معطرة بالعود والورد، تحرق على الفحم.",
+      "inspiredByName": null,
+      "isNew": false,
+      "isBestSeller": false,
+      "isFeatured": false,
+      "images": ["b5.png"],
+      "notes": {
+        "TOP": [],
+        "HEART": ["rose"],
+        "BASE": ["oud", "encens", "ambre"]
+      },
+      "attributes": {
+        "famille": ["oud-boise"],
+        "saison": [],
+        "occasion": []
+      },
+      "variants": [
+        {
+          "sku": "DEMO-BAKHOOR-DIRHAM-50",
+          "concentration": null,
+          "size": 50,
+          "sizeUnit": "G",
+          "priceDa": 1500,
+          "compareAtDa": null,
+          "stock": 30,
+          "barcodes": ["2000000000244"]
+        }
+      ]
+    },
+    {
+      "slug": "lattafa-yara-brume",
+      "nameFr": "Yara brume corps & cheveux",
+      "nameAr": null,
+      "brand": "lattafa",
+      "category": "brumes-et-huiles",
+      "gender": "FEMME",
+      "descriptionFr": "La signature de Yara en brume légère pour le corps et les cheveux.",
+      "descriptionAr": "رائحة يارا في بخاخ خفيف للجسم والشعر.",
+      "inspiredByName": null,
+      "isNew": false,
+      "isBestSeller": false,
+      "isFeatured": false,
+      "images": ["b3.png"],
+      "notes": {
+        "TOP": ["fleur-doranger"],
+        "HEART": ["jasmin"],
+        "BASE": ["vanille", "musc-blanc"]
+      },
+      "attributes": {
+        "famille": ["gourmand", "floral"],
+        "saison": ["printemps", "ete"],
+        "occasion": ["quotidien"],
+        "tenue": ["legere"],
+        "sillage": ["intime"]
+      },
+      "variants": [
+        {
+          "sku": "DEMO-YARA-MIST-250",
+          "concentration": "BRUME",
+          "size": 250,
+          "sizeUnit": "ML",
+          "priceDa": 2200,
+          "compareAtDa": null,
+          "stock": 15,
+          "barcodes": ["2000000000251"]
+        }
+      ]
+    },
+    {
+      "slug": "al-haramain-amber-oud-huile",
+      "nameFr": "Amber Oud huile parfumée",
+      "nameAr": null,
+      "brand": "al-haramain",
+      "category": "brumes-et-huiles",
+      "gender": "MIXTE",
+      "descriptionFr": "Huile concentrée sans alcool, à appliquer sur la peau.",
+      "descriptionAr": "زيت عطري مركز بدون كحول يوضع على الجلد.",
+      "inspiredByName": null,
+      "isNew": false,
+      "isBestSeller": false,
+      "isFeatured": false,
+      "images": ["b2.png"],
+      "notes": {
+        "TOP": [],
+        "HEART": ["miel"],
+        "BASE": ["ambre", "oud", "vanille"]
+      },
+      "attributes": {
+        "famille": ["ambre", "oud-boise"],
+        "saison": ["automne", "hiver"],
+        "occasion": ["soiree"],
+        "tenue": ["tres-longue"],
+        "sillage": ["modere"]
+      },
+      "variants": [
+        {
+          "sku": "DEMO-AO-OIL-12",
+          "concentration": "HUILE",
+          "size": 12,
+          "sizeUnit": "ML",
+          "priceDa": 2600,
+          "compareAtDa": null,
+          "stock": 12,
+          "barcodes": ["2000000000268"]
+        }
+      ]
+    },
+    {
+      "slug": "lattafa-coffret-khamrah",
+      "nameFr": "Coffret Khamrah",
+      "nameAr": null,
+      "brand": "lattafa",
+      "category": "coffrets",
+      "gender": "MIXTE",
+      "descriptionFr": "Khamrah 100 ml avec son étui cadeau, prêt à offrir.",
+      "descriptionAr": "خمرة 100 مل في علبة هدية جاهزة.",
+      "inspiredByName": null,
+      "isNew": false,
+      "isBestSeller": false,
+      "isFeatured": false,
+      "images": ["b4.png"],
+      "notes": {
+        "TOP": ["cannelle", "cardamome"],
+        "HEART": ["datte", "praline"],
+        "BASE": ["vanille", "oud"]
+      },
+      "attributes": {
+        "famille": ["gourmand"],
+        "saison": ["hiver"],
+        "occasion": ["evenement"]
+      },
+      "variants": [
+        {
+          "sku": "DEMO-COFFRET-KHAMRAH",
+          "concentration": "EDP",
+          "size": 100,
+          "sizeUnit": "ML",
+          "priceDa": 7900,
+          "compareAtDa": null,
+          "stock": 4,
+          "barcodes": ["2000000000275"]
+        }
+      ]
+    }
+  ]
+}

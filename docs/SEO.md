@@ -1,0 +1,47 @@
+# SEO
+
+## 1. Rendering
+
+The storefront is **server-rendered** (React Router framework mode, see D-019), so crawlers and WhatsApp, Instagram and Facebook previews receive real HTML with prices and stock. The admin is client-only and `noindex`.
+
+## 2. URL scheme
+
+French is the default and has no prefix; Arabic is under `/ar`. Slugs are Latin (transliterated) and shared by both languages, so a product keeps one identity.
+
+| Page | FR | AR |
+|---|---|---|
+| Home | `/` | `/ar` |
+| Shop | `/parfums` | `/ar/parfums` |
+| Gender | `/parfums/homme` · `/femme` · `/mixte` | `/ar/parfums/homme`… |
+| Category | `/rayon/orientaux` | `/ar/rayon/orientaux` |
+| Brand list / page | `/marques` · `/marques/lattafa` | `/ar/marques/lattafa` |
+| Product | `/parfum/lattafa-khamrah` | `/ar/parfum/lattafa-khamrah` |
+| CMS | `/page/livraison-retours` | `/ar/page/livraison-retours` |
+| Search, cart, checkout, tracking | `/recherche` `/panier` `/commande` `/suivi` | same under `/ar` (all `noindex`) |
+
+The product URL drops the gender segment that §9.3 suggested (`/parfums/homme/…`). The gender can be edited, and a URL that changes with it would cost a 301 every time. The breadcrumb still shows the gender. A changed slug creates a `SlugRedirect` and returns a **301**. A deleted product returns **410**.
+
+## 3. Per-page checklist
+
+- [ ] Unique `<title>` and meta description. Admin-editable (product, category, brand, page) with fallbacks:
+  - product: `{Name} {Concentration} {Size} – {Brand} | Amir Parfume` / description from the first 155 characters of the description, plus « Paiement à la livraison, 69 wilayas »
+- [ ] One `<h1>`; semantic landmarks; descriptive alt text (`{Brand} {Name} {Concentration} {size} ml, flacon`)
+- [ ] `<html lang dir>`; canonical; hreflang `fr-DZ`, `ar-DZ`, `x-default` (→ FR)
+- [ ] Filtered or sorted listings: canonical → the unfiltered listing, plus `noindex,follow` when a query string is present
+- [ ] Open Graph + Twitter card with a product image (Cloudinary 1200×630 crop on noir); site default `og-image.png`
+- [ ] Breadcrumbs on listing and product pages
+
+## 4. Structured data (JSON-LD)
+
+- `Product` + `Offer` (priceCurrency DZD, price, availability, url, itemCondition New, seller). One Offer per variant through `AggregateOffer` when several sizes exist.
+- `AggregateRating`: **never** (no reviews, D-012)
+- `BreadcrumbList` on listing and product pages
+- `Organization` + `Store` (name Amir Parfume, address Mohammadia 16131 Alger DZ, geo 36.7267615 / 3.1525325, telephone +213540567653, `openingHoursSpecification` from settings, sameAs Instagram and TikTok)
+- `FAQPage` on the FAQ page
+
+## 5. Technical
+
+- `sitemap.xml` generated from the DB: products, categories, brands and pages in both languages, with `xhtml:link` alternates and lastmod
+- `robots.txt`: disallow `/admin`, `/api`, `/panier`, `/commande`, `/suivi`, `/recherche` (and `/ar/` equivalents); link to the sitemap
+- Local SEO: name, address and phone in the footer and on Contact identical to the Google Business Profile; Maps embed on Contact
+- Validate with the Rich Results Test; set up Search Console (steps in DEPLOYMENT.md)

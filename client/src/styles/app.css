@@ -1,0 +1,146 @@
+@import "tailwindcss";
+
+/* Self-hosted, subset WOFF2 (scripts/subset-fonts.sh). unicode-range keeps Arabic files off French pages. */
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("/fonts/bodoni-moda.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122;
+}
+@font-face {
+  font-family: "Manrope";
+  src: url("/fonts/manrope.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122;
+}
+@font-face {
+  font-family: "Amiri";
+  src: url("/fonts/amiri-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "Amiri";
+  src: url("/fonts/amiri-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "Tajawal";
+  src: url("/fonts/tajawal-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "Tajawal";
+  src: url("/fonts/tajawal-medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "Tajawal";
+  src: url("/fonts/tajawal-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+/* Design tokens — docs/DESIGN.md (accent: champagne, D-002) */
+@theme {
+  --color-noir: #0b0b0c;
+  --color-charbon: #161618;
+  --color-graphite: #2a2a2d;
+  --color-ligne: #2f2f33;
+  --color-ivoire: #f5f2ec;
+  --color-fumee: #9a9a9f;
+  --color-fumee-fonce: #6e6e74; /* non-text only */
+  --color-accent: #c8a96a;
+  --color-accent-vif: #dcc392;
+  --color-danger: #e5484d;
+
+  /* Fonts: Latin faces first; Arabic faces catch Arabic glyphs via unicode-range. */
+  --font-display: "Bodoni Moda", "Amiri", "Didot", serif;
+  --font-sans: "Manrope", "Tajawal", system-ui, sans-serif;
+
+  --text-display: clamp(2.6rem, 7.4vw, 5.75rem);
+  --text-display--line-height: 1.02;
+  --text-h2: clamp(1.9rem, 4.2vw, 3.25rem);
+  --text-h2--line-height: 1.05;
+  --text-h3: 1.375rem;
+  --text-micro: 0.6875rem;
+
+  --radius-xs: 2px;
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    color-scheme: dark;
+    scrollbar-color: var(--color-graphite) var(--color-noir);
+  }
+  body {
+    @apply bg-noir text-ivoire font-sans antialiased;
+    line-height: 1.6;
+  }
+  :lang(ar) body,
+  [dir="rtl"] body {
+    font-family: "Tajawal", "Manrope", system-ui, sans-serif;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    text-wrap: balance;
+  }
+  [dir="rtl"] :is(h1, h2, h3) {
+    font-family: "Amiri", serif;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-noir);
+  }
+  :focus-visible {
+    outline: 1.5px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+  a {
+    text-underline-offset: 0.22em;
+  }
+}
+
+@utility opsz-24 {
+  font-variation-settings: "opsz" 24;
+}
+@utility opsz-40 {
+  font-variation-settings: "opsz" 40;
+}
+@utility opsz-60 {
+  font-variation-settings: "opsz" 60;
+}
+/* Figures with units stay an LTR run inside Arabic text ("6 900 دج", "100 مل"). */
+@utility num {
+  font-variant-numeric: tabular-nums lining-nums;
+  unicode-bidi: isolate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

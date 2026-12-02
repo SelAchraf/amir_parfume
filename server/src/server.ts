@@ -1,0 +1,27 @@
+import { createApp } from "./app.js";
+import { env } from "./config/env.js";
+import { logger } from "./lib/logger.js";
+import { prisma } from "./lib/prisma.js";
+
+const app = createApp();
+const server = app.listen(env.PORT, () => logger.info({ port: env.PORT }, "api listening"));
+
+/** Hourly sweep of expired sessions (ARCHITECTURE.md §5). */
+async function sweepSessions() {
+  try {
+    const { count } = await prisma.session.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+    if (count) logger.info({ count }, "expired sessions removed");
+  } catch (err) {
+    logger.error({ err }, "session sweep failed");
+  }
+}
+const sweep = setInterval(sweepSessions, 60 * 60 * 1000);
+sweep.unref();
+
+function shutdown(signal: string) {
+  logger.info({ signal }, "shutting down");
+  clearInterval(sweep);
+  server.close(() => void prisma.$disconnect().finally(() => process.exit(0)));
+}
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));

@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amir Parfume — Direction B · Étagère (safran)</title>
+<link rel="icon" href="../logo/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="base.css">
+<style>
+  :root { --accent: #d9822b; --accent-vif: #eb9a4a; }
+  [dir="rtl"] .flip { transform: scaleX(-1); }
+  section { padding-block: clamp(64px, 10vw, 128px); }
+
+  /* ---------- HERO: the night shelf ---------- */
+  .etagere { padding-block: clamp(32px, 6vw, 72px) 0; position: relative; overflow: hidden; }
+  .etagere .top { display: grid; grid-template-columns: 7fr 5fr; gap: var(--s6); align-items: end; }
+  .etagere h1 { font-size: clamp(2.5rem, 6.6vw, 5.25rem); font-variation-settings: "opsz" 56; max-width: 14ch; }
+  .etagere .ar-mark { font: 700 clamp(5rem, 15vw, 12rem)/0.8 var(--f-display-ar); color: var(--accent); text-align: end; user-select: none; margin: 0; }
+  [dir="rtl"] .etagere .ar-mark { text-align: start; font-family: var(--f-display); font-weight: 500; font-size: clamp(4rem, 11vw, 9rem); }
+  .etagere .lede { color: var(--fumee); max-width: 44ch; margin: var(--s5) 0 0; }
+
+  .shelf { position: relative; margin-top: clamp(32px, 5vw, 56px); }
+  .shelf .light { position: absolute; inset-inline: 4%; top: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--ivoire) 15%, var(--ivoire) 85%, transparent); opacity: .55; box-shadow: 0 6px 24px 2px rgb(245 242 236 / 0.25); }
+  .shelf .wash { position: absolute; inset: 2px 0 0; background: linear-gradient(to bottom, rgb(245 242 236 / 0.08), transparent 70%); pointer-events: none; }
+  .shelf ol { list-style: none; margin: 0; padding: var(--s7) 0 0; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; gap: var(--s4); position: relative; }
+  .shelf li button { display: grid; justify-items: center; gap: var(--s3); width: 100%; background: none; border: 0; padding: 0 0 var(--s4); }
+  .shelf li svg.bottle { width: 72%; aspect-ratio: 2 / 3; height: auto; transition: transform var(--d-slow) var(--ease), filter var(--d-mid); filter: brightness(.62) drop-shadow(0 18px 18px rgb(0 0 0 / .6)); }
+  .shelf li .nm { font-size: var(--t-small); color: var(--fumee); transition: color var(--d-fast); }
+  .shelf li button:hover svg.bottle { filter: brightness(.85) drop-shadow(0 18px 18px rgb(0 0 0 / .6)); transform: translateY(-6px); }
+  .shelf li button[aria-pressed="true"] svg.bottle { filter: brightness(1.05) drop-shadow(0 24px 24px rgb(0 0 0 / .7)); transform: translateY(-14px) scale(1.06); }
+  .shelf li button[aria-pressed="true"] .nm { color: var(--ivoire); }
+  .shelf .board { height: 14px; background: linear-gradient(to bottom, #232326, #121214); border-top: 1px solid #3a3a3f; }
+  .shelf .board-shadow { height: 40px; background: linear-gradient(to bottom, rgb(0 0 0 / .5), transparent); }
+
+  .quick { display: grid; grid-template-columns: 1.3fr 1fr auto; gap: var(--s6); align-items: center; padding: var(--s5) 0 var(--s6); border-bottom: 1px solid var(--ligne); }
+  .quick h2 { font-size: clamp(1.6rem, 3vw, 2.25rem); }
+  .quick .meta { color: var(--fumee); font-size: var(--t-small); margin-top: var(--s2); }
+  .quick .buy { display: flex; gap: var(--s2); }
+  .quick .mid { display: grid; gap: var(--s3); }
+  @media (max-width: 860px) {
+    .etagere .top { grid-template-columns: 1fr; }
+    .etagere .ar-mark { position: absolute; top: 12px; inset-inline-end: 8px; font-size: 5.5rem; opacity: .9; }
+    .etagere h1 { padding-top: 64px; }
+    .shelf ol { grid-template-columns: repeat(5, 34%); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-inline: 4%; gap: var(--s2); }
+    .shelf li { scroll-snap-align: center; }
+    .quick { grid-template-columns: 1fr; gap: var(--s4); }
+    .quick .buy .btn-primary { flex: 1; }
+  }
+
+  .trust-line { display: flex; gap: var(--s6); flex-wrap: wrap; padding-block: var(--s4); font-size: var(--t-small); color: var(--fumee); }
+  .trust-line span { display: inline-flex; gap: var(--s2); align-items: center; }
+  .trust-line svg { width: 18px; height: 18px; color: var(--accent); }
+
+  /* ---------- SHOP: shelves of cards ---------- */
+  .head { display: flex; align-items: end; justify-content: space-between; gap: var(--s5); margin-bottom: var(--s6); flex-wrap: wrap; }
+  .head a { font-size: 0.875rem; display: inline-flex; gap: var(--s2); align-items: center; }
+  .head a svg { width: 16px; height: 16px; }
+  .row-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s5); margin-top: var(--s6); }
+  @media (max-width: 860px) {
+    .row-cards { grid-template-columns: repeat(4, 62%); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: var(--s3); margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
+    .row-cards .card { scroll-snap-align: start; }
+  }
+
+  /* ---------- INSPIRÉ DE: drenched saffron ---------- */
+  .safran { background: var(--accent); color: var(--noir); }
+  .safran ::selection { background: var(--noir); color: var(--accent); }
+  .safran .grid { display: grid; grid-template-columns: 5fr 7fr; gap: var(--s8); align-items: start; }
+  .safran p { max-width: 40ch; margin: var(--s5) 0 0; color: #2b1a08; }
+  .safran .fine { font-size: var(--t-small); margin-top: var(--s6); color: #3a2410; }
+  .pairs { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgb(11 11 12 / .35); }
+  .pairs li a { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: var(--s4); align-items: baseline; padding-block: var(--s5); border-bottom: 1px solid rgb(11 11 12 / .35); text-decoration: none; }
+  .pairs .orig { font-size: var(--t-small); color: #2b1a08; }
+  .pairs .orig b { display: block; font: 500 1.25rem/1.2 var(--f-display); color: var(--noir); font-variation-settings: "opsz" 24; }
+  [dir="rtl"] .pairs .orig b, [dir="rtl"] .pairs .ours b { font-family: var(--f-display-ar); font-weight: 700; }
+  .pairs .ours b { display: block; font: 500 1.25rem/1.2 var(--f-display); font-variation-settings: "opsz" 24; }
+  .pairs .ours { font-size: var(--t-small); color: #2b1a08; }
+  .pairs svg { width: 20px; height: 20px; }
+  .pairs .p { font-weight: 700; white-space: nowrap; }
+  .pairs li a:hover .ours b { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+  .safran :focus-visible { outline-color: var(--noir); }
+  @media (max-width: 860px) {
+    .safran .grid { grid-template-columns: 1fr; gap: var(--s6); }
+    .pairs li a { grid-template-columns: 1fr auto; row-gap: var(--s2); }
+    .pairs svg { display: none; }
+    .pairs .orig { grid-column: 1 / -1; }
+  }
+
+  /* ---------- MOODS ---------- */
+  .moods .chips { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s6); }
+  .chip { display: inline-flex; align-items: baseline; gap: var(--s3); padding: var(--s3) var(--s5); border: 1px solid var(--ligne); border-radius: 999px; text-decoration: none; transition: border-color var(--d-fast), background var(--d-fast); }
+  .chip b { font: 400 clamp(1.3rem, 2.4vw, 1.75rem)/1.1 var(--f-display); font-variation-settings: "opsz" 24; }
+  [dir="rtl"] .chip b { font-family: var(--f-display-ar); }
+  .chip span { font-size: var(--t-small); color: var(--fumee); }
+  .chip:hover { border-color: var(--accent); background: color-mix(in oklab, var(--accent) 8%, transparent); }
+
+  /* ---------- RAYONS: editorial list ---------- */
+  .rayons { border-top: 1px solid var(--ligne); }
+  .rayon-list { list-style: none; margin: var(--s6) 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s8); }
+  .rayon-list a { display: grid; grid-template-columns: 56px 1fr auto; gap: var(--s4); align-items: center; padding-block: var(--s4); border-bottom: 1px solid var(--ligne); text-decoration: none; }
+  .rayon-list .thumb { width: 56px; height: 56px; background: radial-gradient(60% 60% at 50% 40%, #26262a, #121214); display: grid; place-items: center; }
+  .rayon-list .thumb svg { height: 46px; width: auto; }
+  .rayon-list h3 { font-size: 1.375rem; }
+  .rayon-list .s { font-size: var(--t-small); color: var(--fumee); }
+  .rayon-list .go { width: 18px; height: 18px; color: var(--fumee); transition: transform var(--d-mid) var(--ease), color var(--d-fast); }
+  .rayon-list a:hover .go { color: var(--accent); transform: translateX(4px); }
+  [dir="rtl"] .rayon-list a:hover .go { transform: scaleX(-1) translateX(4px); }
+  @media (max-width: 860px) { .rayon-list { grid-template-columns: 1fr; } }
+
+  /* ---------- VISIT ---------- */
+  .visite .grid { display: grid; grid-template-columns: 6fr 5fr; gap: var(--s8); align-items: start; }
+  .visite p { color: var(--fumee); max-width: 46ch; }
+  .hours { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+  .hours td { padding: var(--s3) 0; border-bottom: 1px solid var(--ligne); }
+  .hours td:last-child { text-align: end; }
+  .hours tr[aria-current] td { color: var(--accent); }
+  .visite .contact { display: flex; gap: var(--s3); flex-wrap: wrap; margin-top: var(--s6); }
+  .addr { display: flex; gap: var(--s3); align-items: flex-start; margin-top: var(--s5); }
+  .addr svg { width: 20px; height: 20px; color: var(--accent); flex: none; margin-top: 3px; }
+  @media (max-width: 860px) { .visite .grid { grid-template-columns: 1fr; gap: var(--s7); } }
+</style>
+</head>
+<body>
+
+<div class="annonce"><div class="wrap">
+  <span data-ar="<b>الدفع عند الاستلام</b>"><b>Paiement à la livraison</b></span>
+  <span class="sep hide-sm">·</span>
+  <span class="hide-sm" data-ar="التوصيل إلى 69 ولاية">Livraison dans les 69 wilayas</span>
+</div></div>
+
+<header class="site-header"><div class="wrap">
+  <button class="icon-btn burger" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
+  <a class="logo" href="#" aria-label="Amir Parfume, accueil"><img src="../logo/logo-horizontal-dark.svg" alt="Amir Parfume" width="126" height="46"></a>
+  <nav class="nav" aria-label="Principale">
+    <a href="#" data-ar="رجالي">Homme</a><a href="#" data-ar="نسائي">Femme</a><a href="#" data-ar="مختلط">Mixte</a>
+    <a href="#" data-ar="شرقي">Orientaux</a><a href="#" data-ar="نيش">Niche</a><a href="#" data-ar="مستوحاة">Inspirés</a><a href="#" data-ar="بخور">Bakhoor</a><a href="#" data-ar="الماركات">Marques</a>
+  </nav>
+  <div class="tools">
+    <button class="lang" data-lang>عربي</button>
+    <button class="icon-btn" aria-label="Rechercher"><svg><use href="#i-search"/></svg></button>
+    <button class="icon-btn hide-xs" aria-label="Favoris"><svg><use href="#i-heart"/></svg></button>
+    <button class="icon-btn" aria-label="Panier, 2 articles"><svg><use href="#i-bag"/></svg><span class="badge-count">2</span></button>
+  </div>
+</div></header>
+
+<main>
+  <!-- HERO: the night shelf -->
+  <section class="etagere" aria-labelledby="h1"><div class="wrap">
+    <div class="top">
+      <div>
+        <h1 id="h1" data-ar="عود، عنبر وإلهامات كبرى، من المحمدية إلى 69 ولاية">Oud, ambre et grandes inspirations, de Mohammadia aux 69 wilayas</h1>
+        <p class="lede" data-ar="اختر من الرف. تدفع عند الاستلام.">Choisissez sur l’étagère. Vous payez à la livraison.</p>
+      </div>
+      <p class="ar-mark" aria-hidden="true" data-ar="Amir">عطور</p>
+    </div>
+
+    <div class="shelf" data-shelf>
+      <div class="light"></div><div class="wash"></div>
+      <ol>
+        <li><button aria-pressed="false" data-name="Dirham Oud" data-brand="Ard Al Zaafaran" data-meta="Eau de parfum · oud, safran, rose" data-sizes="10 ml:800,100 ml:3900"><svg class="bottle" viewBox="0 0 200 300"><use href="#b2"/></svg><span class="nm">Dirham Oud</span></button></li>
+        <li><button aria-pressed="false" data-name="9 PM" data-brand="Afnan" data-meta="Eau de parfum · vanille, cannelle, lavande" data-sizes="10 ml:1100,100 ml:6500"><svg class="bottle" viewBox="0 0 200 300"><use href="#b3"/></svg><span class="nm">9 PM</span></button></li>
+        <li><button aria-pressed="true" data-name="Khamrah" data-brand="Lattafa" data-meta="Eau de parfum · cannelle, datte, praline, oud" data-sizes="10 ml:1200,100 ml:6900"><svg class="bottle" viewBox="0 0 200 300"><use href="#b4"/></svg><span class="nm">Khamrah</span></button></li>
+        <li><button aria-pressed="false" data-name="Ana Abiyedh Rouge" data-brand="Lattafa" data-meta="Eau de parfum · ambré, safran, cèdre" data-sizes="10 ml:900,60 ml:4200"><svg class="bottle" viewBox="0 0 200 300"><use href="#b1"/></svg><span class="nm">Ana Abiyedh Rouge</span></button></li>
+        <li><button aria-pressed="false" data-name="Mousuf" data-brand="Ard Al Zaafaran" data-meta="Eau de parfum · ambre, musc, bois" data-sizes="10 ml:700,100 ml:3200"><svg class="bottle" viewBox="0 0 200 300"><use href="#b1"/></svg><span class="nm">Mousuf</span></button></li>
+      </ol>
+      <div class="board"></div><div class="board-shadow"></div>
+    </div>
+
+    <div class="quick" data-sizes aria-live="polite">
+      <div>
+        <span class="micro muted" data-q="brand">Lattafa</span>
+        <h2 data-q="name">Khamrah</h2>
+        <div class="meta" data-q="meta">Eau de parfum · cannelle, datte, praline, oud</div>
+      </div>
+      <div class="mid">
+        <div class="sizes" role="group" aria-label="Contenance" data-q="sizes"></div>
+        <div class="price num"><span class="now" data-now>6 900 DA</span><span class="muted" style="font-size:var(--t-small)" data-ar="متوفر">En stock</span></div>
+      </div>
+      <div class="buy">
+        <button class="btn btn-primary" data-ar="أضف إلى السلة">Ajouter au panier</button>
+        <a class="btn btn-ghost" href="https://wa.me/213540567653" aria-label="Commander sur WhatsApp"><svg><use href="#i-chat"/></svg></a>
+      </div>
+    </div>
+    <div class="trust-line">
+      <span><svg><use href="#i-cash"/></svg><span data-ar="الدفع عند الاستلام">Paiement à la livraison</span></span>
+      <span><svg><use href="#i-truck"/></svg><span data-ar="69 ولاية، للمنزل أو مكتب التوصيل">69 wilayas, domicile ou stop-desk</span></span>
+      <span><svg><use href="#i-store"/></svg><span data-ar="محل في المحمدية">Boutique à Mohammadia</span></span>
+    </div>
+    <span class="placeholder-tag" style="position:static;display:block;padding-bottom:var(--s3)">Flacons : visuels provisoires</span>
+  </div></section>
+
+  <!-- SHOP -->
+  <section aria-labelledby="h-shop" style="padding-top:clamp(48px,7vw,96px)"><div class="wrap" data-tabs>
+    <div class="head">
+      <h2 id="h-shop" data-ar="في المحل الآن">En boutique cette semaine</h2>
+      <a href="#"><span data-ar="كل العطور">Tous les parfums</span><svg class="flip"><use href="#i-arrow"/></svg></a>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Sélection">
+      <button class="tab" role="tab" data-key="new" aria-selected="true" data-ar="جديد">Nouveautés</button>
+      <button class="tab" role="tab" data-key="best" aria-selected="false" data-ar="الأكثر مبيعاً">Meilleures ventes</button>
+      <button class="tab" role="tab" data-key="promo" aria-selected="false" data-ar="تخفيضات">Promotions</button>
+    </div>
+    <div class="row-cards">
+      <a class="card" href="#" data-tab="new best"><div class="stage"><span class="placeholder-tag">Visuel provisoire</span><svg class="bottle" viewBox="0 0 200 300"><use href="#b2"/></svg></div><span class="micro brand">Ard Al Zaafaran</span><h3>Dirham Oud</h3><span class="meta">Eau de parfum · 100 ml</span><div class="price num"><span class="now">3 900 DA</span></div></a>
+      <a class="card" href="#" data-tab="new promo"><div class="stage"><span class="placeholder-tag">Visuel provisoire</span><svg class="bottle" viewBox="0 0 200 300"><use href="#b1"/></svg></div><span class="micro brand">Lattafa</span><h3>Ana Abiyedh Rouge</h3><span class="meta">Eau de parfum · 60 ml</span><div class="price num"><span class="now">4 200 DA</span><span class="was">4 900 DA</span><span class="off">−14 %</span></div></a>
+      <a class="card" href="#" data-tab="new best"><div class="stage"><span class="placeholder-tag">Visuel provisoire</span><svg class="bottle" viewBox="0 0 200 300"><use href="#b3"/></svg></div><span class="micro brand">Afnan</span><h3>9 PM</h3><span class="meta">Eau de parfum · 100 ml</span><div class="price num"><span class="now">6 500 DA</span></div></a>
+      <a class="card" href="#" data-tab="best promo new"><div class="stage"><span class="placeholder-tag">Visuel provisoire</span><svg class="bottle" viewBox="0 0 200 300"><use href="#b4"/></svg></div><span class="micro brand">Armaf</span><h3>Club de Nuit Intense</h3><span class="meta">Eau de toilette · 105 ml</span><div class="price num"><span class="now">7 200 DA</span><span class="was">7 900 DA</span><span class="off">−9 %</span></div></a>
+    </div>
+  </div></section>
+
+  <!-- INSPIRÉ DE: saffron field -->
+  <section class="safran" aria-labelledby="h-insp"><div class="wrap grid">
+    <div>
+      <h2 id="h-insp" data-ar="مستوحى من، بالاسم">Inspiré de, et on le dit</h2>
+      <p data-ar="نذكر العطر الأصلي لتعرف ما ستشمّه، وبسعر في متناولك.">Nous citons le parfum d’origine pour que vous sachiez à quoi vous attendre, au prix d’ici.</p>
+      <p class="fine" data-ar="عطور «مستوحاة من» هي إبداعات مستقلة لدور أخرى. ليست نسخاً ولا علاقة لها بالعلامة الأصلية.">Les parfums « inspirés de » sont des créations d’autres maisons. Ce ne sont pas des copies et ils ne sont pas affiliés à la marque d’origine.</p>
+    </div>
+    <ul class="pairs reveal">
+      <li><a href="#"><span class="orig"><b>Baccarat Rouge 540</b>Maison Francis Kurkdjian</span><svg class="flip"><use href="#i-arrow"/></svg><span class="ours"><b>Ana Abiyedh Rouge</b>Lattafa · 60 ml</span><span class="p num">4 200 DA</span></a></li>
+      <li><a href="#"><span class="orig"><b>Aventus</b>Creed</span><svg class="flip"><use href="#i-arrow"/></svg><span class="ours"><b>Club de Nuit Intense</b>Armaf · 105 ml</span><span class="p num">7 200 DA</span></a></li>
+      <li><a href="#"><span class="orig"><b>Ultra Male</b>Jean Paul Gaultier</span><svg class="flip"><use href="#i-arrow"/></svg><span class="ours"><b>9 PM</b>Afnan · 100 ml</span><span class="p num">6 500 DA</span></a></li>
+    </ul>
+  </div></section>
+
+  <!-- MOODS -->
+  <section class="moods" aria-labelledby="h-mood"><div class="wrap">
+    <h2 id="h-mood" data-ar="اختر حسب الرائحة">Choisir par l’odeur</h2>
+    <div class="chips">
+      <a class="chip" href="#"><b data-ar="عودي">Oud &amp; boisé</b><span>santal, vétiver</span></a>
+      <a class="chip" href="#"><b data-ar="عنبري">Ambré</b><span>résines, vanille</span></a>
+      <a class="chip" href="#"><b data-ar="حلو">Gourmand</b><span>praline, datte</span></a>
+      <a class="chip" href="#"><b data-ar="زهري">Floral</b><span>rose, jasmin</span></a>
+      <a class="chip" href="#"><b data-ar="منعش">Frais</b><span>agrumes, marin</span></a>
+      <a class="chip" href="#"><b data-ar="مسكي">Musqué</b><span>musc blanc</span></a>
+      <a class="chip" href="#"><b data-ar="عطري">Aromatique</b><span>lavande, herbes</span></a>
+    </div>
+  </div></section>
+
+  <!-- RAYONS -->
+  <section class="rayons" aria-labelledby="h-ray"><div class="wrap">
+    <h2 id="h-ray" data-ar="الأقسام">Les rayons</h2>
+    <ul class="rayon-list">
+      <li><a href="#"><span class="thumb"><svg viewBox="0 0 200 300"><use href="#b2"/></svg></span><span><h3 data-ar="شرقي">Orientaux</h3><span class="s">Lattafa, Ard Al Zaafaran, Afnan</span></span><svg class="go flip"><use href="#i-arrow"/></svg></a></li>
+      <li><a href="#"><span class="thumb"><svg viewBox="0 0 200 300"><use href="#b1"/></svg></span><span><h3 data-ar="مستوحاة">Inspirés</h3><span class="s" data-ar="مع ذكر الأصل">Avec le nom de l’original</span></span><svg class="go flip"><use href="#i-arrow"/></svg></a></li>
+      <li><a href="#"><span class="thumb"><svg viewBox="0 0 200 300"><use href="#b4"/></svg></span><span><h3 data-ar="مصممون">Designer</h3><span class="s" data-ar="الدور العالمية">Grandes maisons</span></span><svg class="go flip"><use href="#i-arrow"/></svg></a></li>
+      <li><a href="#"><span class="thumb"><svg viewBox="0 0 200 300"><use href="#b3"/></svg></span><span><h3 data-ar="نيش">Niche</h3><span class="s" data-ar="إبداعات نادرة">Créations confidentielles</span></span><svg class="go flip"><use href="#i-arrow"/></svg></a></li>
+      <li><a href="#"><span class="thumb"><svg viewBox="0 0 200 300"><use href="#b2"/></svg></span><span><h3 data-ar="بخور">Bakhoor</h3><span class="s" data-ar="بخور ومباخر">Encens à brûler</span></span><svg class="go flip"><use href="#i-arrow"/></svg></a></li>
+      <li><a href="#"><span class="thumb"><svg viewBox="0 0 200 300"><use href="#b1"/></svg></span><span><h3 data-ar="عينات">Décants</h3><span class="s num">5 · 10 ml</span></span><svg class="go flip"><use href="#i-arrow"/></svg></a></li>
+      <li><a href="#"><span class="thumb"><svg viewBox="0 0 200 300"><use href="#b4"/></svg></span><span><h3 data-ar="علب هدايا">Coffrets</h3><span class="s" data-ar="للهدايا">Pour offrir</span></span><svg class="go flip"><use href="#i-arrow"/></svg></a></li>
+      <li><a href="#"><span class="thumb"><svg viewBox="0 0 200 300"><use href="#b3"/></svg></span><span><h3 data-ar="بخاخ وزيوت">Brumes &amp; huiles</h3><span class="s" data-ar="للجسم والشعر">Corps et cheveux</span></span><svg class="go flip"><use href="#i-arrow"/></svg></a></li>
+    </ul>
+  </div></section>
+
+  <!-- BRANDS -->
+  <div class="marquee" aria-label="Marques disponibles"><div class="marquee-track">
+    <span>LATTAFA</span><span>ARD AL ZAAFARAN</span><span>AFNAN</span><span>ARMAF</span><span>RASASI</span><span>AL HARAMAIN</span><span>MAISON ALHAMBRA</span><span>FRENCH AVENUE</span>
+    <span aria-hidden="true">LATTAFA</span><span aria-hidden="true">ARD AL ZAAFARAN</span><span aria-hidden="true">AFNAN</span><span aria-hidden="true">ARMAF</span><span aria-hidden="true">RASASI</span><span aria-hidden="true">AL HARAMAIN</span><span aria-hidden="true">MAISON ALHAMBRA</span><span aria-hidden="true">FRENCH AVENUE</span>
+  </div></div>
+
+  <!-- VISIT -->
+  <section class="visite" aria-labelledby="h-visit"><div class="wrap grid">
+    <div>
+      <h2 id="h-visit" data-ar="المحل في المحمدية">La boutique, à Mohammadia</h2>
+      <p data-ar="تعال لتشمّ قبل أن تختار. مفتوح 24/24 أربعة أيام في الأسبوع.">Venez sentir avant de choisir. Ouvert 24 h/24 quatre jours par semaine, et jusqu’à 23 h 30 les autres jours.</p>
+      <div class="addr"><svg><use href="#i-pin"/></svg><div>Amir Parfume<br><span class="muted">Mohammadia 16131, Alger</span></div></div>
+      <div class="contact">
+        <a class="btn btn-primary" href="https://wa.me/213540567653"><svg><use href="#i-chat"/></svg><span data-ar="راسلنا على واتساب">Écrire sur WhatsApp</span></a>
+        <a class="btn btn-ghost" href="https://maps.app.goo.gl/w5T8URGdyFyXDLYe6" data-ar="الاتجاهات">Itinéraire</a>
+      </div>
+    </div>
+    <table class="hours num" aria-label="Horaires d’ouverture">
+      <tr data-day="1"><td data-ar="الإثنين">Lundi</td><td>09:00 – 23:30</td></tr>
+      <tr data-day="2"><td data-ar="الثلاثاء">Mardi</td><td data-ar="24/24">24 h/24</td></tr>
+      <tr data-day="3"><td data-ar="الأربعاء">Mercredi</td><td data-ar="24/24">24 h/24</td></tr>
+      <tr data-day="4"><td data-ar="الخميس">Jeudi</td><td>09:00 – 23:30</td></tr>
+      <tr data-day="5"><td data-ar="الجمعة">Vendredi</td><td data-ar="24/24">24 h/24</td></tr>
+      <tr data-day="6"><td data-ar="السبت">Samedi</td><td data-ar="24/24">24 h/24</td></tr>
+      <tr data-day="0"><td data-ar="الأحد">Dimanche</td><td>09:00 – 23:00</td></tr>
+    </table>
+  </div></section>
+</main>
+
+<footer class="site-footer"><div class="wrap">
+  <div class="cols">
+    <div><img src="../logo/logo-horizontal-dark.svg" alt="Amir Parfume" width="140" height="51"><p style="max-width:32ch;margin-top:var(--s4)" data-ar="عطور العود الشرقية الأصلية وبدائل العطور العالمية، المحمدية، الجزائر.">Ouds orientaux authentiques et alternatives aux parfums internationaux. Mohammadia, Alger.</p></div>
+    <div><h4 data-ar="تسوّق">Boutique</h4><ul><li><a href="#">Homme</a></li><li><a href="#">Femme</a></li><li><a href="#">Mixte</a></li><li><a href="#">Marques</a></li></ul></div>
+    <div><h4 data-ar="مساعدة">Aide</h4><ul><li><a href="#">Suivre ma commande</a></li><li><a href="#">Livraison &amp; retours</a></li><li><a href="#">FAQ</a></li><li><a href="#">Contact</a></li></ul></div>
+    <div><h4 data-ar="تابعنا">Suivre</h4><ul><li><a href="https://www.instagram.com/amir_parfume_/">Instagram</a></li><li><a href="https://www.tiktok.com/@amir_parfume">TikTok</a></li></ul></div>
+  </div>
+  <div class="legal"><span>© 2026 Amir Parfume</span><span><a href="#">CGV</a> · <a href="#">Confidentialité</a></span></div>
+</div></footer>
+
+<div class="mock-label">Direction B · Étagère · safran — données de démonstration</div>
+
+<script src="mockup.js"></script>
+<script>
+  // Signature moment: pick a flacon on the lit shelf; the quick-buy bar below follows.
+  const shelf = document.querySelector("[data-shelf]"), quick = document.querySelector(".quick");
+  const q = (k) => quick.querySelector(`[data-q="${k}"]`), now = quick.querySelector("[data-now]");
+  const fmtDA = (n) => Number(n).toLocaleString("fr-FR").replace(/ | /g, " ") + " DA";
+  function show(btn) {
+    shelf.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+    q("brand").textContent = btn.dataset.brand; q("name").textContent = btn.dataset.name; q("meta").textContent = btn.dataset.meta;
+    const sizes = btn.dataset.sizes.split(",").map((s) => s.split(":"));
+    q("sizes").innerHTML = sizes.map(([l, p], i) => `<button class="size num" data-price="${p}" aria-pressed="${i === sizes.length - 1}">${l}</button>`).join("");
+    now.textContent = fmtDA(sizes.at(-1)[1]);
+    q("sizes").querySelectorAll(".size").forEach((b) => b.addEventListener("click", () => {
+      q("sizes").querySelectorAll(".size").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); now.textContent = fmtDA(b.dataset.price);
+    }));
+  }
+  shelf.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => show(b)));
+  show(shelf.querySelector('[aria-pressed="true"]'));
+</script>
+</body>
+</html>
