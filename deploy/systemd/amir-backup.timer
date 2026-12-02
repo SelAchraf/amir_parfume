@@ -1,0 +1,11 @@
+# /etc/systemd/system/amir-backup.timer: enable with `systemctl enable --now amir-backup.timer`
+[Unit]
+Description=Nightly Amir Parfume database backup
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 Africa/Algiers
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -9,7 +9,7 @@ import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
-  app.set("trust proxy", 1); // one hop: nginx (prod) / Render & Vercel proxy (staging)
+  app.set("trust proxy", env.TRUST_PROXY); // hops: 1 = nginx (prod); staging per host (TEST_DEPLOYMENT.md)
 
   app.use(
     helmet({

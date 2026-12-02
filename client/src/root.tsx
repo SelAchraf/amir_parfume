@@ -10,7 +10,10 @@ import {
 import type { Route } from "./+types/root";
 import { dirOf, localeFromPath } from "~/lib/i18n";
 import { useNonce } from "~/lib/security-headers";
+import { requestMiddleware } from "~/lib/visitor.server";
 import "./styles/app.css";
+
+export const middleware: Route.MiddlewareFunction[] = [requestMiddleware];
 
 export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },

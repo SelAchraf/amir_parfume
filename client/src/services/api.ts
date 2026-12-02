@@ -17,6 +17,12 @@ export class HttpError extends Error {
 
 type Query = Record<string, string | number | undefined>;
 
+/** Extra headers on server-side calls (the visitor's IP, D-050); set once by the server entry. */
+let serverHeaders: () => Record<string, string> = () => ({});
+export function setServerHeaders(fn: () => Record<string, string>) {
+  serverHeaders = fn;
+}
+
 function url(path: string, query?: Query) {
   const qs = new URLSearchParams();
   for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined && v !== "") qs.set(k, String(v));
@@ -31,7 +37,11 @@ async function request<T>(method: "GET" | "POST", path: string, opts: { query?: 
       method,
       credentials: "same-origin",
       redirect: "manual",
-      headers: opts.body !== undefined ? { "Content-Type": "application/json", Accept: "application/json" } : { Accept: "application/json" },
+      headers: {
+        Accept: "application/json",
+        ...(opts.body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(typeof window === "undefined" ? serverHeaders() : {}),
+      },
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       signal: AbortSignal.timeout(10_000),
     });

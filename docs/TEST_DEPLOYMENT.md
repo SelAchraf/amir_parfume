@@ -1,18 +1,23 @@
 # Test deployment — free staging
 
-> Skeleton (Phase 1); completed and tested in Phase 9.
+> Prepared in Phase 9; goes live once the owner has created the accounts below (it needs their logins and secrets). Not run yet.
 
 | Piece | Service | Notes |
 |---|---|---|
-| web (SSR storefront + admin) | **Vercel** | React Router Vercel preset; `vercel.json` rewrite `/api/:path*` → Render URL so cookies stay first-party |
-| api | **Render** (free web service) | cold start of about 30–50 s after 15 min idle, so expect a slow first request; `/api/v1/health` for the health check |
+| web (SSR storefront + admin) | **Vercel** | React Router Vercel preset (`@vercel/react-router`, added when staging is created, only when `VERCEL=1` so the VPS build is unchanged); `vercel.json` rewrite `/api/:path*` → Render URL so cookies stay first-party |
+| api | **Render** (free web service) | cold start of about 30–50 s after 15 min idle, so expect a slow first request; `/api/v1/health` for the health check. Build: `pnpm install --frozen-lockfile && pnpm --filter server build`; pre-deploy: `pnpm --filter server db:deploy`; start: `pnpm --filter server start` |
 | Database | **Supabase** Postgres | `DATABASE_URL` = **pooled** (port 6543, `?pgbouncer=true&connection_limit=1`) for the app; `DIRECT_URL` = direct (5432) for `prisma migrate deploy` |
 | Images | **Cloudinary** | separate `amir-staging` folder; signed uploads |
 
 ## Env per service (names only; values never committed)
-- api: `NODE_ENV`, `DATABASE_URL`, `DIRECT_URL`, `SESSION_SECRET`, `CORS_ORIGINS`, `CLOUDINARY_URL`, `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD` (seed only)
-- web: `API_INTERNAL_URL` (for SSR loaders), `VITE_PUBLIC_SITE_URL` (**build time**: canonical, hreflang and sitemap URLs), `SITE_NOINDEX=1` (robots.txt disallows everything on staging)
+- api: `NODE_ENV=production`, `DATABASE_URL`, `DIRECT_URL`, `SESSION_SECRET`, `INTERNAL_API_KEY` (same as web), `CORS_ORIGINS` (the Vercel URL), `PUBLIC_SITE_URL`, `CLOUDINARY_URL`, `TRUST_PROXY` (see below), `SUPERADMIN_USERNAME`, `SUPERADMIN_NAME`, `SUPERADMIN_PASSWORD` (seed only), `SEED_DEMO=true`
+- web: `API_INTERNAL_URL` (the Render URL, for SSR loaders), `INTERNAL_API_KEY`, `VITE_PUBLIC_SITE_URL` (**build time**: canonical, hreflang and sitemap URLs), `SITE_NOINDEX=1`
+
+## Visitor IP on staging (D-050)
+- **SSR calls:** Vercel sets `X-Real-IP` to the visitor's address on every function request, so the web app forwards it with `INTERNAL_API_KEY` as in production.
+- **Browser calls** reach Render through the Vercel rewrite, so there are two proxies (Vercel, then Render's own). Start with `TRUST_PROXY=2`. Then sign in once with a wrong password from a known address and read Render's log: the `"event":"auth.login_failed"` line shows the `ip` the api saw. If it is a Vercel or Render address rather than yours, raise or lower `TRUST_PROXY` by one and try again.
 
 ## Notes
-- Staging sends `X-Robots-Tag: noindex` on every response.
-- Seeds run against staging with demo products only.
+- With `SITE_NOINDEX=1`, every web response (pages, data requests, robots.txt, sitemap) carries `X-Robots-Tag: noindex, nofollow` and robots.txt disallows everything. Tested on the production build.
+- Seeds run against staging with demo products only (`SEED_DEMO=true`).
+- Staging is a test copy: never put real customer data in it.

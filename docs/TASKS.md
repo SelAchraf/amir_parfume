@@ -62,7 +62,7 @@
 - [x] Activity log `/admin/activite` (admins): filter by person, area and dates, before → after detail, link to the target; `/admin/audit` takes `action`, `from`, `to` (D-045)
 - [x] `sitemap.xml` (FR + AR, hreflang, lastmod, product photo) and `robots.txt` (`SITE_NOINDEX=1` blocks staging); Search Console steps in DEPLOYMENT.md §10 (D-045)
 - [ ] **Owner:** open `/admin` and switch periods; open `/admin/activite`; tell us whether the dashboard should count anything differently (it counts articles only, without delivery fees, on delivered orders)
-- [ ] **Phase 9 (found in Phase 7):** SSR loaders reach the API from the web server's own address, so every shopper shares one browse rate limit (300/min). Before launch the web process must forward the visitor's IP (or be exempted with a shared secret) and the API must key its limits on that.
+- [x] **Phase 9 (found in Phase 7), done in Phase 9 (D-050):** SSR loaders reach the API from the web server's own address, so every shopper shares one browse rate limit (300/min). Before launch the web process must forward the visitor's IP (or be exempted with a shared secret) and the API must key its limits on that.
 - [ ] **Owner, at launch:** Search Console (needs the domain)
 
 ## Phase 8 — Motion, performance, security pass ✅ (awaiting owner review)
@@ -75,7 +75,16 @@
 - [x] SECURITY.md checklist verified item by item and ticked; review-log entry
 - [x] Storefront initial JS 151.6–158.6 KB gzip per page (budget 170)
 - [ ] **Owner:** add something to the cart on a product page (phone and desktop) and say whether the flight feels right; try « Mon compte » → Validation en deux étapes with your phone's authenticator app
-- [ ] **Phase 9:** shared SSR rate-limit IP (from Phase 7), full OWASP pass before staging
+- [x] **Phase 9:** shared SSR rate-limit IP (from Phase 7), full OWASP pass before staging
 
-## Phase 9
-See §13 of the brief. Broken into tasks when the phase starts.
+## Phase 9 — Deploy readiness (staging + production) ✅ (awaiting owner review)
+- [x] SSR loaders forward the visitor's IP with a shared internal key; the API keys its store limits on it (from Phase 7, D-050). Verified live: one visitor gets 429 after 300 calls, another still gets 200, a forged header without the key is ignored
+- [x] Proxy hop count configurable (`TRUST_PROXY`, default 1); api and web listen on 127.0.0.1 in production (`HOST`)
+- [x] Staging sends `X-Robots-Tag: noindex, nofollow` on every web response when `SITE_NOINDEX=1`
+- [x] Full OWASP Top 10:2025 pass (SECURITY.md §4). Fixed: tracking moved to `POST` (phone out of URLs), failed sign-ins logged, pnpm/Renovate release-age guard, the items above
+- [x] Production build runs locally end to end (api from `dist/`, web from `build/`, real nginx config in front)
+- [x] `deploy/`: provision, release (automatic rollback), rollback, backup (`age`), restore test, nginx + TLS snippet, systemd units + backup timer, fail2ban. Shellcheck clean, `nginx -t` and `systemd-analyze verify` pass; release → broken release → auto-rollback → `rollback.sh`, and backup → restore, all rehearsed
+- [x] DEPLOYMENT.md and TEST_DEPLOYMENT.md completed
+- [ ] **Owner:** choose and buy the domain; order the Hostinger VPS (Ubuntu 24.04); create the staging accounts (Vercel, Render, Supabase, Cloudinary) and an off-server backup target (Backblaze B2 or Google Drive for rclone). Then we run staging, followed by DEPLOYMENT.md §1–§8 on the VPS, together (they need your logins and secrets)
+- [ ] **Owner:** make the backup key on your own computer (`age-keygen`, DEPLOYMENT.md §8) and keep it in two places
+- [ ] **At go-live:** external TLS / header scan (SSL Labs, securityheaders.com), the staging `TRUST_PROXY` check (TEST_DEPLOYMENT.md), Search Console (DEPLOYMENT.md §10)

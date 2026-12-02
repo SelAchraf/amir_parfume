@@ -1,5 +1,6 @@
 import { AppError } from "../../lib/errors.js";
 import { audit } from "../../lib/audit.js";
+import { logger } from "../../lib/logger.js";
 import { hashPassword, verifyPassword } from "../../lib/password.js";
 import { prisma } from "../../lib/prisma.js";
 import { hashToken, newToken } from "../../lib/tokens.js";
@@ -20,6 +21,13 @@ const getDummy = () => (dummyHash ??= hashPassword("not-a-real-password-0000"));
 const totpRequired = () => new AppError(401, "TOTP_REQUIRED", "Code de vérification requis");
 const totpInvalid = () => new AppError(401, "TOTP_INVALID", "Code de vérification incorrect");
 
+/**
+ * One line per failed sign-in, for alerting (OWASP A09). Never the typed username (people type
+ * passwords into it) or the password: only the account id when known, the reason and the IP.
+ */
+const logFailure = (reason: "unknown_user" | "locked" | "bad_password" | "inactive" | "bad_totp", ip?: string, userId?: string) =>
+  logger.warn({ event: "auth.login_failed", reason, userId, ip }, "login failed");
+
 export async function login(
   username: string,
   password: string,
@@ -28,10 +36,14 @@ export async function login(
   const user = await prisma.user.findUnique({ where: { username } });
   if (!user) {
     await verifyPassword(await getDummy(), password);
+    logFailure("unknown_user", meta.ip);
     throw invalid();
   }
   const now = Date.now();
-  if (user.lockedUntil && user.lockedUntil.getTime() > now) throw invalid();
+  if (user.lockedUntil && user.lockedUntil.getTime() > now) {
+    logFailure("locked", meta.ip, user.id);
+    throw invalid();
+  }
 
   const fail = async (error: AppError) => {
     // A lock that has expired starts a fresh count. Wrong 2FA codes count like wrong passwords.
@@ -46,13 +58,19 @@ export async function login(
   };
 
   const ok = await verifyPassword(user.passwordHash, password);
-  if (!ok || !user.isActive) throw await fail(invalid());
+  if (!ok || !user.isActive) {
+    logFailure(ok ? "inactive" : "bad_password", meta.ip, user.id);
+    throw await fail(invalid());
+  }
 
   let totpStep: number | null = null;
   if (user.totpEnabledAt && user.totpSecret) {
     if (!meta.totp) throw totpRequired();
     totpStep = verifyTotp(openKey(user.totpSecret), meta.totp, { now, lastStep: user.totpLastStep });
-    if (totpStep === null) throw await fail(totpInvalid());
+    if (totpStep === null) {
+      logFailure("bad_totp", meta.ip, user.id);
+      throw await fail(totpInvalid());
+    }
   }
 
   const token = newToken();

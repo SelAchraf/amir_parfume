@@ -51,7 +51,7 @@ export const store = {
   quote: (body: { items: { variantId: string; qty: number }[]; wilayaCode?: number; deliveryMode?: "HOME" | "DESK" }) =>
     api.post<Quote>("/store/checkout/quote", body),
   order: (body: unknown) => api.post<{ id: string; number: string; totalDa: number }>("/store/orders", body),
-  track: (number: string, phone: string) => api.get<Tracked>("/store/orders/track", { number, phone }),
+  track: (number: string, phone: string) => api.post<Tracked>("/store/orders/track", { number, phone }),
 };
 
 export function apiMessage(err: unknown): { status: number; message?: string; details?: { path: string; message: string }[] } {

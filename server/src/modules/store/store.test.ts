@@ -154,11 +154,14 @@ describe("checkout", () => {
 describe("tracking", () => {
   it("needs the number and the matching phone; never echoes the phone", async () => {
     const { body } = await order().expect(201);
-    const ok = await get(`/orders/track?number=${body.number}&phone=${encodeURIComponent("+213 661 23 45 67")}`).expect(200);
+    const track = (number: string, phone: string) => request(app).post("/api/v1/store/orders/track").send({ number, phone });
+    const ok = await track(body.number, "+213 661 23 45 67").expect(200);
     expect(ok.headers["cache-control"]).toBe("no-store");
     expect(ok.body).toMatchObject({ number: body.number, status: "NOUVELLE", totalDa: 7300 });
     expect(JSON.stringify(ok.body)).not.toContain("661");
-    await get(`/orders/track?number=${body.number}&phone=0770000000`).expect(404);
-    await get(`/orders/track?number=AP-2026-999999&phone=0661234567`).expect(404);
+    await track(body.number, "0770000000").expect(404);
+    await track("AP-2026-999999", "0661234567").expect(404);
+    // The phone never travels in a URL (access logs): the old GET form is gone.
+    await get(`/orders/track?number=${body.number}&phone=0661234567`).expect(404);
   });
 });

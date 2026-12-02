@@ -1,0 +1,39 @@
+# /etc/systemd/system/amir-api.service (DEPLOYMENT.md §3)
+[Unit]
+Description=Amir Parfume API (Express)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=amir
+Group=amir
+WorkingDirectory=/srv/amir/current/server
+EnvironmentFile=/srv/amir/shared/.env.api
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+ExecStart=/usr/bin/node dist/server.js
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+# JSON logs to journald (no PII, SECURITY.md).
+StandardOutput=journal
+StandardError=journal
+
+# Hardening: the api writes nothing to disk (uploads go to memory, then Cloudinary).
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+MemoryMax=768M
+
+[Install]
+WantedBy=multi-user.target

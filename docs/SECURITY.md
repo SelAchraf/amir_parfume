@@ -39,17 +39,19 @@ Built in from Phase 2. Every phase's definition of done includes "no unguarded r
 **HTTP**
 - [x] API (helmet): CSP `default-src 'none'; frame-ancestors 'none'` (JSON only). Web app (`entry.server.tsx`, production only, D-048): `default-src 'self'; script-src 'self' 'nonce-…'` (per request, no `unsafe-inline`); `style-src 'self' 'unsafe-inline'; img-src 'self' https://res.cloudinary.com data:; frame-src https://www.google.com` (Maps embed on Contact); `object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`; no pixel domains (D-012). Verified in a browser: no violation on storefront (FR + AR) and admin pages
 - [x] HSTS (1 year, includeSubDomains; web app only over https) · nosniff · Referrer-Policy strict-origin-when-cross-origin · Permissions-Policy: camera, mic and geolocation off (web app also payment, usb) · COOP same-origin · X-Frame-Options DENY
-- [x] CORS allow-list from env · JSON body limit 100 kb · `trust proxy` = 1 (nginx)
+- [x] CORS allow-list from env · JSON body limit 100 kb · `trust proxy` = `TRUST_PROXY` (1 = nginx) · api and web listen on 127.0.0.1 in production
+- [x] SSR calls name the visitor with `X-Visitor-IP`, honoured only with the shared `INTERNAL_API_KEY`; nginx strips both headers from outside requests (D-050)
 
 **Checkout abuse**
 - [x] Algerian mobile validation `^0[567]\d{8}$` (normalized to +213)
 - [x] Rate limit: 5 orders per hour per IP, 3 per hour per phone · same phone + same items within 30 min → flagged duplicate · blacklist → generic refusal
 - [x] Honeypot field + minimum fill time (3 s)
-- [x] Tracking: 10 lookups per 15 min per IP; needs number + phone
+- [x] Tracking: 10 lookups per 15 min per IP; needs number + phone; `POST`, so the phone never sits in a URL
 
 **Secrets & ops**
 - [x] `config/env.ts` validates every variable at boot · `.env*` git-ignored, `.env.example` committed
-- [x] `pnpm audit --prod` inside `pnpm check` · Renovate · Node LTS pinned in `.nvmrc`
+- [x] `pnpm audit --prod` inside `pnpm check` · Renovate (3-day release age) · pnpm `minimumReleaseAge` 1 day · install scripts only for the allow-listed packages · `--frozen-lockfile` on release · Node LTS pinned in `.nvmrc`
+- [x] Logs: nginx access log without query strings; the web's per-request log discarded; failed sign-ins logged (`auth.login_failed`: reason, account id, IP; never the typed username)
 - [x] Audit log for price, stock, status, role and settings changes (who, what, before → after, when); readable in « Journal d’activité » (Phase 7)
 
 ## 3. OWASP Top 10 review log
@@ -57,5 +59,21 @@ Built in from Phase 2. Every phase's definition of done includes "no unguarded r
 | Date | Phase | Reviewer | Result |
 |---|---|---|---|
 | 2026-12-02 | 8 | Claude (owner to confirm) | Checklist §2 verified item by item against the code; web-app CSP/headers added (D-048); optional TOTP 2FA (D-049). Open: shared SSR rate-limit IP (TASKS, Phase 9). Full OWASP pass before the staging deploy (Phase 9) |
+| 2026-12-02 | 9 | Claude (owner to confirm) | OWASP Top 10:2025 pass, see §4. Fixed: shared SSR rate-limit IP (D-050), phone in tracking URLs (now POST), phones in access logs (query strings dropped), failed sign-ins not logged, api listening on all interfaces, no release-age guard for dependencies, `X-Robots-Tag` missing on staging. Deploy config rehearsed (DEPLOYMENT.md). Open: run on the real VPS, external TLS and header scan once the domain exists |
 
 **Uploads (Phase 3):** admin-only (`catalog:write`), 5 MB, 10 files, image MIME types only, magic-byte check, signed Cloudinary upload; never served by the API (D-030).
+
+## 4. OWASP Top 10:2025 pass (Phase 9, before staging)
+
+| # | Risk | Where it stands |
+|---|---|---|
+| A01 | Broken access control | Deny by default with `requirePermission()` on every admin route, an unguarded-route detector test, the role matrix and vendeur ownership tests. Public tracking needs the number + phone. Admin pages are client-only and hold no data without the api. No open redirect (no `?next=` parameter). CORS allow-list with credentials. |
+| A02 | Security misconfiguration | Env validated at boot. Generic errors with a request id. `x-powered-by` off on both processes. CSP, HSTS and frame denial verified through nginx. No source maps in the client build. Staging is `noindex` by header and robots. **Fixed:** the api listened on all interfaces (now `HOST=127.0.0.1`); `X-Robots-Tag` was promised but not sent on staging. |
+| A03 | Software supply chain | Lockfile, `--frozen-lockfile` on release, install scripts allow-listed, `pnpm audit --prod` in `pnpm check`, Renovate with vulnerability alerts. **Added:** pnpm `minimumReleaseAge` (1 day) and Renovate `minimumReleaseAge` (3 days). |
+| A04 | Cryptographic failures | argon2id. Session tokens stored as HMAC hashes. TOTP keys AES-256-GCM. TLS 1.2+ only. Cookies `Secure` + `HttpOnly` + `SameSite=Strict` in production. Backups encrypted with `age`, private key kept off the server. |
+| A05 | Injection | Zod on every input. Prisma, with raw SQL only in tagged templates. CMS HTML sanitized on write and on render. JSON-LD escaped by React Router (`<` → `\u003c`). The only `dangerouslySetInnerHTML` uses are sanitized CMS HTML and our own dictionary. CSV export neutralises `= + - @`. |
+| A06 | Insecure design | Server-side prices, fees and totals. Atomic stock reservation with auto-release. Order limits (qty 1–10, at most 20 lines, 5 per hour per IP, 3 per phone), honeypot, fill time, duplicate flag, blacklist. **Fixed:** shared SSR rate-limit bucket (D-050). |
+| A07 | Authentication failures | Lockout after 5 failures plus 10 per 15 min per IP (api) and 10/min (nginx). Same message for an unknown user. Dummy hash for constant time. Optional TOTP with replay protection. Sessions rotated on login and revoked on privilege change. fail2ban on repeated refusals. |
+| A08 | Software or data integrity | Releases built from a git commit (`REVISION` file) with the frozen lockfile. Uploads magic-byte checked and re-encoded by Cloudinary. No deserialisation of untrusted data beyond JSON. Audit log for price, stock, status, role and settings changes. |
+| A09 | Logging and alerting failures | Audit log readable in « Journal d'activité ». **Fixed:** failed sign-ins were invisible until a lock (now `auth.login_failed`); phone numbers could reach the nginx and web logs through URLs (tracking now POST, query strings dropped). fail2ban acts on the access log. |
+| A10 | Mishandling of exceptional conditions | Express 5 sends async errors to the generic handler. Permission checks fail closed. Checkout runs in a transaction. The health check covers the database, and a failed release health check rolls back automatically. An SSR api timeout (10 s) becomes an error page, not a hang. systemd restarts a crashed process. |

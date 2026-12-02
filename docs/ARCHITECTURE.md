@@ -33,7 +33,7 @@ flowchart LR
 
 ## 2. Request lifecycle (api)
 
-`request → helmet/CSP → CORS (allow-list) → body limit (100 kb; uploads go through multer) → rate limit (per route group) → cookie session → CSRF check (unsafe methods) → requireRole/requirePermission → Zod validate (params, query, body) → controller → service (Prisma) → response / error-handler (generic messages, no PII in logs)`
+`request → helmet/CSP → CORS (allow-list) → body limit (100 kb; uploads go through multer) → rate limit (per route group; store limits keyed on the visitor, who SSR calls name with the shared key, D-050) → cookie session → CSRF check (unsafe methods) → requireRole/requirePermission → Zod validate (params, query, body) → controller → service (Prisma) → response / error-handler (generic messages, no PII in logs)`
 
 ## 3. Modules (`server/src/modules/<name>`)
 

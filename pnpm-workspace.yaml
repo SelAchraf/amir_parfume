@@ -8,3 +8,7 @@ allowBuilds:
   esbuild: true
   prisma: true
   "@prisma/engines": true
+
+# Supply chain (OWASP A03): a version must be public for a day before pnpm will resolve it,
+# so a hijacked release is usually pulled before it can reach this project.
+minimumReleaseAge: 1440

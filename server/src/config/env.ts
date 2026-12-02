@@ -13,6 +13,12 @@ const csv = z
 export const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  /** Listen address; production sets 127.0.0.1 so only nginx reaches the api. Unset: all interfaces. */
+  HOST: z.string().min(1).optional(),
+  /** Reverse proxies in front of the api whose X-Forwarded-For is trusted: 1 = nginx (prod). */
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
+  /** Shared with the web process: proves an SSR request and lets it name the visitor's IP (D-050). */
+  INTERNAL_API_KEY: z.string().min(32, "INTERNAL_API_KEY must be at least 32 characters").optional(),
   DATABASE_URL: z.string().startsWith("postgresql://"),
   DIRECT_URL: z.string().startsWith("postgresql://").optional(),
   CORS_ORIGINS: csv,

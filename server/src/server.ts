@@ -5,7 +5,8 @@ import { prisma } from "./lib/prisma.js";
 import { autoReleaseUnconfirmed } from "./modules/orders/orders.service.js";
 
 const app = createApp();
-const server = app.listen(env.PORT, () => logger.info({ port: env.PORT }, "api listening"));
+const onListen = () => logger.info({ host: env.HOST ?? "*", port: env.PORT }, "api listening");
+const server = env.HOST ? app.listen(env.PORT, env.HOST, onListen) : app.listen(env.PORT, onListen);
 
 /** Hourly sweep of expired sessions (ARCHITECTURE.md §5). */
 async function sweepSessions() {

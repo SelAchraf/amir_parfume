@@ -7,6 +7,11 @@ import { isbot } from "isbot";
 import type { RenderToPipeableStreamOptions } from "react-dom/server";
 import { renderToPipeableStream } from "react-dom/server";
 import { NonceContext, createNonce, securityHeaders } from "~/lib/security-headers";
+import { setServerHeaders } from "~/services/api";
+import { visitorHeaders } from "~/lib/visitor.server";
+
+// SSR api calls carry the visitor's IP so the api rate-limits shoppers, not this server (D-050).
+setServerHeaders(() => visitorHeaders());
 
 /** CSP and friends go out only from production builds: Vite's dev server injects inline scripts and a websocket. */
 const PROD = process.env.NODE_ENV === "production";

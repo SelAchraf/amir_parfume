@@ -1,0 +1,42 @@
+# /etc/systemd/system/amir-web.service (DEPLOYMENT.md §3)
+[Unit]
+Description=Amir Parfume web (React Router SSR)
+After=network-online.target amir-api.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=amir
+Group=amir
+WorkingDirectory=/srv/amir/current/client
+EnvironmentFile=/srv/amir/shared/.env.web
+Environment=NODE_ENV=production
+# Loopback only: nginx is the only way in, so X-Real-IP can be trusted (D-050).
+Environment=HOST=127.0.0.1
+Environment=PORT=3000
+ExecStart=/usr/bin/node node_modules/@react-router/serve/dist/cli.js build/server/index.js
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+# react-router-serve prints one line per request with the full URL (an admin search can hold a
+# phone number). nginx already keeps an access log without query strings, so drop stdout;
+# errors still reach journald on stderr.
+StandardOutput=null
+StandardError=journal
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+MemoryMax=768M
+
+[Install]
+WantedBy=multi-user.target

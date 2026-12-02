@@ -1,6 +1,7 @@
 import { Router, type RequestHandler, type Response } from "express";
-import { rateLimit } from "express-rate-limit";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import { env } from "../../config/env.js";
+import { clientIp } from "../../lib/client-ip.js";
 import { tooMany } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
 import { validate } from "../../middleware/validate.js";
@@ -8,8 +9,17 @@ import * as catalog from "./catalog.service.js";
 import * as checkout from "./checkout.service.js";
 import { listingQuery, orderSchema, quoteSchema, slugParam, trackQuery, wilayaParam } from "./store.schema.js";
 
+/** Keyed on the shopper, not on the web server that renders for them (D-050). */
 const limiter = (windowMs: number, limit: number) =>
-  rateLimit({ windowMs, limit, standardHeaders: "draft-8", legacyHeaders: false, skip: () => env.NODE_ENV === "test", handler: (_q, _r, next) => next(tooMany()) });
+  rateLimit({
+    windowMs,
+    limit,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    keyGenerator: (req) => ipKeyGenerator(clientIp(req) ?? "unknown"),
+    skip: () => env.NODE_ENV === "test",
+    handler: (_q, _r, next) => next(tooMany()),
+  });
 
 const browseLimit = limiter(60_000, 300);
 const orderLimit = limiter(60 * 60_000, 5);
@@ -91,11 +101,12 @@ storeRouter.post("/checkout/quote", validate({ body: quoteSchema }), async (req,
 });
 
 storeRouter.post("/orders", orderLimit, validate({ body: orderSchema }), async (req, res) => {
-  const order = await checkout.placeOrder(req.body, req.ip);
+  const order = await checkout.placeOrder(req.body, clientIp(req));
   res.status(201).set("Cache-Control", "no-store").json(order);
 });
 
-storeRouter.get("/orders/track", trackLimit, validate({ query: trackQuery }), async (req, res) => {
-  const { number, phone } = req.query as unknown as { number: string; phone: string };
+/** POST so the phone never sits in a URL, and so never in access logs (SECURITY.md, A09). */
+storeRouter.post("/orders/track", trackLimit, validate({ body: trackQuery }), async (req, res) => {
+  const { number, phone } = req.body as { number: string; phone: string };
   res.set("Cache-Control", "no-store").json(await checkout.track(number, phone));
 });

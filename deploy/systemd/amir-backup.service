@@ -1,0 +1,16 @@
+# /etc/systemd/system/amir-backup.service: nightly encrypted dump (DEPLOYMENT.md §8)
+[Unit]
+Description=Amir Parfume database backup
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=amir
+Group=amir
+EnvironmentFile=/srv/amir/shared/.env.backup
+ExecStart=/srv/amir/current/deploy/scripts/backup.sh
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/amir/backups
