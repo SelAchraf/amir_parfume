@@ -74,8 +74,8 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
         {loaderData.items.length === 0 ? (
           <EmptyState title="Aucune marque" body="Ajoutez les maisons que vous vendez : Lattafa, Ard Al Zaafaran…" />
         ) : (
-          <table className="w-full min-w-[600px] text-sm">
-            <thead className="border-trait text-encre-2 border-b text-[12px]">
+          <table className="w-full min-w-150 text-sm">
+            <thead className="border-trait text-encre-2 border-b text-xs">
               <tr>
                 <th className="px-3 py-2.5 text-start font-semibold">Marque</th>
                 <th className="px-3 py-2.5 text-start font-semibold">Pays</th>

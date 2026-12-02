@@ -145,3 +145,9 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 
 ## D-031 — Integration tests use a real Postgres
 - Server tests run against `amir_test` on the dev container. The database is created and migrated automatically by `src/test/global-setup.ts`, and tables are truncated between tests. Test files run one after another. `pnpm db:up` must be running for `pnpm check`.
+
+## D-032 — Staff log in with a username (owner request, 2026-12-02)
+- **Decision:** Admin login is **identifiant + mot de passe**. The username is unique and lowercase, 3–32 characters from `a-z 0-9 . - _`, and login matches it case-insensitively with spaces trimmed. Each account also has a **full name** (shown in the admin and later on POS receipts) and an optional **phone** (Algerian mobile, stored as +213…) and optional **email**. Phone and email are contact details only; the login refuses an email.
+- **Self-service:** "Mon compte" lets anyone edit their own name, phone and email. The username and role are changed only by a manager (rank rules from D-015). Changing someone's username signs them out.
+- **Migration:** `20261202120000_user_username_login` adds `username` (backfilled from the email's local part, e.g. `owner@example.com` → `owner`) and `phone`, and makes `email` optional. It was hand-written because `migrate dev` is interactive here; verified with `prisma migrate diff` (no drift).
+- **Ops:** seed env `SUPERADMIN_USERNAME` (+ optional `SUPERADMIN_EMAIL`); recovery is `pnpm --filter server user:recover -- --username <identifiant>`.

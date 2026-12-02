@@ -170,23 +170,25 @@ async function seedPages() {
 
 async function seedSuperAdmin() {
   const {
+    SUPERADMIN_USERNAME: username,
     SUPERADMIN_EMAIL: email,
     SUPERADMIN_PASSWORD: password,
     SUPERADMIN_NAME: name = "Propriétaire",
   } = process.env;
   const existing = await prisma.user.count({ where: { role: "SUPER_ADMIN" } });
   if (existing > 0) return "exists";
-  if (!email || !password) return "skipped (SUPERADMIN_EMAIL / SUPERADMIN_PASSWORD not set)";
+  if (!username || !password) return "skipped (SUPERADMIN_USERNAME / SUPERADMIN_PASSWORD not set)";
   if (password.length < 12) throw new Error("SUPERADMIN_PASSWORD must be at least 12 characters");
   await prisma.user.create({
     data: {
-      email: email.toLowerCase(),
+      username: username.trim().toLowerCase(),
       name,
+      email: email ? email.toLowerCase() : null,
       role: "SUPER_ADMIN",
       passwordHash: await hashPassword(password),
     },
   });
-  return `created ${email}`;
+  return `created ${username}`;
 }
 
 async function seedDemoProducts() {

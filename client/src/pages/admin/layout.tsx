@@ -75,7 +75,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
   return (
     <ToastProvider>
       <div className="admin grid min-h-svh lg:grid-cols-[236px_1fr]">
-        <a href="#admin-main" className="bg-encre text-blanc sr-only z-50 px-3 py-2 focus:not-sr-only focus:fixed focus:start-2 focus:top-2">
+        <a href="#admin-main" className="bg-encre text-blanc sr-only z-50 px-3 py-2 focus:not-sr-only focus:fixed focus:inset-s-2 focus:top-2">
           Aller au contenu
         </a>
         <aside className="bg-noir text-ivoire flex flex-col lg:sticky lg:top-0 lg:h-svh">
@@ -97,14 +97,14 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
               if (!items.length) return null;
               return (
                 <div key={g.group} className="mt-4">
-                  <p className="text-fumee px-2 pb-1.5 text-[11px] font-semibold">{g.group}</p>
+                  <p className="text-fumee px-2 pb-1.5 text-micro font-semibold">{g.group}</p>
                   <ul className="grid gap-0.5">
                     {items.map((i) =>
                       i.soon ? (
                         <li key={i.to}>
                           <span className="text-fumee/70 flex items-center justify-between rounded-xs px-2 py-1.5 text-sm" title={`Disponible en ${i.soon}`}>
                             {i.label}
-                            <span className="text-[11px]">{i.soon}</span>
+                            <span className="text-micro">{i.soon}</span>
                           </span>
                         </li>
                       ) : (
@@ -133,7 +133,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
             <NavLink to="/admin/compte" className="text-ivoire block font-semibold no-underline hover:underline">
               {user.name}
             </NavLink>
-            <p className="text-fumee text-xs">{ROLES[user.role]}</p>
+            <p className="text-fumee text-xs">{user.username} · {ROLES[user.role]}</p>
             <button type="button" onClick={logout} className="text-fumee hover:text-ivoire mt-2 text-xs underline">
               Se déconnecter
             </button>

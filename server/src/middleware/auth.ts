@@ -15,7 +15,7 @@ export const CSRF_HEADER = "x-csrf-token";
 export const IDLE_MS = 12 * 60 * 60_000;
 export const ABSOLUTE_MS = 7 * 24 * 60 * 60_000;
 
-export type AuthUser = { id: string; email: string; name: string; role: Role };
+export type AuthUser = { id: string; username: string; name: string; role: Role };
 export type AuthContext = { user: AuthUser; sessionId: string; csrfToken: string };
 
 declare global {
@@ -46,7 +46,7 @@ export const loadSession: RequestHandler = async (req, res, next) => {
   if (typeof token !== "string" || token.length < 20) return next();
   const session = await prisma.session.findUnique({
     where: { tokenHash: hashToken(token) },
-    include: { user: { select: { id: true, email: true, name: true, role: true, isActive: true } } },
+    include: { user: { select: { id: true, username: true, name: true, role: true, isActive: true } } },
   });
   const now = Date.now();
   if (!session || session.expiresAt.getTime() <= now || !session.user.isActive || now - session.lastSeenAt.getTime() > IDLE_MS) {

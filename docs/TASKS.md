@@ -29,7 +29,8 @@
 - [x] Users: list, create, role/active changes (rank rules, last super-admin protected, self-change blocked), password reset with one-time temporary password; audit log API
 - [x] Catalog API: categories, brands (logo), attributes + values (SINGLE/MULTI), notes library, products (variants with multiple unique barcodes, auto SKU, notes pyramid, attributes, inspired-by, SEO, flags), bulk actions, soft delete, slug redirects (301 source), price-change audit, images (upload with magic-byte check, reorder, alt text, delete)
 - [x] Admin UI (French, client-only, lazy; light surface D-027): login, shell with role-filtered nav, dashboard (catalogue counts + low stock), products list (search incl. barcode, filters, sort, bulk, pagination), product editor (variants, scanner-friendly barcode chips, notes pyramid, attributes, images drag-to-reorder, SEO counters, unsaved-changes guard), categories, brands, attributes, notes, users + activity, my account
-- [ ] **Owner:** try the admin (log in with `pnpm --filter server user:recover -- --email <your email>`)
+- [x] Login switched to identifiant + mot de passe; full name, phone and email on each account; "Mes informations" self-service (D-032)
+- [ ] **Owner:** try the admin: `pnpm --filter server user:recover -- --username owner`, log in with `owner`, then fill in "Mon compte"
 - Deferred: CSV product import (with Stock in Phase 5), TOTP 2FA for super-admin (Phase 8), full audit-log page (Phase 7 dashboard)
 
 ## Phase 4 — Storefront (next)

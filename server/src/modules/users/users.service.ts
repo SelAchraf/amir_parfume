@@ -8,21 +8,32 @@ import { prisma } from "../../lib/prisma.js";
 import { canManageRole } from "../../lib/roles.js";
 import type { AuthUser } from "../../middleware/auth.js";
 
-const publicUser = { id: true, email: true, name: true, role: true, isActive: true, lastLoginAt: true, lockedUntil: true, createdAt: true } as const;
+const publicUser = { id: true, username: true, name: true, email: true, phone: true, role: true, isActive: true, lastLoginAt: true, lockedUntil: true, createdAt: true } as const;
 
 export function list() {
   return prisma.user.findMany({ select: publicUser, orderBy: [{ isActive: "desc" }, { role: "asc" }, { name: "asc" }] });
 }
 
-export async function create(by: AuthUser, input: { email: string; name: string; role: Role; password: string }, ip?: string) {
+type Contact = { email?: string | null; phone?: string | null };
+
+async function assertFree(input: { username?: string; email?: string | null }, exceptId?: string) {
+  const not = exceptId ? { NOT: { id: exceptId } } : {};
+  if (input.username && (await prisma.user.count({ where: { username: input.username, ...not } }))) throw conflict("Cet identifiant est déjà pris");
+  if (input.email && (await prisma.user.count({ where: { email: input.email, ...not } }))) throw conflict("Cet email est déjà utilisé par un autre compte");
+}
+
+export async function create(by: AuthUser, input: { username: string; name: string; role: Role; password: string } & Contact, ip?: string) {
   if (!canManageRole(by.role, input.role)) throw forbidden();
-  if (await prisma.user.findUnique({ where: { email: input.email } })) throw conflict("Cet email est déjà utilisé");
+  await assertFree(input);
   return prisma.$transaction(async (tx) => {
     const user = await tx.user.create({
-      data: { email: input.email, name: input.name, role: input.role, passwordHash: await hashPassword(input.password) },
+      data: {
+        username: input.username, name: input.name, email: input.email ?? null, phone: input.phone ?? null,
+        role: input.role, passwordHash: await hashPassword(input.password),
+      },
       select: publicUser,
     });
-    await audit(tx, { userId: by.id, action: "user.create", entity: "User", entityId: user.id, diff: { role: input.role, email: input.email }, ip });
+    await audit(tx, { userId: by.id, action: "user.create", entity: "User", entityId: user.id, diff: { role: input.role, username: input.username }, ip });
     return user;
   });
 }
@@ -34,8 +45,9 @@ async function loadManageable(by: AuthUser, id: string) {
   return target;
 }
 
-export async function update(by: AuthUser, id: string, input: { name?: string; role?: Role; isActive?: boolean }, ip?: string) {
+export async function update(by: AuthUser, id: string, input: { username?: string; name?: string; role?: Role; isActive?: boolean } & Contact, ip?: string) {
   const target = await loadManageable(by, id);
+  await assertFree(input, id);
   if (input.role && !canManageRole(by.role, input.role)) throw forbidden();
   if (id === by.id && (input.role !== undefined || input.isActive === false)) {
     throw new AppError(400, "SELF_CHANGE", "Vous ne pouvez pas modifier votre propre rôle ni vous désactiver");
@@ -47,7 +59,10 @@ export async function update(by: AuthUser, id: string, input: { name?: string; r
   }
   return prisma.$transaction(async (tx) => {
     const user = await tx.user.update({ where: { id }, data: input, select: publicUser });
-    if (input.role !== undefined || input.isActive === false) await tx.session.deleteMany({ where: { userId: id } });
+    // A new role, a deactivation or a new login name ends the user's sessions.
+    if (input.role !== undefined || input.isActive === false || (input.username && input.username !== target.username)) {
+      await tx.session.deleteMany({ where: { userId: id } });
+    }
     await audit(tx, { userId: by.id, action: "user.update", entity: "User", entityId: id, diff: diffOf(target, input), ip });
     return user;
   });
@@ -63,6 +78,20 @@ export async function resetPassword(by: AuthUser, id: string, ip?: string) {
     await audit(tx, { userId: by.id, action: "user.reset_password", entity: "User", entityId: id, ip });
   });
   return temporary;
+}
+
+export async function profile(userId: string) {
+  return prisma.user.findUniqueOrThrow({ where: { id: userId }, select: publicUser });
+}
+
+export async function updateProfile(userId: string, input: { name?: string } & Contact, ip?: string) {
+  await assertFree(input, userId);
+  const before = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  return prisma.$transaction(async (tx) => {
+    const user = await tx.user.update({ where: { id: userId }, data: input, select: publicUser });
+    await audit(tx, { userId, action: "user.profile", entity: "User", entityId: userId, diff: diffOf(before, input), ip });
+    return user;
+  });
 }
 
 export async function auditLog(q: PageQuery & { userId?: string; entity?: string; entityId?: string }) {

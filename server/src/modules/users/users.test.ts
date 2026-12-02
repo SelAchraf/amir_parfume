@@ -38,8 +38,48 @@ describe("users", () => {
     await prisma.user.update({ where: { id: v.id }, data: { lockedUntil: new Date(Date.now() + 600_000) } });
     const res = await admin.post(`/api/v1/admin/users/${v.id}/reset-password`).expect(200);
     expect(res.headers["cache-control"]).toBe("no-store");
-    await request(app).post("/api/v1/auth/login").send({ email: v.email, password: PASSWORD }).expect(401);
-    await request(app).post("/api/v1/auth/login").send({ email: v.email, password: res.body.temporaryPassword }).expect(200);
+    await request(app).post("/api/v1/auth/login").send({ username: v.username, password: PASSWORD }).expect(401);
+    await request(app).post("/api/v1/auth/login").send({ username: v.username, password: res.body.temporaryPassword }).expect(200);
+  });
+
+  it("creates an account with username, full name, optional email and phone (normalized)", async () => {
+    const admin = await loginAs(app, "ADMIN");
+    const res = await admin
+      .post("/api/v1/admin/users", { username: "Sara.K", name: "Sara Kaci", email: "Sara@Test.dz", phone: "0661 23 45 67", role: "VENDEUR", password: "long-enough-pass-1" })
+      .expect(201);
+    expect(res.body).toMatchObject({ username: "sara.k", name: "Sara Kaci", email: "sara@test.dz", phone: "+213661234567" });
+    expect(res.body).not.toHaveProperty("passwordHash");
+    await request(app).post("/api/v1/auth/login").send({ username: "sara.k", password: "long-enough-pass-1" }).expect(200);
+    // Email and phone are optional.
+    await admin.post("/api/v1/admin/users", { username: "nadir", name: "Nadir", role: "VENDEUR", password: "long-enough-pass-1" }).expect(201);
+  });
+
+  it("rejects a taken username, a taken email, a bad username and a non-mobile phone", async () => {
+    const admin = await loginAs(app, "ADMIN");
+    const base = { name: "X", role: "VENDEUR", password: "long-enough-pass-1" };
+    await admin.post("/api/v1/admin/users", { ...base, username: "taken", email: "a@test.dz" }).expect(201);
+    await admin.post("/api/v1/admin/users", { ...base, username: "taken" }).expect(409);
+    await admin.post("/api/v1/admin/users", { ...base, username: "other", email: "a@test.dz" }).expect(409);
+    await admin.post("/api/v1/admin/users", { ...base, username: "a b" }).expect(400);
+    await admin.post("/api/v1/admin/users", { ...base, username: "fixe", phone: "021 23 45 67" }).expect(400);
+  });
+
+  it("renaming a username signs the user out; clearing email/phone works", async () => {
+    const admin = await loginAs(app, "ADMIN");
+    const v = await loginAs(app, "VENDEUR");
+    await admin.patch(`/api/v1/admin/users/${v.userId}`, { username: "nouveau.nom", email: "", phone: "" }).expect(200);
+    await v.get("/api/v1/auth/me").expect(401);
+    expect(await prisma.user.findUniqueOrThrow({ where: { id: v.userId } })).toMatchObject({ username: "nouveau.nom", email: null, phone: null });
+  });
+
+  it("lets anyone edit their own name, email and phone, but not their username or role", async () => {
+    const v = await loginAs(app, "VENDEUR");
+    const res = await v.patch("/api/v1/auth/profile", { name: "Yacine M.", phone: "0770 11 22 33", email: "yacine@test.dz" }).expect(200);
+    expect(res.body).toMatchObject({ name: "Yacine M.", phone: "+213770112233", email: "yacine@test.dz", role: "VENDEUR" });
+    const before = await prisma.user.findUniqueOrThrow({ where: { id: v.userId } });
+    await v.patch("/api/v1/auth/profile", { role: "ADMIN", username: "boss" }).expect(400);
+    expect(await prisma.user.findUniqueOrThrow({ where: { id: v.userId } })).toMatchObject({ role: "VENDEUR", username: before.username });
+    await v.agent.patch("/api/v1/auth/profile").send({ name: "Sans CSRF" }).expect(403);
   });
 
   it("writes user changes to the audit log", async () => {

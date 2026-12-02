@@ -136,8 +136,8 @@ export default function Products({ loaderData }: Route.ComponentProps) {
             action={filtered ? <Button onClick={() => setParams(new URLSearchParams())}>Effacer les filtres</Button> : writable && <Link to="/admin/produits/nouveau" className="text-or-fonce font-semibold">Créer un produit</Link>}
           />
         ) : (
-          <table className="w-full min-w-[860px] text-sm">
-            <thead className="border-trait text-encre-2 border-b text-start text-[12px]">
+          <table className="w-full min-w-215 text-sm">
+            <thead className="border-trait text-encre-2 border-b text-start text-xs">
               <tr>
                 {writable && <th className="w-10 px-3 py-2.5"><input type="checkbox" className="accent-encre size-4" checked={allOnPage} onChange={toggleAll} aria-label="Tout sélectionner" /></th>}
                 <th className="px-3 py-2.5 text-start font-semibold">Produit</th>
@@ -162,7 +162,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
                           {p.images[0] && <img src={p.images[0].url} alt="" width={44} height={44} loading="lazy" className="size-full object-cover" />}
                         </span>
                         <span>
-                          <span className="text-encre-2 block text-[11px] font-semibold">{p.brand.name}</span>
+                          <span className="text-encre-2 block text-micro font-semibold">{p.brand.name}</span>
                           <span className="font-semibold hover:underline">{p.nameFr}</span>
                           <span className="ms-2 inline-flex gap-1 align-middle">
                             {p.isNew && <Badge>Nouveau</Badge>}

@@ -24,7 +24,7 @@ const safeNext = (s: string | null) => (s && s.startsWith("/admin") && !s.starts
 export default function Login() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,7 +34,7 @@ export default function Login() {
     setBusy(true);
     setError(null);
     try {
-      await auth.login(email.trim(), password);
+      await auth.login(username.trim(), password);
       navigate(safeNext(params.get("suite")), { replace: true });
     } catch (err) {
       const apiErr = toApiError(err);
@@ -57,13 +57,25 @@ export default function Login() {
         <form onSubmit={submit} className="admin border-ligne grid gap-4 rounded-xs border p-6" noValidate>
           <h1 className="font-display opsz-24 text-2xl">Administration</h1>
           {error && <ErrorNote>{error}</ErrorNote>}
-          <Field label="Email">
-            {(id) => <Input id={id} type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />}
+          <Field label="Identifiant">
+            {(id) => (
+              <Input
+                id={id}
+                autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                required
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                autoFocus
+              />
+            )}
           </Field>
           <Field label="Mot de passe">
             {(id) => <Input id={id} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />}
           </Field>
-          <Button type="submit" variant="primary" busy={busy} disabled={!email || !password} className="mt-2 w-full">
+          <Button type="submit" variant="primary" busy={busy} disabled={!username || !password} className="mt-2 w-full">
             Se connecter
           </Button>
           <p className="text-encre-2 text-xs text-pretty">Mot de passe oublié ? Demandez à un administrateur de le réinitialiser.</p>

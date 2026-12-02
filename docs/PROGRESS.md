@@ -49,3 +49,9 @@
   - Visual review fixes: raw audit action codes translated; dates in 24 h (`fr-FR`, Africa/Algiers); status badges no longer wrap; the login logo box removed (the horizontal logo SVG is now transparent); the sidebar collapses behind "Menu" below `lg`.
 - **Performance:** the storefront home loads 11 chunks with **no admin code**, 138 KB JS gzip in total (budget 170 KB).
 - `pnpm check`: green (lint, typecheck, 101 tests, `pnpm audit --prod` with no known vulnerabilities).
+
+## 2026-12-02 — Login by username (owner request)
+- Admin login changed from email to **identifiant + mot de passe**. Accounts now carry a full name, an optional phone (validated Algerian mobile, stored E.164) and an optional email (D-032). Migration `20261202120000_user_username_login` hand-written, applied, with no drift (`prisma migrate diff`). The existing owner account became `owner`.
+- Seed, env (`SUPERADMIN_USERNAME`), recovery CLI (`--username`), login form, staff list (identifiant + contact columns, "Modifier" sheet), and new **Mes informations** self-service on "Mon compte" (`GET/PATCH /auth/profile`; username and role excluded).
+- Tests: server **94** (new: case-insensitive username login, an email is refused as a login, create with contact details + phone normalization, taken username/email → 409, invalid username/landline → 400, renaming signs out, self-service profile cannot change role or username and needs CSRF). Client 13.
+- Browser walkthrough (headless Chrome): login as "Owner"; create vendeur "Karim.B" with phone and email; landline refused with a readable message; log in as `karim.b`; vendeur edits own name and phone and the sidebar updates. No page errors. The test vendeur was deleted afterwards.

@@ -125,7 +125,7 @@ const BADGE = {
   dark: "bg-encre text-blanc border-encre",
 } as const;
 export function Badge({ tone = "neutral", children }: { tone?: keyof typeof BADGE; children: ReactNode }) {
-  return <span className={cx("inline-flex items-center rounded-xs border px-1.5 py-0.5 text-[11px] leading-tight font-semibold whitespace-nowrap", BADGE[tone])}>{children}</span>;
+  return <span className={cx("inline-flex items-center rounded-xs border px-1.5 py-0.5 text-micro leading-tight font-semibold whitespace-nowrap", BADGE[tone])}>{children}</span>;
 }
 
 export function EmptyState({ title, body, action }: { title: string; body?: ReactNode; action?: ReactNode }) {
@@ -163,7 +163,7 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
       ref={setRef}
       onClose={onClose}
       aria-label={title}
-      className="admin bg-blanc text-encre fixed inset-y-0 end-0 start-auto m-0 h-dvh max-h-none w-[min(560px,100vw)] max-w-none p-0 shadow-[0_0_40px_rgb(0_0_0/0.18)] backdrop:bg-black/30"
+      className="admin bg-blanc text-encre fixed inset-y-0 inset-e-0 inset-s-auto m-0 h-dvh max-h-none w-[min(560px,100vw)] max-w-none p-0 shadow-[0_0_40px_rgb(0_0_0/0.18)] backdrop:bg-black/30"
     >
       <div className="flex h-full flex-col">
         <header className="border-trait flex items-center justify-between border-b px-6 py-4">
@@ -195,7 +195,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={value}>
       {children}
-      <div aria-live="polite" className="fixed end-4 bottom-4 z-50 grid gap-2">
+      <div aria-live="polite" className="fixed inset-e-4 bottom-4 z-50 grid gap-2">
         {toasts.map((t) => (
           <div
             key={t.id}

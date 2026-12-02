@@ -5,11 +5,11 @@ import { prisma } from "../lib/prisma.js";
 export const PASSWORD = "correct-horse-42-battery";
 let hash: Promise<string> | undefined;
 
-export async function createUser(role: Role, over: { email?: string; isActive?: boolean } = {}) {
+export async function createUser(role: Role, over: { username?: string; isActive?: boolean } = {}) {
   hash ??= hashPassword(PASSWORD);
   return prisma.user.create({
     data: {
-      email: over.email ?? `${role.toLowerCase()}-${Math.random().toString(36).slice(2, 8)}@test.dz`,
+      username: over.username ?? `${role.toLowerCase().replace("_", "-")}-${Math.random().toString(36).slice(2, 8)}`,
       name: role,
       role,
       isActive: over.isActive ?? true,

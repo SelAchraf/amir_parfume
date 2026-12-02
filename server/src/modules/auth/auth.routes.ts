@@ -4,6 +4,8 @@ import { loginLimiter } from "../../middleware/rate-limit.js";
 import { actor, clearAuthCookies, requireSession, SESSION_COOKIE, setAuthCookies } from "../../middleware/auth.js";
 import { can, PERMISSIONS } from "../../lib/roles.js";
 import { changePasswordSchema, loginSchema } from "./auth.schema.js";
+import { profileSchema } from "../users/users.schema.js";
+import * as users from "../users/users.service.js";
 import * as auth from "./auth.service.js";
 
 export const authRouter = Router();
@@ -11,9 +13,9 @@ export const authRouter = Router();
 const me = (user: ReturnType<typeof actor>) => ({ ...user, permissions: PERMISSIONS.filter((p) => can(user.role, p)) });
 
 authRouter.post("/login", loginLimiter, validate({ body: loginSchema }), async (req, res) => {
-  const { email, password } = req.body as { email: string; password: string };
+  const { username, password } = req.body as { username: string; password: string };
   const previous: unknown = req.cookies?.[SESSION_COOKIE];
-  const result = await auth.login(email, password, {
+  const result = await auth.login(username, password, {
     ip: req.ip,
     userAgent: req.get("user-agent"),
     previousToken: typeof previous === "string" ? previous : undefined,
@@ -36,6 +38,14 @@ authRouter.post("/logout-all", requireSession, async (req, res) => {
   const count = await auth.logoutEverywhere(actor(req).id);
   clearAuthCookies(res);
   res.json({ revoked: count });
+});
+
+authRouter.get("/profile", requireSession, async (req, res) => {
+  res.set("Cache-Control", "no-store").json(await users.profile(actor(req).id));
+});
+
+authRouter.patch("/profile", requireSession, validate({ body: profileSchema }), async (req, res) => {
+  res.json(await users.updateProfile(actor(req).id, req.body, req.ip));
 });
 
 authRouter.post("/password", requireSession, validate({ body: changePasswordSchema }), async (req, res) => {

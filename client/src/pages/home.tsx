@@ -38,7 +38,7 @@ export default function Home() {
             "radial-gradient(46% 38% at 70% 30%, rgb(245 242 236 / 0.09), transparent 70%), conic-gradient(from 180deg at 70% -8%, transparent 168deg, rgb(245 242 236 / 0.06) 176deg, rgb(245 242 236 / 0.1) 180deg, rgb(245 242 236 / 0.06) 184deg, transparent 192deg)",
         }}
       />
-      <header className="mx-auto flex w-full max-w-[1320px] items-center justify-between px-4 py-5 sm:px-8">
+      <header className="mx-auto flex w-full max-w-330 items-center justify-between px-4 py-5 sm:px-8">
         <img
           src="/brand/logo-horizontal-dark.svg"
           alt="Amir Parfume"
@@ -56,7 +56,7 @@ export default function Home() {
         </Link>
       </header>
 
-      <main className="mx-auto grid w-full max-w-[1320px] flex-1 content-end px-4 pb-16 sm:px-8 sm:pb-24">
+      <main className="mx-auto grid w-full max-w-330 flex-1 content-end px-4 pb-16 sm:px-8 sm:pb-24">
         <h1 className="text-display opsz-60 max-w-[14ch]">{t("home.title")}</h1>
         <p className="text-fumee mt-6 max-w-[46ch] text-lg">{t("home.body")}</p>
         <div className="mt-8 flex flex-wrap gap-3">

@@ -4,7 +4,7 @@ export type Permission =
   | "catalog:read" | "catalog:write" | "stock:read" | "stock:write" | "delivery:write" | "settings:write"
   | "pages:write" | "users:read" | "users:write" | "audit:read";
 
-export type Me = { id: string; email: string; name: string; role: Role; permissions: Permission[] };
+export type Me = { id: string; username: string; name: string; role: Role; permissions: Permission[] };
 
 export type Gender = "HOMME" | "FEMME" | "MIXTE";
 export type ProductStatus = "DRAFT" | "ACTIVE" | "ARCHIVED";
@@ -46,7 +46,7 @@ export type ProductRow = {
 };
 export type Paged<T> = { items: T[]; page: number; pageSize: number; total: number; pages: number };
 
-export type StaffUser = { id: string; email: string; name: string; role: Role; isActive: boolean; lastLoginAt: string | null; lockedUntil: string | null; createdAt: string };
+export type StaffUser = { id: string; username: string; name: string; email: string | null; phone: string | null; role: Role; isActive: boolean; lastLoginAt: string | null; lockedUntil: string | null; createdAt: string };
 export type AuditEntry = { id: string; action: string; entity: string; entityId: string | null; diff: unknown; createdAt: string; user: { name: string } | null };
 
 export type VariantInput = {

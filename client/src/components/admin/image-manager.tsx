@@ -90,7 +90,7 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
             >
               <div className="bg-noir relative aspect-[4/5] overflow-hidden rounded-xs">
                 <img src={img.url} alt={img.altFr ?? ""} className="size-full object-contain" loading="lazy" />
-                {i === 0 && <span className="bg-encre text-blanc absolute start-1.5 top-1.5 rounded-xs px-1.5 py-0.5 text-[11px] font-semibold">Couverture</span>}
+                {i === 0 && <span className="bg-encre text-blanc absolute inset-s-1.5 top-1.5 rounded-xs px-1.5 py-0.5 text-micro font-semibold">Couverture</span>}
               </div>
               <Input defaultValue={img.altFr ?? ""} onBlur={(e) => saveAlt(img, e.target.value.trim())} placeholder="Texte alternatif" aria-label={`Texte alternatif de l’image ${i + 1}`} className="h-8 text-xs" disabled={disabled} />
               {!disabled && (

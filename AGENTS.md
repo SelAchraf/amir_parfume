@@ -18,7 +18,7 @@ pnpm workspaces · `client/`: React + Vite + TS, React Router (framework mode, S
 | `pnpm --filter server db:seed` | idempotent seeds from `server/prisma/seeds/*.json` |
 | `pnpm --filter server db:generate` | regenerate the Prisma client |
 | `pnpm docs:catalog` | regenerate `docs/catalog/*.md` |
-| `pnpm --filter server user:recover -- --email <e>` | owner recovery (server shell only) |
+| `pnpm --filter server user:recover -- --username <u>` | owner recovery (server shell only) |
 | `client/scripts/subset-fonts.sh` | rebuild the WOFF2 font subsets |
 
 ## Folder map

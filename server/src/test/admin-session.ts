@@ -18,7 +18,7 @@ export type Session = {
 export async function loginAs(app: Express, role: Role): Promise<Session> {
   const user = await createUser(role);
   const agent = request.agent(app);
-  const res = await agent.post("/api/v1/auth/login").send({ email: user.email, password: PASSWORD }).expect(200);
+  const res = await agent.post("/api/v1/auth/login").send({ username: user.username, password: PASSWORD }).expect(200);
   const csrf = res.body.csrfToken as string;
   const h = (t: request.Test) => t.set("X-CSRF-Token", csrf);
   return {

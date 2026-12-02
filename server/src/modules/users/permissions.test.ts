@@ -63,15 +63,15 @@ describe("role matrix (D-015)", () => {
   }
 
   it("ADMIN cannot create or edit a SUPER_ADMIN", async () => {
-    await sessions.ADMIN.post("/api/v1/admin/users", { email: "x@test.dz", name: "X", role: "SUPER_ADMIN", password: "long-enough-pass-1" }).expect(403);
+    await sessions.ADMIN.post("/api/v1/admin/users", { username: "boss2", name: "X", role: "SUPER_ADMIN", password: "long-enough-pass-1" }).expect(403);
     const boss = await createUser("SUPER_ADMIN");
     await sessions.ADMIN.patch(`/api/v1/admin/users/${boss.id}`, { isActive: false }).expect(403);
     await sessions.ADMIN.post(`/api/v1/admin/users/${boss.id}/reset-password`).expect(403);
   });
 
   it("ADMIN can create a VENDEUR; SUPER_ADMIN can create an ADMIN", async () => {
-    await sessions.ADMIN.post("/api/v1/admin/users", { email: "v@test.dz", name: "V", role: "VENDEUR", password: "long-enough-pass-1" }).expect(201);
-    await sessions.SUPER_ADMIN.post("/api/v1/admin/users", { email: "a@test.dz", name: "A", role: "ADMIN", password: "long-enough-pass-1" }).expect(201);
+    await sessions.ADMIN.post("/api/v1/admin/users", { username: "vendeur1", name: "V", role: "VENDEUR", password: "long-enough-pass-1" }).expect(201);
+    await sessions.SUPER_ADMIN.post("/api/v1/admin/users", { username: "admin1", name: "A", role: "ADMIN", password: "long-enough-pass-1" }).expect(201);
   });
 
   it("unauthenticated admin calls get 401", async () => {

@@ -74,8 +74,8 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
         {loaderData.items.length === 0 ? (
           <EmptyState title="Aucune catégorie" body="Créez au moins une catégorie avant d’ajouter des produits." />
         ) : (
-          <table className="w-full min-w-[640px] text-sm">
-            <thead className="border-trait text-encre-2 border-b text-[12px]">
+          <table className="w-full min-w-160 text-sm">
+            <thead className="border-trait text-encre-2 border-b text-xs">
               <tr>
                 <th className="px-3 py-2.5 text-start font-semibold">Catégorie</th>
                 <th className="px-3 py-2.5 text-start font-semibold">Arabe</th>

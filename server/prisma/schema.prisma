@@ -117,8 +117,13 @@ enum RedirectEntity {
 
 model User {
   id           String    @id @default(cuid())
-  email        String    @unique
+  /// Login identifier (D-032): lowercase letters, digits, dot, dash, underscore.
+  username     String    @unique
+  /// Full name, shown in the admin and on POS receipts.
   name         String
+  /// Contact details only; never used to log in.
+  email        String?   @unique
+  phone        String?
   role         Role
   passwordHash String
   isActive     Boolean   @default(true)

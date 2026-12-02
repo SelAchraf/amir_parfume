@@ -307,7 +307,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
       </fieldset>
 
       {!readOnly && (
-        <div className="border-trait bg-blanc/95 fixed inset-x-0 bottom-0 z-20 border-t backdrop-blur lg:start-[236px]">
+        <div className="border-trait bg-blanc/95 fixed inset-x-0 bottom-0 z-20 border-t backdrop-blur lg:inset-s-59">
           <div className="flex items-center justify-end gap-3 px-4 py-3 sm:px-8">
             <span className="text-encre-2 me-auto text-sm" aria-live="polite">{dirty ? "Modifications non enregistrées" : product ? "Tout est enregistré" : ""}</span>
             {dirty && product && <Button variant="ghost" onClick={() => setForm(saved)}>Annuler les modifications</Button>}

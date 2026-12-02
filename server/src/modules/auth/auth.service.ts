@@ -8,15 +8,15 @@ import { ABSOLUTE_MS } from "../../middleware/auth.js";
 export const MAX_FAILED = 5;
 export const LOCK_MS = 15 * 60_000;
 
-/** Same message for unknown email, wrong password, disabled or locked account: no user enumeration. */
-const invalid = () => new AppError(401, "INVALID_CREDENTIALS", "Email ou mot de passe incorrect");
+/** Same message for unknown username, wrong password, disabled or locked account: no user enumeration. */
+const invalid = () => new AppError(401, "INVALID_CREDENTIALS", "Identifiant ou mot de passe incorrect");
 
 // Verifying against a real hash when the user is unknown keeps response times similar.
 let dummyHash: Promise<string> | undefined;
 const getDummy = () => (dummyHash ??= hashPassword("not-a-real-password-0000"));
 
-export async function login(email: string, password: string, meta: { ip?: string; userAgent?: string; previousToken?: string }) {
-  const user = await prisma.user.findUnique({ where: { email } });
+export async function login(username: string, password: string, meta: { ip?: string; userAgent?: string; previousToken?: string }) {
+  const user = await prisma.user.findUnique({ where: { username } });
   if (!user) {
     await verifyPassword(await getDummy(), password);
     throw invalid();
@@ -49,7 +49,7 @@ export async function login(email: string, password: string, meta: { ip?: string
     await tx.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null, lastLoginAt: new Date(now) } });
     await audit(tx, { userId: user.id, action: "auth.login", entity: "User", entityId: user.id, ip: meta.ip });
   });
-  return { token, csrfToken, expiresAt, user: { id: user.id, email: user.email, name: user.name, role: user.role } };
+  return { token, csrfToken, expiresAt, user: { id: user.id, username: user.username, name: user.name, role: user.role } };
 }
 
 export async function logout(sessionId: string) {

@@ -19,6 +19,7 @@ export const envSchema = z.object({
   PUBLIC_SITE_URL: z.url(),
   SESSION_SECRET: z.string().min(32, "SESSION_SECRET must be at least 32 characters"),
   CLOUDINARY_URL: z.string().startsWith("cloudinary://").optional(),
+  SUPERADMIN_USERNAME: z.string().regex(/^[a-z0-9][a-z0-9._-]{2,31}$/).optional(),
   SUPERADMIN_EMAIL: z.email().optional(),
   SUPERADMIN_NAME: z.string().min(1).optional(),
   SUPERADMIN_PASSWORD: z.string().min(12).optional(),
