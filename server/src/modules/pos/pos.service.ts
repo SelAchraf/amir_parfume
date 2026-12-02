@@ -7,6 +7,7 @@ import { can } from "../../lib/roles.js";
 import { sellDirect } from "../../lib/stock.js";
 import { fold } from "../../lib/text.js";
 import { invalidateCache } from "../../lib/cache.js";
+import { algiersDay, dayRange } from "../../lib/days.js";
 import type { AuthUser } from "../../middleware/auth.js";
 import { nextNumber, variantLabel } from "../store/checkout.service.js";
 import type { SaleInput } from "./pos.schema.js";
@@ -99,12 +100,7 @@ export async function sell(by: AuthUser, input: SaleInput, ip?: string) {
   return sale;
 }
 
-/** Algiers is UTC+1 all year. */
-const dayBounds = (day?: string) => {
-  const d = day ?? new Date(Date.now() + 3_600_000).toISOString().slice(0, 10);
-  const start = new Date(`${d}T00:00:00+01:00`);
-  return { day: d, start, end: new Date(start.getTime() + 86_400_000) };
-};
+const dayBounds = (day = algiersDay()) => ({ day, ...dayRange(day, day) });
 
 /** One day of counter sales. A vendeur only ever sees their own (D-015). */
 export async function sales(by: AuthUser, q: { day?: string; seller: "me" | "all" }) {

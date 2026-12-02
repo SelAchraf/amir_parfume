@@ -1,6 +1,6 @@
 import axios, { AxiosError } from "axios";
 import type {
-  AllSettings, Attribute, AttributeValue, AuditEntry, BlacklistEntry, Brand, CallOutcome, Category, CmsPage, CmsPageRow, Commune, ImportReport, Me, Note,
+  AllSettings, Attribute, DashboardStats, AttributeValue, AuditEntry, BlacklistEntry, Brand, CallOutcome, Category, CmsPage, CmsPageRow, Commune, ImportReport, Me, Note,
   OrderDetail, OrderList, OrderStatus, Paged, PosItem, ProductDetail, ProductImage, ProductInput, ProductRow, Pulse, QueueItem, ReceiptData, Role, SaleResult,
   SalesDay, StaffUser, StockList, StockMovement, Wilaya,
 } from "~/types/admin";
@@ -159,6 +159,10 @@ export const pos = {
     data<SaleResult>(adminApi.post("/admin/pos/sales", body)),
   sales: (params: { day?: string; seller?: "me" | "all" }) => data<SalesDay>(adminApi.get("/admin/pos/sales", { params })),
   receipt: (id: string) => data<ReceiptData>(adminApi.get(`/admin/pos/sales/${id}/receipt`)),
+};
+
+export const dashboard = {
+  stats: (params: { from?: string; to?: string }) => data<DashboardStats>(adminApi.get("/admin/dashboard/stats", { params })),
 };
 
 function form(files: File[]) {

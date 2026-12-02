@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useRevalidator } from "react-router";
+import { Link, useRevalidator } from "react-router";
 import type { Route } from "./+types/users";
 import { toApiError, users } from "~/services/admin";
 import type { Role, StaffUser } from "~/types/admin";
 import { Badge, Button, ErrorNote, Field, Input, PageHeader, Select, Sheet, useToast } from "~/components/admin/ui";
-import { ROLES, formatDateTime } from "~/components/admin/labels";
+import { ROLES, auditActionLabel, formatDateTime } from "~/components/admin/labels";
 import { useCan, useMe } from "./layout";
 
 export async function clientLoader() {
@@ -21,15 +21,6 @@ const displayPhone = (e164: string | null) => {
   return `${n.slice(0, 4)} ${n.slice(4, 6)} ${n.slice(6, 8)} ${n.slice(8, 10)}`;
 };
 
-const ACTIONS: Record<string, string> = {
-  "user.create": "a créé un compte",
-  "user.update": "a modifié un compte",
-  "user.reset_password": "a réinitialisé un mot de passe",
-  "auth.locked": "compte bloqué après 5 essais",
-  "auth.login": "s’est connecté",
-  "auth.password_changed": "a changé son mot de passe",
-  "owner.recover": "récupération propriétaire (serveur)",
-};
 
 type Draft = { username: string; name: string; phone: string; email: string; role: Role; password: string };
 const blank: Draft = { username: "", name: "", phone: "", email: "", role: "VENDEUR", password: "" };
@@ -183,12 +174,15 @@ export default function Users({ loaderData }: Route.ComponentProps) {
         </table>
       </div>
 
-      <h2 className="mb-3 text-[15px] font-bold">Activité récente sur les comptes</h2>
+      <div className="mb-3 flex items-baseline justify-between gap-4">
+        <h2 className="text-[15px] font-bold">Activité récente sur les comptes</h2>
+        <Link to="/admin/activite" className="text-or-fonce text-sm font-semibold">Tout le journal d’activité</Link>
+      </div>
       <ul className="border-trait bg-blanc divide-trait divide-y rounded-xs border text-sm">
         {loaderData.audit.length === 0 && <li className="text-encre-2 px-4 py-4">Aucune activité.</li>}
         {loaderData.audit.map((a) => (
           <li key={a.id} className="flex flex-wrap justify-between gap-2 px-4 py-2.5">
-            <span><strong>{a.user?.name ?? "Système"}</strong> {ACTIONS[a.action] ?? a.action}</span>
+            <span><strong>{a.user?.name ?? "Système"}</strong> {auditActionLabel(a.action)}</span>
             <span className="text-encre-2 text-xs">{formatDateTime(a.createdAt)}</span>
           </li>
         ))}

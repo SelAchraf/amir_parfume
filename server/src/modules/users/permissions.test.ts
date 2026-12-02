@@ -78,6 +78,9 @@ describe("role matrix (D-015)", () => {
     ["POS sale", (s) => s.post("/api/v1/admin/pos/sales", { items: [] }), { SUPER_ADMIN: 400, ADMIN: 400, VENDEUR: 400 }],
     ["POS sales of the day", (s) => s.get("/api/v1/admin/pos/sales"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 200 }],
     ["POS receipt", (s) => s.get("/api/v1/admin/pos/sales/none/receipt"), { SUPER_ADMIN: 404, ADMIN: 404, VENDEUR: 404 }],
+    // Phase 7: every role has a dashboard (a vendeur's is scoped to their own sales); the activity log is admin-only
+    ["sales statistics", (s) => s.get("/api/v1/admin/dashboard/stats"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 200 }],
+    ["filtered activity log", (s) => s.get("/api/v1/admin/audit?action=order.&from=2026-01-01"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],
   ];
 
   for (const [label, call, expected] of cases) {

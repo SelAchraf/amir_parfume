@@ -24,6 +24,9 @@ const pages = (suffix = "") => [
 ];
 
 export default [
+  // SEO resource routes, rendered on the server (SEO.md §5).
+  route("sitemap.xml", "pages/sitemap.ts"),
+  route("robots.txt", "pages/robots.ts"),
   route("admin/connexion", "pages/admin/login.tsx"),
   // Print documents render without the admin chrome (A4 / A5 sheet).
   route("admin/commandes/:id/imprimer", "pages/admin/order-print.tsx"),
@@ -50,6 +53,7 @@ export default [
     route("attributs", "pages/admin/attributes.tsx"),
     route("notes", "pages/admin/notes.tsx"),
     route("utilisateurs", "pages/admin/users.tsx"),
+    route("activite", "pages/admin/activity.tsx"),
     route("compte", "pages/admin/account.tsx"),
   ]),
   layout("app/locale-boundary.tsx", { id: "locale-fr" }, pages()),

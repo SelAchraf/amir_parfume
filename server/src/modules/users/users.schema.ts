@@ -44,8 +44,14 @@ export const profileSchema = z
   .partial()
   .refine((o) => Object.keys(o).length > 0, "Aucune modification");
 
+const auditDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const auditQuery = pageQuery.extend({
   userId: z.string().max(40).optional(),
   entity: z.string().max(40).optional(),
   entityId: z.string().max(40).optional(),
+  /** Exact code ("order.status"), a family ending with a dot ("order."), or any prefix ending with * ("attribute*"). */
+  action: z.string().max(60).regex(/^[a-z_.]+\*?$/).optional(),
+  from: auditDay.optional(),
+  to: auditDay.optional(),
 });
+export type AuditQuery = z.infer<typeof auditQuery>;

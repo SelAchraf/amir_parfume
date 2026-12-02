@@ -47,7 +47,22 @@ export type ProductRow = {
 export type Paged<T> = { items: T[]; page: number; pageSize: number; total: number; pages: number };
 
 export type StaffUser = { id: string; username: string; name: string; email: string | null; phone: string | null; role: Role; isActive: boolean; lastLoginAt: string | null; lockedUntil: string | null; createdAt: string };
-export type AuditEntry = { id: string; action: string; entity: string; entityId: string | null; diff: unknown; createdAt: string; user: { name: string } | null };
+export type AuditEntry = { id: string; action: string; entity: string; entityId: string | null; diff: unknown; createdAt: string; user: { name: string; username: string } | null };
+
+export type SalesSplit = { count: number; amountDa: number };
+export type DashboardStats = {
+  period: { from: string; to: string; days: number; granularity: "day" | "month" };
+  scope: "all" | "me";
+  realised: { amountDa: number; count: number; units: number; averageDa: number; web: SalesSplit | null; boutique: SalesSplit; previousAmountDa: number; previousCount: number };
+  series: { key: string; webDa: number; boutiqueDa: number; count: number }[];
+  topProducts: { productId: string | null; name: string; units: number; amountDa: number }[];
+  web: {
+    received: number; receivedDa: number; byStatus: Record<OrderStatus, number>; confirmationRate: number | null; deliveryRate: number | null;
+    wilayas: { code: number; name: string; orders: number; cancelled: number; delivered: number; returned: number; deliveredDa: number; returnRate: number | null }[];
+  } | null;
+  pipeline: SalesSplit | null;
+  sellers: { name: string; count: number; amountDa: number }[] | null;
+};
 
 export type VariantInput = {
   id?: string; sku?: string; concentration: Concentration | null; size: number; sizeUnit: SizeUnit; priceDa: number; compareAtDa: number | null;

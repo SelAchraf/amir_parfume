@@ -46,5 +46,6 @@ The product URL drops the gender segment that §9.3 suggested (`/parfums/homme/�
 - Local SEO: name, address and phone in the footer and on Contact identical to the Google Business Profile; Maps embed on Contact
 - Validate with the Rich Results Test; set up Search Console (steps in DEPLOYMENT.md)
 
-## Status (Phase 4)
-Live: server-rendered pages; 301 for renamed products, categories, brands and pages; 404 for unknown ones; 410 for deleted products; JSON-LD `Store` (home), `Product` + `Offer`/`AggregateOffer` and `BreadcrumbList` (product, listings), `FAQPage` (FAQ). No `AggregateRating` (no reviews, D-012). Coming in Phase 7: `sitemap.xml`, `robots.txt`, Search Console.
+## Status (Phase 7)
+Live: server-rendered pages; 301 for renamed products, categories, brands and pages; 404 for unknown ones; 410 for deleted products; JSON-LD `Store` (home), `Product` + `Offer`/`AggregateOffer` and `BreadcrumbList` (product, listings), `FAQPage` (FAQ). No `AggregateRating` (no reviews, D-012).
+`sitemap.xml` (FR + AR with hreflang alternates, lastmod, product image) and `robots.txt` are live (D-045). Every URL in the dev sitemap answers 200. Search Console and the Rich Results Test need the production domain: steps in DEPLOYMENT.md §10.

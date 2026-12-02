@@ -367,3 +367,34 @@ export const communes = (wilayaCode: number) =>
   cached(`communes:${wilayaCode}`, 10 * 60_000, () =>
     prisma.commune.findMany({ where: { wilayaCode }, orderBy: { nameFr: "asc" }, select: { id: true, nameFr: true, nameAr: true, postCode: true } }),
   );
+
+// ───────────── Sitemap (SEO.md §5) ─────────────
+
+/** Everything indexable, with its last change. Rayons and marques with no product online are left out (thin pages). */
+export const sitemapEntries = () =>
+  cached("sitemap", TTL, async () => {
+    const [index, products, categories, brands, pages] = await Promise.all([
+      catalogIndex(),
+      prisma.product.findMany({
+        where: { status: "ACTIVE", deletedAt: null, category: { isActive: true }, brand: { isActive: true } },
+        select: { id: true, updatedAt: true },
+      }),
+      prisma.category.findMany({ where: { isActive: true }, orderBy: { sort: "asc" }, select: { slug: true, updatedAt: true } }),
+      prisma.brand.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { slug: true, updatedAt: true } }),
+      prisma.page.findMany({ where: { isPublished: true }, orderBy: { slug: "asc" }, select: { slug: true, updatedAt: true } }),
+    ]);
+    const changed = new Map(products.map((p) => [p.id, p.updatedAt.getTime()]));
+    // A listing changes when the rayon/marque itself or any product on it changes.
+    const listed = (own: { slug: string; updatedAt: Date }, onIt: (p: IndexedProduct) => boolean) => {
+      const times = index.filter(onIt).map((p) => changed.get(p.id) ?? 0);
+      return times.length ? [{ slug: own.slug, updatedAt: new Date(Math.max(own.updatedAt.getTime(), ...times)).toISOString() }] : [];
+    };
+    const newest = Math.max(0, ...changed.values());
+    return {
+      catalogUpdatedAt: newest ? new Date(newest).toISOString() : null,
+      products: index.map((p) => ({ slug: p.slug, updatedAt: new Date(changed.get(p.id) ?? Date.now()).toISOString(), image: p.images[0]?.url ?? null })),
+      categories: categories.flatMap((c) => listed(c, (p) => p.category.slug === c.slug)),
+      brands: brands.flatMap((b) => listed(b, (p) => p.brand.slug === b.slug)),
+      pages: pages.map((p) => ({ slug: p.slug, updatedAt: p.updatedAt.toISOString() })),
+    };
+  });

@@ -52,3 +52,73 @@ export function ago(iso: string, now = Date.now()) {
   const h = Math.round(min / 60);
   return h < 24 ? `il y a ${h} h` : `il y a ${Math.round(h / 24)} j`;
 }
+
+/** Readable French for audit action codes ("a confirmé…" reads after the person's name). */
+export const AUDIT_ACTIONS: Record<string, string> = {
+  "auth.login": "s’est connecté",
+  "auth.locked": "compte bloqué après 5 essais",
+  "auth.password_changed": "a changé son mot de passe",
+  "owner.recover": "récupération propriétaire (serveur)",
+  "user.create": "a créé un compte",
+  "user.update": "a modifié un compte",
+  "user.profile": "a modifié ses informations",
+  "user.reset_password": "a réinitialisé un mot de passe",
+  "product.create": "a créé un produit",
+  "product.update": "a modifié un produit",
+  "product.delete": "a supprimé un produit",
+  "product.import": "a importé des produits (CSV)",
+  "product.images.add": "a ajouté des photos",
+  "product.images.delete": "a supprimé une photo",
+  "category.create": "a créé une catégorie",
+  "category.update": "a modifié une catégorie",
+  "category.delete": "a supprimé une catégorie",
+  "category.image": "a changé l’image d’une catégorie",
+  "brand.create": "a créé une marque",
+  "brand.update": "a modifié une marque",
+  "brand.delete": "a supprimé une marque",
+  "brand.logo": "a changé le logo d’une marque",
+  "attribute.create": "a créé un attribut",
+  "attribute.update": "a modifié un attribut",
+  "attribute.delete": "a supprimé un attribut",
+  "attribute_value.create": "a ajouté une valeur d’attribut",
+  "attribute_value.update": "a modifié une valeur d’attribut",
+  "attribute_value.delete": "a supprimé une valeur d’attribut",
+  "note.create": "a créé une note olfactive",
+  "note.update": "a modifié une note olfactive",
+  "note.delete": "a supprimé une note olfactive",
+  "order.status": "a changé le statut d’une commande",
+  "order.update": "a modifié une commande",
+  "order.items": "a modifié les articles d’une commande",
+  "order.export": "a exporté les commandes (CSV)",
+  "pos.sale": "a encaissé une vente en boutique",
+  "blacklist.add": "a bloqué un numéro",
+  "blacklist.remove": "a débloqué un numéro",
+  "stock.adjust": "a ajusté un stock",
+  "stock.threshold": "a changé un seuil de stock bas",
+  "delivery.update": "a modifié les frais d’une wilaya",
+  "delivery.bulk": "a modifié les frais de plusieurs wilayas",
+  "settings.update": "a modifié les informations de la boutique",
+  "page.create": "a créé une page",
+  "page.update": "a modifié une page",
+  "page.delete": "a supprimé une page",
+};
+export const auditActionLabel = (code: string) =>
+  AUDIT_ACTIONS[code] ?? (code.startsWith("product.bulk.") ? "a modifié des produits en lot" : code);
+
+/** Families for the activity filter (server matches "order." as a prefix). */
+export const AUDIT_FAMILIES: { value: string; label: string }[] = [
+  { value: "order.", label: "Commandes" },
+  { value: "pos.", label: "Ventes en boutique" },
+  { value: "stock.", label: "Stock" },
+  { value: "product.", label: "Produits" },
+  { value: "category.", label: "Catégories" },
+  { value: "brand.", label: "Marques" },
+  { value: "attribute*", label: "Attributs" },
+  { value: "note.", label: "Notes olfactives" },
+  { value: "delivery.", label: "Frais de livraison" },
+  { value: "settings.", label: "Informations" },
+  { value: "page.", label: "Pages" },
+  { value: "blacklist.", label: "Numéros bloqués" },
+  { value: "user.", label: "Comptes" },
+  { value: "auth.", label: "Connexions" },
+];

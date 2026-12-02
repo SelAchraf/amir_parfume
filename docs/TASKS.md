@@ -31,7 +31,7 @@
 - [x] Admin UI (French, client-only, lazy; light surface D-027): login, shell with role-filtered nav, dashboard (catalogue counts + low stock), products list (search incl. barcode, filters, sort, bulk, pagination), product editor (variants, scanner-friendly barcode chips, notes pyramid, attributes, images drag-to-reorder, SEO counters, unsaved-changes guard), categories, brands, attributes, notes, users + activity, my account
 - [x] Login switched to identifiant + mot de passe; full name, phone and email on each account; "Mes informations" self-service (D-032)
 - [ ] **Owner:** try the admin: `pnpm --filter server user:recover -- --username owner`, log in with `owner`, then fill in "Mon compte"
-- Deferred: TOTP 2FA for super-admin (Phase 8), full audit-log page (Phase 7 dashboard)
+- Deferred: TOTP 2FA for super-admin (Phase 8); the full audit-log page shipped in Phase 7
 
 ## Phase 4 — Storefront ✅ (awaiting owner review)
 - [x] Public API `/api/v1/store`: settings, nav, home, listing with disjunctive facets and search, product (301/404/410), categories, brands, pages, delivery rates + communes, quote, order, tracking; rate limits; cache invalidated by admin writes (D-033)
@@ -56,5 +56,14 @@
 - [x] Counter sales in the orders admin: no phone required, no delivery lines, cash received and change shown, return via « Retournée » (restocks)
 - [ ] **Owner:** try a sale on `/admin/caisse` (type a demo barcode such as `2000000000107` and press Entrée), print a ticket, and tell us which receipt printer and scanner you buy (58 or 80 mm)
 
-## Phases 3–9
+## Phase 7 — Dashboard, activity log, SEO completion ✅ (awaiting owner review)
+- [x] API `GET /admin/dashboard/stats?from&to`: takings (articles, delivered) split site / boutique, previous-period comparison, daily or monthly series, best sellers, web funnel with confirmation and delivery rates, per-wilaya orders / returns / takings, confirmed-not-delivered pipeline, per-seller counter sales; a vendeur gets only their own counter sales (D-044)
+- [x] Dashboard `/admin`: "right now" strip, period picker (today, 7 / 30 days, this / last month, 12 months, custom dates, in the URL), stacked site / boutique bar chart with tooltip and a table view, best sellers, web orders, wilayas, sellers, low stock; phone layout
+- [x] Activity log `/admin/activite` (admins): filter by person, area and dates, before → after detail, link to the target; `/admin/audit` takes `action`, `from`, `to` (D-045)
+- [x] `sitemap.xml` (FR + AR, hreflang, lastmod, product photo) and `robots.txt` (`SITE_NOINDEX=1` blocks staging); Search Console steps in DEPLOYMENT.md §10 (D-045)
+- [ ] **Owner:** open `/admin` and switch periods; open `/admin/activite`; tell us whether the dashboard should count anything differently (it counts articles only, without delivery fees, on delivered orders)
+- [ ] **Phase 9 (found in Phase 7):** SSR loaders reach the API from the web server's own address, so every shopper shares one browse rate limit (300/min). Before launch the web process must forward the visitor's IP (or be exempted with a shared secret) and the API must key its limits on that.
+- [ ] **Owner, at launch:** Search Console (needs the domain)
+
+## Phases 8–9
 See §13 of the brief. Broken into tasks when each phase starts.

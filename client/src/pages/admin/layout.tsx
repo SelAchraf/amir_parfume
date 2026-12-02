@@ -61,6 +61,7 @@ const NAV: { group: string; items: Item[] }[] = [
     { to: "/admin/reglages", label: "Informations", perm: "settings:write" },
     { to: "/admin/numeros-bloques", label: "Numéros bloqués", perm: "orders:write" },
     { to: "/admin/utilisateurs", label: "Utilisateurs", perm: "users:read" },
+    { to: "/admin/activite", label: "Journal d’activité", perm: "audit:read" },
   ]},
 ];
 

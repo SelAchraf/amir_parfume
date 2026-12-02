@@ -142,3 +142,45 @@
     - The day total overflowed its box at 360 px.
 - **Impeccable:** the hook ran on every new file with no findings. A detector run on the rendered till and ticket found only the known false positives (padded-children wrappers, storefront marquee CSS).
 - `pnpm check`: green (lint, typecheck, 226 tests, `pnpm audit --prod`: no known vulnerabilities).
+
+## 2026-12-02 — Phase 7: Dashboard, activity log, SEO completion
+- **API:**
+  - `modules/dashboard`: `GET /admin/dashboard/stats` (`dashboard:read` or `dashboard:read_own`). Definitions are in D-044: takings are counted on delivered articles without delivery fees; the web funnel follows orders received in the period; the pipeline includes the fee; periods are Algiers days. A vendeur gets only their own counter sales, and the site, wilaya, pipeline and seller blocks come back `null`.
+  - `/admin/audit` gained `action` (exact code, `family.` or `prefix*`), `from` and `to`, and now returns the username too.
+  - Public `GET /store/sitemap` (cached, cleared on admin writes).
+  - `lib/days.ts` (Algiers calendar days) is now shared with the POS day list.
+  - No migration.
+- **Web:** `/sitemap.xml` and `/robots.txt` resource routes (D-045), with the XML built in `lib/sitemap.ts`.
+- **Admin UI:**
+  - Dashboard: "right now" strip (to confirm, confirmed but not delivered, low stock, drafts); period picker in the URL; takings with a comparison to the previous period; stacked site / boutique chart with a hover tooltip and a « Voir les chiffres » table; best sellers; web orders by status with links into the filtered orders list; wilayas; sellers; low stock.
+  - Activity log page, plus a link to it from Utilisateurs. Action labels now live in `labels.ts`, shared with Utilisateurs.
+  - The vendeur dashboard shows only their own sales.
+- **Chart colours:** site `#3a3a3f`, boutique `#b08d4a`. The dataviz validator passes on separation (ΔE 30.8 worst case under colour-blindness simulation) and 3:1 contrast on white. Its chroma and lightness-band checks fail on purpose, because the design system is monochrome plus one champagne accent (DESIGN.md §2). A table view covers both.
+- **Tests:**
+  - Server **222** (+12): takings by source without fees and with returns excluded, previous period, Algiers day bucketing (23:30 UTC goes to the next day), monthly buckets, best sellers, funnel rates, wilayas, pipeline, sellers; a vendeur's scope cannot be widened; bad periods → 400; audit filters by family, prefix, person, day and entity; sitemap contents and lastmod propagation; +6 role-matrix cases.
+  - Client **23** (+7): presets (year boundary, February), range labels, sitemap XML (alternates, escaping), robots (both languages, staging).
+- **Checks on the running app:**
+  - `sitemap.xml` is well-formed: 106 URLs (53 pages × 2 languages), every one answering **200**.
+  - A first unpaced pass hit the API's 300/min browse limit. That exposed a launch issue that predates this phase: SSR calls all come from the web server's address, so every shopper shares that one limit. It is logged for Phase 9 in TASKS rather than changed here.
+- **Browser walkthrough** (headless Chrome; throwaway `qa-admin` / `qa-vendeur` with 80 tagged demo orders over 32 days):
+  - Admin at 1440 px: 30 days, tooltip, 12 months (monthly bars), today, custom dates; activity log with detail open, filtered by area.
+  - Admin at 360 px.
+  - Vendeur at 1440 and 360 px: no wilaya, site or seller blocks, and no activity-log link.
+  - No page errors. The only console messages were the login page's expected 401 session probe.
+  - Afterwards all QA orders, audit rows, sessions and accounts were deleted (checked: 0 left).
+  - Fixed during the walkthrough:
+    - The page was 318 px too wide at 360 px: the wilaya table stretched the implicit grid column. The grids now use `minmax(0,1fr)` tracks.
+    - Product names were squeezed in Meilleures ventes on phones (fixed column widths).
+    - Chart date labels collided on phones.
+    - A two-item list (wilayas 16, 9) displayed as « 16 → 9 ».
+    - Raw diff keys and amounts in the log.
+    - Deleted accounts showed as « Système ».
+    - A pointless « Ouvrir » link on logins.
+    - The vendeur's third card repeated the sales count.
+- **Impeccable:** the hook ran on every new and changed UI file with no findings. Authenticated pages can't be scanned by the live detector (no session), so they were reviewed in screenshots at 1440 and 360 px. Checked: no eyebrows, no hero-metric scaffold beyond the dense KPI strip the admin already uses, tabular numbers, text in ink tokens only, legend plus table so colour is never the only cue.
+- **Not done / notes:**
+  - Native date inputs follow the browser's language (« mm/dd/yyyy » in an English browser), as in Phase 5.
+  - Search Console needs the production domain (Phase 9).
+  - Fixed a doc mismatch: the web app reads `VITE_PUBLIC_SITE_URL` at build time, not `PUBLIC_SITE_URL` (TEST_DEPLOYMENT.md).
+- `pnpm check`: green (lint, typecheck, 245 tests, `pnpm audit --prod`: no known vulnerabilities).
+

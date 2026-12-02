@@ -15,7 +15,7 @@ Ubuntu LTS VPS · Node LTS (via nvm, version from `.nvmrc`) · pnpm · PostgreSQ
 7. **TLS:** `certbot --nginx -d <domain> -d www.<domain>`, auto-renew timer.
 8. **Backups:** nightly `pg_dump -Fc` → encrypted with `age` → copied off-server; 14 daily and 8 weekly copies kept; restore is tested monthly with `deploy/scripts/restore.sh` into a scratch database.
 9. **Logs:** journald + logrotate for nginx; app logs are JSON without PII.
-10. **Search Console:** verify the domain with a DNS TXT record, submit `/sitemap.xml`, check the Rich Results Test on a product URL.
+10. **Search Console:** add a *Domain* property and verify it with the DNS TXT record Google gives. Under Sitemaps, submit `https://<domain>/sitemap.xml`. Check that `https://<domain>/robots.txt` lists the sitemap and does **not** say `Disallow: /` (that happens only when `SITE_NOINDEX=1`). Run the Rich Results Test on one product URL (Product + Breadcrumb) and on `/page/faq` (FAQPage). Ask for indexing of `/` and `/ar` with URL Inspection.
 
 ## Open
 - Domain not chosen yet (see PROJECT.md).

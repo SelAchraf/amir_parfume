@@ -75,6 +75,9 @@ storeRouter.get("/brands", publicCache, async (_req, res) => {
 storeRouter.get("/brands/:slug", publicCache, validate({ params: slugParam }), (req, res) => withMoved(res, () => catalog.brand(String(req.params.slug))));
 storeRouter.get("/pages/:slug", publicCache, validate({ params: slugParam }), (req, res) => withMoved(res, () => catalog.page(String(req.params.slug))));
 
+storeRouter.get("/sitemap", publicCache, async (_req, res) => {
+  res.json(await catalog.sitemapEntries());
+});
 storeRouter.get("/delivery", publicCache, async (_req, res) => {
   res.json({ items: await catalog.deliveryRates() });
 });

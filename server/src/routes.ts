@@ -15,6 +15,7 @@ import { deliveryRouter } from "./modules/delivery/delivery.routes.js";
 import { settingsRouter } from "./modules/settings/settings.routes.js";
 import { pagesRouter } from "./modules/pages/pages.routes.js";
 import { posRouter } from "./modules/pos/pos.routes.js";
+import { dashboardRouter } from "./modules/dashboard/dashboard.routes.js";
 
 /**
  * Admin API: every route below /admin requires a session (+ CSRF on writes) and declares
@@ -38,6 +39,7 @@ export function adminRouter(): Router {
   r.use("/settings", settingsRouter);
   r.use("/pages", pagesRouter);
   r.use("/pos", posRouter);
+  r.use("/dashboard", dashboardRouter);
   return r;
 }
 

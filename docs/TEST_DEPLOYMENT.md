@@ -11,7 +11,7 @@
 
 ## Env per service (names only; values never committed)
 - api: `NODE_ENV`, `DATABASE_URL`, `DIRECT_URL`, `SESSION_SECRET`, `CORS_ORIGINS`, `CLOUDINARY_URL`, `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD` (seed only)
-- web: `API_INTERNAL_URL` (for SSR loaders), `PUBLIC_SITE_URL`
+- web: `API_INTERNAL_URL` (for SSR loaders), `VITE_PUBLIC_SITE_URL` (**build time**: canonical, hreflang and sitemap URLs), `SITE_NOINDEX=1` (robots.txt disallows everything on staging)
 
 ## Notes
 - Staging sends `X-Robots-Tag: noindex` on every response.

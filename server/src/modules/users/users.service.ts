@@ -1,12 +1,14 @@
 import { randomBytes } from "node:crypto";
-import type { Role } from "../../generated/prisma/client.js";
+import type { Prisma, Role } from "../../generated/prisma/client.js";
 import { audit, diffOf } from "../../lib/audit.js";
 import { AppError, conflict, forbidden, notFound } from "../../lib/errors.js";
-import { paged, skipTake, type PageQuery } from "../../lib/pagination.js";
+import { addDays, startOfDay } from "../../lib/days.js";
+import { paged, skipTake } from "../../lib/pagination.js";
 import { hashPassword } from "../../lib/password.js";
 import { prisma } from "../../lib/prisma.js";
 import { canManageRole } from "../../lib/roles.js";
 import type { AuthUser } from "../../middleware/auth.js";
+import type { AuditQuery } from "./users.schema.js";
 
 const publicUser = { id: true, username: true, name: true, email: true, phone: true, role: true, isActive: true, lastLoginAt: true, lockedUntil: true, createdAt: true } as const;
 
@@ -94,10 +96,17 @@ export async function updateProfile(userId: string, input: { name?: string } & C
   });
 }
 
-export async function auditLog(q: PageQuery & { userId?: string; entity?: string; entityId?: string }) {
-  const where = { userId: q.userId, entity: q.entity, entityId: q.entityId };
+/** Newest first. Dates are Algiers calendar days, both ends included. */
+export async function auditLog(q: AuditQuery) {
+  const where: Prisma.AuditLogWhereInput = {
+    userId: q.userId,
+    entity: q.entity,
+    entityId: q.entityId,
+    action: !q.action ? undefined : /[.*]$/.test(q.action) ? { startsWith: q.action.replace(/\*$/, "") } : q.action,
+    createdAt: q.from || q.to ? { gte: q.from ? startOfDay(q.from) : undefined, lt: q.to ? startOfDay(addDays(q.to, 1)) : undefined } : undefined,
+  };
   const [items, total] = await Promise.all([
-    prisma.auditLog.findMany({ where, orderBy: { createdAt: "desc" }, ...skipTake(q), include: { user: { select: { name: true } } } }),
+    prisma.auditLog.findMany({ where, orderBy: { createdAt: "desc" }, ...skipTake(q), include: { user: { select: { name: true, username: true } } } }),
     prisma.auditLog.count({ where }),
   ]);
   return paged(items, total, q);
