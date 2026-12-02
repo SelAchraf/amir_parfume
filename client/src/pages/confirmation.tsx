@@ -30,15 +30,15 @@ export default function Confirmation({ loaderData, params }: Route.ComponentProp
   const { order, phone } = loaderData;
   return (
     <div className="mx-auto max-w-3xl px-4 pt-10 pb-16 sm:px-8 lg:pt-16">
-      <span className="bg-accent text-noir grid size-12 place-items-center rounded-full"><Icon name="check" className="size-6" /></span>
+      <span className="bg-accent text-on-accent grid size-12 place-items-center rounded-full"><Icon name="check" className="size-6" /></span>
       <h1 className="font-display opsz-60 mt-6 text-[clamp(2.4rem,6vw,4rem)] leading-[1.02]">{t("confirm.title")}</h1>
-      <p className="mt-6"><span className="text-fumee text-sm">{t("confirm.number")}</span><br /><strong className="num text-2xl select-all">{params.number}</strong></p>
+      <p className="mt-6"><span className="text-brume text-sm">{t("confirm.number")}</span><br /><strong className="num text-2xl select-all">{params.number}</strong></p>
       {phone && <p className="mt-4 max-w-[52ch]">{t("confirm.next", { phone })}</p>}
-      {order && <p className="text-fumee mt-2">{t("confirm.codNote", { total: price(order.totalDa) })}</p>}
-      {!order && <p className="text-fumee mt-4">{t("confirm.lost")}</p>}
+      {order && <p className="text-brume mt-2">{t("confirm.codNote", { total: price(order.totalDa) })}</p>}
+      {!order && <p className="text-brume mt-4">{t("confirm.lost")}</p>}
       <div className="mt-8 flex flex-wrap gap-3">
-        <Link to={`${path("/suivi")}?commande=${params.number}`} className="bg-accent text-noir inline-flex h-12 items-center rounded-xs px-6 text-sm font-semibold no-underline">{t("confirm.track")}</Link>
-        <Link to={path("/parfums")} className="border-ligne hover:border-fumee inline-flex h-12 items-center rounded-xs border px-6 text-sm font-semibold no-underline">{t("confirm.continue")}</Link>
+        <Link to={`${path("/suivi")}?commande=${params.number}`} className="btn-primary h-12 px-6">{t("confirm.track")}</Link>
+        <Link to={path("/parfums")} className="btn-ghost h-12 px-6">{t("confirm.continue")}</Link>
       </div>
       {order && <div className="border-ligne mt-12 border-t pt-10"><OrderSummary order={order} /></div>}
     </div>

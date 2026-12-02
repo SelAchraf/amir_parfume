@@ -17,6 +17,8 @@ const P: Record<string, string> = {
   plus: "M12 6v12M6 12h12",
   filter: "M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4",
   check: "M5 12.5 10 17 19 7",
+  pause: "M9 6v12M15 6v12",
+  play: "M8 5.5v13l10.5-6.5z",
   phone: "M6.5 3.5h3l1.5 4-2 1.3a11 11 0 0 0 6.2 6.2l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2z",
 };
 export type IconName = keyof typeof P;

@@ -43,7 +43,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#0b0b0c" />
+        <meta name="theme-color" content="#f8f2ee" />
         <Meta />
         <Links />
       </head>
@@ -65,13 +65,13 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const status = isRouteErrorResponse(error) ? error.status : 500;
   return (
     <main className="mx-auto max-w-2xl px-4 py-24">
-      <p className="num text-fumee text-sm">{status}</p>
+      <p className="num text-brume text-sm">{status}</p>
       <h1 className="mt-2 text-h2 opsz-40">{ar ? "حدث خطأ" : "Une erreur est survenue"}</h1>
-      <p className="text-fumee mt-4">
+      <p className="text-brume mt-4">
         {ar ? "أعد المحاولة بعد قليل." : "Réessayez dans un instant."}
       </p>
       {import.meta.env.DEV && error instanceof Error && (
-        <pre className="bg-charbon mt-8 overflow-x-auto p-4 text-xs">{error.stack}</pre>
+        <pre className="bg-nacre mt-8 overflow-x-auto p-4 text-xs">{error.stack}</pre>
       )}
     </main>
   );

@@ -51,7 +51,7 @@ export function LocaleShell({ loaderData, dict }: { loaderData: ShellData; dict:
     <I18nextProvider i18n={i18n}>
       <WishlistProvider>
         <CartProvider>
-          <a href="#contenu" className="bg-accent text-noir sr-only z-50 px-3 py-2 focus:not-sr-only focus:fixed focus:inset-s-2 focus:top-2">
+          <a href="#contenu" className="bg-accent text-on-accent sr-only z-50 px-3 py-2 focus:not-sr-only focus:fixed focus:inset-s-2 focus:top-2">
             {i18n.t("nav.skip")}
           </a>
           <AnnouncementBar settings={loaderData.settings} />

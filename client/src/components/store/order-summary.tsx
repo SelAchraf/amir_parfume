@@ -25,14 +25,14 @@ export function OrderSummary({ order }: { order: Tracked }) {
               return (
                 <li key={s} className="grid grid-cols-[2rem_1fr] gap-3">
                   <span className="flex flex-col items-center">
-                    <span className={`grid size-7 place-items-center rounded-full border ${done ? "bg-accent border-accent text-noir" : "border-ligne text-fumee"}`}>
+                    <span className={`grid size-7 place-items-center rounded-full border ${done ? "bg-accent border-accent text-on-accent" : "border-ligne text-brume"}`}>
                       {done ? <Icon name="check" className="size-4" /> : <span className="num text-xs">{i + 1}</span>}
                     </span>
                     {i < FLOW.length - 1 && <span className={`w-px flex-1 ${i < currentIndex ? "bg-accent" : "bg-ligne"} min-h-6`} />}
                   </span>
                   <span className="pb-5">
-                    <span className={done ? "font-semibold" : "text-fumee"}>{t(`status.${s}`)}</span>
-                    {at && <span className="text-fumee block text-[0.8125rem]">{dtf.format(new Date(at))}</span>}
+                    <span className={done ? "font-semibold" : "text-brume"}>{t(`status.${s}`)}</span>
+                    {at && <span className="text-brume block text-[0.8125rem]">{dtf.format(new Date(at))}</span>}
                   </span>
                 </li>
               );
@@ -40,9 +40,9 @@ export function OrderSummary({ order }: { order: Tracked }) {
           </ol>
         )}
         {(order.carrierName || order.trackingNumber) && (
-          <p className="text-fumee text-sm">
-            {order.carrierName && <>{t("track.carrier")} : <span className="text-ivoire">{order.carrierName}</span> · </>}
-            {order.trackingNumber && <>{t("track.trackingNumber")} : <span className="num text-ivoire">{order.trackingNumber}</span></>}
+          <p className="text-brume text-sm">
+            {order.carrierName && <>{t("track.carrier")} : <span className="text-prune">{order.carrierName}</span> · </>}
+            {order.trackingNumber && <>{t("track.trackingNumber")} : <span className="num text-prune">{order.trackingNumber}</span></>}
           </p>
         )}
       </section>
@@ -51,7 +51,7 @@ export function OrderSummary({ order }: { order: Tracked }) {
         <ul className="divide-ligne mt-4 divide-y text-sm">
           {order.items.map((it, i) => (
             <li key={i} className="flex justify-between gap-4 py-3">
-              <span><span className="num text-fumee">{it.qty} × </span>{it.productNameSnapshot}<span className="text-fumee block text-[0.8125rem]">{it.variantLabelSnapshot}</span></span>
+              <span><span className="num text-brume">{it.qty} × </span>{it.productNameSnapshot}<span className="text-brume block text-[0.8125rem]">{it.variantLabelSnapshot}</span></span>
               <span className="num shrink-0">{price(it.lineTotalDa)}</span>
             </li>
           ))}

@@ -8,6 +8,7 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - **Consequences:** The logo set in `docs/design/logo/` was **approved by the owner on 2026-12-02**.
 
 ## D-002 — Accent colour and homepage (decided 2026-12-02)
+- **Superseded in part by D-051** (2026-12-02): the storefront is now light (« Atelier Rosé ») with a deep-rose accent; the « Vitrine » composition stays.
 - **Decision:** **Champagne** `#C8A96A` (hover `#DCC392`), with homepage composition **A "Vitrine"** (lit shop-window hero, product label with sizes and add-to-cart, trust ledger, asymmetric shop grid, family index, « Inspiré de » pairing, category mosaic, hours). Saffron is dropped.
 
 ## D-003 — Catalog model (accepted as proposed)
@@ -252,3 +253,12 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - **Why not exempt SSR from the limits:** a scraper hitting pages would then reach the api without limit. Keyed per visitor, the 300/min browse limit still applies to each person.
 - **Defence:** nginx strips both headers from outside requests, and the web (3000) and api (4000) processes listen on 127.0.0.1 only (`HOST`). `TRUST_PROXY` (default 1) sets the proxy hop count for browser requests.
 - **Also in Phase 9:** order tracking is now `POST /store/orders/track` (the phone no longer appears in URLs or access logs); nginx logs paths without query strings; failed sign-ins are logged; pnpm resolves only versions published for at least a day (`minimumReleaseAge`). Deploy: `deploy/` scripts with atomic symlink releases, automatic rollback on a failed health check, and `age`-encrypted nightly backups (DEPLOYMENT.md). Node comes from NodeSource apt rather than nvm, because systemd needs a fixed path and unattended-upgrades then patches it.
+
+## D-051 — Storefront palette « Atelier Rosé »: light ground replaces the dark one (2026-12-02)
+- **Supersedes** the dark storefront ground and the champagne accent of D-002 (the « Vitrine » home composition stays). Requested by the owner: a light, soft palette that suits a perfume boutique and does not reuse the logo colours (noir, ivoire, smoke grey, champagne).
+- **Palette** (DESIGN.md §2): page ground `creme #F8F2EE`, raised surfaces and the product stage `nacre #FFFBF8`, hover fills and section bands `poudre #EFE3DD`, hairlines `ligne #E2D3CC`, borders that must be seen `ligne-forte #8F7A82` (≥ 3:1, WCAG 1.4.11), ink `prune #2E2026`, secondary text `brume #6E5C62`, one accent `#8C3A50` (deep rose) with a deeper hover `#742B40`, `sauge #56695A` for rare trust hints, `danger #B3261E`. Every text pair passes AA; the live audit of 22 page variants found none below.
+- **Naming:** the owner's brief called the ink `--encre`; in code it is `--color-prune`, because `encre` is already the admin's ink (D-027) and changing it would restyle the admin.
+- **Admin unchanged (D-027):** the former dark tokens stay for the admin sidebar and the login backdrop only (`noir`, `charbon`, `graphite`, `ivoire`, `fumee`), plus `champagne` and `ligne-noir` for the sidebar's badge and borders. The admin looks exactly as before.
+- **Logo** stays monochrome: the storefront uses the existing light-ground variant (`logo-horizontal-light.svg`, noir ink). Favicons and the OG image are unchanged.
+- **Why the accent hovers darker, not lighter:** on a light ground a lighter fill reads as disabled; deepening it reads as pressed in.
+- **Consequences:** product photos are shot or cut out on a transparent background (IMAGE_PLAN.md) and sit on the daylight stage; the stage adds a faint floor tone, so cut-outs without their own shadow still stand on something.

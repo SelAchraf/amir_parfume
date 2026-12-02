@@ -20,7 +20,7 @@ export function HoursTable({ hours, className = "" }: { hours: Hours; className?
             <tr key={d} className={`border-ligne border-b ${isToday ? "text-accent" : ""}`} aria-current={isToday ? "date" : undefined}>
               <td className="py-3">
                 {days[d]}
-                {isToday && <span className="text-fumee text-sm"> · {t("home.today")}</span>}
+                {isToday && <span className="text-brume text-sm"> · {t("home.today")}</span>}
               </td>
               <td className="num py-3 text-end" dir="ltr">
                 {!h || h.closed ? t("hours.closed") : h.allDay ? t("hours.allDay") : `${h.open} – ${h.close}`}

@@ -98,13 +98,13 @@ function ProductView({ product: p }: { product: Product }) {
 
   return (
     <div className="mx-auto max-w-330 px-4 pt-6 pb-16 sm:px-8 lg:pt-10">
-      <nav aria-label={t("listing.breadcrumbs")} className="text-fumee mb-6 text-[0.8125rem]">
+      <nav aria-label={t("listing.breadcrumbs")} className="text-brume mb-6 text-[0.8125rem]">
         <ol className="flex flex-wrap gap-2">
-          <li><Link to={path("/")} className="text-fumee hover:text-ivoire no-underline">{t("nav.home")}</Link></li>
+          <li><Link to={path("/")} className="text-brume hover:text-prune no-underline">{t("nav.home")}</Link></li>
           <li aria-hidden>/</li>
-          <li><Link to={path(`/rayon/${p.category.slug}`)} className="text-fumee hover:text-ivoire no-underline">{pick(p.category.nameFr, p.category.nameAr)}</Link></li>
+          <li><Link to={path(`/rayon/${p.category.slug}`)} className="text-brume hover:text-prune no-underline">{pick(p.category.nameFr, p.category.nameAr)}</Link></li>
           <li aria-hidden>/</li>
-          <li aria-current="page" className="text-ivoire">{name}</li>
+          <li aria-current="page" className="text-prune">{name}</li>
         </ol>
       </nav>
 
@@ -114,14 +114,14 @@ function ProductView({ product: p }: { product: Product }) {
         <div className="grid content-start gap-6">
           <header className="grid gap-2">
             <h1 dir="auto" className="font-display opsz-60 text-[clamp(2.4rem,5vw,3.75rem)] leading-[1.02] rtl:text-right">{name}</h1>
-            <p className="text-fumee text-sm">
-              <Link to={path(`/marques/${p.brand.slug}`)} className="text-ivoire font-semibold no-underline hover:underline">{p.brand.name}</Link> · {t(`gender.${p.gender}`)} · {pick(p.category.nameFr, p.category.nameAr)}
+            <p className="text-brume text-sm">
+              <Link to={path(`/marques/${p.brand.slug}`)} className="text-prune font-semibold no-underline hover:underline">{p.brand.name}</Link> · {t(`gender.${p.gender}`)} · {pick(p.category.nameFr, p.category.nameAr)}
               {v?.concentration && <> · {t(`concentration.${v.concentration}`)}</>}
             </p>
             {(p.isNew || p.isBestSeller) && (
               <p className="flex gap-2">
-                {p.isNew && <span className="border-ligne text-fumee rounded-xs border px-2 py-0.5 text-xs">{t("card.new")}</span>}
-                {p.isBestSeller && <span className="border-ligne text-fumee rounded-xs border px-2 py-0.5 text-xs">{t("card.best")}</span>}
+                {p.isNew && <span className="border-ligne text-brume rounded-xs border px-2 py-0.5 text-xs">{t("card.new")}</span>}
+                {p.isBestSeller && <span className="border-ligne text-brume rounded-xs border px-2 py-0.5 text-xs">{t("card.best")}</span>}
               </p>
             )}
           </header>
@@ -129,19 +129,19 @@ function ProductView({ product: p }: { product: Product }) {
           <div ref={buyRef}>
             <AddToCart product={p} onSelect={setSelected} />
           </div>
-          <p className="text-fumee flex items-start gap-2 text-[0.8125rem]">
+          <p className="text-brume flex items-start gap-2 text-[0.8125rem]">
             <Icon name="cash" className="text-accent mt-0.5 size-4.5 shrink-0" /> {t("product.cod")}
           </p>
 
           {p.inspiredBy && (
-            <section className="bg-charbon border-accent/40 grid gap-2 border p-5" aria-label={t("inspired.label")}>
+            <section className="bg-nacre border-accent/40 grid gap-2 border p-5" aria-label={t("inspired.label")}>
               <span className="micro text-accent">{t("inspired.label")}</span>
               {p.inspiredBy.slug ? (
                 <Link to={path(`/parfum/${p.inspiredBy.slug}`)} className="font-display opsz-24 text-xl">{p.inspiredBy.name}</Link>
               ) : (
                 <p className="font-display opsz-24 text-xl">{p.inspiredBy.name}</p>
               )}
-              <p className="text-fumee text-[0.8125rem]">{t("inspired.disclaimer")}</p>
+              <p className="text-brume text-[0.8125rem]">{t("inspired.disclaimer")}</p>
             </section>
           )}
 
@@ -156,7 +156,7 @@ function ProductView({ product: p }: { product: Product }) {
           {description && (
             <section aria-labelledby="h-desc">
               <h2 id="h-desc" className="font-display opsz-40 text-3xl">{t("product.description")}</h2>
-              <p className="text-fumee mt-4 max-w-[65ch] leading-relaxed whitespace-pre-line">{description}</p>
+              <p className="text-brume mt-4 max-w-[65ch] leading-relaxed whitespace-pre-line">{description}</p>
             </section>
           )}
         </div>
@@ -167,13 +167,13 @@ function ProductView({ product: p }: { product: Product }) {
 
       {/* Sticky buy bar on phones once the main buy block scrolls away */}
       {v && (
-        <div className={`border-ligne bg-noir/95 fixed inset-x-0 bottom-0 z-20 border-t backdrop-blur transition-transform duration-300 lg:hidden ${buyVisible ? "translate-y-full" : "translate-y-0"}`} aria-hidden={buyVisible}>
+        <div className={`border-ligne bg-creme/95 fixed inset-x-0 bottom-0 z-20 border-t backdrop-blur transition-transform duration-300 lg:hidden ${buyVisible ? "translate-y-full" : "translate-y-0"}`} aria-hidden={buyVisible}>
           <div className="flex items-center gap-3 px-4 py-3">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{name}</p>
-              <p className="num text-fumee text-xs">{size(v.size, v.sizeUnit)} · {price(v.priceDa)}</p>
+              <p className="num text-brume text-xs">{size(v.size, v.sizeUnit)} · {price(v.priceDa)}</p>
             </div>
-            <button type="button" tabIndex={buyVisible ? -1 : 0} onClick={quickAdd} disabled={v.available <= 0} className="bg-accent text-noir disabled:bg-graphite disabled:text-fumee h-11 rounded-xs px-5 text-sm font-semibold">
+            <button type="button" tabIndex={buyVisible ? -1 : 0} onClick={quickAdd} disabled={v.available <= 0} className="btn-primary h-11 px-5">
               {v.available > 0 ? t("product.addToCart") : t("product.soldOut")}
             </button>
           </div>
@@ -227,7 +227,7 @@ function Gallery({ product: p, name }: { product: Product; name: string }) {
           ))}
         </ul>
       )}
-      <dialog ref={dialog} aria-label={alt(index)} onClick={() => dialog.current?.close()} className="bg-noir m-0 h-dvh max-h-none w-full max-w-none p-0 backdrop:bg-black/80">
+      <dialog ref={dialog} aria-label={alt(index)} onClick={() => dialog.current?.close()} className="stage m-0 h-dvh max-h-none w-full max-w-none p-0 backdrop:bg-prune/45">
         {img && <img src={imageUrl(img.url, 1440)} alt={alt(index)} className="size-full cursor-zoom-out object-contain p-4" />}
       </dialog>
     </div>
@@ -249,21 +249,21 @@ function Indicators({ product: p }: { product: Product }) {
         const value = a.values[0];
         return (
           <div key={a.slug} className="grid grid-cols-[8.5rem_1fr] items-start gap-4">
-            <dt className="text-fumee text-[0.8125rem]">{pick(a.nameFr, a.nameAr)}</dt>
+            <dt className="text-brume text-[0.8125rem]">{pick(a.nameFr, a.nameAr)}</dt>
             <dd>
               {scale && value ? (
                 <span className="grid gap-1.5">
                   <span className="text-sm">{pick(value.labelFr, value.labelAr)}</span>
                   <span className="flex gap-1" aria-hidden>
                     {scale.map((s, i) => (
-                      <span key={s} className={`h-1 flex-1 rounded-full ${i <= scale.indexOf(value.slug) ? "bg-accent" : "bg-graphite"}`} />
+                      <span key={s} className={`h-1 flex-1 rounded-full ${i <= scale.indexOf(value.slug) ? "bg-accent" : "bg-poudre"}`} />
                     ))}
                   </span>
                 </span>
               ) : (
                 <span className="flex flex-wrap gap-1.5">
                   {a.values.map((x) => (
-                    <Link key={x.slug} to={`${path("/parfums")}?${a.slug}=${x.slug}`} className="border-ligne hover:border-fumee rounded-xs border px-2 py-0.5 text-sm no-underline">
+                    <Link key={x.slug} to={`${path("/parfums")}?${a.slug}=${x.slug}`} className="border-ligne-forte hover:border-prune hover:bg-nacre rounded-xs border px-2 py-0.5 text-sm no-underline transition-colors">
                       {pick(x.labelFr, x.labelAr)}
                     </Link>
                   ))}
@@ -283,13 +283,13 @@ function Pyramid({ product: p }: { product: Product }) {
   return (
     <section aria-labelledby="h-pyr">
       <h2 id="h-pyr" className="font-display opsz-40 text-3xl">{t("product.pyramid")}</h2>
-      <p className="text-fumee mt-2 text-sm">{t("product.pyramidHint")}</p>
+      <p className="text-brume mt-2 text-sm">{t("product.pyramidHint")}</p>
       <ol className="mt-6 grid gap-2">
         {tiers.map((layer, i) => (
           <li key={layer} className="grid gap-1.5 md:grid-cols-[7.5rem_1fr] md:items-center md:gap-4">
-            <span className="text-fumee text-[0.8125rem]">{t(`product.${layer}`)}</span>
+            <span className="text-brume text-[0.8125rem]">{t(`product.${layer}`)}</span>
             <span
-              className={`border-ligne flex flex-wrap gap-x-3 gap-y-1 border px-4 py-3 md:mx-(--inset) ${layer === "BASE" ? "bg-charbon" : ""}`}
+              className={`border-ligne flex flex-wrap gap-x-3 gap-y-1 border px-4 py-3 md:mx-(--inset) ${layer === "BASE" ? "bg-nacre" : ""}`}
               style={{ "--inset": `${(tiers.length - 1 - i) * 8}%` } as React.CSSProperties}
             >
               {p.notes[layer].map((n) => <span key={n.slug} className="font-display opsz-24 text-lg">{pick(n.nameFr, n.nameAr)}</span>)}
@@ -319,7 +319,7 @@ function DeliveryEstimate() {
         onPointerDown={load}
         onChange={(e) => setCode(e.target.value)}
         aria-label={t("product.chooseWilaya")}
-        className="border-ligne bg-noir h-11 rounded-xs border px-3 text-sm"
+        className="field h-11 px-3 text-sm"
       >
         <option value="">{t("product.chooseWilaya")}</option>
         {(wilayas ?? []).map((x) => <option key={x.code} value={x.code}>{String(x.code).padStart(2, "0")} · {pick(x.nameFr, x.nameAr)}</option>)}
@@ -327,14 +327,14 @@ function DeliveryEstimate() {
       {w && (
         <dl className="grid grid-cols-2 gap-3 text-sm">
           <div className="border-ligne border p-3">
-            <dt className="text-fumee text-[0.8125rem]">{t("product.home")}</dt>
+            <dt className="text-brume text-[0.8125rem]">{t("product.home")}</dt>
             <dd className="num mt-1 font-semibold">{w.homeEnabled ? price(w.homeFeeDa) : t("product.unavailable")}</dd>
           </div>
           <div className="border-ligne border p-3">
-            <dt className="text-fumee text-[0.8125rem]">{t("product.desk")}</dt>
+            <dt className="text-brume text-[0.8125rem]">{t("product.desk")}</dt>
             <dd className="num mt-1 font-semibold">{w.deskEnabled ? price(w.deskFeeDa) : t("product.unavailable")}</dd>
           </div>
-          <p className="text-fumee col-span-2 text-[0.8125rem]">{t("product.days", { min: w.delayMinDays, max: w.delayMaxDays })}</p>
+          <p className="text-brume col-span-2 text-[0.8125rem]">{t("product.days", { min: w.delayMinDays, max: w.delayMaxDays })}</p>
         </dl>
       )}
     </section>

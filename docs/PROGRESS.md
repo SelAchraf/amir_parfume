@@ -207,3 +207,22 @@
 - **Impeccable:** no UI file changed in this phase (the tracking page keeps the same form; only the service call changed), so no audit to run.
 - `pnpm check`: green (client 33 tests, server 238 tests, lint, typecheck, `pnpm audit --prod`: no known vulnerabilities).
 - Rehearsal databases (`amir_release`, `amir_restore_test`), processes and the local production build removed. The dev database is untouched.
+
+## 2026-12-02 — Storefront redesign: « Atelier Rosé » light palette (D-051)
+- **Palette:** the dark « Boutique noir » storefront is replaced by a light, powdery palette that does not reuse the logo colours. Tokens in `client/src/styles/app.css`: `creme #F8F2EE` ground, `nacre #FFFBF8` surfaces, `poudre #EFE3DD` fills and bands, `ligne #E2D3CC` hairlines, new `ligne-forte #8F7A82` for borders that must be seen (inputs, chips, ghost buttons: ≥ 3:1, WCAG 1.4.11), ink `prune #2E2026` (the brief's `--encre`; `encre` is the admin ink), `brume #6E5C62`, accent `#8C3A50` with a **deeper** hover `#742B40`, `sauge #56695A` (darkened from the brief's `#7D8F7A`, which was 3.1:1 as text), `danger #B3261E`. The brief's other values were kept as given. No alternative palette was proposed: the brief's direction suits the shop and passed contrast after these two changes.
+- **Applied:** every storefront file moved to the new tokens (no `noir`, `charbon`, `graphite`, `ivoire` or `fumee` left outside the admin; the only hex outside `app.css` is the `theme-color` meta). Light product stage (nacre → poudre radial with a faint floor tone); hero window light drawn from tokens (pointer-follow kept); the hero product panel is a solid nacre card (the glass blur is gone); header in blurred cream; light-ground logo; dialog backdrops in 45 % prune; Contact map no longer inverted to dark; `::selection`, focus ring, scrollbars and `theme-color` follow the palette. Admin untouched: its sidebar and login keep the old dark tokens (plus `champagne` and `ligne-noir`), checked on the login page.
+- **design-taste-frontend pass** (its rules applied inside the project's DESIGN.md; its static-site gate and dealing scripts do not apply to this React app):
+  - One button pair (`btn-primary`, `btn-ghost`) replaces 24 copy-pasted class strings with uneven hover states (25 uses, with the new favourites button). Buttons step on hover and press 1 px on click. One `field` utility for every text input and select.
+  - Home: the lead product card now fills its 2×2 cell (before, the stage was one row tall with an empty block under it); the category mosaic's last tile stretches over the empty end of the final row (before, two blank cells); the families index sits on a powder band; shop tabs no longer cut « Promotions » at 360 px, with a 2 px accent underline.
+  - Selected size chips and delivery options use the accent (DESIGN.md: the accent marks the selected state) with a 1 px inner ring; unselected chips and qty steppers got visible borders.
+  - Empty cart and empty favourites share one layout, and favourites now offers « Découvrir les parfums ».
+- **Checks:**
+  - Screenshots of 10 pages × FR/AR × 1440/360 before and after (plus cart and checkout with an item; mobile menu, RTL cart drawer and filter sheet open). No horizontal overflow, no page errors. Before/after for home and product: `docs/design/atelier-rose/`.
+  - Live contrast audit of every visible text element on 11 pages × FR/AR × 1440/360: **no pair below AA**.
+  - Storefront initial JS on the production build: **151.3–158.6 KB gzip** per page (budget 170, unchanged from Phase 8).
+- **Impeccable audit** (detector on 8 rendered pages at 1440 and on home at 360, plus the source):
+  - `marquee`: the brand strip looped forever and paused on mouse hover only (WCAG 2.2.2; it predates this change). **Fixed:** a pause/play button (`aria-pressed`, FR + AR labels, hidden under reduced motion, where the loop does not run).
+  - `cream-palette` on every page: the owner's brief asks for exactly this ground. Kept.
+  - `oversized-h1` on the home hero: the approved « Vitrine » headline; at 1440 the headline, product panel and flacon all fit on the first screen. Kept.
+  - Score: accessibility 4, performance 4, theming 4, responsive 4, integrity 3 (the two kept findings) = 19/20.
+- `pnpm check`: green (client 33 tests, server 238 tests, lint, typecheck, `pnpm audit --prod`: no known vulnerabilities).

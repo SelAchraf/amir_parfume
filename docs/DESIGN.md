@@ -1,36 +1,37 @@
-# Design system — "Boutique noir"
+# Design system — "Atelier Rosé"
 
-> Approved 2026-12-02: accent **champagne**, homepage composition **A « Vitrine »**. Mockups: `docs/design/mockups/`. Logo: `docs/design/logo/`.
+> Approved 2026-12-02: homepage composition **A « Vitrine »** (D-002). Palette **« Atelier Rosé »** replaced the dark « Boutique noir » ground on 2026-12-02 (D-051). Mockups (dark, historical): `docs/design/mockups/`. Logo: `docs/design/logo/`.
 
 ## 1. World
 
-The shop seen at night: a black room, one light from above, glass that catches it, and a warm metal or spice note. Shoppers browse on phones in the evening, often after an Instagram or TikTok video, so the dark ground is chosen for that setting and is not a stylistic default. The light is the signature. Every product sits in a spotlight on a dark stage, echoing the logo's grey glow.
+A perfume counter in daylight: blush plaster walls, a pale powder counter, glass catching soft window light, and one deep-rose note, the colour of a dried petal or a bordeaux ribbon on a gift box. The mood is warm, powdery and calm: an attentive shop assistant, not a nightclub. The ground stays light so the dark oud and amber flacons stand out against it, the way they do on a white shelf. Every product stands on a soft-lit stage (nacre fading into powder) with a faint floor under it.
 
-**Never:** purple/blue gradients, glassmorphism as decoration, emoji or Unicode icons, gradient text, eyebrow labels above headings, identical icon-card grids, invented stats or reviews, "copie" for dupes.
+The logo stays monochrome and the site palette does not reuse its colours (noir, ivoire, smoke grey, champagne): the identity lives in the mark and the Bodoni lettering, the warmth in the palette.
+
+**Never:** purple, lavender or blue gradients, glassmorphism as decoration, emoji or Unicode icons, gradient text, eyebrow labels above headings, identical icon-card grids, invented stats or reviews, "copie" for dupes, pure white or pure black.
 
 ## 2. Colour
 
-Strategy: **Restrained**. Tinted neutrals plus one accent that does real work: the primary action, the selected state, the price badge, and one region at most.
+Strategy: **Restrained**. Warm tinted neutrals plus one accent that does real work: the primary action, the selected state, the price badge, the focus ring, and one region at most. Tokens are in `client/src/styles/app.css` (`@theme`); no component hard-codes a hex value.
 
-| Token | Value | Use |
-|---|---|---|
-| `--noir` | `#0B0B0C` | page ground |
-| `--charbon` | `#161618` | raised surfaces, the selected card |
-| `--graphite` | `#2A2A2D` | inputs, hover fills, scrollbar |
-| `--ligne` | `#2F2F33` | 1 px hairlines, borders |
-| `--ivoire` | `#F5F2EC` | text, primary ink (17.6:1 on noir) |
-| `--fumee` | `#9A9A9F` | secondary text (7.0:1 on noir) |
-| `--fumee-fonce` | `#6E6E74` | **non-text only** (separators, hover borders) |
-| `--danger` | `#E5484D` | errors, stock-out |
+| Token | Value | Use | Contrast |
+|---|---|---|---|
+| `--creme` | `#F8F2EE` | page ground | |
+| `--nacre` | `#FFFBF8` | raised surfaces, cards, the product stage centre, inputs | |
+| `--poudre` | `#EFE3DD` | hover fills, section bands (families index), stage edge, disabled fill | |
+| `--ligne` | `#E2D3CC` | 1 px hairlines that structure the page (decorative) | |
+| `--ligne-forte` | `#8F7A82` | borders that must be seen: inputs, chips, ghost buttons, qty steppers | 3.6:1 creme · 3.9:1 nacre · 3.2:1 poudre |
+| `--prune` | `#2E2026` | ink: text, headings (the brief's `--encre`; named `prune` because `encre` is the admin ink) | 14.0:1 creme · 15.1:1 nacre · 12.4:1 poudre |
+| `--brume` | `#6E5C62` | secondary text | 5.6:1 creme · 6.1:1 nacre · 5.0:1 poudre |
+| `--accent` | `#8C3A50` | deep rose: primary button, selected state, price badge, focus ring, low-stock and « today » text | 6.7:1 creme · 7.2:1 nacre · 5.9:1 poudre |
+| `--accent-vif` | `#742B40` | accent hover: **deepens** (a lighter fill reads as disabled on a light ground) | on-accent on it 9.4:1 · 8.8:1 on creme |
+| `--on-accent` | `#FFFBF8` | text on accent | 7.2:1 on accent |
+| `--sauge` | `#56695A` | optional quiet second tone for trust or success hints only, sparingly (not used yet) | 5.3:1 creme · 4.7:1 poudre |
+| `--danger` | `#B3261E` | errors, sold out | 5.9:1 creme · 6.4:1 nacre · 5.2:1 poudre |
 
-Accent (choose one):
+All body-text pairs pass WCAG AA (4.5:1). A live check of every visible text element on 11 pages × FR/AR × 1440/360 px found none below AA (PROGRESS 2026-12-02). Selection is accent with on-accent text. `theme-color` is `--creme`.
 
-| Option | `--accent` | `--accent-vif` (hover) | On noir | Character |
-|---|---|---|---|---|
-| A · Champagne | `#C8A96A` | `#DCC392` | 8.7:1 | classic luxury; quiet, recedes behind the bottles |
-| B · Safran | `#D9822B` | `#EB9A4A` | 6.7:1 (noir text on safran: 6.7:1) | tied to "Ard Al Zaafaran"; warmer and more oriental, strong enough to carry a full section |
-
-`--on-accent` is always `--noir`. Selection colour is accent on noir.
+**Shared with the admin (D-027):** the former dark tokens `--noir #0B0B0C`, `--charbon`, `--graphite`, `--ivoire`, `--fumee`, plus `--champagne #C8A96A` and `--ligne-noir #2F2F33`, remain **for the admin sidebar and login backdrop only**. Storefront code never uses them.
 
 ## 3. Type
 
@@ -63,25 +64,29 @@ Arabic: no uppercase, no letter-spacing, line height 1.3 for display, sizes abou
 
 ## 5. Components (in the mockups)
 
-Announcement bar · sticky header (blurred noir, 64 px) · FR/عربي switch · icon buttons (40 px targets, authored 1.5 px stroke icons) · primary and ghost buttons (48 px) · size chips (`aria-pressed`) · price (now / was / −% badge) · product card (stage with spotlight, BRAND micro, Bodoni name, concentration · size, price) · tabs (accent underline) · trust ledger · family index · « Inspiré de » pairing · category mosaic or list · brand marquee · hours table (today highlighted) · footer.
+Announcement bar · sticky header (cream at 85 % with a backdrop blur so content passes softly under it, 64 px; functional, not decoration) · FR/عربي switch · icon buttons (40 px targets, authored 1.5 px stroke icons) · primary and ghost buttons (48 px) · size chips (`aria-pressed`) · price (now / was / −% badge) · product card (daylight stage, BRAND micro, Bodoni name, concentration · size, price) · tabs (accent underline) · trust ledger · family index · « Inspiré de » pairing · category mosaic or list · brand marquee (with a pause button, WCAG 2.2.2) · hours table (today highlighted) · footer.
 
-Product stage: `radial-gradient(60% 55% at 50% 38%, #26262A, #151517 55%, #0D0D0E)`, with a contact shadow under the flacon and brighter light on hover. Real photos will be shot or cut out on a transparent or black background so they sit in this stage (see IMAGE_PLAN.md).
+Product stage (`@utility stage`): a radial gradient from `--nacre` (centre, upper third) to `--poudre` (edges), plus a faint floor ellipse in 7 % `--prune` at 90 % height so a cut-out without its own shadow still stands on something. On hover the flacon rises 6 px and scales 1.02. The hero flacon gets `drop-shadow-flacon` (20 % prune). Real photos are shot on a pale card and cut out on a transparent background (IMAGE_PLAN.md).
+
+Buttons: one pair, `btn-primary` (accent fill, deeper on hover, 1 px press) and `btn-ghost` (`ligne-forte` border, ink border and nacre fill on hover). Fields: `field` (nacre fill, `ligne-forte` border, accent border on focus). Selected chips and delivery options: accent border with a 1 px inner accent ring and nacre fill. Dialog backdrops: 45 % prune, never black.
+
+Category mosaic: the lead tile spans 2×2; the last tile stretches over whatever the final row leaves empty, so the grid never ends in blank cells. Families index sits on a `--poudre` band.
 
 ## 6. Motion
 
 - Easing `cubic-bezier(0.16, 1, 0.3, 1)` (expo out). Durations 160 (state) / 320 (UI) / 640 ms (reveal). Transform and opacity only, except the hero light.
-- **One signature moment per direction.** A: the spotlight follows the pointer and the flacon drifts on scroll. B: choosing a flacon on the lit shelf raises it and fills the quick-buy bar.
+- **One signature moment per direction.** A: the window light (`vitrine-light`, a nacre glow over the cream ground) follows the pointer and the flacon drifts on scroll. B: choosing a flacon on the lit shelf raises it and fills the quick-buy bar.
 - Content is visible without JS; reveals are opt-in. `prefers-reduced-motion` turns off marquee, parallax and reveals. Motion mirrors correctly in RTL (marquee direction, arrow flips).
 - Shared presets live in `client/src/components/motion/motion.ts` and use Motion's `motion/mini` `animate` (WAAPI, about 2 KB), not LazyMotion (D-047): `pageEnter`, `pulse`, `flyTo`. Each checks `prefers-reduced-motion` itself, because WAAPI ignores the CSS override.
 - Travel the eye must follow (fly-to-cart) uses `EASE_TRAVEL` `cubic-bezier(0.5, 0, 0.2, 1)` over 600 ms; expo-out would be 95 % done in the first third.
 
 ## 7. Browser surfaces
 
-`::selection` uses the accent, `:focus-visible` is a 1.5 px accent outline with a 3 px offset, scrollbars are graphite on noir, underline offset is 0.22em, and prices use tabular numerals.
+`::selection` uses the accent, `:focus-visible` is a 1.5 px accent outline with a 3 px offset, scrollbars are `ligne-forte` on `creme`, underline offset is 0.22em, and prices use tabular numerals.
 
 ## 8. Logo
 
-Crown-stopper flacon, single-weight line art, drawn from scratch (no stock artwork). Wordmark "AMIR" in Bodoni Moda (opsz 28) and "PARFUME" in tracked Manrope between hairlines. Tagline in Amiri. Files: lockup and horizontal in dark and light, icon (`currentColor`), favicon SVG plus 32 / 180 / 192 / 512 PNG, OG image 1200×630. Text is converted to outlines, so no fonts are needed. Rebuild with `docs/design/logo/build.sh`.
+Crown-stopper flacon, single-weight line art, drawn from scratch (no stock artwork). Wordmark "AMIR" in Bodoni Moda (opsz 28) and "PARFUME" in tracked Manrope between hairlines. Tagline in Amiri. The storefront uses `logo-horizontal-light.svg` (noir ink for light grounds); the admin sidebar keeps the dark-ground variant. Files: lockup and horizontal in dark and light, icon (`currentColor`), favicon SVG plus 32 / 180 / 192 / 512 PNG, OG image 1200×630. Text is converted to outlines, so no fonts are needed. Rebuild with `docs/design/logo/build.sh`.
 
 ## 9. Admin surface (D-027)
 

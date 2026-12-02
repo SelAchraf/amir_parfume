@@ -60,7 +60,9 @@
     "directions": "الاتجاهات",
     "writeWhatsapp": "راسلنا على واتساب",
     "today": "اليوم",
-    "products": "{{count}} عطر"
+    "products": "{{count}} عطر",
+    "pauseBrands": "إيقاف تمرير الماركات مؤقتاً",
+    "playBrands": "استئناف تمرير الماركات"
   },
   "inspired": {
     "label": "مستوحى من",

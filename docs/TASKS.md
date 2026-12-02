@@ -88,3 +88,14 @@
 - [ ] **Owner:** choose and buy the domain; order the Hostinger VPS (Ubuntu 24.04); create the staging accounts (Vercel, Render, Supabase, Cloudinary) and an off-server backup target (Backblaze B2 or Google Drive for rclone). Then we run staging, followed by DEPLOYMENT.md §1–§8 on the VPS, together (they need your logins and secrets)
 - [ ] **Owner:** make the backup key on your own computer (`age-keygen`, DEPLOYMENT.md §8) and keep it in two places
 - [ ] **At go-live:** external TLS / header scan (SSL Labs, securityheaders.com), the staging `TRUST_PROXY` check (TEST_DEPLOYMENT.md), Search Console (DEPLOYMENT.md §10)
+
+## Storefront redesign — « Atelier Rosé » ✅ (awaiting owner review)
+- [x] Light palette tokens with contrast checked (D-051); admin unchanged
+- [x] Every storefront page on the light ground: header, announcement, footer, cart drawer, checkout, tracking, 404, CMS / Contact (map), favourites, brands
+- [x] Light product stage, light-ground logo, selection / focus / scrollbars / `theme-color`
+- [x] design-taste-frontend pass: one button pair and one field style, lead card and category mosaic fill their grids, families band, selected-state accent, empty states
+- [x] Brand strip pause button (Impeccable audit, WCAG 2.2.2)
+- [x] Screenshots FR/AR at 1440 and 360 (before/after in `docs/design/atelier-rose/`), live contrast audit, bundle 151.3–158.6 KB
+- [ ] **Owner:** browse `pnpm dev` → http://localhost:5173 and `/ar`, and say whether the rose accent and the cream ground feel right for the shop
+- [ ] **Owner, later:** the OG image and favicon still use the noir logo plate (the logo stays monochrome); say if the social preview should move to a light plate
+

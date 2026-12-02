@@ -96,7 +96,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
             <img src="/brand/logo-horizontal-dark.svg" alt="Amir Parfume" width={110} height={40} className="h-10 w-auto" />
             <button
               type="button"
-              className="border-ligne text-ivoire rounded-xs border px-3 py-1.5 text-sm lg:hidden"
+              className="border-ligne-noir text-ivoire rounded-xs border px-3 py-1.5 text-sm lg:hidden"
               aria-expanded={menuOpen}
               aria-controls="admin-nav"
               onClick={() => setMenu({ open: !menuOpen, at: pathname })}
@@ -135,7 +135,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
                             <span className="flex items-center justify-between gap-2">
                               {i.label}
                               {i.badge && alerts.toConfirm ? (
-                                <span className="bg-accent text-noir num min-w-6 rounded-full px-1.5 text-center text-micro leading-5 font-bold" aria-label={`${alerts.toConfirm} à confirmer`}>
+                                <span className="bg-champagne text-noir num min-w-6 rounded-full px-1.5 text-center text-micro leading-5 font-bold" aria-label={`${alerts.toConfirm} à confirmer`}>
                                   {alerts.toConfirm}
                                 </span>
                               ) : null}
@@ -149,7 +149,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
               );
             })}
           </nav>
-          <div className={cx("border-ligne border-t px-5 py-4 text-sm lg:block", menuOpen ? "block" : "hidden")}>
+          <div className={cx("border-ligne-noir border-t px-5 py-4 text-sm lg:block", menuOpen ? "block" : "hidden")}>
             <NavLink to="/admin/compte" className="text-ivoire block font-semibold no-underline hover:underline">
               {user.name}
             </NavLink>
@@ -172,7 +172,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
               <span>
                 Nouvelle commande <strong className="num">{alerts.fresh}</strong> reçue sur le site.
               </span>
-              <NavLink to="/admin/commandes/a-confirmer" onClick={alerts.dismiss} className="text-accent font-semibold">
+              <NavLink to="/admin/commandes/a-confirmer" onClick={alerts.dismiss} className="text-champagne font-semibold">
                 Ouvrir la file d’appels
               </NavLink>
               <button type="button" onClick={alerts.dismiss} className="text-fumee hover:text-blanc ms-auto text-xs underline">

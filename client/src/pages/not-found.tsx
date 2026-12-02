@@ -23,12 +23,12 @@ export function NotFoundView({ gone }: { gone?: boolean }) {
   const locale = i18n.language === "ar" ? "ar" : "fr";
   return (
     <div className="mx-auto max-w-330 px-4 py-24 sm:px-8">
-      <p className="num text-fumee text-sm">{gone ? 410 : 404}</p>
+      <p className="num text-brume text-sm">{gone ? 410 : 404}</p>
       <h1 className="font-display opsz-60 mt-2 text-[clamp(2.4rem,6vw,4rem)] leading-[1.02]">{t(gone ? "gone.title" : "notFound.title")}</h1>
-      <p className="text-fumee mt-4 max-w-[52ch]">{t(gone ? "gone.body" : "notFound.body")}</p>
+      <p className="text-brume mt-4 max-w-[52ch]">{t(gone ? "gone.body" : "notFound.body")}</p>
       <div className="mt-8 flex flex-wrap gap-3">
-        <Link to={localizePath("/parfums", locale)} className="bg-accent text-noir inline-flex h-12 items-center rounded-xs px-6 text-sm font-semibold no-underline">{t("cart.emptyCta")}</Link>
-        <Link to={localizePath("/", locale)} className="border-ligne hover:border-fumee inline-flex h-12 items-center rounded-xs border px-6 text-sm font-semibold no-underline">{t("notFound.back")}</Link>
+        <Link to={localizePath("/parfums", locale)} className="btn-primary h-12 px-6">{t("cart.emptyCta")}</Link>
+        <Link to={localizePath("/", locale)} className="btn-ghost h-12 px-6">{t("notFound.back")}</Link>
       </div>
     </div>
   );

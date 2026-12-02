@@ -7,13 +7,13 @@ import { HoursTable } from "./hours";
 export function Footer({ settings }: { settings: Settings }) {
   const { t, path, locale } = useLocale();
   const s = settings.store;
-  const col = "text-ivoire mb-4 micro";
-  const link = "text-fumee hover:text-ivoire no-underline";
+  const col = "text-prune mb-4 micro";
+  const link = "text-brume hover:text-prune no-underline";
   return (
-    <footer className="border-ligne text-fumee mt-24 border-t text-sm">
+    <footer className="border-ligne text-brume mt-24 border-t text-sm">
       <div className="mx-auto grid max-w-330 gap-10 px-4 py-16 sm:px-8 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1.3fr]">
         <div>
-          <img src="/brand/logo-horizontal-dark.svg" alt="Amir Parfume" width={140} height={51} className="h-12 w-auto" loading="lazy" />
+          <img src="/brand/logo-horizontal-light.svg" alt="Amir Parfume" width={140} height={51} className="h-12 w-auto" loading="lazy" />
           <p className="mt-4 max-w-[34ch]">{t("footer.about")}</p>
           {s && (
             <address className="mt-4 not-italic">

@@ -60,7 +60,9 @@
     "directions": "Itinéraire",
     "writeWhatsapp": "Écrire sur WhatsApp",
     "today": "aujourd’hui",
-    "products": "{{count}} parfum(s)"
+    "products": "{{count}} parfum(s)",
+    "pauseBrands": "Mettre le défilement des marques en pause",
+    "playBrands": "Relancer le défilement des marques"
   },
   "inspired": {
     "label": "Inspiré de",

@@ -13,9 +13,9 @@ export function ProductCard({ card, priority, large }: { card: Card; priority?: 
   const alt = `${card.brand.name} ${name}`;
   const [first, second] = card.images;
   return (
-    <article className="group relative flex flex-col gap-3">
-      <Link to={path(`/parfum/${card.slug}`)} prefetch="intent" className="stage relative block overflow-hidden no-underline" aria-label={alt}>
-        <span className={large ? "block aspect-5/4 lg:aspect-auto lg:h-full lg:min-h-105" : "block aspect-4/5"}>
+    <article className={`group relative flex flex-col gap-3 ${large ? "lg:flex-1" : ""}`}>
+      <Link to={path(`/parfum/${card.slug}`)} prefetch="intent" className={`stage relative block overflow-hidden no-underline ${large ? "lg:min-h-105 lg:flex-1" : ""}`} aria-label={alt}>
+        <span className={large ? "block aspect-5/4 lg:absolute lg:inset-0 lg:aspect-auto" : "block aspect-4/5"}>
           <StageImage
             img={first}
             alt={alt}
@@ -28,8 +28,8 @@ export function ProductCard({ card, priority, large }: { card: Card; priority?: 
           )}
         </span>
         <span className="absolute inset-s-3 bottom-3 flex gap-1.5">
-          {card.discountPercent ? <span className="bg-accent text-noir num rounded-xs px-1.5 py-1 text-micro font-bold">−{card.discountPercent} %</span> : null}
-          {!card.inStock && <span className="bg-graphite text-ivoire rounded-xs px-1.5 py-1 text-micro font-semibold">{t("card.soldOut")}</span>}
+          {card.discountPercent ? <span className="bg-accent text-on-accent num rounded-xs px-1.5 py-1 text-micro font-bold">−{card.discountPercent} %</span> : null}
+          {!card.inStock && <span className="bg-poudre text-prune rounded-xs px-1.5 py-1 text-micro font-semibold">{t("card.soldOut")}</span>}
         </span>
       </Link>
       <button
@@ -37,24 +37,24 @@ export function ProductCard({ card, priority, large }: { card: Card; priority?: 
         onClick={() => wish.toggle(card)}
         aria-pressed={saved}
         aria-label={t(saved ? "card.removeWish" : "card.addWish", { name })}
-        className="hover:bg-charbon/80 absolute inset-e-2 top-2 grid size-10 place-items-center rounded-xs transition-colors"
+        className="hover:bg-poudre absolute inset-e-2 top-2 grid size-10 place-items-center rounded-xs transition-colors"
       >
-        <Icon name="heart" className={`size-5 ${saved ? "fill-accent text-accent" : "text-ivoire"}`} />
+        <Icon name="heart" className={`size-5 ${saved ? "fill-accent text-accent" : "text-prune"}`} />
       </button>
       <div className="grid gap-1">
-        <span className="micro text-fumee">{card.brand.name}</span>
+        <span className="micro text-brume">{card.brand.name}</span>
         <h3 className={`opsz-24 leading-tight ${large ? "text-2xl" : "text-lg sm:text-xl"}`}>
           <Link to={path(`/parfum/${card.slug}`)} prefetch="intent" dir="auto" className="no-underline hover:underline">
             {name}
           </Link>
         </h3>
-        <span className="text-fumee text-sm">
+        <span className="text-brume text-sm">
           {card.concentration ? t(`concentration.${card.concentration}`) : pick(card.category.nameFr, card.category.nameAr)} · <span className="num">{size(card.size, card.sizeUnit)}</span>
         </span>
         <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2.5">
-          {card.multipleSizes && <span className="text-fumee text-xs">{t("card.from")}</span>}
+          {card.multipleSizes && <span className="text-brume text-xs">{t("card.from")}</span>}
           <span className="num font-semibold">{price(card.priceDa)}</span>
-          {card.compareAtDa && card.compareAtDa > card.priceDa ? <span className="num text-fumee text-sm line-through">{price(card.compareAtDa)}</span> : null}
+          {card.compareAtDa && card.compareAtDa > card.priceDa ? <span className="num text-brume text-sm line-through">{price(card.compareAtDa)}</span> : null}
         </span>
       </div>
     </article>

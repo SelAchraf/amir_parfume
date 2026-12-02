@@ -37,11 +37,11 @@ export default function Track() {
       setBusy(false);
     }
   };
-  const field = "border-ligne bg-charbon focus:border-fumee num h-12 w-full rounded-xs border px-3 outline-none";
+  const field = "field num h-12 w-full px-3 outline-none";
   return (
     <div className="mx-auto max-w-3xl px-4 pt-8 pb-16 sm:px-8 lg:pt-12">
       <h1 className="font-display opsz-60 text-[clamp(2.4rem,6vw,4rem)] leading-[1.02]">{t("track.title")}</h1>
-      <p className="text-fumee mt-3">{t("track.lede")}</p>
+      <p className="text-brume mt-3">{t("track.lede")}</p>
       <form onSubmit={submit} className="mt-8 grid items-end gap-4 sm:grid-cols-[1fr_1fr_auto]">
         <div className="grid gap-1.5">
           <label htmlFor="t-number" className="text-[0.8125rem] font-semibold">{t("track.number")}</label>
@@ -51,14 +51,14 @@ export default function Track() {
           <label htmlFor="t-phone" className="text-[0.8125rem] font-semibold">{t("track.phone")}</label>
           <input id="t-phone" required type="tel" inputMode="tel" dir="ltr" placeholder="0661 23 45 67" value={phone} onChange={(e) => setPhone(e.target.value)} className={field} />
         </div>
-        <button type="submit" disabled={busy} className="bg-accent text-noir hover:bg-accent-vif disabled:bg-graphite h-12 rounded-xs px-6 text-sm font-semibold">{t("track.submit")}</button>
+        <button type="submit" disabled={busy} className="btn-primary h-12 px-6">{t("track.submit")}</button>
       </form>
       <div aria-live="polite">
         {error && <p role="alert" className="border-danger/50 mt-6 border px-4 py-3">{error}</p>}
         {order && (
           <div className="border-ligne mt-10 border-t pt-8">
             <p className="num text-2xl font-semibold">{order.number}</p>
-            <p className="text-fumee text-sm">{t("track.placed", { date: dtf.format(new Date(order.createdAt)) })}</p>
+            <p className="text-brume text-sm">{t("track.placed", { date: dtf.format(new Date(order.createdAt)) })}</p>
             <div className="mt-8"><OrderSummary order={order} /></div>
           </div>
         )}

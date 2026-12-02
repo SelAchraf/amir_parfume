@@ -72,7 +72,7 @@ export default function Login() {
       />
       <div className="w-full max-w-sm">
         <img src="/brand/logo-horizontal-dark.svg" alt="Amir Parfume" width={185} height={68} className="mx-auto mb-8 h-16 w-auto" />
-        <form onSubmit={submit} className="admin border-ligne grid gap-4 rounded-xs border p-6" noValidate>
+        <form onSubmit={submit} className="admin border-ligne-noir grid gap-4 rounded-xs border p-6" noValidate>
           <h1 className="font-display opsz-24 text-2xl">{needsCode ? "Validation en deux étapes" : "Administration"}</h1>
           {error && <ErrorNote>{error}</ErrorNote>}
           {needsCode ? (

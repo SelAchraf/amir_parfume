@@ -120,13 +120,13 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
     return (
       <div className="mx-auto grid max-w-330 justify-items-start gap-4 px-4 py-24 sm:px-8">
         <h1 className="font-display opsz-60 text-5xl">{t("checkout.title")}</h1>
-        <p className="text-fumee">{t("checkout.emptyCart")}</p>
-        <Link to={path("/parfums")} className="bg-accent text-noir inline-flex h-12 items-center rounded-xs px-6 text-sm font-semibold no-underline">{t("cart.emptyCta")}</Link>
+        <p className="text-brume">{t("checkout.emptyCart")}</p>
+        <Link to={path("/parfums")} className="btn-primary h-12 px-6">{t("cart.emptyCta")}</Link>
       </div>
     );
   }
 
-  const field = "border-ligne bg-charbon text-ivoire placeholder:text-fumee/70 focus:border-fumee aria-invalid:border-danger h-12 w-full rounded-xs border px-3 outline-none";
+  const field = "field aria-invalid:border-danger h-12 w-full px-3 outline-none";
   const label = "text-[0.8125rem] font-semibold";
   const err = (k: keyof Errors) => errors[k] && <p id={`e-${k}`} className="text-danger text-[0.8125rem]">{errors[k]}</p>;
   const desc = (k: keyof Errors) => (errors[k] ? `e-${k}` : undefined);
@@ -134,11 +134,11 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
   return (
     <div className="mx-auto max-w-330 px-4 pt-8 pb-16 sm:px-8 lg:pt-12">
       <h1 className="font-display opsz-60 text-[clamp(2.4rem,6vw,4rem)] leading-[1.02]">{t("checkout.title")}</h1>
-      <p className="text-fumee mt-3 flex items-center gap-2"><Icon name="cash" className="text-accent size-5" /> {t("checkout.lede")}</p>
+      <p className="text-brume mt-3 flex items-center gap-2"><Icon name="cash" className="text-accent size-5" /> {t("checkout.lede")}</p>
 
       <form onSubmit={submit} noValidate className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="grid content-start gap-10">
-          {errors.form && <p role="alert" className="border-danger/50 text-ivoire border px-4 py-3">{errors.form}</p>}
+          {errors.form && <p role="alert" className="border-danger/50 text-prune border px-4 py-3">{errors.form}</p>}
 
           <fieldset className="grid gap-4">
             <legend className="font-display opsz-24 mb-4 text-2xl">{t("checkout.you")}</legend>
@@ -150,7 +150,7 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
             <div className="grid gap-1.5">
               <label htmlFor="f-phone" className={label}>{t("checkout.phone")}</label>
               <input id="f-phone" type="tel" inputMode="tel" autoComplete="tel-national" dir="ltr" placeholder="0661 23 45 67" value={phone} onChange={(e) => setPhone(e.target.value)} aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? "e-phone" : "h-phone"} className={`${field} num text-start rtl:text-end`} />
-              {errors.phone ? err("phone") : <p id="h-phone" className="text-fumee text-[0.8125rem]">{t("checkout.phoneHint")}</p>}
+              {errors.phone ? err("phone") : <p id="h-phone" className="text-brume text-[0.8125rem]">{t("checkout.phoneHint")}</p>}
             </div>
           </fieldset>
 
@@ -180,26 +180,26 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
                 const enabled = !wilaya || (m === "HOME" ? wilaya.homeEnabled : wilaya.deskEnabled);
                 const fee = wilaya ? (m === "HOME" ? wilaya.homeFeeDa : wilaya.deskFeeDa) : null;
                 return (
-                  <label key={m} className={`border-ligne has-checked:border-accent has-checked:bg-charbon flex cursor-pointer items-start gap-3 rounded-xs border p-4 ${enabled ? "" : "cursor-not-allowed opacity-50"}`}>
+                  <label key={m} className={`border-ligne-forte has-checked:border-accent has-checked:bg-nacre has-checked:outline has-checked:outline-accent flex cursor-pointer items-start gap-3 rounded-xs border p-4 ${enabled ? "" : "cursor-not-allowed opacity-50"}`}>
                     <input type="radio" name="mode" value={m} checked={mode === m} disabled={!enabled} onChange={() => setMode(m)} className="accent-accent mt-1 size-4" />
                     <span className="grid flex-1 gap-0.5">
                       <span className="flex justify-between gap-2 font-semibold">
                         {t(m === "HOME" ? "checkout.home" : "checkout.desk")}
                         {fee != null && <span className="num">{enabled ? price(fee) : ""}</span>}
                       </span>
-                      <span className="text-fumee text-[0.8125rem]">{enabled ? t(m === "HOME" ? "checkout.homeSub" : "checkout.deskSub") : t("checkout.notAvailable")}</span>
+                      <span className="text-brume text-[0.8125rem]">{enabled ? t(m === "HOME" ? "checkout.homeSub" : "checkout.deskSub") : t("checkout.notAvailable")}</span>
                     </span>
                   </label>
                 );
               })}
             </div>
-            {wilaya && <p className="text-fumee text-[0.8125rem]">{t("checkout.delay", { min: wilaya.delayMinDays, max: wilaya.delayMaxDays })}</p>}
+            {wilaya && <p className="text-brume text-[0.8125rem]">{t("checkout.delay", { min: wilaya.delayMinDays, max: wilaya.delayMaxDays })}</p>}
 
             {mode === "HOME" && (
               <div className="grid gap-1.5">
                 <label htmlFor="f-address" className={label}>{t("checkout.address")}</label>
                 <input id="f-address" autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} aria-invalid={Boolean(errors.address)} aria-describedby={errors.address ? "e-address" : "h-address"} className={field} />
-                {errors.address ? err("address") : <p id="h-address" className="text-fumee text-[0.8125rem]">{t("checkout.addressHint")}</p>}
+                {errors.address ? err("address") : <p id="h-address" className="text-brume text-[0.8125rem]">{t("checkout.addressHint")}</p>}
               </div>
             )}
             <div className="grid gap-1.5">
@@ -224,9 +224,9 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
                 return (
                   <li key={l.variantId} className="flex justify-between gap-4 py-3 text-sm">
                     <span>
-                      <span className="num text-fumee">{l.qty} × </span>
+                      <span className="num text-brume">{l.qty} × </span>
                       {l.display.brand} {pick(l.display.nameFr, l.display.nameAr)}
-                      <span className="text-fumee block text-[0.8125rem]">{l.display.label}</span>
+                      <span className="text-brume block text-[0.8125rem]">{l.display.label}</span>
                       {q?.unavailable && <span className="text-danger block text-[0.8125rem]">{t("cart.unavailable")}</span>}
                       {q && !q.unavailable && !q.enough && <span className="text-danger block text-[0.8125rem]">{t("cart.notEnough", { count: q.available })}</span>}
                     </span>
@@ -240,10 +240,10 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
               <div className="flex justify-between"><dt>{t("cart.delivery")}</dt><dd className="num">{quote?.delivery?.available ? price(quote.deliveryFeeDa) : t("checkout.free")}</dd></div>
               <div className="border-ligne flex justify-between border-t pt-3 text-base font-semibold"><dt>{t("cart.total")}</dt><dd className="num">{price(quote?.totalDa ?? 0)}</dd></div>
             </dl>
-            <button type="submit" disabled={busy} className="bg-accent text-noir hover:bg-accent-vif disabled:bg-graphite disabled:text-fumee h-13 rounded-xs text-[0.9375rem] font-semibold">
+            <button type="submit" disabled={busy} className="btn-primary h-13 text-[0.9375rem]">
               {busy ? t("checkout.placing") : t("checkout.place")}
             </button>
-            <p className="text-fumee text-[0.8125rem]">{t("product.cod")}</p>
+            <p className="text-brume text-[0.8125rem]">{t("product.cod")}</p>
           </div>
         </aside>
       </form>

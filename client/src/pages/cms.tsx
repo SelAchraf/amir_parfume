@@ -50,7 +50,7 @@ export default function Cms({ loaderData }: Route.ComponentProps) {
   return (
     <article className="mx-auto max-w-3xl px-4 pt-8 pb-16 sm:px-8 lg:pt-12">
       <h1 className="font-display opsz-60 text-[clamp(2.4rem,6vw,4rem)] leading-[1.02]">{locale === "ar" ? page.titleAr : page.titleFr}</h1>
-      <p className="text-fumee mt-3 text-sm">{t("cms.updated", { date: dtf.format(new Date(page.updatedAt)) })}</p>
+      <p className="text-brume mt-3 text-sm">{t("cms.updated", { date: dtf.format(new Date(page.updatedAt)) })}</p>
       <div
         className="prose-amir mt-10"
         // Sanitized on the server with an allow-list (SECURITY.md).
@@ -64,7 +64,7 @@ export default function Cms({ loaderData }: Route.ComponentProps) {
             src={`https://www.google.com/maps?q=${s.geo.lat},${s.geo.lng}&z=16&output=embed`}
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
-            className="border-ligne aspect-4/3 w-full border grayscale invert-[.92] hue-rotate-180"
+            className="border-ligne aspect-4/3 w-full border grayscale-[.6] sepia-[.15]"
           />
         </div>
       )}

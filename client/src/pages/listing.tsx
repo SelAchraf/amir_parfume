@@ -187,15 +187,15 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="mx-auto max-w-330 px-4 pt-8 pb-16 sm:px-8 lg:pt-12">
-      <nav aria-label={t("listing.breadcrumbs")} className="text-fumee mb-5 text-[0.8125rem]">
+      <nav aria-label={t("listing.breadcrumbs")} className="text-brume mb-5 text-[0.8125rem]">
         <ol className="flex flex-wrap gap-2">
           <li>
-            <Link to={path("/")} className="text-fumee hover:text-ivoire no-underline">
+            <Link to={path("/")} className="text-brume hover:text-prune no-underline">
               {t("nav.home")}
             </Link>
           </li>
           <li aria-hidden>/</li>
-          <li aria-current="page" className="text-ivoire">
+          <li aria-current="page" className="text-prune">
             {title}
           </li>
         </ol>
@@ -204,27 +204,27 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
         <h1 className="font-display opsz-60 text-[clamp(2.4rem,6vw,4.25rem)] leading-[1.02]">
           {title}
         </h1>
-        {description && <p className="text-fumee max-w-[60ch]">{description}</p>}
+        {description && <p className="text-brume max-w-[60ch]">{description}</p>}
         {ctx.kind === "search" && <SearchBox initial={ctx.q} />}
       </header>
 
       {!listing ? (
-        <p className="text-fumee">{t("search.empty")}</p>
+        <p className="text-brume">{t("search.empty")}</p>
       ) : (
         <>
           <div className="border-ligne mb-6 flex flex-wrap items-center justify-between gap-3 border-y py-3">
-            <p className="num text-fumee text-sm" aria-live="polite">
+            <p className="num text-brume text-sm" aria-live="polite">
               {t("listing.count", { count: listing.total })}
             </p>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setSheet(true)}
-                className="border-ligne hover:border-fumee inline-flex h-10 items-center gap-2 rounded-xs border px-3 text-sm lg:hidden"
+                className="btn-ghost h-10 px-3 lg:hidden text-sm"
               >
                 <Icon name="filter" className="size-4.5" /> {t("listing.filter")}
                 {activeCount > 0 && (
-                  <span className="bg-accent text-noir num rounded-full px-1.5 text-micro font-bold">
+                  <span className="bg-accent text-on-accent num rounded-full px-1.5 text-micro font-bold">
                     {activeCount}
                   </span>
                 )}
@@ -240,7 +240,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
                     e.target.value === "new" ? p.delete("sort") : p.set("sort", e.target.value),
                   )
                 }
-                className="border-ligne bg-noir text-ivoire h-10 rounded-xs border px-3 text-sm"
+                className="field h-10 px-3 text-sm"
               >
                 <option value="new">{t("listing.sortNew")}</option>
                 <option value="popular">{t("listing.sortPopular")}</option>
@@ -257,7 +257,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
                   <button
                     type="button"
                     onClick={clearAll}
-                    className="text-fumee hover:text-ivoire justify-self-start text-sm underline"
+                    className="text-brume hover:text-prune justify-self-start text-sm underline"
                   >
                     {t("listing.clear")}
                   </button>
@@ -270,12 +270,12 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
               {listing.items.length === 0 ? (
                 <div className="border-ligne grid justify-items-start gap-3 border px-6 py-12">
                   <p className="font-display opsz-24 text-2xl">{t("listing.empty")}</p>
-                  <p className="text-fumee">{t("listing.emptyHint")}</p>
+                  <p className="text-brume">{t("listing.emptyHint")}</p>
                   {activeCount > 0 && (
                     <button
                       type="button"
                       onClick={clearAll}
-                      className="bg-accent text-noir mt-2 h-11 rounded-xs px-5 text-sm font-semibold"
+                      className="btn-primary mt-2 h-11 px-5"
                     >
                       {t("listing.clear")}
                     </button>
@@ -327,11 +327,11 @@ function SearchBox({ initial }: { initial: string }) {
         defaultValue={initial}
         placeholder={t("search.placeholder")}
         aria-label={t("nav.search")}
-        className="border-ligne bg-charbon placeholder:text-fumee focus:border-fumee h-12 flex-1 rounded-xs border px-3 outline-none"
+        className="field h-12 flex-1 px-3 outline-none"
       />
       <button
         type="submit"
-        className="bg-accent text-noir hover:bg-accent-vif h-12 rounded-xs px-5 text-sm font-semibold"
+        className="btn-primary h-12 px-5"
       >
         {t("search.submit")}
       </button>
@@ -363,17 +363,17 @@ function Filters({ ctx, listing, attributes, brands, params, toggleIn, update }:
     if (!shown.length) return null;
     return (
       <details key={key} open className="border-ligne group border-b py-3">
-        <summary className="micro text-ivoire flex cursor-pointer list-none items-center justify-between py-1">
+        <summary className="micro text-prune flex cursor-pointer list-none items-center justify-between py-1">
           {title}
           <Icon
             name="plus"
-            className="text-fumee size-3.5 transition-transform group-open:rotate-45"
+            className="text-brume size-3.5 transition-transform group-open:rotate-45"
           />
         </summary>
         <ul className="mt-2 grid gap-0.5">
           {shown.map((o) => (
             <li key={o.value}>
-              <label className="hover:text-ivoire text-fumee has-checked:text-ivoire flex cursor-pointer items-center justify-between gap-3 py-1.5 text-sm">
+              <label className="hover:text-prune text-brume has-checked:text-prune flex cursor-pointer items-center justify-between gap-3 py-1.5 text-sm">
                 <span className="flex items-center gap-2.5">
                   <input
                     type="checkbox"
@@ -459,7 +459,7 @@ function Filters({ ctx, listing, attributes, brands, params, toggleIn, update }:
           o.count > 0 || params.get(o.key) ? (
             <label
               key={o.key}
-              className="text-fumee hover:text-ivoire has-checked:text-ivoire flex cursor-pointer items-center justify-between gap-3 py-1.5 text-sm"
+              className="text-brume hover:text-prune has-checked:text-prune flex cursor-pointer items-center justify-between gap-3 py-1.5 text-sm"
             >
               <span className="flex items-center gap-2.5">
                 <input
@@ -505,10 +505,10 @@ function PriceFilter({
       else p.delete("priceMax");
     });
   };
-  const input = "border-ligne bg-charbon num h-10 w-full rounded-xs border px-2 text-sm";
+  const input = "field num h-10 w-full px-2 text-sm outline-none";
   return (
     <form onSubmit={apply} className="border-ligne grid gap-2 border-b py-3">
-      <span className="micro text-ivoire">{t("listing.price")}</span>
+      <span className="micro text-prune">{t("listing.price")}</span>
       <div className="flex items-center gap-2">
         <input
           type="number"
@@ -521,7 +521,7 @@ function PriceFilter({
           onChange={(e) => setLo(e.target.value)}
           className={input}
         />
-        <span className="text-fumee">–</span>
+        <span className="text-brume">–</span>
         <input
           type="number"
           inputMode="numeric"
@@ -535,7 +535,7 @@ function PriceFilter({
         />
         <button
           type="submit"
-          className="border-ligne hover:border-fumee h-10 rounded-xs border px-3 text-sm"
+          className="btn-ghost h-10 px-3 text-sm"
         >
           {t("listing.apply")}
         </button>
@@ -570,7 +570,7 @@ function FilterSheet({
       ref={ref}
       onClose={onClose}
       aria-label={t("listing.filters")}
-      className="bg-noir text-ivoire m-0 h-dvh max-h-none w-full max-w-none p-0 backdrop:bg-black/60 lg:hidden"
+      className="bg-creme text-prune m-0 h-dvh max-h-none w-full max-w-none p-0 backdrop:bg-prune/45 lg:hidden"
     >
       <div className="flex h-full flex-col">
         <header className="border-ligne flex items-center justify-between border-b px-4 py-3">
@@ -598,7 +598,7 @@ function FilterSheet({
           <button
             type="button"
             onClick={onClose}
-            className="bg-accent text-noir h-12 flex-1 rounded-xs text-sm font-semibold"
+            className="btn-primary h-12 flex-1"
           >
             {t("listing.showResults", { count })}
           </button>
@@ -625,7 +625,7 @@ function Pagination({ listing, params }: { listing: Listing; params: URLSearchPa
       {listing.page > 1 ? (
         <Link
           to={href(listing.page - 1)}
-          className="border-ligne hover:border-fumee inline-flex h-11 items-center gap-2 rounded-xs border px-4 no-underline"
+          className="btn-ghost h-11 px-4"
         >
           <Icon name="arrow" className="size-4 rotate-180 rtl:rotate-0" />
           {t("listing.prev")}
@@ -633,13 +633,13 @@ function Pagination({ listing, params }: { listing: Listing; params: URLSearchPa
       ) : (
         <span />
       )}
-      <span className="num text-fumee">
+      <span className="num text-brume">
         {t("listing.page", { page: listing.page, pages: listing.pages })}
       </span>
       {listing.page < listing.pages ? (
         <Link
           to={href(listing.page + 1)}
-          className="border-ligne hover:border-fumee inline-flex h-11 items-center gap-2 rounded-xs border px-4 no-underline"
+          className="btn-ghost h-11 px-4"
         >
           {t("listing.next")}
           <Icon name="arrow" className="flip-rtl size-4" />
