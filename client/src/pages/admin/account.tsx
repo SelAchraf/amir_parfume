@@ -4,6 +4,7 @@ import type { Route } from "./+types/account";
 import { auth, toApiError } from "~/services/admin";
 import { Button, ErrorNote, Field, Input, PageHeader, Panel, useToast } from "~/components/admin/ui";
 import { ROLES } from "~/components/admin/labels";
+import { TwoFactorPanel } from "~/components/admin/two-factor";
 import { useMe } from "./layout";
 
 export async function clientLoader() {
@@ -103,6 +104,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
             <div><Button type="submit" variant="primary" busy={busy} disabled={!current || next.length < 12}>Modifier le mot de passe</Button></div>
           </form>
         </Panel>
+        <TwoFactorPanel username={me.username} enabledAt={profile.totpEnabledAt} onChange={() => revalidator.revalidate()} />
         <Panel title="Sessions" description="Déconnecte ce navigateur et tous vos autres appareils (téléphone, caisse…).">
           <Button variant="danger" onClick={logoutAll}>Se déconnecter partout</Button>
         </Panel>

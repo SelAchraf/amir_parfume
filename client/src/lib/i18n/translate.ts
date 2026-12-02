@@ -1,12 +1,20 @@
-import fr from "./locales/fr.json";
-import ar from "./locales/ar.json";
-import type { Locale } from "./index";
+import type { Dictionary } from "./index";
 
-/** Tiny translator for route `meta` functions, which run outside React (no i18n context). */
-export function translator(locale: Locale) {
-  const dict = (locale === "ar" ? ar : fr) as Record<string, unknown>;
+/** "a.b.c" lookup with {{var}} interpolation; returns the key when it is missing. */
+export function makeT(dict: Dictionary) {
   return (key: string, opts: Record<string, unknown> = {}) => {
     const raw = key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], dict);
     return typeof raw === "string" ? raw.replace(/\{\{(\w+)\}\}/g, (_, k: string) => String(opts[k] ?? "")) : key;
   };
+}
+
+type MatchLike = { handle?: unknown } | undefined;
+
+/**
+ * Translator for route `meta` functions, which run outside React: it reads the dictionary that the
+ * locale boundary route (locale-fr / locale-ar) carries in its `handle`, so meta never imports both.
+ */
+export function translator(matches: readonly MatchLike[]) {
+  const dict = matches.map((m) => (m?.handle as { dict?: Dictionary } | undefined)?.dict).find(Boolean);
+  return makeT(dict ?? {});
 }

@@ -6,9 +6,9 @@ import { useLocale } from "~/lib/use-locale";
 import { useWishlist } from "~/features/wishlist/wishlist";
 import { ProductCard } from "~/components/product/product-card";
 
-export function meta({ location }: Route.MetaArgs) {
+export function meta({ location, matches }: Route.MetaArgs) {
   const locale = localeFromPath(location.pathname);
-  return [{ title: pageTitle(translator(locale)("wishlist.title"), locale) }, { name: "robots", content: "noindex,follow" }];
+  return [{ title: pageTitle(translator(matches)("wishlist.title"), locale) }, { name: "robots", content: "noindex,follow" }];
 }
 
 export default function Wishlist() {

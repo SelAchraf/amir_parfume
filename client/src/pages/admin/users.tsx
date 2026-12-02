@@ -96,6 +96,17 @@ export default function Users({ loaderData }: Route.ComponentProps) {
     }
   };
 
+  const resetTotp = async (u: StaffUser) => {
+    if (!window.confirm(`Désactiver la validation en deux étapes de ${u.name} ? À faire si son téléphone est perdu ; la personne pourra la réactiver dans « Mon compte ».`)) return;
+    try {
+      await users.resetTotp(u.id);
+      toast("success", "Validation en deux étapes désactivée.");
+      revalidator.revalidate();
+    } catch (err) {
+      toast("error", toApiError(err).message);
+    }
+  };
+
   return (
     <div>
       <PageHeader
@@ -154,13 +165,17 @@ export default function Users({ loaderData }: Route.ComponentProps) {
                   </td>
                   <td className="text-encre-2 px-3 py-2.5 text-xs">{formatDateTime(u.lastLoginAt)}</td>
                   <td className="px-3 py-2.5">
-                    {!u.isActive ? <Badge>Désactivé</Badge> : locked ? <Badge tone="danger">Bloqué 15 min</Badge> : <Badge tone="success">Actif</Badge>}
+                    <span className="inline-flex flex-wrap gap-1">
+                      {!u.isActive ? <Badge>Désactivé</Badge> : locked ? <Badge tone="danger">Bloqué 15 min</Badge> : <Badge tone="success">Actif</Badge>}
+                      {u.totpEnabledAt && <Badge>2 étapes</Badge>}
+                    </span>
                   </td>
                   <td className="px-3 py-2.5 text-end">
                     {canEdit && (
                       <span className="inline-flex gap-1">
                         <Button size="sm" variant="ghost" onClick={() => { setError(null); setDetails({ id: u.id, username: u.username, name: u.name, phone: phone ?? "", email: u.email ?? "" }); }}>Modifier</Button>
                         <Button size="sm" variant="ghost" onClick={() => reset(u)}>Nouveau mot de passe</Button>
+                        {u.totpEnabledAt && <Button size="sm" variant="ghost" onClick={() => resetTotp(u)}>Retirer la 2FA</Button>}
                         <Button size="sm" variant={u.isActive ? "danger" : "secondary"} onClick={() => patch(u, { isActive: !u.isActive }, u.isActive ? "Compte désactivé." : "Compte réactivé.")}>
                           {u.isActive ? "Désactiver" : "Réactiver"}
                         </Button>

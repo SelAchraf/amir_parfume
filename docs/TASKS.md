@@ -31,7 +31,7 @@
 - [x] Admin UI (French, client-only, lazy; light surface D-027): login, shell with role-filtered nav, dashboard (catalogue counts + low stock), products list (search incl. barcode, filters, sort, bulk, pagination), product editor (variants, scanner-friendly barcode chips, notes pyramid, attributes, images drag-to-reorder, SEO counters, unsaved-changes guard), categories, brands, attributes, notes, users + activity, my account
 - [x] Login switched to identifiant + mot de passe; full name, phone and email on each account; "Mes informations" self-service (D-032)
 - [ ] **Owner:** try the admin: `pnpm --filter server user:recover -- --username owner`, log in with `owner`, then fill in "Mon compte"
-- Deferred: TOTP 2FA for super-admin (Phase 8); the full audit-log page shipped in Phase 7
+- TOTP 2FA shipped in Phase 8 for every staff account (D-049); the full audit-log page shipped in Phase 7
 
 ## Phase 4 — Storefront ✅ (awaiting owner review)
 - [x] Public API `/api/v1/store`: settings, nav, home, listing with disjunctive facets and search, product (301/404/410), categories, brands, pages, delivery rates + communes, quote, order, tracking; rate limits; cache invalidated by admin writes (D-033)
@@ -56,7 +56,7 @@
 - [x] Counter sales in the orders admin: no phone required, no delivery lines, cash received and change shown, return via « Retournée » (restocks)
 - [ ] **Owner:** try a sale on `/admin/caisse` (type a demo barcode such as `2000000000107` and press Entrée), print a ticket, and tell us which receipt printer and scanner you buy (58 or 80 mm)
 
-## Phase 7 — Dashboard, activity log, SEO completion ✅ (awaiting owner review)
+## Phase 7 — Dashboard, activity log, SEO completion ✅ (owner moved on to Phase 8, 2026-12-02)
 - [x] API `GET /admin/dashboard/stats?from&to`: takings (articles, delivered) split site / boutique, previous-period comparison, daily or monthly series, best sellers, web funnel with confirmation and delivery rates, per-wilaya orders / returns / takings, confirmed-not-delivered pipeline, per-seller counter sales; a vendeur gets only their own counter sales (D-044)
 - [x] Dashboard `/admin`: "right now" strip, period picker (today, 7 / 30 days, this / last month, 12 months, custom dates, in the URL), stacked site / boutique bar chart with tooltip and a table view, best sellers, web orders, wilayas, sellers, low stock; phone layout
 - [x] Activity log `/admin/activite` (admins): filter by person, area and dates, before → after detail, link to the target; `/admin/audit` takes `action`, `from`, `to` (D-045)
@@ -65,5 +65,17 @@
 - [ ] **Phase 9 (found in Phase 7):** SSR loaders reach the API from the web server's own address, so every shopper shares one browse rate limit (300/min). Before launch the web process must forward the visitor's IP (or be exempted with a shared secret) and the API must key its limits on that.
 - [ ] **Owner, at launch:** Search Console (needs the domain)
 
-## Phases 8–9
-See §13 of the brief. Broken into tasks when each phase starts.
+## Phase 8 — Motion, performance, security pass ✅ (awaiting owner review)
+- [x] One dictionary per page: FR pages load only French, AR pages only Arabic; key-parity test (D-046)
+- [x] Motion with `motion/mini` (about 2 KB): page enter on client navigation, fly-to-cart into the header icon + pulse, all off under reduced motion (D-047)
+- [x] Lenis evaluated and not adopted (D-047)
+- [x] Web-app security headers: CSP with a per-request script nonce, HSTS on https, nosniff, Referrer-Policy, Permissions-Policy, COOP, frame denial; production only; no violation in a browser pass (D-048)
+- [x] Optional TOTP 2FA for staff: enrol in « Mon compte » (QR or key), code step at login, replay and lockout protection, « Retirer la 2FA » for managers, `user:recover` resets it (D-049, migration `user_totp`)
+- [x] Amiri subsets trimmed to Arabic + shaping features: 112 → 79 KB each, pixel-identical Arabic pages
+- [x] SECURITY.md checklist verified item by item and ticked; review-log entry
+- [x] Storefront initial JS 151.6–158.6 KB gzip per page (budget 170)
+- [ ] **Owner:** add something to the cart on a product page (phone and desktop) and say whether the flight feels right; try « Mon compte » → Validation en deux étapes with your phone's authenticator app
+- [ ] **Phase 9:** shared SSR rate-limit IP (from Phase 7), full OWASP pass before staging
+
+## Phase 9
+See §13 of the brief. Broken into tasks when the phase starts.

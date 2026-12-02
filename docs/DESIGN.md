@@ -72,7 +72,8 @@ Product stage: `radial-gradient(60% 55% at 50% 38%, #26262A, #151517 55%, #0D0D0
 - Easing `cubic-bezier(0.16, 1, 0.3, 1)` (expo out). Durations 160 (state) / 320 (UI) / 640 ms (reveal). Transform and opacity only, except the hero light.
 - **One signature moment per direction.** A: the spotlight follows the pointer and the flacon drifts on scroll. B: choosing a flacon on the lit shelf raises it and fills the quick-buy bar.
 - Content is visible without JS; reveals are opt-in. `prefers-reduced-motion` turns off marquee, parallax and reveals. Motion mirrors correctly in RTL (marquee direction, arrow flips).
-- Phase 4+: shared presets live in `client/src/components/motion/` (LazyMotion + `m`).
+- Shared presets live in `client/src/components/motion/motion.ts` and use Motion's `motion/mini` `animate` (WAAPI, about 2 KB), not LazyMotion (D-047): `pageEnter`, `pulse`, `flyTo`. Each checks `prefers-reduced-motion` itself, because WAAPI ignores the CSS override.
+- Travel the eye must follow (fly-to-cart) uses `EASE_TRAVEL` `cubic-bezier(0.5, 0, 0.2, 1)` over 600 ms; expo-out would be 95 % done in the first third.
 
 ## 7. Browser surfaces
 

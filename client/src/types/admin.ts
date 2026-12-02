@@ -46,7 +46,7 @@ export type ProductRow = {
 };
 export type Paged<T> = { items: T[]; page: number; pageSize: number; total: number; pages: number };
 
-export type StaffUser = { id: string; username: string; name: string; email: string | null; phone: string | null; role: Role; isActive: boolean; lastLoginAt: string | null; lockedUntil: string | null; createdAt: string };
+export type StaffUser = { id: string; username: string; name: string; email: string | null; phone: string | null; role: Role; isActive: boolean; lastLoginAt: string | null; lockedUntil: string | null; totpEnabledAt: string | null; createdAt: string };
 export type AuditEntry = { id: string; action: string; entity: string; entityId: string | null; diff: unknown; createdAt: string; user: { name: string; username: string } | null };
 
 export type SalesSplit = { count: number; amountDa: number };

@@ -71,7 +71,7 @@ export function Header({ categories }: { categories: Category[] }) {
             <Icon name="heart" />
             {wish.items.length > 0 && <span className="bg-ivoire absolute inset-e-2 top-2 size-1.5 rounded-full" aria-hidden />}
           </Link>
-          <button type="button" className="hover:bg-charbon relative grid size-10 place-items-center rounded-xs" aria-label={t("nav.cartCount", { count: cart.count })} onClick={cart.openDrawer}>
+          <button type="button" className="hover:bg-charbon relative grid size-10 place-items-center rounded-xs" aria-label={t("nav.cartCount", { count: cart.count })} onClick={cart.openDrawer} data-cart-target>
             <Icon name="bag" />
             {cart.count > 0 && <span className="bg-accent text-noir num absolute inset-e-0.5 top-1 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-bold">{cart.count}</span>}
           </button>

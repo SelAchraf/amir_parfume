@@ -20,9 +20,9 @@ export function HydrateFallback() {
   return <div className="min-h-[60svh]" />;
 }
 
-export function meta({ location }: Route.MetaArgs) {
+export function meta({ location, matches }: Route.MetaArgs) {
   const locale = localeFromPath(location.pathname);
-  return [{ title: pageTitle(translator(locale)("confirm.title"), locale) }, { name: "robots", content: "noindex,nofollow" }];
+  return [{ title: pageTitle(translator(matches)("confirm.title"), locale) }, { name: "robots", content: "noindex,nofollow" }];
 }
 
 export default function Confirmation({ loaderData, params }: Route.ComponentProps) {

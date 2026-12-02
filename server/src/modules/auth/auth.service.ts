@@ -3,6 +3,7 @@ import { audit } from "../../lib/audit.js";
 import { hashPassword, verifyPassword } from "../../lib/password.js";
 import { prisma } from "../../lib/prisma.js";
 import { hashToken, newToken } from "../../lib/tokens.js";
+import { base32Encode, newTotpKey, openKey, otpauthUri, sealKey, verifyTotp } from "../../lib/totp.js";
 import { ABSOLUTE_MS } from "../../middleware/auth.js";
 
 export const MAX_FAILED = 5;
@@ -15,7 +16,15 @@ const invalid = () => new AppError(401, "INVALID_CREDENTIALS", "Identifiant ou m
 let dummyHash: Promise<string> | undefined;
 const getDummy = () => (dummyHash ??= hashPassword("not-a-real-password-0000"));
 
-export async function login(username: string, password: string, meta: { ip?: string; userAgent?: string; previousToken?: string }) {
+/** Password right, 2FA on, no code sent: the login form then asks for the 6-digit code (D-049). */
+const totpRequired = () => new AppError(401, "TOTP_REQUIRED", "Code de vérification requis");
+const totpInvalid = () => new AppError(401, "TOTP_INVALID", "Code de vérification incorrect");
+
+export async function login(
+  username: string,
+  password: string,
+  meta: { ip?: string; userAgent?: string; previousToken?: string; totp?: string },
+) {
   const user = await prisma.user.findUnique({ where: { username } });
   if (!user) {
     await verifyPassword(await getDummy(), password);
@@ -24,9 +33,8 @@ export async function login(username: string, password: string, meta: { ip?: str
   const now = Date.now();
   if (user.lockedUntil && user.lockedUntil.getTime() > now) throw invalid();
 
-  const ok = await verifyPassword(user.passwordHash, password);
-  if (!ok || !user.isActive) {
-    // A lock that has expired starts a fresh count.
+  const fail = async (error: AppError) => {
+    // A lock that has expired starts a fresh count. Wrong 2FA codes count like wrong passwords.
     const failures = (user.lockedUntil ? 0 : user.failedLogins) + 1;
     const lock = failures >= MAX_FAILED;
     await prisma.user.update({
@@ -34,13 +42,31 @@ export async function login(username: string, password: string, meta: { ip?: str
       data: { failedLogins: lock ? 0 : failures, lockedUntil: lock ? new Date(now + LOCK_MS) : null },
     });
     if (lock) await audit(prisma, { userId: user.id, action: "auth.locked", entity: "User", entityId: user.id, ip: meta.ip });
-    throw invalid();
+    return error;
+  };
+
+  const ok = await verifyPassword(user.passwordHash, password);
+  if (!ok || !user.isActive) throw await fail(invalid());
+
+  let totpStep: number | null = null;
+  if (user.totpEnabledAt && user.totpSecret) {
+    if (!meta.totp) throw totpRequired();
+    totpStep = verifyTotp(openKey(user.totpSecret), meta.totp, { now, lastStep: user.totpLastStep });
+    if (totpStep === null) throw await fail(totpInvalid());
   }
 
   const token = newToken();
   const csrfToken = newToken();
   const expiresAt = new Date(now + ABSOLUTE_MS);
   await prisma.$transaction(async (tx) => {
+    if (totpStep !== null) {
+      // Conditional write: two logins racing with the same code cannot both pass.
+      const { count } = await tx.user.updateMany({
+        where: { id: user.id, OR: [{ totpLastStep: null }, { totpLastStep: { lt: totpStep } }] },
+        data: { totpLastStep: totpStep },
+      });
+      if (count === 0) throw totpInvalid();
+    }
     // Rotation: a session cookie presented at login is discarded.
     if (meta.previousToken) await tx.session.deleteMany({ where: { tokenHash: hashToken(meta.previousToken) } });
     await tx.session.create({
@@ -70,4 +96,47 @@ export async function changePassword(userId: string, current: string, next: stri
     prisma.session.deleteMany({ where: { userId, id: { not: keepSessionId } } }),
     prisma.auditLog.create({ data: { userId, action: "auth.password_changed", entity: "User", entityId: userId } }),
   ]);
+}
+
+// ───────── Optional TOTP 2FA (D-049): self-service from « Mon compte » ─────────
+
+async function checkPassword(userId: string, password: string) {
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  if (!(await verifyPassword(user.passwordHash, password))) throw new AppError(400, "BAD_PASSWORD", "Mot de passe incorrect");
+  return user;
+}
+
+/** Step 1: a new key, kept pending (2FA stays off) until a code from the app confirms it. */
+export async function totpSetup(userId: string, password: string) {
+  const user = await checkPassword(userId, password);
+  if (user.totpEnabledAt) throw new AppError(409, "TOTP_ALREADY_ON", "La validation en deux étapes est déjà activée");
+  const key = newTotpKey();
+  await prisma.user.update({ where: { id: userId }, data: { totpSecret: sealKey(key), totpLastStep: null } });
+  return { secret: base32Encode(key), uri: otpauthUri(key, user.username) };
+}
+
+/** Step 2: the first code proves the app holds the key. */
+export async function totpEnable(userId: string, code: string, ip?: string) {
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  if (user.totpEnabledAt) throw new AppError(409, "TOTP_ALREADY_ON", "La validation en deux étapes est déjà activée");
+  if (!user.totpSecret) throw new AppError(400, "TOTP_NOT_SET_UP", "Recommencez la configuration");
+  const step = verifyTotp(openKey(user.totpSecret), code);
+  if (step === null) throw new AppError(400, "TOTP_INVALID", "Code incorrect. Vérifiez l'heure du téléphone et réessayez.");
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({ where: { id: userId }, data: { totpEnabledAt: new Date(), totpLastStep: step } });
+    await audit(tx, { userId, action: "auth.totp_enabled", entity: "User", entityId: userId, ip });
+  });
+}
+
+/** Turning it off needs the password and a current code: a stolen session alone cannot. */
+export async function totpDisable(userId: string, password: string, code: string, ip?: string) {
+  const user = await checkPassword(userId, password);
+  if (!user.totpEnabledAt || !user.totpSecret) throw new AppError(409, "TOTP_OFF", "La validation en deux étapes n'est pas activée");
+  if (verifyTotp(openKey(user.totpSecret), code, { lastStep: user.totpLastStep }) === null) {
+    throw new AppError(400, "TOTP_INVALID", "Code incorrect");
+  }
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({ where: { id: userId }, data: { totpSecret: null, totpEnabledAt: null, totpLastStep: null } });
+    await audit(tx, { userId, action: "auth.totp_disabled", entity: "User", entityId: userId, ip });
+  });
 }

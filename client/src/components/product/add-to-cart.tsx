@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Product } from "~/types/store";
 import { useLocale } from "~/lib/use-locale";
 import { whatsappLink } from "~/lib/phone";
-import { useCart } from "~/features/cart/cart";
+import { useAddToCart } from "~/features/cart/fly";
 import { useShell } from "~/app/locale-boundary";
 import { absUrl } from "~/lib/seo";
 import { Icon } from "~/components/store/icons";
@@ -16,7 +16,7 @@ export function defaultVariant(product: Product) {
 /** Size chips → live price & stock → quantity → add to cart / WhatsApp. Used by the hero and the product page. */
 export function AddToCart({ product, compact, onSelect }: { product: Product; compact?: boolean; onSelect?: (variantId: string) => void }) {
   const { t, pick, path, price, size } = useLocale();
-  const cart = useCart();
+  const addToCart = useAddToCart();
   const { settings } = useShell();
   const firstAvailable = defaultVariant(product);
   const [variantId, setVariantId] = useState(firstAvailable?.id ?? "");
@@ -35,13 +35,12 @@ export function AddToCart({ product, compact, onSelect }: { product: Product; co
     setQty(1);
     onSelect?.(id);
   };
-  const add = () => {
-    cart.add(v.id, qty, {
+  const add = (e: React.MouseEvent<HTMLButtonElement>) => {
+    void addToCart(e.currentTarget, v.id, qty, {
       slug: product.slug, nameFr: product.nameFr, nameAr: product.nameAr, brand: product.brand.name, label, image: product.images[0]?.url ?? null, priceDa: v.priceDa,
     });
     setAdded(true);
     setTimeout(() => setAdded(false), 1800);
-    cart.openDrawer();
   };
   const wa = settings.store
     ? whatsappLink(settings.store.whatsapp, t("product.whatsappMessage", { name: `${product.brand.name} ${name}`, size: label, price: price(v.priceDa), url: absUrl(path(`/parfum/${product.slug}`)) }))

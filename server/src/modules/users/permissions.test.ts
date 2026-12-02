@@ -81,6 +81,8 @@ describe("role matrix (D-015)", () => {
     // Phase 7: every role has a dashboard (a vendeur's is scoped to their own sales); the activity log is admin-only
     ["sales statistics", (s) => s.get("/api/v1/admin/dashboard/stats"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 200 }],
     ["filtered activity log", (s) => s.get("/api/v1/admin/audit?action=order.&from=2026-01-01"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],
+    // Phase 8: turning off someone else's 2FA is a user-management action
+    ["reset a user's 2FA", (s) => s.post("/api/v1/admin/users/none/reset-2fa"), { SUPER_ADMIN: 404, ADMIN: 404, VENDEUR: 403 }],
   ];
 
   for (const [label, call, expected] of cases) {
@@ -97,6 +99,7 @@ describe("role matrix (D-015)", () => {
     const boss = await createUser("SUPER_ADMIN");
     await sessions.ADMIN.patch(`/api/v1/admin/users/${boss.id}`, { isActive: false }).expect(403);
     await sessions.ADMIN.post(`/api/v1/admin/users/${boss.id}/reset-password`).expect(403);
+    await sessions.ADMIN.post(`/api/v1/admin/users/${boss.id}/reset-2fa`).expect(403);
   });
 
   it("ADMIN can create a VENDEUR; SUPER_ADMIN can create an ADMIN", async () => {

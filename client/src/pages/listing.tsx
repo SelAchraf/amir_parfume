@@ -79,10 +79,10 @@ function titleOf(ctx: Ctx, locale: Locale, t: (k: string, o?: Record<string, unk
   }
 }
 
-export function meta({ loaderData: d, location }: Route.MetaArgs) {
+export function meta({ loaderData: d, location, matches }: Route.MetaArgs) {
   if (!d) return [{ title: "404" }];
   const locale = localeFromPath(location.pathname);
-  const t = translator(locale);
+  const t = translator(matches);
   const title = titleOf(d.ctx, locale, t);
   const c = d.ctx;
   const seoTitle =

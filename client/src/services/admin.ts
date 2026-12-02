@@ -18,15 +18,15 @@ adminApi.interceptors.request.use((config) => {
   return config;
 });
 
-export type ApiError = { status: number; message: string; details?: { path: string; message: string }[] };
+export type ApiError = { status: number; message: string; code?: string; details?: { path: string; message: string }[] };
 
 /** Normalizes any failure into a French, user-facing message. */
 export function toApiError(err: unknown): ApiError {
   if (err instanceof AxiosError) {
     const status = err.response?.status ?? 0;
-    const body = err.response?.data as { error?: { message?: string; details?: ApiError["details"] } } | undefined;
+    const body = err.response?.data as { error?: { message?: string; code?: string; details?: ApiError["details"] } } | undefined;
     if (status === 0) return { status, message: "Connexion au serveur impossible. Vérifiez la connexion et réessayez." };
-    return { status, message: body?.error?.message ?? "Une erreur est survenue", details: body?.error?.details };
+    return { status, message: body?.error?.message ?? "Une erreur est survenue", code: body?.error?.code, details: body?.error?.details };
   }
   return { status: 0, message: "Une erreur est survenue" };
 }
@@ -35,12 +35,15 @@ const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data);
 
 export const auth = {
   me: () => data<{ user: Me; csrfToken: string }>(adminApi.get("/auth/me")),
-  login: (username: string, password: string) => data<{ user: Me }>(adminApi.post("/auth/login", { username, password })),
+  login: (username: string, password: string, totp?: string) => data<{ user: Me }>(adminApi.post("/auth/login", { username, password, totp })),
   logout: () => adminApi.post("/auth/logout"),
   logoutAll: () => data<{ revoked: number }>(adminApi.post("/auth/logout-all")),
   profile: () => data<StaffUser>(adminApi.get("/auth/profile")),
   saveProfile: (body: { name: string; email: string; phone: string }) => data<StaffUser>(adminApi.patch("/auth/profile", body)),
   changePassword: (currentPassword: string, newPassword: string) => adminApi.post("/auth/password", { currentPassword, newPassword }),
+  totpSetup: (password: string) => data<{ secret: string; uri: string }>(adminApi.post("/auth/totp/setup", { password })),
+  totpEnable: (code: string) => adminApi.post("/auth/totp/enable", { code }),
+  totpDisable: (password: string, code: string) => adminApi.post("/auth/totp/disable", { password, code }),
 };
 
 const C = "/admin/catalog";
@@ -85,6 +88,7 @@ export const users = {
   create: (body: { username: string; name: string; email: string; phone: string; role: Role; password: string }) => data<StaffUser>(adminApi.post("/admin/users", body)),
   update: (id: string, body: Partial<Pick<StaffUser, "username" | "name" | "email" | "phone" | "role" | "isActive">>) => data<StaffUser>(adminApi.patch(`/admin/users/${id}`, body)),
   resetPassword: (id: string) => data<{ temporaryPassword: string }>(adminApi.post(`/admin/users/${id}/reset-password`)),
+  resetTotp: (id: string) => adminApi.post(`/admin/users/${id}/reset-2fa`),
   audit: (params: Record<string, string | number | undefined>) => data<Paged<AuditEntry>>(adminApi.get("/admin/audit", { params })),
 };
 

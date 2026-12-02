@@ -28,9 +28,9 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   return { page, html, faq };
 }
 
-export function meta({ loaderData: d, location }: Route.MetaArgs) {
+export function meta({ loaderData: d, location, matches }: Route.MetaArgs) {
   const locale = localeFromPath(location.pathname);
-  if (!d) return [{ title: pageTitle(translator(locale)("notFound.title"), locale) }, { name: "robots", content: "noindex" }];
+  if (!d) return [{ title: pageTitle(translator(matches)("notFound.title"), locale) }, { name: "robots", content: "noindex" }];
   const title = locale === "ar" ? d.page.titleAr : d.page.titleFr;
   const description = (locale === "ar" ? d.page.seoDescAr : d.page.seoDescFr) ?? d.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 155);
   return [

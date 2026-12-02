@@ -8,9 +8,9 @@ import { useCart } from "~/features/cart/cart";
 import { CartLines } from "~/features/cart/cart-lines";
 import { useQuote } from "~/features/cart/use-quote";
 
-export function meta({ location }: Route.MetaArgs) {
+export function meta({ location, matches }: Route.MetaArgs) {
   const locale = localeFromPath(location.pathname);
-  return [{ title: pageTitle(translator(locale)("cart.title"), locale) }, { name: "robots", content: "noindex,nofollow" }];
+  return [{ title: pageTitle(translator(matches)("cart.title"), locale) }, { name: "robots", content: "noindex,nofollow" }];
 }
 
 export default function CartPage() {

@@ -5,6 +5,7 @@ import { prisma } from "../../lib/prisma.js";
 import { resetDb } from "../../test/db.js";
 import { createUser, PASSWORD } from "../../test/users.js";
 import { loginAs } from "../../test/admin-session.js";
+import { base32Decode, hotp, stepAt } from "../../lib/totp.js";
 
 const app = createApp();
 beforeEach(resetDb);
@@ -124,5 +125,64 @@ describe("session use", () => {
     await s1.post("/api/v1/auth/password", { currentPassword: PASSWORD, newPassword: "a-brand-new-pass-77" }).expect(204);
     await other.get("/api/v1/auth/me").expect(401);
     await s1.get("/api/v1/auth/me").expect(200);
+  });
+});
+
+describe("optional TOTP 2FA (D-049)", () => {
+  const codeFor = (secret: string, offset = 0) => hotp(base32Decode(secret), stepAt(Date.now()) + offset);
+
+  async function enrol() {
+    const s = await loginAs(app, "SUPER_ADMIN");
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: s.userId } });
+    await s.post("/api/v1/auth/totp/setup", { password: "wrong-password-123" }).expect(400);
+    const setup = await s.post("/api/v1/auth/totp/setup", { password: PASSWORD }).expect(200);
+    expect(setup.headers["cache-control"]).toBe("no-store");
+    expect(setup.body.uri).toContain(`secret=${setup.body.secret}`);
+    // Pending only: login still works without a code, and the secret is sealed at rest.
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: s.userId } });
+    expect(row.totpEnabledAt).toBeNull();
+    expect(row.totpSecret).toMatch(/^v1\./);
+    expect(row.totpSecret).not.toContain(setup.body.secret);
+    await s.post("/api/v1/auth/totp/enable", { code: "000000" === codeFor(setup.body.secret) ? "111111" : "000000" }).expect(400);
+    await s.post("/api/v1/auth/totp/enable", { code: codeFor(setup.body.secret) }).expect(204);
+    return { s, user, secret: setup.body.secret as string };
+  }
+
+  it("is off by default and asks for the code once enrolled", async () => {
+    const { user, secret } = await enrol();
+    const res = await login(user.username).expect(401);
+    expect(res.body.error.code).toBe("TOTP_REQUIRED");
+    expect(await prisma.session.count({ where: { userId: user.id } })).toBe(1); // only the enrolling session
+    // The code from enrolment was already used: a fresh step's code is needed (replay protection).
+    const next = codeFor(secret, 1);
+    await request(app).post("/api/v1/auth/login").send({ username: user.username, password: PASSWORD, totp: next.replace(/^(...)/, "$1 ") }).expect(200);
+    const replay = await request(app).post("/api/v1/auth/login").send({ username: user.username, password: PASSWORD, totp: next }).expect(401);
+    expect(replay.body.error.code).toBe("TOTP_INVALID");
+    expect(await prisma.auditLog.count({ where: { action: "auth.totp_enabled", userId: user.id } })).toBe(1);
+  });
+
+  it("counts wrong codes towards the lockout and never reveals the code step for a wrong password", async () => {
+    const { user } = await enrol();
+    const wrongPw = await request(app).post("/api/v1/auth/login").send({ username: user.username, password: "wrong-password-123" }).expect(401);
+    expect(wrongPw.body.error.code).toBe("INVALID_CREDENTIALS");
+    for (let i = 0; i < 4; i++) await request(app).post("/api/v1/auth/login").send({ username: user.username, password: PASSWORD, totp: "999999" }).expect(401);
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(row.lockedUntil?.getTime() ?? 0).toBeGreaterThan(Date.now());
+  });
+
+  it("turns off only with the password and a current code; a manager can reset it", async () => {
+    const { s, user, secret } = await enrol();
+    await s.post("/api/v1/auth/totp/disable", { password: PASSWORD, code: "12345" }).expect(400);
+    await s.post("/api/v1/auth/totp/disable", { password: "wrong-password-123", code: codeFor(secret, 1) }).expect(400);
+    await s.post("/api/v1/auth/totp/disable", { password: PASSWORD, code: codeFor(secret, 1) }).expect(204);
+    await login(user.username).expect(200);
+
+    const again = await enrol();
+    const boss = await loginAs(app, "SUPER_ADMIN");
+    await boss.post(`/api/v1/admin/users/${again.user.id}/reset-2fa`).expect(204);
+    await login(again.user.username).expect(200);
+    expect(await prisma.auditLog.count({ where: { action: "user.reset_2fa", entityId: again.user.id } })).toBe(1);
+    const list = await boss.get("/api/v1/admin/users").expect(200);
+    expect(list.body.items.every((u: { totpEnabledAt: unknown }) => u.totpEnabledAt === null)).toBe(true);
   });
 });

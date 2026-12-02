@@ -105,7 +105,7 @@ function Vitrine({ hero }: { hero: Route.ComponentProps["loaderData"]["home"]["h
               ref={bottle}
               className="relative mx-auto aspect-4/5 w-[68%] max-w-105 translate-y-(--py,0) lg:col-span-6 lg:col-start-6 lg:row-span-2 lg:row-start-1 lg:w-full lg:self-end"
             >
-              <StageImage img={hero.images[0]} alt={`${hero.brand.name} ${name}`} sizes="(min-width: 1024px) 40vw, 70vw" priority className="size-full object-contain drop-shadow-[0_40px_40px_rgb(0_0_0/0.6)]" />
+              <StageImage img={hero.images[0]} alt={`${hero.brand.name} ${name}`} sizes="(min-width: 1024px) 40vw, 70vw" priority flySource className="size-full object-contain drop-shadow-[0_40px_40px_rgb(0_0_0/0.6)]" />
             </div>
             <div className="border-ligne bg-noir/75 relative z-10 grid gap-4 border p-5 backdrop-blur-sm lg:col-span-5 lg:row-start-2 lg:max-w-105">
               <div className="flex items-baseline justify-between gap-4">

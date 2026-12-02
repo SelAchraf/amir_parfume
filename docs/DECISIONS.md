@@ -135,7 +135,7 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - Expiry: 12 h idle (touched at most once a minute), 7 days absolute. Rotated on login. Role change, deactivation or password reset revokes the user's sessions; a password change revokes the user's other sessions.
 - CSRF: double-submit token (readable cookie → `X-CSRF-Token`), compared in constant time, on every unsafe admin and auth route. An Origin allow-list check also applies to every unsafe API request.
 - Lockout: 5 failures → 15 min lock, plus 10 logins per 15 min per IP. Unknown email, wrong password, disabled and locked accounts all return the same message, and the response time is equalised with a dummy hash.
-- Optional TOTP for the super-admin is **deferred to Phase 8** (security pass). The `totpSecret` column exists, and `user:recover` resets it.
+- Optional TOTP was deferred to Phase 8 and is now in place for every staff account: see D-049.
 
 ## D-029 — Stock is only changed through Stock movements
 - The product form sets **initial** stock when a variant is created (recorded as a `RECEPTION` movement). After that, stock is read-only in the product form and changes only through the Stock module (Phase 5), the POS (Phase 6) and orders, each with a reason. This keeps a full movement history.
@@ -172,7 +172,7 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 
 ## D-037 — Deferred from Phase 4 (planned, not forgotten)
 - **Phase 7 (SEO completion):** `sitemap.xml` and `robots.txt`. Meta, canonical, hreflang, Product/AggregateOffer, BreadcrumbList, Store and FAQPage JSON-LD are already live.
-- **Phase 8 (motion and performance):** Framer Motion (LazyMotion) page transitions, fly-to-cart, Lenis smooth scroll evaluation, per-locale dictionary splitting (both dictionaries ship today, about 6 KB), and a security-headers / CSP pass for the web app. The API already has its own CSP.
+- **Phase 8 (motion and performance):** Framer Motion (LazyMotion) page transitions, fly-to-cart, Lenis smooth scroll evaluation, per-locale dictionary splitting (both dictionaries ship today, about 6 KB), and a security-headers / CSP pass for the web app. The API already has its own CSP. Done in Phase 8: D-046 (dictionaries), D-047 (motion, Lenis not adopted), D-048 (web-app headers).
 - **Phase 5:** admin order list, confirmation queue, new-order sound and badge, stock adjustments, delivery-fee editor, CMS editor (sanitize on write; storefront rendering already sanitizes on the server).
 
 ## D-038 — Order status flow and its stock effects (Phase 5)
@@ -223,4 +223,25 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - `/sitemap.xml` and `/robots.txt` are server-rendered resource routes of the web app. The sitemap reads the public `GET /store/sitemap`, which is cached 60 s and cleared on admin writes. It lists home, `/parfums`, the three genders, `/marques`, rayons and marques **that have at least one product online**, every online product (with its first photo) and published CMS pages. Each URL appears in FR and AR with `xhtml:link` hreflang alternates (fr-DZ, ar-DZ, x-default). A listing's `lastmod` is the latest change to the listing itself or to any product on it.
 - `robots.txt` disallows `/admin`, `/api`, `/panier`, `/commande`, `/suivi`, `/recherche`, `/favoris` and their `/ar` twins, and links the sitemap. Filtered listings stay crawlable because they carry `noindex,follow` themselves. With `SITE_NOINDEX=1` (staging), it disallows everything.
 - **Activity log** (`/admin/activite`, `audit:read`): filters by person, area (an action family such as `order.`, or a prefix such as `attribute*`) and Algiers dates; 50 per page; each entry shows its before → after detail and links to the target. Entries whose account was deleted read « Compte supprimé », and background jobs read « Système ». Customer data never appears (D-040).
+
+## D-046 — One dictionary per page (Phase 8)
+- Each language has its own locale boundary route (`app/locale-fr.tsx`, `app/locale-ar.tsx`) that imports **only** its JSON dictionary. The boundary passes it to i18next and exposes it as `handle.dict`. Route `meta` functions read it with `translator(matches)`. A French page never downloads the Arabic dictionary and the reverse; about 3 KB gzip less per page.
+- No fallback language: a key missing in one dictionary would show raw, so a test fails when the FR and AR key sets differ or a value is empty.
+
+## D-047 — Motion: `motion/mini`, page enter, fly-to-cart; Lenis not adopted (Phase 8)
+- **Library:** Motion's `animate` from `motion/mini` (pinned `motion@14.14.0`), which drives the browser's Web Animations API. About 2 KB gzip, against about 20 KB for LazyMotion + `m` + `domAnimation`, for the same transform/opacity animations. The storefront stays under the 170 KB budget (151.6–158.6 KB per page, measured on the production build).
+- **Presets** live in `client/src/components/motion/motion.ts`: `pageEnter` (content rises 8 px from 35 % opacity, 320 ms expo-out, on client navigation only, never on first load), `pulse` (cart icon) and `flyTo`. WAAPI ignores the CSS reduced-motion override, so every preset checks `prefers-reduced-motion` and does nothing.
+- **Fly-to-cart:** a copy of the product picture arcs into the header cart icon (600 ms, `EASE_TRAVEL` ease-in-out, because expo-out finishes before the eye can follow), the icon pulses, then the cart drawer opens. It leaves from the picture when at least 40 % of it is on screen, otherwise from the button pressed. It is used on the product page (main button and sticky bar) and the home hero. With reduced motion the drawer opens at once.
+- **Lenis is not adopted.** It does nothing for touch scrolling on Android by default, where most customers are. It would cost about 5 KB of the remaining budget, and it interferes with dialogs (cart drawer, filters sheet), sticky bars and React Router's scroll restoration. Native scrolling stays.
+
+## D-048 — Security headers on the web app (Phase 8)
+- `entry.server.tsx` sets them on every HTML response **in production** (dev keeps Vite's inline scripts working). CSP: `default-src 'self'`; scripts from our origin plus a **per-request nonce** for React Router's inline hydration scripts (no `'unsafe-inline'` for scripts); styles allow inline (React style props, blur placeholders); images from our origin, Cloudinary and `data:`; the only frame is Google Maps on Contact; `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`. Plus nosniff, Referrer-Policy, Permissions-Policy, COOP same-origin and X-Frame-Options DENY. HSTS and `upgrade-insecure-requests` only when `VITE_PUBLIC_SITE_URL` is https.
+- Adding any third-party script, font, pixel or API origin needs a CSP change here (and a decision, D-012). nginx must pass these headers through, not replace them (DEPLOYMENT.md).
+
+## D-049 — Optional two-step sign-in (TOTP) for staff (Phase 8)
+- **Who:** any staff account can turn it on in « Mon compte ». D-028 planned it for the super-admin; it is offered to everyone because a vendeur's account also reaches orders and customer phones, and it stays optional. Recommended for the owner.
+- **How:** RFC 6238 (SHA-1, 6 digits, 30 s), compatible with Google Authenticator, Microsoft Authenticator, 2FAS and others; written over `node:crypto` and tested against the RFC vectors, no dependency. Enrolment: password → QR code (drawn in the browser by `qrcode-generator`, admin bundle only) or a typed key → first code turns it on.
+- **Storage:** the key is AES-256-GCM sealed with a key derived from `SESSION_SECRET`. Rotating that secret disables every authenticator (staff re-enrol; the owner uses `user:recover`).
+- **Login:** right password and no code → `TOTP_REQUIRED`, and the form asks for the code. Codes from one step before or after are accepted (clock drift), but a code is never accepted twice (last used step, conditional update). A wrong code counts toward the 5-failure lockout.
+- **Turning it off** needs the password and a current code. A lost phone: a manager who can manage that role uses « Retirer la 2FA » in Utilisateurs (`users:write`, audited `user.reset_2fa`), and `user:recover` resets it for the owner. No recovery codes, because a manager can always reset it in a one-shop team.
 

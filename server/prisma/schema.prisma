@@ -116,23 +116,27 @@ enum RedirectEntity {
 // ───────────── Staff & auth ─────────────
 
 model User {
-  id           String    @id @default(cuid())
+  id            String    @id @default(cuid())
   /// Login identifier (D-032): lowercase letters, digits, dot, dash, underscore.
-  username     String    @unique
+  username      String    @unique
   /// Full name, shown in the admin and on POS receipts.
-  name         String
+  name          String
   /// Contact details only; never used to log in.
-  email        String?   @unique
-  phone        String?
-  role         Role
-  passwordHash String
-  isActive     Boolean   @default(true)
-  totpSecret   String?
-  failedLogins Int       @default(0)
-  lockedUntil  DateTime?
-  lastLoginAt  DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  email         String?   @unique
+  phone         String?
+  role          Role
+  passwordHash  String
+  isActive      Boolean   @default(true)
+  /// AES-256-GCM sealed TOTP key (D-049). Set during enrolment; 2FA is on only once totpEnabledAt is set.
+  totpSecret    String?
+  totpEnabledAt DateTime?
+  /// Last accepted 30 s step: a code is never accepted twice (replay).
+  totpLastStep  Int?
+  failedLogins  Int       @default(0)
+  lockedUntil   DateTime?
+  lastLoginAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   sessions       Session[]
   auditLogs      AuditLog[]

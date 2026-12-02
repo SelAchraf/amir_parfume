@@ -11,9 +11,9 @@ export async function loader() {
   return { brands: (await store.brands()).items };
 }
 
-export function meta({ location }: Route.MetaArgs) {
+export function meta({ location, matches }: Route.MetaArgs) {
   const locale = localeFromPath(location.pathname);
-  const t = translator(locale);
+  const t = translator(matches);
   return buildMeta({ title: pageTitle(t("brands.title"), locale), description: t("brands.lede"), pathname: location.pathname, locale });
 }
 

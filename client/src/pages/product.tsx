@@ -9,7 +9,7 @@ import { absUrl, breadcrumbJsonLd, buildMeta, jsonLd, pageTitle } from "~/lib/se
 import { formatSize } from "~/lib/format";
 import { imageUrl } from "~/lib/image";
 import { useLocale } from "~/lib/use-locale";
-import { useCart } from "~/features/cart/cart";
+import { useAddToCart } from "~/features/cart/fly";
 import { Icon } from "~/components/store/icons";
 import { AddToCart, defaultVariant } from "~/components/product/add-to-cart";
 import { StageImage } from "~/components/product/stage-image";
@@ -22,9 +22,9 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   return { product };
 }
 
-export function meta({ loaderData: d, location }: Route.MetaArgs) {
+export function meta({ loaderData: d, location, matches }: Route.MetaArgs) {
   const locale = localeFromPath(location.pathname);
-  const t = translator(locale);
+  const t = translator(matches);
   if (!d) return [{ title: pageTitle(t("notFound.title"), locale) }, { name: "robots", content: "noindex" }];
   const p = d.product;
   const name = locale === "ar" && p.nameAr ? p.nameAr : p.nameFr;
@@ -73,7 +73,7 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
 
 function ProductView({ product: p }: { product: Product }) {
   const { t, pick, path, price, size } = useLocale();
-  const cart = useCart();
+  const addToCart = useAddToCart();
   const name = pick(p.nameFr, p.nameAr);
   const description = pick(p.descriptionFr ?? "", p.descriptionAr);
   const [selected, setSelected] = useState(() => defaultVariant(p)?.id ?? "");
@@ -89,11 +89,10 @@ function ProductView({ product: p }: { product: Product }) {
     return () => io.disconnect();
   }, []);
 
-  const quickAdd = () => {
+  const quickAdd = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (!v || v.available <= 0) return;
     const label = `${v.concentration ? `${t(`concentration.${v.concentration}`)} ` : ""}${size(v.size, v.sizeUnit)}`;
-    cart.add(v.id, 1, { slug: p.slug, nameFr: p.nameFr, nameAr: p.nameAr, brand: p.brand.name, label, image: p.images[0]?.url ?? null, priceDa: v.priceDa });
-    cart.openDrawer();
+    void addToCart(e.currentTarget, v.id, 1, { slug: p.slug, nameFr: p.nameFr, nameAr: p.nameAr, brand: p.brand.name, label, image: p.images[0]?.url ?? null, priceDa: v.priceDa });
   };
   const hasNotes = p.notes.TOP.length + p.notes.HEART.length + p.notes.BASE.length > 0;
 
@@ -210,6 +209,7 @@ function Gallery({ product: p, name }: { product: Product; name: string }) {
           alt={alt(index)}
           sizes="(min-width: 1024px) 55vw, 100vw"
           priority
+          flySource
           className="absolute inset-0 size-full object-contain p-[6%] transition-transform duration-300"
         />
         {zoom && img && (

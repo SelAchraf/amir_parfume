@@ -10,7 +10,7 @@ import { canManageRole } from "../../lib/roles.js";
 import type { AuthUser } from "../../middleware/auth.js";
 import type { AuditQuery } from "./users.schema.js";
 
-const publicUser = { id: true, username: true, name: true, email: true, phone: true, role: true, isActive: true, lastLoginAt: true, lockedUntil: true, createdAt: true } as const;
+const publicUser = { id: true, username: true, name: true, email: true, phone: true, role: true, isActive: true, lastLoginAt: true, lockedUntil: true, totpEnabledAt: true, createdAt: true } as const;
 
 export function list() {
   return prisma.user.findMany({ select: publicUser, orderBy: [{ isActive: "desc" }, { role: "asc" }, { name: "asc" }] });
@@ -80,6 +80,15 @@ export async function resetPassword(by: AuthUser, id: string, ip?: string) {
     await audit(tx, { userId: by.id, action: "user.reset_password", entity: "User", entityId: id, ip });
   });
   return temporary;
+}
+
+/** A lost phone: a manager turns the user's 2FA off; they can enrol again from « Mon compte ». */
+export async function resetTotp(by: AuthUser, id: string, ip?: string) {
+  await loadManageable(by, id);
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({ where: { id }, data: { totpSecret: null, totpEnabledAt: null, totpLastStep: null } });
+    await audit(tx, { userId: by.id, action: "user.reset_2fa", entity: "User", entityId: id, ip });
+  });
 }
 
 export async function profile(userId: string) {

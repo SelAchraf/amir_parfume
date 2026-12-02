@@ -9,6 +9,7 @@ import {
 } from "react-router";
 import type { Route } from "./+types/root";
 import { dirOf, localeFromPath } from "~/lib/i18n";
+import { useNonce } from "~/lib/security-headers";
 import "./styles/app.css";
 
 export const links: Route.LinksFunction = () => [
@@ -33,6 +34,7 @@ export const links: Route.LinksFunction = () => [
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const locale = localeFromPath(useLocation().pathname);
+  const nonce = useNonce();
   return (
     <html lang={locale === "ar" ? "ar-DZ" : "fr-DZ"} dir={dirOf(locale)}>
       <head>
@@ -44,8 +46,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         {children}
-        <ScrollRestoration />
-        <Scripts />
+        <ScrollRestoration nonce={nonce} />
+        <Scripts nonce={nonce} />
       </body>
     </html>
   );

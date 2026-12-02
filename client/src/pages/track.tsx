@@ -9,9 +9,9 @@ import { useLocale } from "~/lib/use-locale";
 import { OrderSummary } from "~/components/store/order-summary";
 import type { Tracked } from "~/types/store";
 
-export function meta({ location }: Route.MetaArgs) {
+export function meta({ location, matches }: Route.MetaArgs) {
   const locale = localeFromPath(location.pathname);
-  return [{ title: pageTitle(translator(locale)("track.title"), locale) }, { name: "robots", content: "noindex,follow" }];
+  return [{ title: pageTitle(translator(matches)("track.title"), locale) }, { name: "robots", content: "noindex,follow" }];
 }
 
 export default function Track() {

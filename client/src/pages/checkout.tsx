@@ -17,9 +17,9 @@ export async function loader() {
   return { wilayas: (await store.delivery()).items };
 }
 
-export function meta({ location }: Route.MetaArgs) {
+export function meta({ location, matches }: Route.MetaArgs) {
   const locale = localeFromPath(location.pathname);
-  return [{ title: pageTitle(translator(locale)("checkout.title"), locale) }, { name: "robots", content: "noindex,nofollow" }];
+  return [{ title: pageTitle(translator(matches)("checkout.title"), locale) }, { name: "robots", content: "noindex,nofollow" }];
 }
 
 type Errors = Partial<Record<"name" | "phone" | "wilaya" | "commune" | "address" | "form", string>>;
