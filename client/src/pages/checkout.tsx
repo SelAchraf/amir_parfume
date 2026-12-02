@@ -1,0 +1,252 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router";
+import type { Route } from "./+types/checkout";
+import { apiMessage, store } from "~/services/store";
+import { localeFromPath } from "~/lib/i18n";
+import { translator } from "~/lib/i18n/translate";
+import { pageTitle } from "~/lib/seo";
+import { normalizeAlgerianMobile } from "~/lib/phone";
+import { useLocale } from "~/lib/use-locale";
+import { useCart } from "~/features/cart/cart";
+import { useQuote } from "~/features/cart/use-quote";
+import { Icon } from "~/components/store/icons";
+import type { Commune } from "~/types/store";
+import { LAST_ORDER_KEY } from "~/features/cart/last-order";
+
+export async function loader() {
+  return { wilayas: (await store.delivery()).items };
+}
+
+export function meta({ location }: Route.MetaArgs) {
+  const locale = localeFromPath(location.pathname);
+  return [{ title: pageTitle(translator(locale)("checkout.title"), locale) }, { name: "robots", content: "noindex,nofollow" }];
+}
+
+type Errors = Partial<Record<"name" | "phone" | "wilaya" | "commune" | "address" | "form", string>>;
+
+export default function Checkout({ loaderData }: Route.ComponentProps) {
+  const { wilayas } = loaderData;
+  const { t, locale, pick, path, price } = useLocale();
+  const cart = useCart();
+  const navigate = useNavigate();
+  const openedAt = useRef(0);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [wilayaCode, setWilayaCode] = useState<number | "">("");
+  const [communes, setCommunes] = useState<Commune[]>([]);
+  const [communeId, setCommuneId] = useState<number | "">("");
+  const [mode, setMode] = useState<"HOME" | "DESK">("HOME");
+  const [address, setAddress] = useState("");
+  const [note, setNote] = useState("");
+  const [website, setWebsite] = useState("");
+  const [errors, setErrors] = useState<Errors>({});
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => { openedAt.current = Date.now(); }, []);
+  useEffect(() => {
+    if (!wilayaCode) return;
+    let live = true;
+    store.communes(wilayaCode).then((r) => live && setCommunes(r.items)).catch(() => live && setCommunes([]));
+    return () => { live = false; };
+  }, [wilayaCode]);
+
+  const wilaya = wilayas.find((w) => w.code === wilayaCode);
+  // Pick the mode that is actually offered when the wilaya changes.
+  useEffect(() => {
+    if (!wilaya) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (mode === "HOME" && !wilaya.homeEnabled && wilaya.deskEnabled) setMode("DESK");
+    else if (mode === "DESK" && !wilaya.deskEnabled && wilaya.homeEnabled) setMode("HOME");
+  }, [wilaya, mode]);
+
+  const { quote } = useQuote(cart.lines, { wilayaCode: wilayaCode || undefined, deliveryMode: wilayaCode ? mode : undefined });
+  const blocked = quote?.lines.some((l) => l.unavailable || !l.enough);
+
+  const validate = (): Errors => {
+    const e: Errors = {};
+    if (name.trim().length < 2) e.name = t("checkout.errName");
+    if (!normalizeAlgerianMobile(phone)) e.phone = t("checkout.errPhone");
+    if (!wilayaCode) e.wilaya = t("checkout.errWilaya");
+    if (!communeId) e.commune = t("checkout.errCommune");
+    if (mode === "HOME" && address.trim().length < 5) e.address = t("checkout.errAddress");
+    return e;
+  };
+
+  const submit = async (ev: FormEvent) => {
+    ev.preventDefault();
+    const e = validate();
+    setErrors(e);
+    if (Object.keys(e).length) {
+      document.getElementById(`f-${Object.keys(e)[0]}`)?.focus();
+      return;
+    }
+    if (blocked) return setErrors({ form: t("checkout.errUnavailable") });
+    setBusy(true);
+    try {
+      const order = await store.order({
+        items: cart.lines.map((l) => ({ variantId: l.variantId, qty: l.qty })),
+        name: name.trim(), phone, wilayaCode, communeId, deliveryMode: mode,
+        address: mode === "HOME" ? address.trim() : "", note: note.trim(), website,
+        elapsedMs: Date.now() - openedAt.current, locale,
+      });
+      try {
+        sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify({ number: order.number, phone }));
+      } catch {
+        // sessionStorage unavailable: the confirmation page falls back to the number only
+      }
+      cart.clear();
+      navigate(path(`/commande/confirmee/${order.number}`), { replace: true });
+    } catch (err) {
+      const { status, details } = apiMessage(err);
+      const fieldErrs: Errors = {};
+      for (const d of details ?? []) {
+        if (d.path.endsWith("phone")) fieldErrs.phone = t("checkout.errPhone");
+        if (d.path.endsWith("name")) fieldErrs.name = t("checkout.errName");
+        if (d.path.endsWith("address")) fieldErrs.address = t("checkout.errAddress");
+      }
+      const form =
+        status === 0 ? t("checkout.errNetwork")
+        : status === 409 ? t("checkout.errStock")
+        : status === 429 ? t("checkout.errTooMany")
+        : status === 422 ? t("checkout.errRefused")
+        : Object.keys(fieldErrs).length ? undefined : t("checkout.errGeneric");
+      setErrors({ ...fieldErrs, form });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (cart.ready && cart.lines.length === 0) {
+    return (
+      <div className="mx-auto grid max-w-330 justify-items-start gap-4 px-4 py-24 sm:px-8">
+        <h1 className="font-display opsz-60 text-5xl">{t("checkout.title")}</h1>
+        <p className="text-fumee">{t("checkout.emptyCart")}</p>
+        <Link to={path("/parfums")} className="bg-accent text-noir inline-flex h-12 items-center rounded-xs px-6 text-sm font-semibold no-underline">{t("cart.emptyCta")}</Link>
+      </div>
+    );
+  }
+
+  const field = "border-ligne bg-charbon text-ivoire placeholder:text-fumee/70 focus:border-fumee aria-invalid:border-danger h-12 w-full rounded-xs border px-3 outline-none";
+  const label = "text-[0.8125rem] font-semibold";
+  const err = (k: keyof Errors) => errors[k] && <p id={`e-${k}`} className="text-danger text-[0.8125rem]">{errors[k]}</p>;
+  const desc = (k: keyof Errors) => (errors[k] ? `e-${k}` : undefined);
+
+  return (
+    <div className="mx-auto max-w-330 px-4 pt-8 pb-16 sm:px-8 lg:pt-12">
+      <h1 className="font-display opsz-60 text-[clamp(2.4rem,6vw,4rem)] leading-[1.02]">{t("checkout.title")}</h1>
+      <p className="text-fumee mt-3 flex items-center gap-2"><Icon name="cash" className="text-accent size-5" /> {t("checkout.lede")}</p>
+
+      <form onSubmit={submit} noValidate className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="grid content-start gap-10">
+          {errors.form && <p role="alert" className="border-danger/50 text-ivoire border px-4 py-3">{errors.form}</p>}
+
+          <fieldset className="grid gap-4">
+            <legend className="font-display opsz-24 mb-4 text-2xl">{t("checkout.you")}</legend>
+            <div className="grid gap-1.5">
+              <label htmlFor="f-name" className={label}>{t("checkout.name")}</label>
+              <input id="f-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={Boolean(errors.name)} aria-describedby={desc("name")} className={field} />
+              {err("name")}
+            </div>
+            <div className="grid gap-1.5">
+              <label htmlFor="f-phone" className={label}>{t("checkout.phone")}</label>
+              <input id="f-phone" type="tel" inputMode="tel" autoComplete="tel-national" dir="ltr" placeholder="0661 23 45 67" value={phone} onChange={(e) => setPhone(e.target.value)} aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? "e-phone" : "h-phone"} className={`${field} num text-start rtl:text-end`} />
+              {errors.phone ? err("phone") : <p id="h-phone" className="text-fumee text-[0.8125rem]">{t("checkout.phoneHint")}</p>}
+            </div>
+          </fieldset>
+
+          <fieldset className="grid gap-4">
+            <legend className="font-display opsz-24 mb-4 text-2xl">{t("checkout.where")}</legend>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid content-start gap-1.5">
+                <label htmlFor="f-wilaya" className={label}>{t("checkout.wilaya")}</label>
+                <select id="f-wilaya" value={wilayaCode} onChange={(e) => { setWilayaCode(e.target.value ? Number(e.target.value) : ""); setCommuneId(""); setCommunes([]); }} aria-invalid={Boolean(errors.wilaya)} aria-describedby={desc("wilaya")} className={field}>
+                  <option value="">{t("checkout.chooseWilaya")}</option>
+                  {wilayas.map((w) => <option key={w.code} value={w.code}>{String(w.code).padStart(2, "0")} · {pick(w.nameFr, w.nameAr)}</option>)}
+                </select>
+                {err("wilaya")}
+              </div>
+              <div className="grid content-start gap-1.5">
+                <label htmlFor="f-commune" className={label}>{t("checkout.commune")}</label>
+                <select id="f-commune" value={communeId} disabled={!wilayaCode || communes.length === 0} onChange={(e) => setCommuneId(e.target.value ? Number(e.target.value) : "")} aria-invalid={Boolean(errors.commune)} aria-describedby={desc("commune")} className={`${field} disabled:opacity-50`}>
+                  <option value="">{t("checkout.chooseCommune")}</option>
+                  {communes.map((c) => <option key={c.id} value={c.id}>{pick(c.nameFr, c.nameAr)}</option>)}
+                </select>
+                {err("commune")}
+              </div>
+            </div>
+
+            <div role="radiogroup" aria-label={t("checkout.mode")} className="grid gap-3 sm:grid-cols-2">
+              {(["HOME", "DESK"] as const).map((m) => {
+                const enabled = !wilaya || (m === "HOME" ? wilaya.homeEnabled : wilaya.deskEnabled);
+                const fee = wilaya ? (m === "HOME" ? wilaya.homeFeeDa : wilaya.deskFeeDa) : null;
+                return (
+                  <label key={m} className={`border-ligne has-checked:border-accent has-checked:bg-charbon flex cursor-pointer items-start gap-3 rounded-xs border p-4 ${enabled ? "" : "cursor-not-allowed opacity-50"}`}>
+                    <input type="radio" name="mode" value={m} checked={mode === m} disabled={!enabled} onChange={() => setMode(m)} className="accent-accent mt-1 size-4" />
+                    <span className="grid flex-1 gap-0.5">
+                      <span className="flex justify-between gap-2 font-semibold">
+                        {t(m === "HOME" ? "checkout.home" : "checkout.desk")}
+                        {fee != null && <span className="num">{enabled ? price(fee) : ""}</span>}
+                      </span>
+                      <span className="text-fumee text-[0.8125rem]">{enabled ? t(m === "HOME" ? "checkout.homeSub" : "checkout.deskSub") : t("checkout.notAvailable")}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+            {wilaya && <p className="text-fumee text-[0.8125rem]">{t("checkout.delay", { min: wilaya.delayMinDays, max: wilaya.delayMaxDays })}</p>}
+
+            {mode === "HOME" && (
+              <div className="grid gap-1.5">
+                <label htmlFor="f-address" className={label}>{t("checkout.address")}</label>
+                <input id="f-address" autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} aria-invalid={Boolean(errors.address)} aria-describedby={errors.address ? "e-address" : "h-address"} className={field} />
+                {errors.address ? err("address") : <p id="h-address" className="text-fumee text-[0.8125rem]">{t("checkout.addressHint")}</p>}
+              </div>
+            )}
+            <div className="grid gap-1.5">
+              <label htmlFor="f-note" className={label}>{t("checkout.note")}</label>
+              <textarea id="f-note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className={`${field} h-auto py-2`} />
+            </div>
+            {/* Honeypot: hidden from people and assistive tech, bots fill it. */}
+            <div aria-hidden className="absolute -inset-s-[9999px] h-px w-px overflow-hidden">
+              <label htmlFor="f-website">{t("checkout.honeypot")}</label>
+              <input id="f-website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+            </div>
+          </fieldset>
+        </div>
+
+        <aside aria-label={t("checkout.summary")} className="lg:sticky lg:top-24 lg:self-start">
+          <div className="border-ligne grid gap-4 border p-5 sm:p-6">
+            <h2 className="font-display opsz-24 text-2xl">{t("checkout.summary")}</h2>
+            <ul className="divide-ligne divide-y">
+              {cart.lines.map((l) => {
+                const q = quote?.lines.find((x) => x.variantId === l.variantId);
+                const total = q && !q.unavailable ? q.lineTotalDa : l.display.priceDa * l.qty;
+                return (
+                  <li key={l.variantId} className="flex justify-between gap-4 py-3 text-sm">
+                    <span>
+                      <span className="num text-fumee">{l.qty} × </span>
+                      {l.display.brand} {pick(l.display.nameFr, l.display.nameAr)}
+                      <span className="text-fumee block text-[0.8125rem]">{l.display.label}</span>
+                      {q?.unavailable && <span className="text-danger block text-[0.8125rem]">{t("cart.unavailable")}</span>}
+                      {q && !q.unavailable && !q.enough && <span className="text-danger block text-[0.8125rem]">{t("cart.notEnough", { count: q.available })}</span>}
+                    </span>
+                    <span className="num shrink-0">{price(total)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            <dl className="border-ligne grid gap-2 border-t pt-4 text-sm">
+              <div className="flex justify-between"><dt>{t("cart.subtotal")}</dt><dd className="num">{price(quote?.subtotalDa ?? cart.lines.reduce((s, l) => s + l.display.priceDa * l.qty, 0))}</dd></div>
+              <div className="flex justify-between"><dt>{t("cart.delivery")}</dt><dd className="num">{quote?.delivery?.available ? price(quote.deliveryFeeDa) : t("checkout.free")}</dd></div>
+              <div className="border-ligne flex justify-between border-t pt-3 text-base font-semibold"><dt>{t("cart.total")}</dt><dd className="num">{price(quote?.totalDa ?? 0)}</dd></div>
+            </dl>
+            <button type="submit" disabled={busy} className="bg-accent text-noir hover:bg-accent-vif disabled:bg-graphite disabled:text-fumee h-13 rounded-xs text-[0.9375rem] font-semibold">
+              {busy ? t("checkout.placing") : t("checkout.place")}
+            </button>
+            <p className="text-fumee text-[0.8125rem]">{t("product.cod")}</p>
+          </div>
+        </aside>
+      </form>
+    </div>
+  );
+}

@@ -1,0 +1,175 @@
+import { createHmac } from "node:crypto";
+import type { Prisma } from "../../generated/prisma/client.js";
+import { env } from "../../config/env.js";
+import { AppError, badRequest, notFound } from "../../lib/errors.js";
+import { lineTotal, sumDa } from "../../lib/money.js";
+import { normalizeAlgerianMobile } from "../../lib/phone.js";
+import { prisma } from "../../lib/prisma.js";
+import { invalidateCache } from "../../lib/cache.js";
+import type { OrderInput } from "./store.schema.js";
+
+type Db = Prisma.TransactionClient | typeof prisma;
+type Line = { variantId: string; qty: number };
+
+const conc: Record<string, string> = { EXTRAIT: "Extrait", PARFUM: "Parfum", EDP: "EDP", EDT: "EDT", EDC: "EDC", HUILE: "Huile", BRUME: "Brume" };
+
+/** Promotions are deferred (D-008): the single hook where they will plug in. */
+function applyDiscounts(_subtotal: number, _lines: { variantId: string; qty: number; unitPriceDa: number }[]): number {
+  return 0;
+}
+
+/**
+ * Server-side totals. Client prices and fees are never trusted: everything is recomputed
+ * from the database (SECURITY.md). Lines that cannot be sold are reported, not silently dropped.
+ */
+export async function quote(db: Db, items: Line[], wilayaCode?: number, deliveryMode?: "HOME" | "DESK") {
+  const merged = new Map<string, number>();
+  for (const i of items) merged.set(i.variantId, Math.min(10, (merged.get(i.variantId) ?? 0) + i.qty));
+  const variants = await db.variant.findMany({
+    where: { id: { in: [...merged.keys()] } },
+    include: {
+      product: {
+        select: { slug: true, nameFr: true, nameAr: true, status: true, deletedAt: true, brand: { select: { name: true } }, images: { take: 1, orderBy: { sort: "asc" }, select: { url: true } } },
+      },
+    },
+  });
+  const lines = [...merged.entries()].map(([variantId, qty]) => {
+    const v = variants.find((x) => x.id === variantId);
+    const sellable = v && v.isActive && v.product.status === "ACTIVE" && !v.product.deletedAt;
+    if (!v || !sellable) return { variantId, qty, unavailable: true as const };
+    const available = Math.max(0, v.stock - v.reserved);
+    return {
+      variantId, qty, unavailable: false as const,
+      available, enough: available >= qty,
+      unitPriceDa: v.priceDa, compareAtDa: v.compareAtDa, lineTotalDa: lineTotal(v.priceDa, qty),
+      productSlug: v.product.slug, productNameFr: v.product.nameFr, productNameAr: v.product.nameAr, brand: v.product.brand.name,
+      image: v.product.images[0]?.url ?? null,
+      concentration: v.concentration, size: Number(v.size), sizeUnit: v.sizeUnit,
+      label: `${v.concentration ? `${conc[v.concentration]} ` : ""}${Number(v.size)} ${v.sizeUnit === "G" ? "g" : "ml"}`,
+    };
+  });
+  const sellable = lines.filter((l) => !l.unavailable);
+  const subtotalDa = sumDa(sellable.map((l) => l.lineTotalDa));
+  const discountDa = applyDiscounts(subtotalDa, sellable);
+
+  let delivery: { feeDa: number; delayMinDays: number; delayMaxDays: number; available: boolean } | null = null;
+  if (wilayaCode && deliveryMode) {
+    const w = await db.wilaya.findUnique({ where: { code: wilayaCode } });
+    if (!w) throw badRequest("Wilaya inconnue");
+    const available = deliveryMode === "HOME" ? w.homeEnabled : w.deskEnabled;
+    delivery = { feeDa: deliveryMode === "HOME" ? w.homeFeeDa : w.deskFeeDa, delayMinDays: w.delayMinDays, delayMaxDays: w.delayMaxDays, available };
+  }
+  const deliveryFeeDa = delivery?.available ? delivery.feeDa : 0;
+  return { lines, subtotalDa, discountDa, deliveryFeeDa, delivery, totalDa: subtotalDa - discountDa + deliveryFeeDa };
+}
+
+const ipHash = (ip: string | undefined) => (ip ? createHmac("sha256", env.SESSION_SECRET).update(`ip:${ip}`).digest("hex").slice(0, 32) : null);
+
+async function nextNumber(tx: Prisma.TransactionClient, prefix: string) {
+  const year = new Date().getFullYear();
+  const row = await tx.orderCounter.upsert({ where: { year }, create: { year, last: 1 }, update: { last: { increment: 1 } } });
+  return `${prefix}-${year}-${String(row.last).padStart(6, "0")}`;
+}
+
+const refused = (message: string) => new AppError(422, "ORDER_REFUSED", message);
+
+export async function placeOrder(input: OrderInput, ip?: string) {
+  // Bot signals: honeypot filled, or the form submitted faster than a human can type.
+  if (input.website || input.elapsedMs < 3000) throw refused("Commande refusée. Réessayez dans un instant.");
+
+  const phone = input.phone;
+  if (await prisma.phoneBlacklist.findUnique({ where: { phoneNormalized: phone } })) {
+    throw refused("Nous ne pouvons pas valider cette commande en ligne. Contactez-nous sur WhatsApp.");
+  }
+  const hourAgo = new Date(Date.now() - 3_600_000);
+  if ((await prisma.order.count({ where: { phoneNormalized: phone, source: "WEB", createdAt: { gte: hourAgo } } })) >= 3) {
+    throw new AppError(429, "TOO_MANY_ORDERS", "Plusieurs commandes viennent d’être passées avec ce numéro. Nous vous appelons pour les confirmer.");
+  }
+  const commune = await prisma.commune.findUnique({ where: { id: input.communeId } });
+  if (!commune || commune.wilayaCode !== input.wilayaCode) throw badRequest("Commune inconnue pour cette wilaya");
+
+  const settings = await prisma.setting.findUnique({ where: { key: "orders" } });
+  const cfg = (settings?.value ?? {}) as { duplicateWindowMinutes?: number; numberPrefix?: string };
+
+  const order = await prisma.$transaction(async (tx) => {
+    const q = await quote(tx, input.items, input.wilayaCode, input.deliveryMode);
+    if (q.lines.some((l) => l.unavailable)) throw refused("Un article n’est plus disponible. Mettez votre panier à jour.");
+    if (!q.delivery?.available) throw refused("Ce mode de livraison n’est pas disponible pour cette wilaya.");
+    const lines = q.lines.filter((l): l is Extract<(typeof q.lines)[number], { unavailable: false }> => !l.unavailable);
+
+    // Reserve stock atomically: the guarded UPDATE fails if another order took the last units.
+    for (const l of lines) {
+      const ok = await tx.$executeRaw`UPDATE "variants" SET "reserved" = "reserved" + ${l.qty} WHERE "id" = ${l.variantId} AND "stock" - "reserved" >= ${l.qty}`;
+      if (ok !== 1) throw new AppError(409, "OUT_OF_STOCK", `Stock insuffisant pour ${l.productNameFr} ${l.label}. Réduisez la quantité.`);
+    }
+
+    const windowStart = new Date(Date.now() - (cfg.duplicateWindowMinutes ?? 30) * 60_000);
+    const recent = await tx.order.findMany({
+      where: { phoneNormalized: phone, createdAt: { gte: windowStart }, status: { notIn: ["ANNULEE"] } },
+      select: { items: { select: { variantId: true } } },
+    });
+    const key = lines.map((l) => l.variantId).sort().join(",");
+    const duplicate = recent.some((o) => o.items.map((i) => i.variantId).sort().join(",") === key);
+
+    const created = await tx.order.create({
+      data: {
+        number: await nextNumber(tx, cfg.numberPrefix ?? "AP"),
+        source: "WEB",
+        status: "NOUVELLE",
+        customerName: input.name,
+        phone: phone,
+        phoneNormalized: phone,
+        wilayaCode: input.wilayaCode,
+        communeId: input.communeId,
+        address: input.deliveryMode === "HOME" ? input.address : null,
+        deliveryMode: input.deliveryMode,
+        note: input.note || null,
+        subtotalDa: q.subtotalDa,
+        deliveryFeeDa: q.deliveryFeeDa,
+        discountDa: q.discountDa,
+        totalDa: q.totalDa,
+        paymentMethod: "COD",
+        isFlaggedDuplicate: duplicate,
+        ipHash: ipHash(ip),
+        items: {
+          create: lines.map((l) => ({
+            variantId: l.variantId, qty: l.qty, unitPriceDa: l.unitPriceDa, lineTotalDa: l.lineTotalDa,
+            productNameSnapshot: `${l.brand} ${l.productNameFr}`, variantLabelSnapshot: l.label,
+          })),
+        },
+        statusEvents: { create: { toStatus: "NOUVELLE", note: "Commande passée sur le site" } },
+      },
+      select: { id: true, number: true, totalDa: true },
+    });
+    await tx.stockMovement.createMany({
+      data: lines.map((l) => ({ variantId: l.variantId, delta: l.qty, reason: "RESERVATION" as const, orderId: created.id, note: created.number })),
+    });
+    return created;
+  });
+  invalidateCache(); // availability changed
+  return order;
+}
+
+const sameDigits = (a: string, b: string) => a.replace(/\D/g, "").slice(-9) === b.replace(/\D/g, "").slice(-9);
+
+/** Tracking requires the order number AND the phone; any mismatch is a plain 404 (no oracle). */
+export async function track(number: string, rawPhone: string) {
+  const phone = normalizeAlgerianMobile(rawPhone);
+  const order = await prisma.order.findUnique({
+    where: { number },
+    select: {
+      number: true, status: true, phoneNormalized: true, createdAt: true, deliveryMode: true, carrierName: true, trackingNumber: true,
+      subtotalDa: true, deliveryFeeDa: true, discountDa: true, totalDa: true,
+      wilaya: { select: { nameFr: true, nameAr: true, delayMinDays: true, delayMaxDays: true } },
+      commune: { select: { nameFr: true, nameAr: true } },
+      items: { select: { productNameSnapshot: true, variantLabelSnapshot: true, qty: true, lineTotalDa: true } },
+      statusEvents: { orderBy: { createdAt: "asc" }, select: { toStatus: true, createdAt: true } },
+    },
+  });
+  if (!order || !phone || !sameDigits(order.phoneNormalized, phone)) throw notFound("Aucune commande ne correspond à ce numéro et ce téléphone");
+  const { phoneNormalized: _p, ...rest } = order;
+  return rest;
+}
+
+/** Public view of a just-placed order (confirmation page): number + phone, like tracking. */
+export const confirmation = track;

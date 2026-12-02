@@ -23,13 +23,13 @@ The product URL drops the gender segment that §9.3 suggested (`/parfums/homme/�
 
 ## 3. Per-page checklist
 
-- [ ] Unique `<title>` and meta description. Admin-editable (product, category, brand, page) with fallbacks:
+- [x] Unique `<title>` and meta description. Admin-editable (product, category, brand, page) with fallbacks:
   - product: `{Name} {Concentration} {Size} – {Brand} | Amir Parfume` / description from the first 155 characters of the description, plus « Paiement à la livraison, 69 wilayas »
-- [ ] One `<h1>`; semantic landmarks; descriptive alt text (`{Brand} {Name} {Concentration} {size} ml, flacon`)
-- [ ] `<html lang dir>`; canonical; hreflang `fr-DZ`, `ar-DZ`, `x-default` (→ FR)
-- [ ] Filtered or sorted listings: canonical → the unfiltered listing, plus `noindex,follow` when a query string is present
-- [ ] Open Graph + Twitter card with a product image (Cloudinary 1200×630 crop on noir); site default `og-image.png`
-- [ ] Breadcrumbs on listing and product pages
+- [x] One `<h1>`; semantic landmarks; descriptive alt text
+- [x] `<html lang dir>`; canonical; hreflang `fr-DZ`, `ar-DZ`, `x-default` (→ FR)
+- [x] Filtered or sorted listings: canonical → the unfiltered listing, plus `noindex,follow` when a query string is present
+- [x] Open Graph + Twitter card with the product image; site default `og-image.png` (Cloudinary 1200×630 crop once photos are on Cloudinary)
+- [x] Breadcrumbs on listing and product pages
 
 ## 4. Structured data (JSON-LD)
 
@@ -45,3 +45,6 @@ The product URL drops the gender segment that §9.3 suggested (`/parfums/homme/�
 - `robots.txt`: disallow `/admin`, `/api`, `/panier`, `/commande`, `/suivi`, `/recherche` (and `/ar/` equivalents); link to the sitemap
 - Local SEO: name, address and phone in the footer and on Contact identical to the Google Business Profile; Maps embed on Contact
 - Validate with the Rich Results Test; set up Search Console (steps in DEPLOYMENT.md)
+
+## Status (Phase 4)
+Live: server-rendered pages; 301 for renamed products, categories, brands and pages; 404 for unknown ones; 410 for deleted products; JSON-LD `Store` (home), `Product` + `Offer`/`AggregateOffer` and `BreadcrumbList` (product, listings), `FAQPage` (FAQ). No `AggregateRating` (no reviews, D-012). Coming in Phase 7: `sitemap.xml`, `robots.txt`, Search Console.

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Placeholder flacon images for the demo seed (client/public/perfumes/b1..b5.png).
-Clearly labelled "Visuel provisoire". Replace with real photos (IMAGE_PLAN.md, D-014)."""
+Transparent cut-outs, like the real product photos will be (IMAGE_PLAN.md); the storefront
+stage supplies the spotlight. Demo data only (D-026). Replace with real photos (D-014)."""
 import subprocess
 from pathlib import Path
 
@@ -29,10 +30,8 @@ SHAPES = {
 
 for name, shape in SHAPES.items():
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">{DEFS}
-<rect width="800" height="1000" fill="url(#stage)"/>
 <ellipse cx="400" cy="905" rx="230" ry="26" fill="url(#floor)"/>
 <g transform="translate(160 40) scale(2.4 2.9)">{shape}</g>
-<text x="760" y="56" text-anchor="end" font-family="Manrope" font-size="26" fill="#9A9A9F">Visuel provisoire</text>
 </svg>"""
     src = OUT / f"{name}.svg"
     src.write_text(svg)

@@ -1,0 +1,369 @@
+import type { Concentration, Gender, SizeUnit } from "../../generated/prisma/client.js";
+import { cached } from "../../lib/cache.js";
+import { gone, notFound } from "../../lib/errors.js";
+import { discountPercent } from "../../lib/money.js";
+import { prisma } from "../../lib/prisma.js";
+import { fold } from "../../lib/text.js";
+
+const TTL = 60_000;
+
+// ───────────── Catalog index (all ACTIVE products, cached) ─────────────
+
+export type CardVariant = {
+  id: string; concentration: Concentration | null; size: number; sizeUnit: SizeUnit;
+  priceDa: number; compareAtDa: number | null; available: number;
+};
+export type IndexedProduct = {
+  id: string; slug: string; nameFr: string; nameAr: string | null; gender: Gender;
+  category: { slug: string; nameFr: string; nameAr: string };
+  brand: { slug: string; name: string };
+  inspiredByName: string | null; isNew: boolean; isBestSeller: boolean; isFeatured: boolean; createdAt: string;
+  images: { url: string; width: number; height: number; altFr: string | null; altAr: string | null }[];
+  variants: CardVariant[];
+  attrs: Record<string, string[]>; // attribute slug → value slugs
+  search: string;
+};
+
+async function loadIndex(): Promise<IndexedProduct[]> {
+  const rows = await prisma.product.findMany({
+    where: { status: "ACTIVE", deletedAt: null, category: { isActive: true }, brand: { isActive: true } },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true, slug: true, nameFr: true, nameAr: true, gender: true, inspiredByName: true,
+      isNew: true, isBestSeller: true, isFeatured: true, createdAt: true,
+      category: { select: { slug: true, nameFr: true, nameAr: true } },
+      brand: { select: { slug: true, name: true } },
+      images: { orderBy: { sort: "asc" }, take: 2, select: { url: true, width: true, height: true, altFr: true, altAr: true } },
+      variants: {
+        where: { isActive: true },
+        orderBy: { sort: "asc" },
+        select: { id: true, concentration: true, size: true, sizeUnit: true, priceDa: true, compareAtDa: true, stock: true, reserved: true },
+      },
+      attributes: { select: { attributeValue: { select: { slug: true, attribute: { select: { slug: true } } } } } },
+      notes: { select: { note: { select: { nameFr: true, nameAr: true } } } },
+    },
+  });
+  return rows
+    .filter((p) => p.variants.length > 0)
+    .map((p) => {
+      const attrs: Record<string, string[]> = {};
+      for (const a of p.attributes) (attrs[a.attributeValue.attribute.slug] ??= []).push(a.attributeValue.slug);
+      return {
+        id: p.id, slug: p.slug, nameFr: p.nameFr, nameAr: p.nameAr, gender: p.gender, category: p.category, brand: p.brand,
+        inspiredByName: p.inspiredByName, isNew: p.isNew, isBestSeller: p.isBestSeller, isFeatured: p.isFeatured,
+        createdAt: p.createdAt.toISOString(), images: p.images,
+        variants: p.variants.map((v) => ({
+          id: v.id, concentration: v.concentration, size: Number(v.size), sizeUnit: v.sizeUnit,
+          priceDa: v.priceDa, compareAtDa: v.compareAtDa, available: Math.max(0, v.stock - v.reserved),
+        })),
+        attrs,
+        search: fold([p.nameFr, p.nameAr, p.brand.name, p.inspiredByName, p.category.nameFr, p.category.nameAr, ...p.notes.flatMap((n) => [n.note.nameFr, n.note.nameAr])].filter(Boolean).join(" ")),
+      };
+    });
+}
+
+export const catalogIndex = () => cached("catalog-index", TTL, loadIndex);
+
+/** The full bottle (largest size) represents the perfume; décants are extra sizes. */
+export const mainVariant = <V extends { size: number }>(variants: V[]): V =>
+  variants.reduce((a, b) => (b.size > a.size ? b : a));
+
+/** Card shown in grids: the full bottle drives the label; price is "from" the cheapest. */
+export function toCard(p: IndexedProduct) {
+  const main = mainVariant(p.variants);
+  const cheapest = p.variants.reduce((a, b) => (b.priceDa < a.priceDa ? b : a));
+  const promo = p.variants.find((v) => discountPercent(v.priceDa, v.compareAtDa));
+  return {
+    id: p.id, slug: p.slug, nameFr: p.nameFr, nameAr: p.nameAr, gender: p.gender, brand: p.brand, category: p.category,
+    inspiredByName: p.inspiredByName, isNew: p.isNew, isBestSeller: p.isBestSeller, images: p.images,
+    concentration: main.concentration, size: main.size, sizeUnit: main.sizeUnit,
+    priceDa: cheapest.priceDa, compareAtDa: cheapest.compareAtDa,
+    discountPercent: discountPercent(cheapest.priceDa, cheapest.compareAtDa),
+    hasPromo: Boolean(promo), multipleSizes: p.variants.length > 1,
+    inStock: p.variants.some((v) => v.available > 0),
+    defaultVariantId: (main.available > 0 ? main : (p.variants.find((v) => v.available > 0) ?? main)).id,
+  };
+}
+export type Card = ReturnType<typeof toCard>;
+
+const minPrice = (p: IndexedProduct) => Math.min(...p.variants.map((v) => v.priceDa));
+
+// ───────────── Listing with facets ─────────────
+
+export type ListingQuery = {
+  q?: string; gender?: Gender; category?: string; brand?: string[]; concentration?: string[]; size?: string[];
+  priceMin?: number; priceMax?: number; inStock?: boolean; promo?: boolean; attrs: Record<string, string[]>;
+  sort: "new" | "price-asc" | "price-desc" | "popular"; page: number; pageSize: number;
+};
+
+const sizeKey = (v: CardVariant) => `${v.size}${v.sizeUnit === "G" ? "g" : "ml"}`;
+
+type Pred = (p: IndexedProduct) => boolean;
+
+function predicates(q: ListingQuery): Record<string, Pred> {
+  const preds: Record<string, Pred> = {};
+  if (q.q) {
+    const words = fold(q.q).split(" ").filter(Boolean);
+    preds.q = (p) => words.every((w) => p.search.includes(w));
+  }
+  if (q.gender) preds.gender = (p) => p.gender === q.gender;
+  if (q.category) preds.category = (p) => p.category.slug === q.category;
+  const { brand, concentration, size } = q;
+  if (brand?.length) preds.brand = (p) => brand.includes(p.brand.slug);
+  if (concentration?.length) preds.concentration = (p) => p.variants.some((v) => concentration.includes(v.concentration ?? "NONE"));
+  if (size?.length) preds.size = (p) => p.variants.some((v) => size.includes(sizeKey(v)));
+  if (q.priceMin != null || q.priceMax != null) {
+    preds.price = (p) => p.variants.some((v) => v.priceDa >= (q.priceMin ?? 0) && v.priceDa <= (q.priceMax ?? Infinity));
+  }
+  if (q.inStock) preds.inStock = (p) => p.variants.some((v) => v.available > 0);
+  if (q.promo) preds.promo = (p) => p.variants.some((v) => discountPercent(v.priceDa, v.compareAtDa) != null);
+  for (const [attr, values] of Object.entries(q.attrs)) {
+    if (values.length) preds[`attr:${attr}`] = (p) => (p.attrs[attr] ?? []).some((x) => values.includes(x));
+  }
+  return preds;
+}
+
+const passAll = (p: IndexedProduct, preds: Record<string, Pred>, except?: string) =>
+  Object.entries(preds).every(([k, f]) => k === except || f(p));
+
+function count<T extends string>(items: IndexedProduct[], keys: (p: IndexedProduct) => T[]) {
+  const m = new Map<T, number>();
+  for (const p of items) for (const k of new Set(keys(p))) m.set(k, (m.get(k) ?? 0) + 1);
+  return m;
+}
+
+export async function listing(q: ListingQuery) {
+  const index = await catalogIndex();
+  const preds = predicates(q);
+  const matched = index.filter((p) => passAll(p, preds));
+
+  const sorted = [...matched].sort((a, b) => {
+    switch (q.sort) {
+      case "price-asc": return minPrice(a) - minPrice(b);
+      case "price-desc": return minPrice(b) - minPrice(a);
+      case "popular": return Number(b.isBestSeller) - Number(a.isBestSeller) || Number(b.isFeatured) - Number(a.isFeatured) || b.createdAt.localeCompare(a.createdAt);
+      default: return b.createdAt.localeCompare(a.createdAt);
+    }
+  });
+  const total = sorted.length;
+  const pages = Math.max(1, Math.ceil(total / q.pageSize));
+  const page = Math.min(q.page, pages);
+  const items = sorted.slice((page - 1) * q.pageSize, page * q.pageSize).map(toCard);
+
+  // Disjunctive facets: each facet counts with every other active filter applied, but not its own.
+  const base = (facet: string) => index.filter((p) => passAll(p, preds, facet));
+  const attributes = await publicAttributes();
+  const facets = {
+    gender: Object.fromEntries(count(base("gender"), (p) => [p.gender])),
+    brand: Object.fromEntries(count(base("brand"), (p) => [p.brand.slug])),
+    concentration: Object.fromEntries(count(base("concentration"), (p) => p.variants.map((v) => v.concentration ?? "NONE"))),
+    size: Object.fromEntries(count(base("size"), (p) => p.variants.map(sizeKey))),
+    attrs: Object.fromEntries(
+      attributes.filter((a) => a.isFilterable).map((a) => [a.slug, Object.fromEntries(count(base(`attr:${a.slug}`), (p) => p.attrs[a.slug] ?? []))]),
+    ),
+    price: (() => {
+      const all = base("price").flatMap((p) => p.variants.map((v) => v.priceDa));
+      return all.length ? { min: Math.min(...all), max: Math.max(...all) } : { min: 0, max: 0 };
+    })(),
+    inStock: base("inStock").filter((p) => p.variants.some((v) => v.available > 0)).length,
+    promo: base("promo").filter((p) => p.variants.some((v) => discountPercent(v.priceDa, v.compareAtDa) != null)).length,
+  };
+  return { items, total, page, pages, pageSize: q.pageSize, facets };
+}
+
+// ───────────── Reference data ─────────────
+
+export const publicAttributes = () =>
+  cached("attributes", TTL, () =>
+    prisma.attribute.findMany({
+      orderBy: { sort: "asc" },
+      select: { slug: true, nameFr: true, nameAr: true, type: true, isFilterable: true, values: { orderBy: { sort: "asc" }, select: { slug: true, labelFr: true, labelAr: true } } },
+    }),
+  );
+
+export const publicCategories = () =>
+  cached("categories", TTL, async () => {
+    const [cats, index] = await Promise.all([
+      prisma.category.findMany({
+        where: { isActive: true },
+        orderBy: { sort: "asc" },
+        select: { slug: true, nameFr: true, nameAr: true, descriptionFr: true, descriptionAr: true, imageUrl: true, seoTitleFr: true, seoTitleAr: true, seoDescFr: true, seoDescAr: true },
+      }),
+      catalogIndex(),
+    ]);
+    return cats.map((c) => ({ ...c, count: index.filter((p) => p.category.slug === c.slug).length }));
+  });
+
+export const publicBrands = () =>
+  cached("brands", TTL, async () => {
+    const [brands, index] = await Promise.all([
+      prisma.brand.findMany({
+        where: { isActive: true },
+        orderBy: [{ sort: "asc" }, { name: "asc" }],
+        select: { slug: true, name: true, country: true, descriptionFr: true, descriptionAr: true, logoUrl: true, seoTitleFr: true, seoTitleAr: true, seoDescFr: true, seoDescAr: true },
+      }),
+      catalogIndex(),
+    ]);
+    return brands.map((b) => ({ ...b, count: index.filter((p) => p.brand.slug === b.slug).length }));
+  });
+
+async function redirectFor(entity: "PRODUCT" | "CATEGORY" | "BRAND" | "PAGE", oldSlug: string) {
+  const r = await prisma.slugRedirect.findUnique({ where: { entity_oldSlug: { entity, oldSlug } } });
+  if (!r) return null;
+  const target =
+    entity === "PRODUCT" ? await prisma.product.findFirst({ where: { id: r.targetId, deletedAt: null, status: "ACTIVE" }, select: { slug: true } })
+    : entity === "CATEGORY" ? await prisma.category.findFirst({ where: { id: r.targetId, isActive: true }, select: { slug: true } })
+    : entity === "BRAND" ? await prisma.brand.findFirst({ where: { id: r.targetId, isActive: true }, select: { slug: true } })
+    : await prisma.page.findFirst({ where: { id: r.targetId, isPublished: true }, select: { slug: true } });
+  return target?.slug ?? null;
+}
+
+/** A moved slug: the route answers 301 with the new slug. */
+export class MovedError extends Error {
+  constructor(public readonly slug: string) {
+    super("moved");
+  }
+}
+
+export async function category(slug: string) {
+  const c = (await publicCategories()).find((x) => x.slug === slug);
+  if (c) return c;
+  const moved = await redirectFor("CATEGORY", slug);
+  if (moved) throw new MovedError(moved);
+  throw notFound("Rayon introuvable");
+}
+
+export async function brand(slug: string) {
+  const b = (await publicBrands()).find((x) => x.slug === slug);
+  if (b) return b;
+  const moved = await redirectFor("BRAND", slug);
+  if (moved) throw new MovedError(moved);
+  throw notFound("Marque introuvable");
+}
+
+// ───────────── Product detail ─────────────
+
+export async function product(slug: string) {
+  const p = await prisma.product.findUnique({
+    where: { slug },
+    include: {
+      category: { select: { slug: true, nameFr: true, nameAr: true, isActive: true } },
+      brand: { select: { slug: true, name: true, country: true, isActive: true } },
+      inspiredBy: { select: { slug: true, nameFr: true, nameAr: true, status: true, deletedAt: true } },
+      images: { orderBy: { sort: "asc" }, select: { url: true, width: true, height: true, altFr: true, altAr: true } },
+      variants: { where: { isActive: true }, orderBy: { sort: "asc" } },
+      notes: { orderBy: [{ layer: "asc" }, { sort: "asc" }], select: { layer: true, note: { select: { slug: true, nameFr: true, nameAr: true } } } },
+      attributes: { select: { attributeValue: { select: { slug: true, labelFr: true, labelAr: true, sort: true, attribute: { select: { slug: true, nameFr: true, nameAr: true, sort: true } } } } } },
+    },
+  });
+  if (!p) {
+    const moved = await redirectFor("PRODUCT", slug);
+    if (moved) throw new MovedError(moved);
+    throw notFound("Parfum introuvable");
+  }
+  if (p.deletedAt) throw gone();
+  if (p.status !== "ACTIVE" || !p.category.isActive || !p.brand.isActive || p.variants.length === 0) throw notFound("Parfum introuvable");
+
+  const attrs = new Map<string, { slug: string; nameFr: string; nameAr: string; sort: number; values: { slug: string; labelFr: string; labelAr: string }[] }>();
+  for (const { attributeValue: v } of p.attributes) {
+    const a = attrs.get(v.attribute.slug) ?? { ...v.attribute, values: [] };
+    a.values.push({ slug: v.slug, labelFr: v.labelFr, labelAr: v.labelAr });
+    attrs.set(v.attribute.slug, a);
+  }
+
+  const index = await catalogIndex();
+  const self = index.find((x) => x.id === p.id);
+  const families = new Set(self?.attrs.famille ?? []);
+  const others = index.filter((x) => x.id !== p.id);
+  const related = others
+    .filter((x) => x.category.slug === p.category.slug && (x.gender === p.gender || x.gender === "MIXTE" || p.gender === "MIXTE"))
+    .slice(0, 8);
+  const alsoLike = others
+    .filter((x) => !related.includes(x) && (x.attrs.famille ?? []).some((f) => families.has(f)))
+    .slice(0, 8);
+
+  return {
+    id: p.id, slug: p.slug, nameFr: p.nameFr, nameAr: p.nameAr, gender: p.gender,
+    descriptionFr: p.descriptionFr, descriptionAr: p.descriptionAr,
+    seoTitleFr: p.seoTitleFr, seoTitleAr: p.seoTitleAr, seoDescFr: p.seoDescFr, seoDescAr: p.seoDescAr,
+    isNew: p.isNew, isBestSeller: p.isBestSeller,
+    category: { slug: p.category.slug, nameFr: p.category.nameFr, nameAr: p.category.nameAr },
+    brand: { slug: p.brand.slug, name: p.brand.name, country: p.brand.country },
+    inspiredBy: p.inspiredByName
+      ? { name: p.inspiredByName, slug: p.inspiredBy && !p.inspiredBy.deletedAt && p.inspiredBy.status === "ACTIVE" ? p.inspiredBy.slug : null }
+      : null,
+    images: p.images,
+    variants: p.variants.map((v) => ({
+      id: v.id, concentration: v.concentration, size: Number(v.size), sizeUnit: v.sizeUnit, priceDa: v.priceDa, compareAtDa: v.compareAtDa,
+      discountPercent: discountPercent(v.priceDa, v.compareAtDa), available: Math.max(0, v.stock - v.reserved),
+    })),
+    notes: groupNotes(p.notes),
+    attributes: [...attrs.values()].sort((a, b) => a.sort - b.sort).map(({ sort: _s, ...a }) => a),
+    related: related.map(toCard),
+    alsoLike: alsoLike.map(toCard),
+  };
+}
+
+function groupNotes(rows: { layer: "TOP" | "HEART" | "BASE"; note: { slug: string; nameFr: string; nameAr: string } }[]) {
+  const out: Record<"TOP" | "HEART" | "BASE", { slug: string; nameFr: string; nameAr: string }[]> = { TOP: [], HEART: [], BASE: [] };
+  for (const r of rows) out[r.layer].push(r.note);
+  return out;
+}
+
+// ───────────── Home ─────────────
+
+export async function home() {
+  const index = await catalogIndex();
+  const featured = index.filter((p) => p.isFeatured);
+  const hero = featured.find((p) => p.variants.some((v) => v.available > 0)) ?? index[0] ?? null;
+  const take = (list: IndexedProduct[], n = 8) => list.slice(0, n).map(toCard);
+  return {
+    hero: hero ? await product(hero.slug).catch(() => null) : null,
+    newest: take(index.filter((p) => p.isNew).length >= 4 ? index.filter((p) => p.isNew) : index),
+    best: take(index.filter((p) => p.isBestSeller)),
+    promo: take(index.filter((p) => p.variants.some((v) => discountPercent(v.priceDa, v.compareAtDa) != null))),
+    inspired: index
+      .filter((p) => p.inspiredByName)
+      .slice(0, 3)
+      .map((p) => ({ ...toCard(p), inspiredByName: p.inspiredByName })),
+    categories: await publicCategories(),
+    brands: (await publicBrands()).filter((b) => b.count > 0),
+    families: (await publicAttributes()).find((a) => a.slug === "famille")?.values ?? [],
+  };
+}
+
+// ───────────── Pages & settings ─────────────
+
+export async function page(slug: string) {
+  const p = await cached(`page:${slug}`, TTL, () =>
+    prisma.page.findFirst({
+      where: { slug, isPublished: true },
+      select: { slug: true, titleFr: true, titleAr: true, bodyFr: true, bodyAr: true, seoTitleFr: true, seoTitleAr: true, seoDescFr: true, seoDescAr: true, updatedAt: true },
+    }),
+  );
+  if (p) return p;
+  const moved = await redirectFor("PAGE", slug);
+  if (moved) throw new MovedError(moved);
+  throw notFound("Page introuvable");
+}
+
+/** Public subset of settings: never order/POS internals. */
+export const publicSettings = () =>
+  cached("settings", TTL, async () => {
+    const rows = await prisma.setting.findMany({ where: { key: { in: ["store", "hours", "socials", "announcement"] } } });
+    const get = (k: string) => rows.find((r) => r.key === k)?.value ?? null;
+    return { store: get("store"), hours: get("hours"), socials: get("socials"), announcement: get("announcement") };
+  });
+
+export const deliveryRates = () =>
+  cached("delivery", TTL, () =>
+    prisma.wilaya.findMany({
+      orderBy: { code: "asc" },
+      select: { code: true, nameFr: true, nameAr: true, homeFeeDa: true, deskFeeDa: true, homeEnabled: true, deskEnabled: true, delayMinDays: true, delayMaxDays: true },
+    }),
+  );
+
+export const communes = (wilayaCode: number) =>
+  cached(`communes:${wilayaCode}`, 10 * 60_000, () =>
+    prisma.commune.findMany({ where: { wilayaCode }, orderBy: { nameFr: "asc" }, select: { id: true, nameFr: true, nameAr: true, postCode: true } }),
+  );

@@ -18,4 +18,9 @@ export default tseslint.config(
       "no-console": ["warn", { allow: ["warn", "error"] }],
     },
   },
+  {
+    // Tests and fixtures: non-null assertions on known fixture data are fine.
+    files: ["**/*.test.ts", "src/test/**"],
+    rules: { "@typescript-eslint/no-non-null-assertion": "off" },
+  },
 );

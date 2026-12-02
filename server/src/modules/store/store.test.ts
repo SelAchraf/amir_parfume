@@ -1,0 +1,164 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import request from "supertest";
+import { createApp } from "../../app.js";
+import { invalidateCache } from "../../lib/cache.js";
+import { prisma } from "../../lib/prisma.js";
+import { resetDb } from "../../test/db.js";
+import { seedStore } from "../../test/catalog-fixture.js";
+import { loginAs } from "../../test/admin-session.js";
+
+const app = createApp();
+let fx: Awaited<ReturnType<typeof seedStore>>;
+
+beforeEach(async () => {
+  await resetDb();
+  invalidateCache();
+  fx = await seedStore();
+});
+
+const get = (url: string) => request(app).get(`/api/v1/store${url}`);
+const order = (over: Record<string, unknown> = {}) =>
+  request(app)
+    .post("/api/v1/store/orders")
+    .send({
+      items: [{ variantId: fx.khamrah.variants.find((v) => v.sku === "KH-100")!.id, qty: 1 }],
+      name: "Yasmine B.", phone: "0661 23 45 67", wilayaCode: 16, communeId: 582, deliveryMode: "HOME",
+      address: "12 rue des Oliviers", elapsedMs: 25_000, ...over,
+    });
+
+describe("catalog", () => {
+  it("lists only active products with cache headers, cards and facets", async () => {
+    const res = await get("/products").expect(200);
+    expect(res.headers["cache-control"]).toContain("max-age=60");
+    expect(res.headers.etag).toBeDefined();
+    expect(res.body.total).toBe(3);
+    const kh = res.body.items.find((p: { slug: string }) => p.slug === "lattafa-khamrah");
+    expect(kh).toMatchObject({ priceDa: 1200, multipleSizes: true, concentration: "EDP", size: 100, inStock: true });
+    expect(res.body.facets.brand).toEqual({ lattafa: 2, creed: 1 });
+    expect(res.body.facets.attrs.famille).toEqual({ ambre: 1, frais: 2 });
+    expect(res.body.facets.promo).toBe(1);
+  });
+
+  it("filters by gender, brand, attribute, price, stock and promo; facets stay disjunctive", async () => {
+    expect((await get("/products?gender=HOMME").expect(200)).body.total).toBe(2);
+    const fresh = await get("/products?famille=frais&brand=lattafa").expect(200);
+    expect(fresh.body.items.map((p: { slug: string }) => p.slug)).toEqual(["lattafa-asad"]);
+    // The brand facet ignores the brand filter itself, so Creed is still offered.
+    expect(fresh.body.facets.brand).toEqual({ lattafa: 1, creed: 1 });
+    expect((await get("/products?priceMax=5000").expect(200)).body.total).toBe(2);
+    expect((await get("/products?inStock=1&gender=HOMME").expect(200)).body.items.map((p: { slug: string }) => p.slug)).toEqual(["lattafa-asad"]);
+    expect((await get("/products?promo=1").expect(200)).body.items[0]).toMatchObject({ slug: "lattafa-asad", discountPercent: 14 });
+  });
+
+  it("searches across names, brand, notes and the inspired-by name, ignoring accents and case", async () => {
+    expect((await get("/products?q=SAUVAGE").expect(200)).body.items[0].slug).toBe("lattafa-asad");
+    expect((await get("/products?q=oud").expect(200)).body.items[0].slug).toBe("lattafa-khamrah");
+    expect((await get(`/products?q=${encodeURIComponent("خمرة")}`).expect(200)).body.total).toBe(1);
+  });
+
+  it("sorts by price", async () => {
+    const res = await get("/products?sort=price-desc").expect(200);
+    expect(res.body.items.map((p: { slug: string }) => p.slug)).toEqual(["creed-aventus", "lattafa-asad", "lattafa-khamrah"]); // by "from" price (Khamrah 10 ml = 1 200 DA)
+  });
+
+  it("serves product detail; drafts are 404, deleted products 410, renamed slugs 301", async () => {
+    const res = await get("/products/lattafa-khamrah").expect(200);
+    expect(res.body.variants.map((v: { available: number }) => v.available)).toEqual([5, 1]);
+    expect(res.body.notes.BASE[0].nameFr).toBe("Oud");
+    expect(res.body.attributes[0]).toMatchObject({ slug: "famille", values: [{ slug: "ambre" }] });
+    await get("/products/brouillon").expect(404);
+    await prisma.product.update({ where: { id: fx.aventus.id }, data: { deletedAt: new Date() } });
+    await get("/products/creed-aventus").expect(410);
+    await prisma.product.update({ where: { id: fx.asad.id }, data: { slug: "lattafa-asad-edp" } });
+    await prisma.slugRedirect.create({ data: { entity: "PRODUCT", oldSlug: "lattafa-asad", targetId: fx.asad.id } });
+    expect((await get("/products/lattafa-asad").expect(301)).body).toEqual({ movedTo: "lattafa-asad-edp" });
+  });
+
+  it("publishes only public settings", async () => {
+    const res = await get("/settings").expect(200);
+    expect(res.body.store).toMatchObject({ name: "Amir Parfume" });
+    expect(JSON.stringify(res.body)).not.toContain("numberPrefix");
+  });
+
+  it("reflects admin edits immediately (cache invalidated on admin writes)", async () => {
+    expect((await get("/products").expect(200)).body.total).toBe(3);
+    const admin = await loginAs(app, "ADMIN");
+    await admin.post("/api/v1/admin/catalog/products/bulk", { ids: [fx.asad.id], action: "draft" }).expect(200);
+    expect((await get("/products").expect(200)).body.total).toBe(2);
+  });
+});
+
+describe("checkout", () => {
+  it("quotes from database prices and wilaya fees, flags unavailable lines", async () => {
+    const kh = fx.khamrah.variants.find((v) => v.sku === "KH-100")!;
+    const res = await request(app)
+      .post("/api/v1/store/checkout/quote")
+      .send({ items: [{ variantId: kh.id, qty: 2, priceDa: 1 }, { variantId: "nope", qty: 1 }], wilayaCode: 16, deliveryMode: "DESK" })
+      .expect(200);
+    expect(res.body).toMatchObject({ subtotalDa: 13_800, deliveryFeeDa: 250, discountDa: 0, totalDa: 14_050 });
+    expect(res.body.lines[1]).toMatchObject({ variantId: "nope", unavailable: true });
+  });
+
+  it("places a COD order: number, reservation, movement, snapshot, status history", async () => {
+    const res = await order().expect(201);
+    expect(res.body.number).toMatch(new RegExp(`^AP-${new Date().getFullYear()}-000001$`));
+    expect(res.body.totalDa).toBe(6900 + 400);
+    const o = await prisma.order.findUniqueOrThrow({ where: { number: res.body.number }, include: { items: true, statusEvents: true } });
+    expect(o).toMatchObject({ phoneNormalized: "+213661234567", paymentMethod: "COD", source: "WEB", status: "NOUVELLE", isFlaggedDuplicate: false });
+    expect(o.ipHash).not.toContain("127.0.0.1");
+    expect(o.items[0]).toMatchObject({ productNameSnapshot: "Lattafa Khamrah", variantLabelSnapshot: "EDP 100 ml", unitPriceDa: 6900 });
+    expect(o.statusEvents).toHaveLength(1);
+    expect((await prisma.variant.findUniqueOrThrow({ where: { sku: "KH-100" } })).reserved).toBe(1);
+    expect(await prisma.stockMovement.findFirst({ where: { orderId: o.id } })).toMatchObject({ reason: "RESERVATION", delta: 1 });
+    expect((await order().expect(201)).body.number).toMatch(/-000002$/);
+  });
+
+  it("refuses bots, invalid input, blacklisted phones and unavailable delivery", async () => {
+    await order({ website: "http://spam" }).expect(422);
+    await order({ elapsedMs: 800 }).expect(422);
+    await order({ phone: "021 23 45 67" }).expect(400);
+    await order({ address: "" }).expect(400);
+    await order({ communeId: 900 }).expect(400);
+    await order({ wilayaCode: 11, communeId: 900 }).expect(422); // home delivery disabled there
+    await order({ deliveryMode: "DESK", address: "", wilayaCode: 11, communeId: 900 }).expect(201);
+    await prisma.phoneBlacklist.create({ data: { phoneNormalized: "+213550000000" } });
+    const blocked = await order({ phone: "0550 00 00 00" }).expect(422);
+    expect(blocked.body.error.message).toContain("WhatsApp");
+  });
+
+  it("never oversells: the last unit goes to one order only", async () => {
+    const last = fx.khamrah.variants.find((v) => v.sku === "KH-10")!;
+    const results = await Promise.all([
+      order({ items: [{ variantId: last.id, qty: 1 }], phone: "0661000001" }),
+      order({ items: [{ variantId: last.id, qty: 1 }], phone: "0661000002" }),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect((await prisma.variant.findUniqueOrThrow({ where: { id: last.id } })).reserved).toBe(1);
+    await order({ items: [{ variantId: fx.aventus.variants[0]!.id, qty: 1 }] }).expect(409);
+  });
+
+  it("flags duplicates and caps orders per phone per hour", async () => {
+    await order().expect(201);
+    await order().expect(201);
+    const dup = await prisma.order.findMany({ orderBy: { createdAt: "asc" } });
+    expect(dup.map((o) => o.isFlaggedDuplicate)).toEqual([false, true]);
+    await order({ items: [{ variantId: fx.asad.variants[0]!.id, qty: 1 }] }).expect(201);
+    await order().expect(429);
+  });
+
+  it("refuses an order posted from a foreign origin", async () => {
+    await order().set("Origin", "https://evil.example").expect(403);
+  });
+});
+
+describe("tracking", () => {
+  it("needs the number and the matching phone; never echoes the phone", async () => {
+    const { body } = await order().expect(201);
+    const ok = await get(`/orders/track?number=${body.number}&phone=${encodeURIComponent("+213 661 23 45 67")}`).expect(200);
+    expect(ok.headers["cache-control"]).toBe("no-store");
+    expect(ok.body).toMatchObject({ number: body.number, status: "NOUVELLE", totalDa: 7300 });
+    expect(JSON.stringify(ok.body)).not.toContain("661");
+    await get(`/orders/track?number=${body.number}&phone=0770000000`).expect(404);
+    await get(`/orders/track?number=AP-2026-999999&phone=0661234567`).expect(404);
+  });
+});

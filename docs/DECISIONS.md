@@ -151,3 +151,26 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - **Self-service:** "Mon compte" lets anyone edit their own name, phone and email. The username and role are changed only by a manager (rank rules from D-015). Changing someone's username signs them out.
 - **Migration:** `20261202120000_user_username_login` adds `username` (backfilled from the email's local part, e.g. `owner@example.com` → `owner`) and `phone`, and makes `email` optional. It was hand-written because `migrate dev` is interactive here; verified with `prisma migrate diff` (no drift).
 - **Ops:** seed env `SUPERADMIN_USERNAME` (+ optional `SUPERADMIN_EMAIL`); recovery is `pnpm --filter server user:recover -- --username <identifiant>`.
+
+## D-033 — Public catalog served from an in-memory index
+- **Context:** About 50 products. Filters need facet counts, accent- and Arabic-insensitive search, and sorting by the "from" price, none of which Prisma does cheaply.
+- **Decision:** `/api/v1/store` loads every ACTIVE product (active category and brand, at least one active variant) into a 60 s in-memory index. Filtering, **disjunctive facets** (each facet ignores its own filter), search (folded FR/AR text over name, brand, notes and the inspired-by name) and sorting run in memory. Any successful admin write clears the cache, so edits show immediately. Public GETs send `Cache-Control: public, max-age=60, stale-while-revalidate=300` plus an ETag.
+- **Consequences:** Fast and simple up to a few thousand products. Past that, move filtering to SQL behind the same API.
+
+## D-034 — Checkout and anti-fraud rules
+- The server recomputes every price, fee and total (`quote()`). Client amounts are never read. `applyDiscounts()` is the empty hook for promotions (D-008).
+- Stock is reserved inside the order transaction with a guarded `UPDATE … WHERE stock - reserved >= qty` (tagged `$executeRaw`), so concurrent orders can never oversell. This is proven by a test where two orders race for the last unit.
+- Order numbers `AP-YYYY-NNNNNN` come from a per-year `OrderCounter` row (migration `20261202130000_order_counter`).
+- Refusals: honeypot filled or form sent in under 3 s → 422. Blacklisted phone → 422 with a WhatsApp invitation. More than 3 web orders per phone per hour → 429, plus 5 per hour per IP. Same phone and same items within 30 min → order created but **flagged duplicate** for the confirmation agent. The IP is stored only as an HMAC hash.
+- Tracking needs the order number **and** the phone. Any mismatch is a plain 404, and the phone is never echoed back.
+
+## D-035 — The full bottle represents a perfume
+- Cards, page titles and the pre-selected size use the largest size (the full bottle, falling back to the largest size in stock). Décants are extra sizes, and the card shows "dès <cheapest price>" when several sizes exist. Products without a concentration (bakhoor) show their category instead.
+
+## D-036 — Storefront uses `fetch`, the admin keeps axios
+- axios added 20.7 KB gzip to every shop page. The storefront now uses a small `fetch` client (`services/api.ts`), and axios stays in the lazy admin bundle. Shop pages measure about 157 KB gzip (budget 170).
+
+## D-037 — Deferred from Phase 4 (planned, not forgotten)
+- **Phase 7 (SEO completion):** `sitemap.xml` and `robots.txt`. Meta, canonical, hreflang, Product/AggregateOffer, BreadcrumbList, Store and FAQPage JSON-LD are already live.
+- **Phase 8 (motion and performance):** Framer Motion (LazyMotion) page transitions, fly-to-cart, Lenis smooth scroll evaluation, per-locale dictionary splitting (both dictionaries ship today, about 6 KB), and a security-headers / CSP pass for the web app. The API already has its own CSP.
+- **Phase 5:** admin order list, confirmation queue, new-order sound and badge, stock adjustments, delivery-fee editor, CMS editor (sanitize on write; storefront rendering already sanitizes on the server).

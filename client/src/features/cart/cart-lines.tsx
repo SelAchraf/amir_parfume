@@ -1,0 +1,52 @@
+import { Link } from "react-router";
+import { useLocale } from "~/lib/use-locale";
+import { Icon } from "~/components/store/icons";
+import { imageUrl } from "~/lib/image";
+import type { Quote } from "~/types/store";
+import { useCart } from "./cart";
+
+/** Cart lines with qty stepper; prices come from the server quote when available. */
+export function CartLines({ quote, compact }: { quote: Quote | null; compact?: boolean }) {
+  const { t, pick, path, price } = useLocale();
+  const cart = useCart();
+  return (
+    <ul className="divide-ligne divide-y">
+      {cart.lines.map((l) => {
+        const q = quote?.lines.find((x) => x.variantId === l.variantId);
+        const unavailable = q?.unavailable;
+        const notEnough = q && !q.unavailable && !q.enough;
+        const unit = q && !q.unavailable ? q.unitPriceDa : l.display.priceDa;
+        const name = pick(l.display.nameFr, l.display.nameAr);
+        return (
+          <li key={l.variantId} className="flex gap-4 py-4">
+            <Link to={path(`/parfum/${l.display.slug}`)} className="stage block size-20 shrink-0 overflow-hidden rounded-xs">
+              {l.display.image && <img src={imageUrl(l.display.image, 160)} alt="" width={80} height={80} className="size-full object-contain p-1.5" loading="lazy" />}
+            </Link>
+            <div className="grid min-w-0 flex-1 content-start gap-1">
+              <span className="micro text-fumee">{l.display.brand}</span>
+              <Link to={path(`/parfum/${l.display.slug}`)} dir="auto" className="opsz-24 font-display truncate text-lg leading-tight no-underline hover:underline rtl:text-right">{name}</Link>
+              <span className="text-fumee text-sm">{l.display.label}</span>
+              {unavailable && <span className="text-danger text-sm">{t("cart.unavailable")}</span>}
+              {notEnough && <span className="text-danger text-sm">{t("cart.notEnough", { count: q.available })}</span>}
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <div className="border-ligne inline-flex items-center rounded-xs border" role="group" aria-label={t("product.qty")}>
+                  <button type="button" className="hover:bg-charbon grid size-9 place-items-center disabled:opacity-40" onClick={() => cart.setQty(l.variantId, l.qty - 1)} disabled={l.qty <= 1} aria-label={t("product.decrease")}>
+                    <Icon name="minus" className="size-4" />
+                  </button>
+                  <span className="num w-8 text-center text-sm" aria-live="polite">{l.qty}</span>
+                  <button type="button" className="hover:bg-charbon grid size-9 place-items-center disabled:opacity-40" onClick={() => cart.setQty(l.variantId, l.qty + 1)} disabled={l.qty >= 10} aria-label={t("product.increase")}>
+                    <Icon name="plus" className="size-4" />
+                  </button>
+                </div>
+                <span className={`num font-semibold ${compact ? "text-sm" : ""}`}>{price(unit * l.qty)}</span>
+              </div>
+              <button type="button" className="text-fumee hover:text-ivoire justify-self-start text-xs underline" onClick={() => cart.remove(l.variantId)}>
+                {t("cart.remove")}
+              </button>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

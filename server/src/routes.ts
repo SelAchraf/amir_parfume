@@ -7,6 +7,8 @@ import { productImagesRouter, productsRouter } from "./modules/catalog/products.
 import { loadSession, requireSession } from "./middleware/auth.js";
 import { adminLimiter } from "./middleware/rate-limit.js";
 import { requireSameOrigin } from "./middleware/origin.js";
+import { storeRouter } from "./modules/store/store.routes.js";
+import { invalidateCache } from "./lib/cache.js";
 
 /**
  * Admin API: every route below /admin requires a session (+ CSRF on writes) and declares
@@ -30,8 +32,14 @@ export function apiRouter(): Router {
   const r = Router();
   r.use(requireSameOrigin);
   r.use("/health", healthRouter);
+  r.use("/store", storeRouter);
   r.use(loadSession);
   r.use("/auth", authRouter);
+  // Any successful admin write refreshes the public cache (catalog, settings, delivery…).
+  r.use("/admin", (req, res, next) => {
+    if (req.method !== "GET") res.on("finish", () => res.statusCode < 400 && invalidateCache());
+    next();
+  });
   r.use("/admin", adminLimiter, requireSession, adminRouter());
   return r;
 }

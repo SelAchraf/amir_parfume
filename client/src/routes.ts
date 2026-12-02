@@ -7,6 +7,19 @@ import { type RouteConfig, index, layout, prefix, route } from "@react-router/de
  */
 const pages = (suffix = "") => [
   index("pages/home.tsx", { id: `home${suffix}` }),
+  route("parfums", "pages/listing.tsx", { id: `listing-all${suffix}` }),
+  route("parfums/:gender", "pages/listing.tsx", { id: `listing-gender${suffix}` }),
+  route("rayon/:slug", "pages/listing.tsx", { id: `listing-category${suffix}` }),
+  route("marques", "pages/brands.tsx", { id: `brands${suffix}` }),
+  route("marques/:slug", "pages/listing.tsx", { id: `listing-brand${suffix}` }),
+  route("recherche", "pages/listing.tsx", { id: `listing-search${suffix}` }),
+  route("parfum/:slug", "pages/product.tsx", { id: `product${suffix}` }),
+  route("panier", "pages/cart.tsx", { id: `cart${suffix}` }),
+  route("commande", "pages/checkout.tsx", { id: `checkout${suffix}` }),
+  route("commande/confirmee/:number", "pages/confirmation.tsx", { id: `confirmation${suffix}` }),
+  route("suivi", "pages/track.tsx", { id: `track${suffix}` }),
+  route("favoris", "pages/wishlist.tsx", { id: `wishlist${suffix}` }),
+  route("page/:slug", "pages/cms.tsx", { id: `cms${suffix}` }),
   route("*", "pages/not-found.tsx", { id: `not-found${suffix}` }),
 ];
 

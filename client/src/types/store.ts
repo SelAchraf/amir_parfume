@@ -1,0 +1,70 @@
+export type Gender = "HOMME" | "FEMME" | "MIXTE";
+export type Concentration = "EXTRAIT" | "PARFUM" | "EDP" | "EDT" | "EDC" | "HUILE" | "BRUME";
+export type SizeUnit = "ML" | "G";
+export type Img = { url: string; width: number; height: number; altFr: string | null; altAr: string | null };
+
+export type Card = {
+  id: string; slug: string; nameFr: string; nameAr: string | null; gender: Gender;
+  brand: { slug: string; name: string }; category: { slug: string; nameFr: string; nameAr: string };
+  inspiredByName: string | null; isNew: boolean; isBestSeller: boolean; images: Img[];
+  concentration: Concentration | null; size: number; sizeUnit: SizeUnit;
+  priceDa: number; compareAtDa: number | null; discountPercent: number | null; hasPromo: boolean; multipleSizes: boolean;
+  inStock: boolean; defaultVariantId: string;
+};
+
+export type Category = { slug: string; nameFr: string; nameAr: string; descriptionFr: string | null; descriptionAr: string | null; imageUrl: string | null; count: number; seoTitleFr: string | null; seoTitleAr: string | null; seoDescFr: string | null; seoDescAr: string | null };
+export type Brand = { slug: string; name: string; country: string | null; descriptionFr: string | null; descriptionAr: string | null; logoUrl: string | null; count: number; seoTitleFr: string | null; seoTitleAr: string | null; seoDescFr: string | null; seoDescAr: string | null };
+export type Attribute = { slug: string; nameFr: string; nameAr: string; type: "SINGLE" | "MULTI"; isFilterable: boolean; values: { slug: string; labelFr: string; labelAr: string }[] };
+
+export type Listing = {
+  items: Card[]; total: number; page: number; pages: number; pageSize: number;
+  facets: {
+    gender: Record<string, number>; brand: Record<string, number>; concentration: Record<string, number>; size: Record<string, number>;
+    attrs: Record<string, Record<string, number>>; price: { min: number; max: number }; inStock: number; promo: number;
+  };
+};
+
+export type ProductVariant = { id: string; concentration: Concentration | null; size: number; sizeUnit: SizeUnit; priceDa: number; compareAtDa: number | null; discountPercent: number | null; available: number };
+export type NoteRef = { slug: string; nameFr: string; nameAr: string };
+export type Product = {
+  id: string; slug: string; nameFr: string; nameAr: string | null; gender: Gender; descriptionFr: string | null; descriptionAr: string | null;
+  seoTitleFr: string | null; seoTitleAr: string | null; seoDescFr: string | null; seoDescAr: string | null; isNew: boolean; isBestSeller: boolean;
+  category: { slug: string; nameFr: string; nameAr: string }; brand: { slug: string; name: string; country: string | null };
+  inspiredBy: { name: string; slug: string | null } | null; images: Img[]; variants: ProductVariant[];
+  notes: Record<"TOP" | "HEART" | "BASE", NoteRef[]>;
+  attributes: { slug: string; nameFr: string; nameAr: string; values: { slug: string; labelFr: string; labelAr: string }[] }[];
+  related: Card[]; alsoLike: Card[];
+};
+
+export type Hours = { day: number; open?: string; close?: string; allDay?: boolean }[];
+export type Settings = {
+  store: { name: string; nameAr: string; taglineAr?: string; addressFr: string; addressAr: string; geo: { lat: number; lng: number }; mapsUrl: string; phone: string; whatsapp: string; email: string | null } | null;
+  hours: Hours | null;
+  socials: { instagram?: string; tiktok?: string } | null;
+  announcement: { enabled: boolean; fr: string; ar: string } | null;
+};
+export type Nav = { categories: Category[]; brands: Brand[]; attributes: Attribute[] };
+export type Home = {
+  hero: Product | null; newest: Card[]; best: Card[]; promo: Card[]; inspired: Card[];
+  categories: Category[]; brands: Brand[]; families: { slug: string; labelFr: string; labelAr: string }[];
+};
+export type Wilaya = { code: number; nameFr: string; nameAr: string; homeFeeDa: number; deskFeeDa: number; homeEnabled: boolean; deskEnabled: boolean; delayMinDays: number; delayMaxDays: number };
+export type Commune = { id: number; nameFr: string; nameAr: string; postCode: string | null };
+export type Page = { slug: string; titleFr: string; titleAr: string; bodyFr: string; bodyAr: string; seoTitleFr: string | null; seoTitleAr: string | null; seoDescFr: string | null; seoDescAr: string | null; updatedAt: string };
+
+export type QuoteLine =
+  | { variantId: string; qty: number; unavailable: true }
+  | {
+      variantId: string; qty: number; unavailable: false; available: number; enough: boolean; unitPriceDa: number; compareAtDa: number | null; lineTotalDa: number;
+      productSlug: string; productNameFr: string; productNameAr: string | null; brand: string; image: string | null; concentration: Concentration | null; size: number; sizeUnit: SizeUnit; label: string;
+    };
+export type Quote = { lines: QuoteLine[]; subtotalDa: number; discountDa: number; deliveryFeeDa: number; totalDa: number; delivery: { feeDa: number; delayMinDays: number; delayMaxDays: number; available: boolean } | null };
+
+export type OrderStatus = "NOUVELLE" | "CONFIRMEE" | "PREPAREE" | "EXPEDIEE" | "LIVREE" | "RETOURNEE" | "ANNULEE";
+export type Tracked = {
+  number: string; status: OrderStatus; createdAt: string; deliveryMode: "HOME" | "DESK" | "PICKUP"; carrierName: string | null; trackingNumber: string | null;
+  subtotalDa: number; deliveryFeeDa: number; discountDa: number; totalDa: number;
+  wilaya: { nameFr: string; nameAr: string; delayMinDays: number; delayMaxDays: number } | null; commune: { nameFr: string; nameAr: string } | null;
+  items: { productNameSnapshot: string; variantLabelSnapshot: string; qty: number; lineTotalDa: number }[];
+  statusEvents: { toStatus: OrderStatus; createdAt: string }[];
+};
