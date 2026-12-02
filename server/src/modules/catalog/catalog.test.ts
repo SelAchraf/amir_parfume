@@ -1,0 +1,170 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "../../app.js";
+import { prisma } from "../../lib/prisma.js";
+import { resetDb } from "../../test/db.js";
+import { loginAs, type Session } from "../../test/admin-session.js";
+
+const app = createApp();
+let s: Session;
+let categoryId: string;
+let brandId: string;
+let oud: string;
+let ambre: string;
+let familleOud: string;
+
+// Minimal valid 1×1 PNG.
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+
+beforeEach(async () => {
+  await resetDb();
+  s = await loginAs(app, "ADMIN");
+  categoryId = (await s.post("/api/v1/admin/catalog/categories", { nameFr: "Orientaux", nameAr: "شرقي" }).expect(201)).body.id;
+  brandId = (await s.post("/api/v1/admin/catalog/brands", { name: "Lattafa", country: "EAU" }).expect(201)).body.id;
+  oud = (await s.post("/api/v1/admin/catalog/notes", { nameFr: "Oud", nameAr: "عود" }).expect(201)).body.id;
+  ambre = (await s.post("/api/v1/admin/catalog/notes", { nameFr: "Ambre", nameAr: "عنبر" }).expect(201)).body.id;
+  const attr = (await s.post("/api/v1/admin/catalog/attributes", { nameFr: "Famille", nameAr: "العائلة", type: "MULTI" }).expect(201)).body.id;
+  familleOud = (await s.post(`/api/v1/admin/catalog/attributes/${attr}/values`, { labelFr: "Oud & boisé", labelAr: "عودي" }).expect(201)).body.id;
+});
+
+const product = (over: Record<string, unknown> = {}) => ({
+  nameFr: "Khamrah",
+  nameAr: "خمرة",
+  gender: "MIXTE",
+  status: "ACTIVE",
+  categoryId,
+  brandId,
+  descriptionFr: "Cannelle et datte.",
+  variants: [
+    { concentration: "EDP", size: 100, priceDa: 6900, stock: 8, barcodes: ["2000000000015"] },
+    { concentration: "EDP", size: 10, priceDa: 1200, compareAtDa: null, stock: 0, barcodes: [] },
+  ],
+  notes: { TOP: [], HEART: [ambre], BASE: [oud] },
+  attributeValueIds: [familleOud],
+  ...over,
+});
+
+describe("categories & brands", () => {
+  it("generates slugs, de-duplicates them and records a redirect when a slug changes", async () => {
+    const dup = await s.post("/api/v1/admin/catalog/categories", { nameFr: "Orientaux", nameAr: "شرقي" }).expect(201);
+    expect(dup.body.slug).toBe("orientaux-2");
+    await s.patch(`/api/v1/admin/catalog/categories/${categoryId}`, { slug: "ouds-orientaux" }).expect(200);
+    expect(await prisma.slugRedirect.findFirst({ where: { entity: "CATEGORY", oldSlug: "orientaux" } })).toMatchObject({ targetId: categoryId });
+  });
+
+  it("refuses to delete a category that still has products", async () => {
+    await s.post("/api/v1/admin/catalog/products", product()).expect(201);
+    await s.del(`/api/v1/admin/catalog/categories/${categoryId}`).expect(409);
+  });
+
+  it("validates bilingual names", async () => {
+    await s.post("/api/v1/admin/catalog/brands", { name: "" }).expect(400);
+    await s.post("/api/v1/admin/catalog/categories", { nameFr: "Niche" }).expect(400);
+  });
+});
+
+describe("products", () => {
+  it("creates a product with variants, barcodes, notes pyramid and attributes", async () => {
+    const res = await s.post("/api/v1/admin/catalog/products", product()).expect(201);
+    expect(res.body).toMatchObject({ slug: "lattafa-khamrah", status: "ACTIVE" });
+    expect(res.body.variants).toHaveLength(2);
+    expect(res.body.variants[0]).toMatchObject({ size: 100, priceDa: 6900, stock: 8, sku: "LATTAFA-KHAMRAH-EDP-100" });
+    expect(res.body.variants[0].barcodes.map((b: { code: string }) => b.code)).toEqual(["2000000000015"]);
+    expect(res.body.notes.map((n: { layer: string; note: { nameFr: string } }) => `${n.layer}:${n.note.nameFr}`)).toEqual(["HEART:Ambre", "BASE:Oud"]);
+    // Initial stock is recorded as a reception movement.
+    expect(await prisma.stockMovement.findFirst()).toMatchObject({ delta: 8, reason: "RECEPTION" });
+  });
+
+  it("supports bakhoor: no concentration, size in grams", async () => {
+    const res = await s
+      .post("/api/v1/admin/catalog/products", product({ nameFr: "Bakhoor Dirham", variants: [{ concentration: null, size: 50, sizeUnit: "G", priceDa: 1500, barcodes: [] }] }))
+      .expect(201);
+    expect(res.body.variants[0]).toMatchObject({ concentration: null, sizeUnit: "G", sku: "LATTAFA-BAKHOOR-DIRHAM-X-50G" });
+  });
+
+  it("rejects a compare-at price lower than the price, and duplicate barcodes", async () => {
+    await s.post("/api/v1/admin/catalog/products", product({ variants: [{ concentration: "EDP", size: 100, priceDa: 6900, compareAtDa: 5000 }] })).expect(400);
+    await s
+      .post("/api/v1/admin/catalog/products", product({ variants: [{ concentration: "EDP", size: 100, priceDa: 6900, barcodes: ["111111"] }, { concentration: "EDP", size: 50, priceDa: 4000, barcodes: ["111111"] }] }))
+      .expect(400);
+  });
+
+  it("refuses a barcode already used by another product (409)", async () => {
+    await s.post("/api/v1/admin/catalog/products", product()).expect(201);
+    const res = await s.post("/api/v1/admin/catalog/products", product({ nameFr: "Autre" })).expect(409);
+    expect(res.body.error.message).toContain("2000000000015");
+  });
+
+  it("allows only one value for a SINGLE attribute", async () => {
+    const attr = (await s.post("/api/v1/admin/catalog/attributes", { nameFr: "Sillage", nameAr: "الفوحان", type: "SINGLE" }).expect(201)).body.id;
+    const a = (await s.post(`/api/v1/admin/catalog/attributes/${attr}/values`, { labelFr: "Fort", labelAr: "قوي" })).body.id;
+    const b = (await s.post(`/api/v1/admin/catalog/attributes/${attr}/values`, { labelFr: "Intime", labelAr: "قريب" })).body.id;
+    await s.post("/api/v1/admin/catalog/products", product({ attributeValueIds: [a, b] })).expect(400);
+  });
+
+  it("updates: keeps variant ids, removes unsold variants, audits price changes and redirects the old slug", async () => {
+    const created = (await s.post("/api/v1/admin/catalog/products", product()).expect(201)).body;
+    const [big] = created.variants;
+    const res = await s
+      .put(`/api/v1/admin/catalog/products/${created.id}`, product({ slug: "khamrah-edp", variants: [{ ...big, priceDa: 7200, barcodes: ["2000000000015", "6291108735411"] }] }))
+      .expect(200);
+    expect(res.body.variants).toHaveLength(1);
+    expect(res.body.variants[0]).toMatchObject({ id: big.id, priceDa: 7200, stock: 8 });
+    expect(res.body.variants[0].barcodes).toHaveLength(2);
+    expect(await prisma.slugRedirect.findFirst({ where: { oldSlug: "lattafa-khamrah" } })).toMatchObject({ entity: "PRODUCT", targetId: created.id });
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { action: "product.update" } });
+    expect(JSON.stringify(log.diff)).toContain("[6900,7200]");
+  });
+
+  it("does not let the product form change stock of an existing variant", async () => {
+    const created = (await s.post("/api/v1/admin/catalog/products", product()).expect(201)).body;
+    const [big] = created.variants;
+    const res = await s.put(`/api/v1/admin/catalog/products/${created.id}`, product({ variants: [{ ...big, stock: 999, barcodes: big.barcodes.map((b: { code: string }) => b.code) }] })).expect(200);
+    expect(res.body.variants[0].stock).toBe(8);
+  });
+
+  it("lists with search, filters by status and bulk-updates", async () => {
+    const a = (await s.post("/api/v1/admin/catalog/products", product()).expect(201)).body;
+    await s.post("/api/v1/admin/catalog/products", product({ nameFr: "Yara", status: "DRAFT", variants: [{ concentration: "EDP", size: 100, priceDa: 4500 }] })).expect(201);
+    expect((await s.get("/api/v1/admin/catalog/products?q=khamrah").expect(200)).body.total).toBe(1);
+    expect((await s.get("/api/v1/admin/catalog/products?q=2000000000015").expect(200)).body.items[0].id).toBe(a.id);
+    expect((await s.get("/api/v1/admin/catalog/products?status=DRAFT").expect(200)).body.total).toBe(1);
+    await s.post("/api/v1/admin/catalog/products/bulk", { ids: [a.id], action: "flagFeatured" }).expect(200);
+    expect((await prisma.product.findUniqueOrThrow({ where: { id: a.id } })).isFeatured).toBe(true);
+  });
+
+  it("soft-deletes: hidden from the admin list, kept in the database", async () => {
+    const a = (await s.post("/api/v1/admin/catalog/products", product()).expect(201)).body;
+    await s.del(`/api/v1/admin/catalog/products/${a.id}`).expect(204);
+    expect((await s.get("/api/v1/admin/catalog/products").expect(200)).body.total).toBe(0);
+    await s.get(`/api/v1/admin/catalog/products/${a.id}`).expect(404);
+    expect(await prisma.product.findUniqueOrThrow({ where: { id: a.id } })).toMatchObject({ status: "ARCHIVED" });
+  });
+});
+
+describe("images", () => {
+  it("uploads real images, reorders them and refuses fake ones", async () => {
+    const p = (await s.post("/api/v1/admin/catalog/products", product()).expect(201)).body;
+    const up = await s.agent
+      .post(`/api/v1/admin/catalog/products/${p.id}/images`)
+      .set("X-CSRF-Token", s.csrf)
+      .attach("images", PNG, { filename: "a.png", contentType: "image/png" })
+      .attach("images", PNG, { filename: "b.png", contentType: "image/png" })
+      .expect(201);
+    expect(up.body.items).toHaveLength(2);
+    expect(up.body.items[0]).toMatchObject({ width: 1, height: 1, sort: 0 });
+
+    const ids = up.body.items.map((i: { id: string }) => i.id).reverse();
+    const ordered = await s.put(`/api/v1/admin/catalog/products/${p.id}/images/order`, { ids }).expect(200);
+    expect(ordered.body.items.map((i: { id: string }) => i.id)).toEqual(ids);
+
+    // A text file declared as PNG is caught by the magic-byte check.
+    await s.agent
+      .post(`/api/v1/admin/catalog/products/${p.id}/images`)
+      .set("X-CSRF-Token", s.csrf)
+      .attach("images", Buffer.from("<?php echo 1; ?>"), { filename: "x.png", contentType: "image/png" })
+      .expect(400);
+
+    await s.del(`/api/v1/admin/catalog/images/${ids[0]}`).expect(204);
+    expect(await prisma.productImage.count()).toBe(1);
+  });
+});

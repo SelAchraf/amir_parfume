@@ -1,0 +1,132 @@
+import { z } from "zod";
+import { pageQuery } from "../../lib/pagination.js";
+
+const text = (max: number) => z.string().trim().max(max);
+const optText = (max: number) => text(max).transform((s) => (s === "" ? null : s)).nullable().optional();
+export const slugSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(2)
+  .max(96)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Lettres minuscules, chiffres et tirets uniquement");
+
+export const idParam = z.object({ id: z.string().min(1).max(40) });
+export const da = z.number().int().min(0).max(10_000_000);
+
+const seo = {
+  seoTitleFr: optText(70),
+  seoTitleAr: optText(70),
+  seoDescFr: optText(160),
+  seoDescAr: optText(160),
+};
+
+export const categorySchema = z.object({
+  slug: slugSchema.optional(),
+  nameFr: text(80).min(1),
+  nameAr: text(80).min(1),
+  descriptionFr: optText(1000),
+  descriptionAr: optText(1000),
+  sort: z.number().int().min(0).max(9999).default(0),
+  isActive: z.boolean().default(true),
+  ...seo,
+});
+
+export const brandSchema = z.object({
+  slug: slugSchema.optional(),
+  name: text(80).min(1),
+  country: optText(60),
+  descriptionFr: optText(1000),
+  descriptionAr: optText(1000),
+  sort: z.number().int().min(0).max(9999).default(0),
+  isActive: z.boolean().default(true),
+  ...seo,
+});
+
+export const attributeSchema = z.object({
+  slug: slugSchema.optional(),
+  nameFr: text(60).min(1),
+  nameAr: text(60).min(1),
+  type: z.enum(["SINGLE", "MULTI"]),
+  isFilterable: z.boolean().default(true),
+  sort: z.number().int().min(0).max(999).default(0),
+});
+
+export const attributeValueSchema = z.object({
+  slug: slugSchema.optional(),
+  labelFr: text(60).min(1),
+  labelAr: text(60).min(1),
+  sort: z.number().int().min(0).max(999).default(0),
+});
+
+export const noteSchema = z.object({ slug: slugSchema.optional(), nameFr: text(60).min(1), nameAr: text(60).min(1) });
+export const searchQuery = z.object({ q: text(80).optional() });
+
+export const barcodeSchema = z.string().trim().regex(/^[0-9A-Za-z-]{4,32}$/, "Code-barres invalide");
+
+export const variantSchema = z
+  .object({
+    id: z.string().max(40).optional(),
+    sku: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{2,40}$/).optional(),
+    concentration: z.enum(["EXTRAIT", "PARFUM", "EDP", "EDT", "EDC", "HUILE", "BRUME"]).nullable(),
+    size: z.number().positive().max(10_000),
+    sizeUnit: z.enum(["ML", "G"]).default("ML"),
+    priceDa: da.min(1),
+    compareAtDa: da.nullable().default(null),
+    /** Initial stock, used only when the variant is created; later changes go through Stock (Phase 5). */
+    stock: z.number().int().min(0).max(100_000).default(0),
+    lowStockThreshold: z.number().int().min(0).max(1000).default(2),
+    isActive: z.boolean().default(true),
+    barcodes: z.array(barcodeSchema).max(20).default([]),
+  })
+  .refine((v) => v.compareAtDa == null || v.compareAtDa > v.priceDa, { message: "Le prix barré doit être supérieur au prix", path: ["compareAtDa"] });
+
+const ids = z.array(z.string().min(1).max(40)).max(40);
+
+export const productSchema = z
+  .object({
+    slug: slugSchema.optional(),
+    nameFr: text(120).min(1),
+    nameAr: optText(120),
+    gender: z.enum(["HOMME", "FEMME", "MIXTE"]),
+    status: z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]).default("DRAFT"),
+    categoryId: z.string().min(1).max(40),
+    brandId: z.string().min(1).max(40),
+    descriptionFr: optText(5000),
+    descriptionAr: optText(5000),
+    inspiredByName: optText(120),
+    inspiredByProductId: z.string().max(40).nullable().optional(),
+    isNew: z.boolean().default(false),
+    isBestSeller: z.boolean().default(false),
+    isFeatured: z.boolean().default(false),
+    ...seo,
+    variants: z.array(variantSchema).min(1, "Au moins une contenance").max(20),
+    notes: z.object({ TOP: ids, HEART: ids, BASE: ids }).default({ TOP: [], HEART: [], BASE: [] }),
+    attributeValueIds: z.array(z.string().min(1).max(40)).max(60).default([]),
+  })
+  .superRefine((p, ctx) => {
+    const codes = p.variants.flatMap((v) => v.barcodes);
+    const dup = codes.find((c, i) => codes.indexOf(c) !== i);
+    if (dup) ctx.addIssue({ code: "custom", message: `Code-barres en double : ${dup}`, path: ["variants"] });
+    const skus = p.variants.map((v) => v.sku).filter(Boolean);
+    if (new Set(skus).size !== skus.length) ctx.addIssue({ code: "custom", message: "SKU en double", path: ["variants"] });
+  });
+export type ProductInput = z.infer<typeof productSchema>;
+
+export const productListQuery = pageQuery.extend({
+  q: text(80).optional(),
+  status: z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]).optional(),
+  categoryId: z.string().max(40).optional(),
+  brandId: z.string().max(40).optional(),
+  gender: z.enum(["HOMME", "FEMME", "MIXTE"]).optional(),
+  lowStock: z.enum(["true", "false"]).optional(),
+  sort: z.enum(["updated", "name", "created"]).default("updated"),
+});
+
+export const bulkSchema = z.object({
+  ids: z.array(z.string().min(1).max(40)).min(1).max(200),
+  action: z.enum(["activate", "draft", "archive", "flagNew", "unflagNew", "flagBestSeller", "unflagBestSeller", "flagFeatured", "unflagFeatured"]),
+});
+
+export const imageOrderSchema = z.object({ ids: z.array(z.string().min(1).max(40)).min(1).max(30) });
+export const imageAltSchema = z.object({ altFr: optText(160), altAr: optText(160) });

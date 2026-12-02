@@ -81,3 +81,7 @@ Product stage: `radial-gradient(60% 55% at 50% 38%, #26262A, #151517 55%, #0D0D0
 ## 8. Logo
 
 Crown-stopper flacon, single-weight line art, drawn from scratch (no stock artwork). Wordmark "AMIR" in Bodoni Moda (opsz 28) and "PARFUME" in tracked Manrope between hairlines. Tagline in Amiri. Files: lockup and horizontal in dark and light, icon (`currentColor`), favicon SVG plus 32 / 180 / 192 / 512 PNG, OG image 1200×630. Text is converted to outlines, so no fonts are needed. Rebuild with `docs/design/logo/build.sh`.
+
+## 9. Admin surface (D-027)
+
+Operate mode: clarity over expression. Light ground (`papier`), white panels with 1 px `trait` borders, ink `encre`, secondary text `encre-2` (6.3:1 on white). Noir sidebar with the transparent horizontal logo; the active item is shown by a graphite fill and bold text (no colored side bar). Page titles in Bodoni (opsz 40); everything else in Manrope at 13–15 px. Buttons: primary is ink-filled; secondary, ghost and danger are outlined. Forms: 40 px controls and 13 px semibold labels above the field, hint or error below. Error text uses `alerte` and also names the problem in words. Tables: 12 px headers and hairline row dividers, with numbers in tabular figures and right-aligned. Side sheets use the native `<dialog>`. Toasts sit bottom-end, and errors stay up longer. Below `lg` the navigation collapses behind a "Menu" button.

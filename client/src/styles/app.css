@@ -75,6 +75,19 @@
   --text-h3: 1.375rem;
   --text-micro: 0.6875rem;
 
+  /* Admin (light, D-027): long data-entry sessions on a desktop under shop lighting. */
+  --color-papier: #f7f6f3;
+  --color-blanc: #ffffff;
+  --color-trait: #e4e1da;
+  --color-trait-fort: #c9c5bc;
+  --color-encre: #18181a;
+  --color-encre-2: #5b5b61;
+  --color-or-fonce: #7f6229;
+  --color-succes: #2b6e46;
+  --color-alerte: #b3261e;
+  --color-alerte-fond: #fbeceb;
+  --color-avis-fond: #f6efe0;
+
   --radius-xs: 2px;
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -117,6 +130,15 @@
   a {
     text-underline-offset: 0.22em;
   }
+}
+
+/* Admin surface: light ground, readable focus ring (or-fonce ≥ 3:1 on white). */
+@utility admin {
+  background: var(--color-papier);
+  color: var(--color-encre);
+  color-scheme: light;
+  & :focus-visible { outline-color: var(--color-or-fonce); }
+  & ::selection { background: #e9dcc0; color: var(--color-encre); }
 }
 
 @utility opsz-24 {

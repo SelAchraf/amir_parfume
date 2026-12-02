@@ -14,19 +14,26 @@
 - [x] **Owner:** logo approved
 - [x] **Owner:** D-019 SSR confirmed
 
-## Phase 2 — Scaffold & data ✅ (awaiting owner review)
+## Phase 2 — Scaffold & data ✅ (approved 2026-12-02)
 - [x] pnpm monorepo (Node 24 via devEngines), ESLint, Prettier, Vitest, `pnpm check` (lint + typecheck + test + audit), `.nvmrc`, `.editorconfig`, Renovate
 - [x] Server: `config/env.ts` (Zod), `.env.example`, Express app (helmet CSP/HSTS, CORS allow-list, 100 kb limit, generic errors), health route, hourly session sweep
 - [x] Prisma 7 schema (ARCHITECTURE.md §4) + migration `init`
 - [x] Seeds (idempotent): settings (real store info), 69 wilayas + fees (placeholder, D-023) + 1,541 communes, 7 categories, 13 brands, 5 attributes, 36 notes, 6 CMS pages (FR/AR drafts), super-admin from env, 22 demo products (27 variants)
 - [x] Owner-recovery CLI; `pnpm docs:catalog` → docs/catalog/*.md
 - [x] Client: React Router 8 SSR scaffold, FR `/` + AR `/ar` with `lang`/`dir`, i18n, design tokens in Tailwind, self-hosted subset WOFF2 fonts, logo/favicons/OG in `public/`, holding page + 404 (real 404 status), SEO meta helper (canonical, hreflang)
-- [ ] **Owner:** review the placeholder delivery fees (D-023), CMS page drafts, and demo product list
+- [x] **Owner:** delivery fees (D-023), CMS page drafts and demo product list approved (2026-12-02)
 
-## Phase 3 — Auth, roles, admin shell, catalog CRUD (next)
-- [ ] Sessions + CSRF + login/logout/lockout, role permissions matrix (D-015) + route-guard test
-- [ ] Admin shell (lazy, client-only), users basics
-- [ ] Catalog CRUD: products + variants + barcodes, categories, brands, attributes, notes, images (Cloudinary signed upload, drag-to-reorder), slug redirects, audit log
+## Phase 3 — Auth, roles, admin shell, catalog CRUD ✅ (awaiting owner review)
+- [x] Auth: login/logout/logout-all, `/me`, password change; sessions (HMAC-hashed token, idle + absolute expiry, rotation), CSRF double submit, Origin check, lockout + rate limit (D-028)
+- [x] Permission matrix (D-015) + `requirePermission` on every admin route; tests: unguarded-route detector + role matrix
+- [x] Users: list, create, role/active changes (rank rules, last super-admin protected, self-change blocked), password reset with one-time temporary password; audit log API
+- [x] Catalog API: categories, brands (logo), attributes + values (SINGLE/MULTI), notes library, products (variants with multiple unique barcodes, auto SKU, notes pyramid, attributes, inspired-by, SEO, flags), bulk actions, soft delete, slug redirects (301 source), price-change audit, images (upload with magic-byte check, reorder, alt text, delete)
+- [x] Admin UI (French, client-only, lazy; light surface D-027): login, shell with role-filtered nav, dashboard (catalogue counts + low stock), products list (search incl. barcode, filters, sort, bulk, pagination), product editor (variants, scanner-friendly barcode chips, notes pyramid, attributes, images drag-to-reorder, SEO counters, unsaved-changes guard), categories, brands, attributes, notes, users + activity, my account
+- [ ] **Owner:** try the admin (log in with `pnpm --filter server user:recover -- --email <your email>`)
+- Deferred: CSV product import (with Stock in Phase 5), TOTP 2FA for super-admin (Phase 8), full audit-log page (Phase 7 dashboard)
+
+## Phase 4 — Storefront (next)
+- [ ] Public catalog API with cache; home « Vitrine », listing + filters, product page, cart, checkout (COD), order tracking, CMS pages, i18n/RTL, SEO meta + JSON-LD
 
 ## Phases 3–9
 See §13 of the brief. Broken into tasks when each phase starts.

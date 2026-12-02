@@ -3,6 +3,7 @@ import { type RouteConfig, index, layout, prefix, route } from "@react-router/de
 /**
  * French is unprefixed, Arabic lives under /ar (D-020). Both trees share the same page modules;
  * route ids are suffixed for the Arabic copies.
+ * /admin is French-only, client-rendered and lazy-loaded: never part of storefront bundles (D-019).
  */
 const pages = (suffix = "") => [
   index("pages/home.tsx", { id: `home${suffix}` }),
@@ -10,6 +11,19 @@ const pages = (suffix = "") => [
 ];
 
 export default [
+  route("admin/connexion", "pages/admin/login.tsx"),
+  route("admin", "pages/admin/layout.tsx", { id: "admin" }, [
+    index("pages/admin/dashboard.tsx"),
+    route("produits", "pages/admin/products.tsx"),
+    route("produits/nouveau", "pages/admin/product-edit.tsx", { id: "admin-product-new" }),
+    route("produits/:id", "pages/admin/product-edit.tsx", { id: "admin-product-edit" }),
+    route("categories", "pages/admin/categories.tsx"),
+    route("marques", "pages/admin/brands.tsx"),
+    route("attributs", "pages/admin/attributes.tsx"),
+    route("notes", "pages/admin/notes.tsx"),
+    route("utilisateurs", "pages/admin/users.tsx"),
+    route("compte", "pages/admin/account.tsx"),
+  ]),
   layout("app/locale-boundary.tsx", { id: "locale-fr" }, pages()),
   ...prefix("ar", [layout("app/locale-boundary.tsx", { id: "locale-ar" }, pages("-ar"))]),
 ] satisfies RouteConfig;

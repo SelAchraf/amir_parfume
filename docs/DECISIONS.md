@@ -105,9 +105,9 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 ## D-022 — Money as integer dinars
 - `Int` DA everywhere (price, compare-at, fees, totals). No floats and no subunits.
 
-## D-023 — Delivery fees seeded as placeholders by zone (review before launch)
+## D-023 — Delivery fees by zone (approved by the owner, 2026-12-02)
 - **Context:** The owner's real fees are unknown and no carrier is chosen (D-007).
-- **Decision:** `delivery-rates.json` seeds every wilaya by zone (home / stop-desk DA, delay in days): Alger 400/250 (1–2) · nearby (Blida, Boumerdès, Tipaza) 600/400 (1–2) · north 700/450 (2–3) · highlands, including the new wilayas 59–69, 800/550 (2–4) · south 1100/700 (3–6) · far south 1500/1000 (5–8). The setting `delivery.ratesNeedReview = true` keeps a reminder in the admin until the owner saves real fees.
+- **Decision:** `delivery-rates.json` seeds every wilaya by zone (home / stop-desk DA, delay in days): Alger 400/250 (1–2) · nearby (Blida, Boumerdès, Tipaza) 600/400 (1–2) · north 700/450 (2–3) · highlands, including the new wilayas 59–69, 800/550 (2–4) · south 1100/700 (3–6) · far south 1500/1000 (5–8). The owner approved these fees on 2026-12-02 (`delivery.ratesNeedReview = false`). They stay editable per wilaya in the admin.
 - **Wilaya list:** 69 wilayas and 1,541 communes per loi 26-06 and décret 26-206 (59 Aflou … 69 El Abiodh Sidi Cheikh). The new wilayas only start operating on 1 January 2027, and carriers may still route those communes under their former wilaya. This is to be checked with the chosen carrier (D-007). Data source and licence are in `server/prisma/seeds/NOTICE.md`.
 
 ## D-024 — Toolchain versions (Phase 2)
@@ -124,3 +124,24 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - Re-running the seed never overwrites owner edits: categories, brands, pages, settings and fees are created once (`update: {}`). Reference data (wilaya and commune names, notes) is refreshed.
 - Demo products load only with `SEED_DEMO=true`. Their SKUs start with `DEMO-`, barcodes are valid EAN-13 in the 20 in-store prefix, and images are labelled placeholders (`client/public/perfumes/b1–b5.png`). Never seed demo data in production.
 - The super-admin is created from `SUPERADMIN_*` env only if no super-admin exists. Recovery: `pnpm --filter server user:recover -- --email <email>`.
+
+## D-027 — Admin uses a light surface
+- **Context:** The storefront is dark (D-002). The admin is used for long data-entry sessions on a desktop under shop lighting (D-017).
+- **Decision:** The admin has a light ground (`papier #F7F6F3`, white panels, ink `#18181A`) with a noir sidebar carrying the logo. Page titles use Bodoni, and the focus ring is darker champagne (`or-fonce #7F6229`, ≥ 3:1 on white). Tokens are in `client/src/styles/app.css` (`@utility admin`).
+- **Consequences:** The admin and the storefront are visually distinct. Shared fonts and the accent keep it on-brand.
+
+## D-028 — Auth implementation details (Phase 3)
+- Session token: 32 random bytes in an httpOnly cookie. The database stores `HMAC-SHA256(SESSION_SECRET, token)`, so a database leak alone cannot forge a cookie. Cookie names are `__Host-amir_sid` and `__Host-amir_csrf` in production, `amir_sid` and `amir_csrf` in development.
+- Expiry: 12 h idle (touched at most once a minute), 7 days absolute. Rotated on login. Role change, deactivation or password reset revokes the user's sessions; a password change revokes the user's other sessions.
+- CSRF: double-submit token (readable cookie → `X-CSRF-Token`), compared in constant time, on every unsafe admin and auth route. An Origin allow-list check also applies to every unsafe API request.
+- Lockout: 5 failures → 15 min lock, plus 10 logins per 15 min per IP. Unknown email, wrong password, disabled and locked accounts all return the same message, and the response time is equalised with a dummy hash.
+- Optional TOTP for the super-admin is **deferred to Phase 8** (security pass). The `totpSecret` column exists, and `user:recover` resets it.
+
+## D-029 — Stock is only changed through Stock movements
+- The product form sets **initial** stock when a variant is created (recorded as a `RECEPTION` movement). After that, stock is read-only in the product form and changes only through the Stock module (Phase 5), the POS (Phase 6) and orders, each with a reason. This keeps a full movement history.
+
+## D-030 — Image storage without Cloudinary (development only)
+- With no `CLOUDINARY_URL`, uploads are written to `client/public/uploads/` (served by the web app, never by the API), and to the OS temp directory during tests. In production a missing `CLOUDINARY_URL` returns 503. Every upload passes multer limits (5 MB, 10 files, declared type) **and** a magic-byte check with `file-type`.
+
+## D-031 — Integration tests use a real Postgres
+- Server tests run against `amir_test` on the dev container. The database is created and migrated automatically by `src/test/global-setup.ts`, and tables are truncated between tests. Test files run one after another. `pnpm db:up` must be running for `pnpm check`.

@@ -7,20 +7,47 @@
     "addressAr": "المحمدية 16131، الجزائر",
     "communeId": 582,
     "wilayaCode": 16,
-    "geo": { "lat": 36.7267615, "lng": 3.1525325 },
+    "geo": {
+      "lat": 36.7267615,
+      "lng": 3.1525325
+    },
     "mapsUrl": "https://maps.app.goo.gl/w5T8URGdyFyXDLYe6",
     "phone": "+213540567653",
     "whatsapp": "+213540567653",
     "email": null
   },
   "hours": [
-    { "day": 1, "open": "09:00", "close": "23:30" },
-    { "day": 2, "allDay": true },
-    { "day": 3, "allDay": true },
-    { "day": 4, "open": "09:00", "close": "23:30" },
-    { "day": 5, "allDay": true },
-    { "day": 6, "allDay": true },
-    { "day": 0, "open": "09:00", "close": "23:00" }
+    {
+      "day": 1,
+      "open": "09:00",
+      "close": "23:30"
+    },
+    {
+      "day": 2,
+      "allDay": true
+    },
+    {
+      "day": 3,
+      "allDay": true
+    },
+    {
+      "day": 4,
+      "open": "09:00",
+      "close": "23:30"
+    },
+    {
+      "day": 5,
+      "allDay": true
+    },
+    {
+      "day": 6,
+      "allDay": true
+    },
+    {
+      "day": 0,
+      "open": "09:00",
+      "close": "23:00"
+    }
   ],
   "socials": {
     "instagram": "https://www.instagram.com/amir_parfume_/",
@@ -36,6 +63,10 @@
     "duplicateWindowMinutes": 30,
     "numberPrefix": "AP"
   },
-  "pos": { "receiptWidthMm": 80 },
-  "delivery": { "ratesNeedReview": true }
+  "pos": {
+    "receiptWidthMm": 80
+  },
+  "delivery": {
+    "ratesNeedReview": false
+  }
 }

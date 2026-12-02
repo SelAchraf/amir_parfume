@@ -13,7 +13,7 @@ pnpm workspaces · `client/`: React + Vite + TS, React Router (framework mode, S
 |---|---|
 | `pnpm db:up` | start the dev Postgres (docker, port 5433) |
 | `pnpm dev` | client (5173, proxies /api) + server (4000) in watch mode |
-| `pnpm check` | lint + typecheck + test + `pnpm audit --prod`. **Must be green before you finish.** |
+| `pnpm check` | lint + typecheck + test + `pnpm audit --prod`. **Must be green before you finish.** Server tests need `pnpm db:up` (real Postgres, D-031). |
 | `pnpm --filter server db:migrate` | create and apply a new migration (dev) |
 | `pnpm --filter server db:seed` | idempotent seeds from `server/prisma/seeds/*.json` |
 | `pnpm --filter server db:generate` | regenerate the Prisma client |
@@ -27,7 +27,7 @@ See §3 of the brief, mirrored in `docs/ARCHITECTURE.md`. Server feature code li
 ## Rules
 1. **Prisma:** every schema change is a new migration. **Never edit an applied migration.** Seeds use `upsert` and read JSON.
 2. **Money** is integer DA. **Never trust client prices, fees or totals.** The server recomputes them.
-3. **Every admin route declares a permission** (deny by default). Hiding a button is not security. Add a role-bypass test for each new route.
+3. **Every admin route declares a permission** with `requirePermission()` (deny by default). `permissions.test.ts` fails on any unguarded route. Hiding a button is not security. Add role-matrix cases for each new route. Admin writes go through `audit()`.
 4. **Validate** params, query and body with Zod. Don't log PII (phone, address, name).
 5. **i18n/RTL:** no hard-coded UI strings. Every customer-facing field has FR + AR. Use logical CSS properties (`ms-`, `me-`, `start`, `end`), never left or right. Mirror directional icons. Isolate numbers with units as LTR runs.
 6. **Design:** follow `docs/DESIGN.md` tokens. Run the **Impeccable** audit on any UI change and log it in `docs/PROGRESS.md`. Never: eyebrow labels above headings, emoji icons, gradient text, invented stats or reviews.

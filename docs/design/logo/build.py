@@ -107,7 +107,8 @@ def horizontal(dark: bool) -> str:
         f'<text x="121" y="103" font-family="Manrope" font-weight="600" font-size="12.5" '
         f'letter-spacing="8.4" fill="{ink}">PARFUME</text>'
     )
-    return svg(370, 136, body, bg)
+    # Transparent ground: the horizontal mark sits on headers and spotlit grounds of any shade.
+    return svg(370, 136, body, None)
 
 
 def icon(stroke: str = "currentColor") -> str:

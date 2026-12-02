@@ -1,0 +1,47 @@
+import { randomUUID } from "node:crypto";
+import { mkdir, unlink, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { v2 as cloudinary, type UploadApiResponse } from "cloudinary";
+import { env } from "../config/env.js";
+import { AppError } from "./errors.js";
+
+export type StoredImage = { url: string; publicId: string | null; width: number; height: number };
+
+/** Dev-only fallback: files land in the web app's public folder, never served by the API (SECURITY.md). */
+const DEV_UPLOAD_DIR =
+  env.NODE_ENV === "test" ? resolve(tmpdir(), "amir-test-uploads") : resolve(import.meta.dirname, "../../../client/public/uploads");
+
+export const cloudinaryEnabled = () => Boolean(env.CLOUDINARY_URL);
+
+/**
+ * Signed upload (API secret server-side). Cloudinary re-encodes the image; we keep publicId + size.
+ * `dims` is required for the dev fallback, which cannot measure images itself.
+ */
+export async function storeImage(buffer: Buffer, folder: string, ext: string, dims: { width: number; height: number }): Promise<StoredImage> {
+  if (cloudinaryEnabled()) {
+    const res = await new Promise<UploadApiResponse>((ok, fail) => {
+      cloudinary.uploader
+        .upload_stream({ folder: `amir/${folder}`, resource_type: "image", overwrite: false, unique_filename: true }, (err, out) =>
+          err || !out ? fail(err ?? new Error("upload failed")) : ok(out),
+        )
+        .end(buffer);
+    });
+    return { url: res.secure_url, publicId: res.public_id, width: res.width, height: res.height };
+  }
+  if (env.NODE_ENV === "production") throw new AppError(503, "UPLOAD_UNAVAILABLE", "Stockage d’images non configuré");
+  const dir = resolve(DEV_UPLOAD_DIR, folder);
+  await mkdir(dir, { recursive: true });
+  const name = `${randomUUID()}.${ext}`;
+  await writeFile(resolve(dir, name), buffer);
+  return { url: `/uploads/${folder}/${name}`, publicId: null, width: dims.width, height: dims.height };
+}
+
+export async function deleteImage(img: { url: string; publicId: string | null }) {
+  try {
+    if (img.publicId && cloudinaryEnabled()) await cloudinary.uploader.destroy(img.publicId);
+    else if (img.url.startsWith("/uploads/") && env.NODE_ENV !== "production") await unlink(resolve(DEV_UPLOAD_DIR, img.url.slice("/uploads/".length)));
+  } catch {
+    // Best effort: a missing remote file must not block deleting the record.
+  }
+}

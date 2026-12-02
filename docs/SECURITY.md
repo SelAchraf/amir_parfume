@@ -18,22 +18,22 @@ Built in from Phase 2. Every phase's definition of done includes "no unguarded r
 ## 2. Checklist (enforced in code review and the phase DoD)
 
 **Auth & sessions**
-- [ ] argon2id (memory ≥ 19 MiB, t = 2) · lockout after 5 failures for 15 min · login rate limit 10 per 15 min per IP
-- [ ] Opaque token; DB stores only its SHA-256 hash · 12 h idle / 7 d absolute expiry · hourly sweep · rotate on login and on privilege change
-- [ ] CSRF double-submit token on POST/PUT/PATCH/DELETE
-- [ ] Owner-recovery CLI (`pnpm --filter server user:recover`) works only from the server shell
+- [x] argon2id (memory ≥ 19 MiB, t = 2) · lockout after 5 failures for 15 min · login rate limit 10 per 15 min per IP
+- [x] Opaque token; DB stores only its HMAC-SHA256 hash · 12 h idle / 7 d absolute expiry · hourly sweep · rotate on login; sessions revoked on privilege change (D-028)
+- [x] CSRF double-submit token on POST/PUT/PATCH/DELETE + Origin allow-list
+- [x] Owner-recovery CLI (`pnpm --filter server user:recover`) works only from the server shell
 
 **Authorization**
-- [ ] Every `/api/v1/admin/*` route declares a permission. A test enumerates the router and fails on any route without one.
-- [ ] Role matrix (D-015) is covered by tests: each role gets 403 where it should
-- [ ] Vendeur queries are scoped to `createdById = self` for sales and dashboard
+- [x] Every `/api/v1/admin/*` route declares a permission. A test enumerates the router and fails on any route without one.
+- [x] Role matrix (D-015) is covered by tests: each role gets 403 where it should (catalog, users, audit, uploads; orders/POS routes are added as they are built)
+- [ ] (Phase 5–7) Vendeur queries are scoped to `createdById = self` for sales and dashboard
 - [ ] Cost prices: not tracked (D-015), so nothing to hide
 
 **Input / output**
-- [ ] Zod schemas on params, query and body for every route; unknown keys stripped
+- [x] Zod schemas on params, query and body for every route; unknown keys stripped
 - [ ] Prisma only. Raw SQL only through `$queryRaw` tagged templates.
 - [ ] Rich text sanitized before storing and again when rendering
-- [ ] Error handler returns generic messages with a request id; no stack traces in production
+- [x] Error handler returns generic messages with a request id; no stack traces in production
 
 **HTTP**
 - [ ] helmet: CSP `default-src 'self'; img-src 'self' https://res.cloudinary.com data:; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src https://www.google.com` (Maps embed on Contact); no pixel domains (D-012)
@@ -56,3 +56,5 @@ Built in from Phase 2. Every phase's definition of done includes "no unguarded r
 | Date | Phase | Reviewer | Result |
 |---|---|---|---|
 | — | — | — | First review before the staging deploy (Phase 9) and after each later phase |
+
+**Uploads (Phase 3):** admin-only (`catalog:write`), 5 MB, 10 files, image MIME types only, magic-byte check, signed Cloudinary upload; never served by the API (D-030).

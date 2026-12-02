@@ -1,0 +1,124 @@
+import { useRef, useState, type DragEvent } from "react";
+import { catalog, toApiError } from "~/services/admin";
+import type { ProductImage } from "~/types/admin";
+import { Button, Input, cx, useToast } from "./ui";
+
+/** Upload (multi-file, drag & drop), reorder (drag or arrow buttons), alt text, delete. First image = cover. */
+export function ImageManager({ productId, images, onChange, disabled }: { productId: string; images: ProductImage[]; onChange: (imgs: ProductImage[]) => void; disabled?: boolean }) {
+  const toast = useToast();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dropActive, setDropActive] = useState(false);
+
+  const upload = async (files: File[]) => {
+    if (!files.length) return;
+    setBusy(true);
+    try {
+      onChange((await catalog.uploadImages(productId, files)).items);
+      toast("success", `${files.length} image(s) ajoutée(s).`);
+    } catch (err) {
+      toast("error", toApiError(err).message);
+    } finally {
+      setBusy(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
+
+  const reorder = async (ids: string[]) => {
+    const prev = images;
+    onChange(ids.map((id) => images.find((i) => i.id === id)).filter((i): i is ProductImage => Boolean(i)));
+    try {
+      onChange((await catalog.orderImages(productId, ids)).items);
+    } catch (err) {
+      onChange(prev);
+      toast("error", toApiError(err).message);
+    }
+  };
+  const move = (id: string, delta: number) => {
+    const ids = images.map((i) => i.id);
+    const from = ids.indexOf(id);
+    const to = from + delta;
+    if (to < 0 || to >= ids.length) return;
+    ids.splice(to, 0, ...ids.splice(from, 1));
+    void reorder(ids);
+  };
+  const onDropOn = (targetId: string) => {
+    if (!dragId || dragId === targetId) return;
+    const ids = images.map((i) => i.id);
+    ids.splice(ids.indexOf(targetId), 0, ...ids.splice(ids.indexOf(dragId), 1));
+    setDragId(null);
+    void reorder(ids);
+  };
+  const remove = async (img: ProductImage) => {
+    if (!window.confirm("Supprimer cette image ?")) return;
+    try {
+      await catalog.deleteImage(img.id);
+      onChange(images.filter((i) => i.id !== img.id));
+    } catch (err) {
+      toast("error", toApiError(err).message);
+    }
+  };
+  const saveAlt = async (img: ProductImage, altFr: string) => {
+    if ((img.altFr ?? "") === altFr) return;
+    try {
+      const updated = await catalog.saveImageAlt(img.id, { altFr: altFr || null, altAr: img.altAr });
+      onChange(images.map((i) => (i.id === img.id ? updated : i)));
+    } catch (err) {
+      toast("error", toApiError(err).message);
+    }
+  };
+
+  const onZoneDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setDropActive(false);
+    if (e.dataTransfer.files.length) void upload([...e.dataTransfer.files]);
+  };
+
+  return (
+    <div className="grid gap-4">
+      {images.length > 0 && (
+        <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+          {images.map((img, i) => (
+            <li
+              key={img.id}
+              draggable={!disabled}
+              onDragStart={() => setDragId(img.id)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={() => onDropOn(img.id)}
+              className={cx("border-trait bg-blanc grid gap-2 rounded-xs border p-2", dragId === img.id && "opacity-50")}
+            >
+              <div className="bg-noir relative aspect-[4/5] overflow-hidden rounded-xs">
+                <img src={img.url} alt={img.altFr ?? ""} className="size-full object-contain" loading="lazy" />
+                {i === 0 && <span className="bg-encre text-blanc absolute start-1.5 top-1.5 rounded-xs px-1.5 py-0.5 text-[11px] font-semibold">Couverture</span>}
+              </div>
+              <Input defaultValue={img.altFr ?? ""} onBlur={(e) => saveAlt(img, e.target.value.trim())} placeholder="Texte alternatif" aria-label={`Texte alternatif de l’image ${i + 1}`} className="h-8 text-xs" disabled={disabled} />
+              {!disabled && (
+                <div className="flex items-center justify-between">
+                  <div className="flex gap-1">
+                    <Button size="sm" variant="ghost" onClick={() => move(img.id, -1)} disabled={i === 0} aria-label="Déplacer avant">←</Button>
+                    <Button size="sm" variant="ghost" onClick={() => move(img.id, 1)} disabled={i === images.length - 1} aria-label="Déplacer après">→</Button>
+                  </div>
+                  <Button size="sm" variant="ghost" className="hover:text-alerte" onClick={() => remove(img)}>Supprimer</Button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+      {!disabled && (
+        <div
+          onDragOver={(e) => { e.preventDefault(); setDropActive(true); }}
+          onDragLeave={() => setDropActive(false)}
+          onDrop={onZoneDrop}
+          className={cx("border-trait-fort grid justify-items-start gap-2 rounded-xs border border-dashed px-5 py-6 text-sm", dropActive && "border-encre bg-papier")}
+        >
+          <p className="font-semibold">Déposez des photos ici</p>
+          <p className="text-encre-2 text-xs">JPEG, PNG, WebP ou AVIF · 5 Mo max par image · 12 images max. La première image sert de couverture.</p>
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden onChange={(e) => upload([...(e.target.files ?? [])])} />
+          <Button size="sm" busy={busy} onClick={() => fileRef.current?.click()}>Choisir des fichiers</Button>
+        </div>
+      )}
+    </div>
+  );
+}

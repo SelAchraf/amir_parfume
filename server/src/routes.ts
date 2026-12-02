@@ -1,12 +1,37 @@
 import { Router } from "express";
 import { healthRouter } from "./modules/health/health.routes.js";
+import { authRouter } from "./modules/auth/auth.routes.js";
+import { auditRouter, usersRouter } from "./modules/users/users.routes.js";
+import { attributesRouter, brandsRouter, categoriesRouter, notesRouter } from "./modules/catalog/taxonomy.routes.js";
+import { productImagesRouter, productsRouter } from "./modules/catalog/products.routes.js";
+import { loadSession, requireSession } from "./middleware/auth.js";
+import { adminLimiter } from "./middleware/rate-limit.js";
+import { requireSameOrigin } from "./middleware/origin.js";
 
 /**
- * Every /api/v1 route. Admin routes (Phase 3+) mount under /admin behind
- * requireSession + requirePermission — deny by default (SECURITY.md).
+ * Admin API: every route below /admin requires a session (+ CSRF on writes) and declares
+ * its own permission with requirePermission(). A test walks this router and fails on any
+ * route without a permission guard (deny by default, SECURITY.md).
  */
+export function adminRouter(): Router {
+  const r = Router();
+  r.use("/users", usersRouter);
+  r.use("/audit", auditRouter);
+  r.use("/catalog/categories", categoriesRouter);
+  r.use("/catalog/brands", brandsRouter);
+  r.use("/catalog/attributes", attributesRouter);
+  r.use("/catalog/notes", notesRouter);
+  r.use("/catalog/products", productsRouter);
+  r.use("/catalog/images", productImagesRouter);
+  return r;
+}
+
 export function apiRouter(): Router {
   const r = Router();
+  r.use(requireSameOrigin);
   r.use("/health", healthRouter);
+  r.use(loadSession);
+  r.use("/auth", authRouter);
+  r.use("/admin", adminLimiter, requireSession, adminRouter());
   return r;
 }
