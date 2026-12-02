@@ -59,3 +59,104 @@ export type ProductInput = Seo & {
   isNew: boolean; isBestSeller: boolean; isFeatured: boolean; variants: VariantInput[];
   notes: Record<NoteLayer, string[]>; attributeValueIds: string[];
 };
+
+// ───────────── Phase 5: orders, stock, delivery, settings, pages ─────────────
+export type OrderStatus = "NOUVELLE" | "CONFIRMEE" | "PREPAREE" | "EXPEDIEE" | "LIVREE" | "RETOURNEE" | "ANNULEE";
+export type CallOutcome = "PAS_DE_REPONSE" | "RAPPELER" | "CONFIRMEE" | "ANNULEE" | "FAUX_NUMERO";
+export type DeliveryMode = "HOME" | "DESK" | "PICKUP";
+export type StockReason = "RECEPTION" | "CASSE" | "INVENTAIRE" | "RETOUR" | "VENTE_WEB" | "VENTE_BOUTIQUE" | "RESERVATION" | "LIBERATION";
+
+export type OrderRow = {
+  id: string; number: string; createdAt: string; source: "WEB" | "BOUTIQUE"; status: OrderStatus; customerName: string; phone: string;
+  deliveryMode: DeliveryMode; totalDa: number; isFlaggedDuplicate: boolean; wilaya: { code: number; nameFr: string } | null;
+  commune: { nameFr: string } | null; itemCount: number; calls: number;
+};
+export type OrderList = Paged<OrderRow> & { statusCounts: Partial<Record<OrderStatus, number>> };
+
+export type CallAttempt = { id?: string; outcome: CallOutcome; note: string | null; createdAt: string; callbackAt: string | null; agent: { name: string } | null };
+export type PhoneHistory = { total: number; delivered: number; returned: number; cancelled: number };
+
+export type QueueItem = {
+  id: string; number: string; createdAt: string; source: "WEB" | "BOUTIQUE"; customerName: string; phone: string; deliveryMode: DeliveryMode;
+  address: string | null; note: string | null; totalDa: number; deliveryFeeDa: number; isFlaggedDuplicate: boolean;
+  wilaya: { code: number; nameFr: string } | null; commune: { nameFr: string } | null;
+  items: { productNameSnapshot: string; variantLabelSnapshot: string; qty: number }[];
+  attempts: number; lastAttempt: CallAttempt | null; nextCallAt: string | null; group: "due" | "new" | "retry" | "later";
+  history: PhoneHistory; blacklisted: boolean;
+};
+
+export type OrderItem = {
+  id: string; variantId: string | null; productNameSnapshot: string; variantLabelSnapshot: string; unitPriceDa: number; qty: number; lineTotalDa: number;
+  variant: { id: string; sku: string; stock: number; reserved: number; isActive: boolean; priceDa: number; product: { id: string; nameFr: string; images: { url: string }[] }; barcodes: { code: string }[] } | null;
+};
+export type OrderDetail = {
+  id: string; number: string; source: "WEB" | "BOUTIQUE"; status: OrderStatus; customerName: string; phone: string; phoneNormalized: string; phoneDisplay: string;
+  wilayaCode: number | null; communeId: number | null; address: string | null; deliveryMode: DeliveryMode; note: string | null;
+  subtotalDa: number; deliveryFeeDa: number; discountDa: number; totalDa: number; paymentMethod: "COD" | "CASH"; amountReceivedDa: number | null;
+  carrierName: string | null; trackingNumber: string | null; isFlaggedDuplicate: boolean; cancelReason: string | null;
+  createdAt: string; updatedAt: string; confirmedAt: string | null; shippedAt: string | null; deliveredAt: string | null;
+  wilaya: { code: number; nameFr: string; nameAr: string; homeFeeDa: number; deskFeeDa: number } | null;
+  commune: { id: number; nameFr: string; nameAr: string; postCode: string | null } | null;
+  seller: { name: string } | null;
+  items: OrderItem[];
+  statusEvents: { id: string; fromStatus: OrderStatus | null; toStatus: OrderStatus; note: string | null; createdAt: string; user: { name: string } | null }[];
+  callAttempts: (CallAttempt & { id: string })[];
+  next: OrderStatus[];
+  otherOrders: { id: string; number: string; status: OrderStatus; createdAt: string; totalDa: number }[];
+  blacklist: { reason: string | null; createdAt: string } | null;
+};
+export type Pulse = { toConfirm: number; latest: { id: string; number: string; createdAt: string } | null };
+export type BlacklistEntry = { phoneNormalized: string; phoneDisplay: string; reason: string | null; createdAt: string; createdBy: { name: string } | null };
+
+export type StockRow = {
+  id: string; sku: string; label: string; size: number; sizeUnit: SizeUnit; priceDa: number; stock: number; reserved: number; available: number;
+  lowStockThreshold: number; isActive: boolean; low: boolean; barcodes: { code: string }[];
+  product: { id: string; nameFr: string; status: ProductStatus; brand: { name: string }; images: { url: string }[] };
+};
+export type StockList = Paged<StockRow> & { counts: { all: number; low: number; out: number; units: number; reserved: number } };
+export type StockMovement = {
+  id: string; delta: number; reason: StockReason; note: string | null; createdAt: string; user: { name: string } | null;
+  order: { id: string; number: string } | null; variant: { sku: string; label: string; product: { nameFr: string; brand: { name: string } } };
+};
+export type ImportReport = {
+  rows: number; committed: boolean; created: number; newBrands: string[];
+  products: { brand: string; name: string; lines: number[]; variants: number; action: "create" | "skip"; newBrand: boolean }[];
+  errors: { line: number; message: string }[];
+};
+
+export type Wilaya = {
+  code: number; nameFr: string; nameAr: string; homeFeeDa: number; deskFeeDa: number; homeEnabled: boolean; deskEnabled: boolean;
+  delayMinDays: number; delayMaxDays: number; _count: { communes: number; orders: number };
+};
+export type Commune = { id: number; nameFr: string; nameAr: string; postCode: string | null };
+
+export type DayHours = { day: number; open?: string; close?: string; allDay?: boolean; closed?: boolean };
+export type StoreSettings = {
+  name: string; nameAr: string; taglineAr?: string | null; addressFr: string; addressAr: string; mapsUrl: string; geo: { lat: number; lng: number };
+  phone: string; whatsapp: string; email: string | null; legal?: { rc?: string | null; nif?: string | null; nis?: string | null; ai?: string | null };
+};
+export type AllSettings = {
+  store: StoreSettings | null; hours: DayHours[] | null; socials: { instagram?: string; tiktok?: string; facebook?: string } | null;
+  announcement: { enabled: boolean; fr: string; ar: string } | null;
+  orders: { autoReleaseUnconfirmedDays: number; duplicateWindowMinutes: number; numberPrefix?: string } | null;
+  pos: { receiptWidthMm: 58 | 80 } | null;
+};
+
+export type CmsPageRow = { id: string; slug: string; titleFr: string; titleAr: string; isPublished: boolean; needsReview: boolean; updatedAt: string; system: boolean };
+export type CmsPage = CmsPageRow & Seo & { bodyFr: string; bodyAr: string };
+
+// ───────────── Phase 6: POS ─────────────
+export type PosItem = { variantId: string; sku: string; label: string; name: string; priceDa: number; available: number; image: string | null; online: boolean; barcode: string | null };
+export type SaleResult = { id: string; number: string; totalDa: number; amountReceivedDa: number; changeDa: number };
+export type SalesDay = {
+  day: string; scope: "me" | "all"; totals: { count: number; totalDa: number; units: number };
+  items: { id: string; number: string; createdAt: string; status: OrderStatus; totalDa: number; amountReceivedDa: number | null; customerName: string; seller: { name: string } | null; items: { qty: number; productNameSnapshot: string; variantLabelSnapshot: string }[] }[];
+};
+export type ReceiptData = {
+  sale: {
+    id: string; number: string; source: "BOUTIQUE"; status: OrderStatus; createdAt: string; customerName: string; totalDa: number; amountReceivedDa: number | null; changeDa: number;
+    seller: { name: string } | null; items: { id: string; qty: number; unitPriceDa: number; lineTotalDa: number; productNameSnapshot: string; variantLabelSnapshot: string }[];
+  };
+  store: { name: string; nameAr: string | null; addressFr: string | null; phone: string | null; legal: { rc?: string | null; nif?: string | null; nis?: string | null; ai?: string | null } | null };
+  receiptWidthMm: 58 | 80;
+};

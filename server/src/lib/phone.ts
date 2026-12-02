@@ -15,6 +15,7 @@ export function normalizeAlgerianMobile(input: string): string | null {
 
 /** 0540 56 76 53 style, for receipts and admin screens. */
 export function formatAlgerianMobile(e164: string): string {
+  if (!/^\+213\d{9}$/.test(e164)) return e164; // e.g. "" for an anonymous counter sale
   const n = `0${e164.replace(/^\+213/, "")}`;
   return `${n.slice(0, 4)} ${n.slice(4, 6)} ${n.slice(6, 8)} ${n.slice(8, 10)}`;
 }

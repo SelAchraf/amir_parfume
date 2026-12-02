@@ -224,7 +224,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
               >
                 <Icon name="filter" className="size-4.5" /> {t("listing.filter")}
                 {activeCount > 0 && (
-                  <span className="bg-accent text-noir num rounded-full px-1.5 text-[11px] font-bold">
+                  <span className="bg-accent text-noir num rounded-full px-1.5 text-micro font-bold">
                     {activeCount}
                   </span>
                 )}

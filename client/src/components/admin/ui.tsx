@@ -55,18 +55,20 @@ export function Field({ label, hint, error, children, className, required }: Fie
   );
 }
 
+/** Full width unless the caller sets a width (Tailwind cannot tell which of two w-* classes wins). */
+const width = (className?: string) => (/(^|\s)(w-|max-w-|flex-1)/.test(className ?? "") ? "" : "w-full");
 const INPUT =
-  "w-full rounded-xs border border-trait-fort bg-blanc px-3 text-sm text-encre placeholder:text-encre-2/70 hover:border-encre-2 focus:border-encre focus:outline-none aria-[invalid=true]:border-alerte disabled:bg-papier disabled:text-encre-2";
+  "rounded-xs border border-trait-fort bg-blanc px-3 text-sm text-encre placeholder:text-encre-2 hover:border-encre-2 focus:border-encre focus:outline-none aria-[invalid=true]:border-alerte disabled:bg-papier disabled:text-encre-2";
 
 export function Input({ className, ...rest }: ComponentProps<"input">) {
-  return <input {...rest} className={cx(INPUT, "h-10", className)} />;
+  return <input {...rest} className={cx(INPUT, width(className), "h-10", className)} />;
 }
 export function Textarea({ className, ...rest }: ComponentProps<"textarea">) {
-  return <textarea {...rest} className={cx(INPUT, "min-h-24 py-2 leading-relaxed", className)} />;
+  return <textarea {...rest} className={cx(INPUT, width(className), "min-h-24 py-2 leading-relaxed", className)} />;
 }
 export function Select({ className, children, ...rest }: ComponentProps<"select">) {
   return (
-    <select {...rest} className={cx(INPUT, "h-10 pe-8", className)}>
+    <select {...rest} className={cx(INPUT, width(className), "h-10 pe-8", className)}>
       {children}
     </select>
   );
@@ -88,7 +90,7 @@ export function Counter({ value, max }: { value: string | null | undefined; max:
 }
 
 // ─────────── Layout bits ───────────
-export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({ title, description, actions }: { title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>

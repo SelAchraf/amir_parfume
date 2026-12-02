@@ -9,6 +9,12 @@ import { adminLimiter } from "./middleware/rate-limit.js";
 import { requireSameOrigin } from "./middleware/origin.js";
 import { storeRouter } from "./modules/store/store.routes.js";
 import { invalidateCache } from "./lib/cache.js";
+import { blacklistRouter, ordersRouter } from "./modules/orders/orders.routes.js";
+import { stockRouter } from "./modules/inventory/inventory.routes.js";
+import { deliveryRouter } from "./modules/delivery/delivery.routes.js";
+import { settingsRouter } from "./modules/settings/settings.routes.js";
+import { pagesRouter } from "./modules/pages/pages.routes.js";
+import { posRouter } from "./modules/pos/pos.routes.js";
 
 /**
  * Admin API: every route below /admin requires a session (+ CSRF on writes) and declares
@@ -25,6 +31,13 @@ export function adminRouter(): Router {
   r.use("/catalog/notes", notesRouter);
   r.use("/catalog/products", productsRouter);
   r.use("/catalog/images", productImagesRouter);
+  r.use("/orders", ordersRouter);
+  r.use("/blacklist", blacklistRouter);
+  r.use("/stock", stockRouter);
+  r.use("/delivery", deliveryRouter);
+  r.use("/settings", settingsRouter);
+  r.use("/pages", pagesRouter);
+  r.use("/pos", posRouter);
   return r;
 }
 

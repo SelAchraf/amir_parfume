@@ -1,27 +1,32 @@
 import { Link } from "react-router";
 import type { Route } from "./+types/dashboard";
-import { catalog } from "~/services/admin";
+import { catalog, orders } from "~/services/admin";
 import { PageHeader, Panel } from "~/components/admin/ui";
 import { formatDA } from "~/lib/format";
 import { useMe } from "./layout";
 
-/** Phase 3: catalogue health only. Sales, orders and wilaya analytics arrive in Phase 7. */
+/** Orders waiting and catalogue health. Sales and wilaya analytics arrive in Phase 7. */
 export async function clientLoader() {
-  const [all, drafts, low] = await Promise.all([
+  const [pulse, all, drafts, low] = await Promise.all([
+    orders.pulse(),
     catalog.products({ pageSize: 1 }),
     catalog.products({ pageSize: 1, status: "DRAFT" }),
     catalog.products({ pageSize: 100, lowStock: "true" }),
   ]);
-  return { total: all.total, drafts: drafts.total, low: low.items };
+  return { toConfirm: pulse.toConfirm, total: all.total, drafts: drafts.total, low: low.items };
 }
 
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
   const me = useMe();
-  const { total, drafts, low } = loaderData;
+  const { toConfirm, total, drafts, low } = loaderData;
   return (
     <div>
-      <PageHeader title={`Bonjour ${me.name}`} description="Le suivi des ventes et des commandes arrivera avec les modules Commandes et Caisse." />
-      <dl className="border-trait bg-blanc mb-6 grid grid-cols-2 divide-x divide-trait rounded-xs border sm:max-w-xl">
+      <PageHeader title={`Bonjour ${me.name}`} description="Le suivi des ventes arrivera avec la Caisse et les statistiques (phase 7)." />
+      <dl className="border-trait bg-blanc mb-6 grid grid-cols-3 divide-x divide-trait rounded-xs border sm:max-w-3xl">
+        <div className="p-5">
+          <dt className="text-encre-2 text-[13px]">Commandes à confirmer</dt>
+          <dd className={`num mt-1 text-2xl font-bold ${toConfirm ? "text-alerte" : ""}`}><Link to="/admin/commandes/a-confirmer" className="no-underline hover:underline">{toConfirm}</Link></dd>
+        </div>
         <div className="p-5">
           <dt className="text-encre-2 text-[13px]">Produits au catalogue</dt>
           <dd className="num mt-1 text-2xl font-bold"><Link to="/admin/produits" className="no-underline hover:underline">{total}</Link></dd>

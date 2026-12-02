@@ -51,6 +51,33 @@ describe("role matrix (D-015)", () => {
     ["list users", (s) => s.get("/api/v1/admin/users"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],
     ["read audit log", (s) => s.get("/api/v1/admin/audit"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],
     ["upload an image", (s) => s.post("/api/v1/admin/catalog/products/none/images"), { SUPER_ADMIN: 400, ADMIN: 400, VENDEUR: 403 }],
+    // Phase 5
+    ["list orders", (s) => s.get("/api/v1/admin/orders"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 200 }],
+    ["confirmation queue", (s) => s.get("/api/v1/admin/orders/queue"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 200 }],
+    ["new-order pulse", (s) => s.get("/api/v1/admin/orders/pulse"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 200 }],
+    ["log a call", (s) => s.post("/api/v1/admin/orders/none/calls", { outcome: "PAS_DE_REPONSE" }), { SUPER_ADMIN: 404, ADMIN: 404, VENDEUR: 404 }],
+    ["change a status", (s) => s.post("/api/v1/admin/orders/none/status", { status: "CONFIRMEE" }), { SUPER_ADMIN: 404, ADMIN: 404, VENDEUR: 404 }],
+    ["edit order details", (s) => s.patch("/api/v1/admin/orders/none", { deliveryFeeDa: 0 }), { SUPER_ADMIN: 404, ADMIN: 404, VENDEUR: 403 }],
+    ["edit order items", (s) => s.put("/api/v1/admin/orders/none/items", { items: [{ variantId: "x", qty: 1 }] }), { SUPER_ADMIN: 404, ADMIN: 404, VENDEUR: 403 }],
+    ["export orders CSV", (s) => s.get("/api/v1/admin/orders/export.csv"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],
+    ["read blacklist", (s) => s.get("/api/v1/admin/blacklist"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],
+    ["read stock", (s) => s.get("/api/v1/admin/stock"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 200 }],
+    ["read stock movements", (s) => s.get("/api/v1/admin/stock/movements"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 200 }],
+    ["adjust stock", (s) => s.post("/api/v1/admin/stock/adjust", { variantId: "none", reason: "RECEPTION", quantity: 1 }), { SUPER_ADMIN: 404, ADMIN: 404, VENDEUR: 403 }],
+    ["set a low-stock threshold", (s) => s.patch("/api/v1/admin/stock/none", { lowStockThreshold: 1 }), { SUPER_ADMIN: 404, ADMIN: 404, VENDEUR: 403 }],
+    ["import products CSV", (s) => s.post("/api/v1/admin/stock/import"), { SUPER_ADMIN: 400, ADMIN: 400, VENDEUR: 403 }],
+    ["read delivery fees", (s) => s.get("/api/v1/admin/delivery"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],
+    ["bulk-edit delivery fees", (s) => s.post("/api/v1/admin/delivery/bulk", { codes: [99] }), { SUPER_ADMIN: 400, ADMIN: 400, VENDEUR: 403 }],
+    ["read settings", (s) => s.get("/api/v1/admin/settings"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],
+    ["write settings", (s) => s.put("/api/v1/admin/settings/pos", { receiptWidthMm: 58 }), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],
+    ["list CMS pages", (s) => s.get("/api/v1/admin/pages"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],
+    ["delete a CMS page", (s) => s.del("/api/v1/admin/pages/none"), { SUPER_ADMIN: 404, ADMIN: 404, VENDEUR: 403 }],
+    // Phase 6: every role uses the till
+    ["POS scan lookup", (s) => s.get("/api/v1/admin/pos/lookup?code=none"), { SUPER_ADMIN: 404, ADMIN: 404, VENDEUR: 404 }],
+    ["POS search", (s) => s.get("/api/v1/admin/pos/search?q=xx"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 200 }],
+    ["POS sale", (s) => s.post("/api/v1/admin/pos/sales", { items: [] }), { SUPER_ADMIN: 400, ADMIN: 400, VENDEUR: 400 }],
+    ["POS sales of the day", (s) => s.get("/api/v1/admin/pos/sales"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 200 }],
+    ["POS receipt", (s) => s.get("/api/v1/admin/pos/sales/none/receipt"), { SUPER_ADMIN: 404, ADMIN: 404, VENDEUR: 404 }],
   ];
 
   for (const [label, call, expected] of cases) {

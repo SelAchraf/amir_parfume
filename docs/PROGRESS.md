@@ -69,3 +69,76 @@
 - **SSR / SEO checks (curl):** 20 routes with expected statuses (unknown gender/category/product → 404). `<html lang="ar-DZ" dir="rtl">` on Arabic pages. Titles use the full bottle. Canonical, hreflang and JSON-LD are present. Renamed product → **301** in FR and AR.
 - **Performance:** shop pages 153–157 KB JS gzip (budget 170) after replacing axios with `fetch` in the storefront (−20.7 KB). No admin code and no sanitize-html in shop bundles.
 - `pnpm check`: green (lint, typecheck, 124 tests, `pnpm audit --prod` with no known vulnerabilities).
+
+## 2026-12-02 — Phase 5: Orders admin, stock, delivery fees, settings, CMS
+- **API** (all under `/api/v1/admin`, each route guarded, writes audited):
+  - `orders`: list + status counts, `pulse`, call `queue`, detail, `status`, `calls`, details/fee edit, line edit, `export.csv`.
+  - `blacklist`.
+  - `stock`: list, movements, adjust, threshold, CSV `import`.
+  - `delivery`: list, per-wilaya edit, bulk.
+  - `settings/:key`.
+  - `pages`: CRUD with server-side sanitize-html.
+  - Every stock change goes through `lib/stock.ts` (guarded UPDATE + movement, D-038). The hourly job also cancels stale unconfirmed orders (D-039). The `DeliveryProvider` interface has a manual implementation (D-007). No migration: the Phase 2 schema already had every table.
+- **Decisions:** D-038 to D-042.
+- **Tests:** server **187** (+79):
+  - Orders: confirmation by phone → prepare → ship (reservation becomes a sale) → deliver → return (restock); cancel needs a reason and releases stock; impossible moves are 409; a vendeur is refused past Confirmée; a callback that is due goes first in the queue; a wrong number cancels; auto-cancel after N days; edited lines keep their price, reservations follow and over-stock is refused; wilaya/mode change recomputes the fee; the audit log holds no phone; CSV export is admin-only, neutralises formulas and is audited; blacklist blocks checkout.
+  - Stock: list, low filter and search; reception, breakage and count; never below reserved; movement history.
+  - CSV import: preview → commit with new brands, barcodes and stock movements; existing products skipped; errors per line; binary file refused.
+  - Delivery, settings and pages: bulk ±; cache cleared for the shop; per-key validation that keeps `numberPrefix`; CMS sanitize, 301 on rename, protected system pages.
+  - Permission matrix: +60 role cases.
+  - Client: **16**.
+- **Admin UI:** À confirmer (phone-first cards: tap-to-call, WhatsApp, one tap per outcome, callback slots), Commandes (list + detail + print), Stock (+ adjust / history sheets, import page), Frais de livraison, Informations, Pages (rich-text editor FR + AR/RTL), Numéros bloqués. The dashboard shows the count of orders to confirm. New-order banner, chime, badge and `(n)` in the tab title.
+- **Browser walkthrough** (headless Chrome, with throwaway `qa-admin` and `qa-vendeur` accounts):
+  - Vendeur at 360 px: queue → callback tomorrow 10:00 → confirm.
+  - Admin at 1440 px: list → detail → add a line → prepare → ship with tracking → invoice and delivery note → customer sheet → stock reception (+ history) → import dry run with an error line → delivery inline and bulk selection → settings → page editor → blacklist → a new order placed while the admin was open raised the banner and set the tab title to « (2) ».
+  - Only console errors: Vite's first-load dependency re-optimisation and the login page's expected 401 session probe.
+  - Afterwards the dev DB was restored (orders, movements, reservations and stock reverted; QA accounts and scripts deleted).
+  - Bugs found and fixed:
+    - Bodoni's hairline hyphen vanished in order numbers (now Manrope tabular).
+    - The phone number wrapped inside the call button at 360 px.
+    - The Expédition panel kept stale empty fields after shipping (panels now reset when the data changes).
+    - Call buttons were still offered on shipped orders.
+    - `w-*` classes lost to the kit's `w-full` (fee and threshold inputs stretched; also fixed the role select on Utilisateurs).
+    - Raw `+213…` numbers in the order list.
+    - The item table was cramped at 360 px.
+    - A legal-ids label was duplicated (sr-only legend + paragraph).
+- **Impeccable audit:** the hook ran on every new file with no findings. A full detector run on the rendered, authenticated pages (10 admin screens + print):
+  - Fixed: placeholder contrast 3.3:1 → 6.3:1 (kit-wide).
+  - Left standing:
+    - `cramped-padding` on Panel and table wrappers: false positives, because the children carry their own padding (same kit as Phase 3).
+    - `marquee`: storefront CSS in the shared stylesheet (accepted in Phase 4).
+    - `em-dash` advisory: empty-cell markers in data tables.
+    - 3.9:1 on the disabled « Vente boutique · Phase 6 » sidebar item.
+- **Not done / notes:**
+  - Users needed no new work (Phase 3).
+  - Native date/time inputs and the file picker follow the browser's language.
+  - Print uses A4 only; thermal receipts come with the POS (Phase 6).
+- `pnpm check`: green (lint, typecheck, 203 tests, `pnpm audit --prod`: no known vulnerabilities).
+
+## 2026-12-02 — Phase 6: POS « Vente boutique »
+- **API** `modules/pos`:
+  - Routes: `lookup` (barcode → SKU), `search`, `sales` (POST sale, GET day list), `sales/:id/receipt`. All need `pos:use`.
+  - `lib/stock.sellDirect` takes units from stock but only from unreserved units, and writes a `VENTE_BOUTIQUE` movement.
+  - Sales use the shared order counter (`AP-YYYY-NNNNNN`).
+  - Anonymous sales (empty phone) are handled in the order page, CSV export and phone formatting.
+  - Web duplicate detection now ignores counter sales.
+  - D-043.
+- **Tests:** server **210** (+23):
+  - lookup by barcode/SKU/404, and a draft can be sold; accent-insensitive search;
+  - sale at catalogue prices (a sent price is ignored), stock and movements, change;
+  - short cash, unknown item and reserved units are refused, and leave nothing behind;
+  - **two tills racing for the last unit → one 201, one 409**;
+  - optional phone is validated; an admin return restocks and a vendeur is refused;
+  - a vendeur sees only their own sales and receipts; the receipt width follows the setting; web orders have no ticket;
+  - +15 role-matrix cases; anonymous phone formatting.
+- **POS UI:** `/admin/caisse` (scan field, cart, cash panel, done screen with change to give back, « Ventes du jour » sheet); receipt component (58/80 mm, A4 option, in-page print); reprint page `/admin/caisse/ticket/:id`. The order page adapts for counter sales (reprint ticket, no delivery note or delivery line, cash received and change, « Sans téléphone »). The sidebar's « Vente boutique » link is live.
+- **Browser walkthrough** (headless Chrome, throwaway `qa-admin` / `qa-vendeur`; the dev DB was restored afterwards):
+  - Vendeur at 360 px: the scanner typed with focus on the page title still landed in the scan field; the same barcode twice gave qty 2; an unknown code showed a message; a typed name gave a result list; round-cash button → F9 → change to give back; print emulation showed only the ticket; day list.
+  - Admin at 1440 px: SKU scan; the stock cap stopped at the last Creed Aventus; short cash blocked the button with "Il manque …"; optional phone → Ctrl+Entrée; whole-shop day list; ticket reprint page; counter-sale order page.
+  - No page errors. The only console messages were the expected 404s for codes that don't exist.
+  - Bugs found and fixed:
+    - The reprint page's « Format A4 » label and « Fermer » button were invisible (light shop text colour outside the admin wrapper).
+    - The counter-sale order page showed a « Livraison 0 DA » line and « À encaisser » for money already taken.
+    - The day total overflowed its box at 360 px.
+- **Impeccable:** the hook ran on every new file with no findings. A detector run on the rendered till and ticket found only the known false positives (padded-children wrappers, storefront marquee CSS).
+- `pnpm check`: green (lint, typecheck, 226 tests, `pnpm audit --prod`: no known vulnerabilities).

@@ -1,0 +1,149 @@
+import type { Prisma } from "../../generated/prisma/client.js";
+import { audit } from "../../lib/audit.js";
+import { badRequest, forbidden, notFound } from "../../lib/errors.js";
+import { lineTotal, sumDa } from "../../lib/money.js";
+import { prisma } from "../../lib/prisma.js";
+import { can } from "../../lib/roles.js";
+import { sellDirect } from "../../lib/stock.js";
+import { fold } from "../../lib/text.js";
+import { invalidateCache } from "../../lib/cache.js";
+import type { AuthUser } from "../../middleware/auth.js";
+import { nextNumber, variantLabel } from "../store/checkout.service.js";
+import type { SaleInput } from "./pos.schema.js";
+
+/**
+ * The counter sells what is on the shelf: any active size of a product that is not deleted,
+ * online or not (a draft can already be in the shop). Units reserved by web orders are never sold.
+ */
+const sellableWhere = { isActive: true, product: { deletedAt: null } } satisfies Prisma.VariantWhereInput;
+
+const itemSelect = {
+  id: true, sku: true, concentration: true, size: true, sizeUnit: true, priceDa: true, compareAtDa: true, stock: true, reserved: true,
+  barcodes: { select: { code: true } },
+  product: { select: { id: true, nameFr: true, status: true, brand: { select: { name: true } }, images: { take: 1, orderBy: { sort: "asc" }, select: { url: true } } } },
+} satisfies Prisma.VariantSelect;
+
+type Row = Prisma.VariantGetPayload<{ select: typeof itemSelect }>;
+const toItem = (v: Row) => ({
+  variantId: v.id, sku: v.sku, label: variantLabel(v), name: `${v.product.brand.name} ${v.product.nameFr}`, priceDa: v.priceDa,
+  available: Math.max(0, v.stock - v.reserved), image: v.product.images[0]?.url ?? null, online: v.product.status === "ACTIVE",
+  barcode: v.barcodes[0]?.code ?? null,
+});
+
+/** Scanner input: exact barcode first, then SKU (labels printed in the shop). */
+export async function lookup(code: string) {
+  const byBarcode = await prisma.barcode.findUnique({ where: { code }, select: { variant: { select: { ...itemSelect, isActive: true, product: { select: { ...itemSelect.product.select, deletedAt: true } } } } } });
+  const v =
+    byBarcode && byBarcode.variant.isActive && !byBarcode.variant.product.deletedAt
+      ? byBarcode.variant
+      : await prisma.variant.findFirst({ where: { ...sellableWhere, sku: code.toUpperCase() }, select: itemSelect });
+  if (!v) throw notFound(`Aucun article pour le code ${code}`);
+  return toItem(v as Row);
+}
+
+/** Typed search for items without a label: brand, name, SKU (accent-insensitive). */
+export async function search(q: string) {
+  const needle = fold(q);
+  const rows = await prisma.variant.findMany({ where: sellableWhere, select: itemSelect, orderBy: [{ product: { nameFr: "asc" } }, { sort: "asc" }] });
+  return rows.filter((v) => fold(`${v.product.brand.name} ${v.product.nameFr} ${v.sku}`).includes(needle)).slice(0, 20).map(toItem);
+}
+
+export async function sell(by: AuthUser, input: SaleInput, ip?: string) {
+  const sale = await prisma.$transaction(async (tx) => {
+    const variants = await tx.variant.findMany({ where: { ...sellableWhere, id: { in: input.items.map((i) => i.variantId) } }, select: itemSelect });
+    // Prices always come from the catalogue, never from the till (SECURITY.md).
+    const lines = input.items.map((i) => {
+      const v = variants.find((x) => x.id === i.variantId);
+      if (!v) throw badRequest("Un article du panier n’est plus en vente. Retirez-le et scannez à nouveau.");
+      return { v, qty: i.qty, name: `${v.product.brand.name} ${v.product.nameFr}`, label: variantLabel(v), lineTotalDa: lineTotal(v.priceDa, i.qty) };
+    });
+    const totalDa = sumDa(lines.map((l) => l.lineTotalDa));
+    const received = input.amountReceivedDa ?? totalDa;
+    if (received < totalDa) throw badRequest(`Montant reçu insuffisant : il manque ${totalDa - received} DA.`);
+
+    const settings = await tx.setting.findUnique({ where: { key: "orders" } });
+    const prefix = (settings?.value as { numberPrefix?: string } | null)?.numberPrefix ?? "AP";
+    const order = await tx.order.create({
+      data: {
+        number: await nextNumber(tx, prefix),
+        source: "BOUTIQUE",
+        status: "LIVREE",
+        customerName: input.customerName || "Client boutique",
+        phone: input.phone,
+        phoneNormalized: input.phone,
+        deliveryMode: "PICKUP",
+        note: input.note || null,
+        subtotalDa: totalDa,
+        deliveryFeeDa: 0,
+        discountDa: 0,
+        totalDa,
+        paymentMethod: "CASH",
+        amountReceivedDa: received,
+        sellerId: by.id,
+        confirmedAt: new Date(),
+        deliveredAt: new Date(),
+        items: {
+          create: lines.map((l) => ({
+            variantId: l.v.id, qty: l.qty, unitPriceDa: l.v.priceDa, lineTotalDa: l.lineTotalDa, productNameSnapshot: l.name, variantLabelSnapshot: l.label,
+          })),
+        },
+        statusEvents: { create: { toStatus: "LIVREE", userId: by.id, note: "Vente boutique" } },
+      },
+      select: { id: true, number: true, totalDa: true, amountReceivedDa: true },
+    });
+    for (const l of lines) await sellDirect(tx, l.v.id, l.qty, `${l.name} ${l.label}`, { orderId: order.id, userId: by.id, note: order.number });
+    await audit(tx, { userId: by.id, action: "pos.sale", entity: "Order", entityId: order.id, diff: { number: order.number, totalDa, lines: lines.length }, ip });
+    return { ...order, changeDa: received - totalDa };
+  });
+  invalidateCache(); // availability changed on the shop
+  return sale;
+}
+
+/** Algiers is UTC+1 all year. */
+const dayBounds = (day?: string) => {
+  const d = day ?? new Date(Date.now() + 3_600_000).toISOString().slice(0, 10);
+  const start = new Date(`${d}T00:00:00+01:00`);
+  return { day: d, start, end: new Date(start.getTime() + 86_400_000) };
+};
+
+/** One day of counter sales. A vendeur only ever sees their own (D-015). */
+export async function sales(by: AuthUser, q: { day?: string; seller: "me" | "all" }) {
+  const { day, start, end } = dayBounds(q.day);
+  const mineOnly = q.seller === "me" || !can(by.role, "dashboard:read");
+  const rows = await prisma.order.findMany({
+    where: { source: "BOUTIQUE", createdAt: { gte: start, lt: end }, ...(mineOnly ? { sellerId: by.id } : {}) },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true, number: true, createdAt: true, status: true, totalDa: true, amountReceivedDa: true, customerName: true,
+      seller: { select: { name: true } }, items: { select: { qty: true, productNameSnapshot: true, variantLabelSnapshot: true } },
+    },
+  });
+  const kept = rows.filter((r) => r.status === "LIVREE");
+  return {
+    day, scope: mineOnly ? "me" : "all",
+    totals: { count: kept.length, totalDa: sumDa(kept.map((r) => r.totalDa)), units: kept.reduce((s, r) => s + r.items.reduce((a, i) => a + i.qty, 0), 0) },
+    items: rows,
+  };
+}
+
+/** Everything a receipt needs, in one call (store info + paper width are not readable by vendeurs otherwise). */
+export async function receipt(by: AuthUser, id: string) {
+  const o = await prisma.order.findUnique({
+    where: { id },
+    select: {
+      id: true, number: true, source: true, status: true, createdAt: true, customerName: true, totalDa: true, amountReceivedDa: true, sellerId: true,
+      seller: { select: { name: true } }, items: { orderBy: { id: "asc" }, select: { id: true, qty: true, unitPriceDa: true, lineTotalDa: true, productNameSnapshot: true, variantLabelSnapshot: true } },
+    },
+  });
+  if (!o || o.source !== "BOUTIQUE") throw notFound("Ticket introuvable");
+  if (!can(by.role, "orders:write") && o.sellerId !== by.id) throw forbidden();
+  const settings = await prisma.setting.findMany({ where: { key: { in: ["store", "pos"] } } });
+  const get = (k: string) => settings.find((s) => s.key === k)?.value as Record<string, unknown> | undefined;
+  const store = get("store") ?? {};
+  const { sellerId: _s, ...sale } = o;
+  return {
+    sale: { ...sale, changeDa: (o.amountReceivedDa ?? o.totalDa) - o.totalDa },
+    store: { name: store.name ?? "Amir Parfume", nameAr: store.nameAr ?? null, addressFr: store.addressFr ?? null, phone: store.phone ?? null, legal: store.legal ?? null },
+    receiptWidthMm: (get("pos")?.receiptWidthMm as number | undefined) === 58 ? 58 : 80,
+  };
+}

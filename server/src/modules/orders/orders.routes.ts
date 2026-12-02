@@ -1,0 +1,69 @@
+import { Router } from "express";
+import { actor, requirePermission } from "../../middleware/auth.js";
+import { validate } from "../../middleware/validate.js";
+import {
+  blacklistParam, blacklistSchema, callSchema, detailsSchema, exportQuery, idParam, itemsSchema, orderListQuery, statusSchema,
+  type OrderFilters,
+} from "./orders.schema.js";
+import * as orders from "./orders.service.js";
+
+export const ordersRouter = Router();
+
+ordersRouter.get("/", requirePermission("orders:read"), validate({ query: orderListQuery }), async (req, res) => {
+  res.set("Cache-Control", "no-store").json(await orders.list(req.query as never));
+});
+
+ordersRouter.get("/pulse", requirePermission("orders:read"), async (_req, res) => {
+  res.set("Cache-Control", "no-store").json(await orders.pulse());
+});
+
+ordersRouter.get("/queue", requirePermission("orders:read"), async (_req, res) => {
+  res.set("Cache-Control", "no-store").json(await orders.queue());
+});
+
+// Customer data leaves the system here: admins only, and every export is audited.
+ordersRouter.get("/export.csv", requirePermission("orders:write"), validate({ query: exportQuery }), async (req, res) => {
+  const csv = await orders.exportCsv(req.query as unknown as OrderFilters, actor(req), req.ip);
+  const day = new Date().toISOString().slice(0, 10);
+  res
+    .set("Cache-Control", "no-store")
+    .set("Content-Type", "text/csv; charset=utf-8")
+    .set("Content-Disposition", `attachment; filename="commandes-${day}.csv"`)
+    .send(csv);
+});
+
+ordersRouter.get("/:id", requirePermission("orders:read"), validate({ params: idParam }), async (req, res) => {
+  res.set("Cache-Control", "no-store").json(await orders.detail(String(req.params.id)));
+});
+
+// Vendeurs may confirm or cancel (D-015); the service refuses any other move for them.
+ordersRouter.post("/:id/status", requirePermission("orders:confirm", "orders:write"), validate({ params: idParam, body: statusSchema }), async (req, res) => {
+  res.json(await orders.changeStatus(actor(req), String(req.params.id), req.body, req.ip));
+});
+
+ordersRouter.post("/:id/calls", requirePermission("orders:confirm", "orders:write"), validate({ params: idParam, body: callSchema }), async (req, res) => {
+  res.status(201).json(await orders.logCall(actor(req), String(req.params.id), req.body, req.ip));
+});
+
+ordersRouter.patch("/:id", requirePermission("orders:write"), validate({ params: idParam, body: detailsSchema }), async (req, res) => {
+  res.json(await orders.updateDetails(actor(req), String(req.params.id), req.body, req.ip));
+});
+
+ordersRouter.put("/:id/items", requirePermission("orders:write"), validate({ params: idParam, body: itemsSchema }), async (req, res) => {
+  res.json(await orders.updateItems(actor(req), String(req.params.id), req.body.items, req.ip));
+});
+
+export const blacklistRouter = Router();
+
+blacklistRouter.get("/", requirePermission("orders:write"), async (_req, res) => {
+  res.set("Cache-Control", "no-store").json({ items: await orders.blacklist.list() });
+});
+
+blacklistRouter.post("/", requirePermission("orders:write"), validate({ body: blacklistSchema }), async (req, res) => {
+  res.status(201).json(await orders.blacklist.add(actor(req), req.body.phone, req.body.reason, req.ip));
+});
+
+blacklistRouter.delete("/:phone", requirePermission("orders:write"), validate({ params: blacklistParam }), async (req, res) => {
+  await orders.blacklist.remove(actor(req), String(req.params.phone), req.ip);
+  res.status(204).end();
+});

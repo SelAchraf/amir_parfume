@@ -9,7 +9,7 @@ flowchart LR
   subgraph Browser
     S[Storefront<br/>SSR + hydrate]
     A[Admin /admin<br/>client-only, lazy bundle]
-    P[POS /admin/pos<br/>keyboard-wedge scanner]
+    P[POS /admin/caisse<br/>keyboard-wedge scanner]
   end
   subgraph VPS["Hostinger VPS (Ubuntu)"]
     N[nginx<br/>TLS, gzip/brotli, static cache]

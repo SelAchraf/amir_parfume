@@ -174,3 +174,38 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - **Phase 7 (SEO completion):** `sitemap.xml` and `robots.txt`. Meta, canonical, hreflang, Product/AggregateOffer, BreadcrumbList, Store and FAQPage JSON-LD are already live.
 - **Phase 8 (motion and performance):** Framer Motion (LazyMotion) page transitions, fly-to-cart, Lenis smooth scroll evaluation, per-locale dictionary splitting (both dictionaries ship today, about 6 KB), and a security-headers / CSP pass for the web app. The API already has its own CSP.
 - **Phase 5:** admin order list, confirmation queue, new-order sound and badge, stock adjustments, delivery-fee editor, CMS editor (sanitize on write; storefront rendering already sanitizes on the server).
+
+## D-038 — Order status flow and its stock effects (Phase 5)
+- **Flow:** Nouvelle → Confirmée | Annulée · Confirmée → Préparée | Expédiée | Annulée · Préparée → Expédiée | Annulée · Expédiée → Livrée | Retournée · Livrée → Retournée (7-day returns, D-010). Retournée and Annulée are final. Any other move is a 409.
+- **Stock:** a web order holds a reservation while Nouvelle, Confirmée or Préparée. Annulée releases it (`LIBERATION`). Expédiée turns it into a sale (`LIBERATION` + `VENTE_WEB`, stock and reserved both drop). Retournée puts the units back (`RETOUR`). All stock writes go through `server/src/lib/stock.ts`: guarded UPDATEs plus a movement row in the same transaction, so stock can never go negative or below what is reserved.
+- **Roles (D-015):** a Vendeur may only confirm or cancel an order that has not been prepared. Editing lines, fees and addresses, shipping, the blacklist and the CSV export need `orders:write`.
+- **Concurrency:** each status change is an UPDATE guarded by the previous status (and edits by `updatedAt`). If two people act at once, one wins and the other gets "La commande a été modifiée entre-temps".
+- **Call log:** the outcome drives the status. « Confirmée » confirms a new order. « Annulée » and « Faux numéro » cancel it with a reason. « À rappeler » requires a time, and the queue orders calls as: callbacks due → never called (oldest first) → already tried → callbacks later.
+
+## D-039 — "Automatic release" means automatic cancellation
+- **Context:** D-009 says unconfirmed orders release their stock after N days. Releasing the reservation while leaving the order « Nouvelle » would let it be confirmed later with no stock behind it.
+- **Decision:** an hourly job cancels web orders still « Nouvelle » after `settings.orders.autoReleaseUnconfirmedDays` (default 3, 0 = off) **with no call logged in that time**. The reason is recorded and the history line shows "Automatique".
+
+## D-040 — Order edits and customer data in the audit log
+- Edited lines keep the price the customer saw, and added lines take today's catalogue price. Lines can be changed only before shipping. Changing the wilaya or mode recomputes the fee from the rates unless a fee is typed, which is a manual override.
+- The audit log never copies customer data: changed personal fields (name, phone, address, note) are listed by name only, blacklisted phones are masked (`+2135****653`), and a CSV export records who exported it and which filters were used, never the rows.
+
+## D-041 — CSV product import: create only
+- One row per size. Rows with the same brand and name make one product. Missing brands are created, but categories must already exist. A product already in the catalogue is **skipped, never overwritten**. New products default to « Brouillon ». Initial stock is a `RECEPTION` movement (D-029).
+- A dry run validates the whole file (columns, values, barcode clashes in the file and in the database) and returns errors by line. The import runs only when the dry run is clean. The import reads UTF-8 or Windows-1252, the format French Excel saves by default, and the separator can be `;`, `,` or tab.
+
+## D-042 — Print documents, CMS pages, settings
+- **Invoice title:** the document is called « Facture » only once the shop's legal identifiers (RC, NIF, NIS, AI) are filled in Informations. Until then it is called « Bon de commande », so the shop never issues an incomplete invoice. The delivery note shows the amount to collect and signature boxes. Both are A4 browser prints.
+- **CMS:** pages are sanitized on write on the server, with the same allow-list as the storefront renderer, which sanitizes again on output. Pasting inserts plain text. The six pages linked from the footer keep a fixed address and cannot be deleted. Saving a page clears « À relire ». A renamed page gets a 301.
+- **Settings:** one form per key, validated by key and merged over the stored value. `orders.numberPrefix` is not editable because tracking validates `AP-YYYY-NNNNNN`. Opening hours now support « Fermé » days on the storefront too.
+- **New-order alerts (D-016):** the admin polls every 30 s while the tab is visible. A badge on « À confirmer », a count in the tab title, a banner and a synthesised two-note chime (no audio file) signal a new order. The chime can be muted, and that setting is remembered per browser.
+
+## D-043 — Counter sales (POS, Phase 6)
+- **What can be sold:** any active size of a product that is not deleted, online or not (a draft can already be on the shelf). Only unreserved units: `stock − reserved`. Units held by web orders are never sold at the counter. This is enforced by a guarded UPDATE, and two tills racing for the last unit are tested.
+- **The sale:** prices come from the catalogue, never from the till. It is recorded as an `Order` with `source BOUTIQUE`, `status LIVREE`, `paymentMethod CASH`, `deliveryMode PICKUP`, the seller, cash received and a `VENTE_BOUTIQUE` movement per line, in one transaction. Cash received must cover the total; an empty field means the exact amount. No discount at the till (D-008).
+- **Walk-in customers are anonymous:** name and phone are optional. Anonymous sales store an empty phone, and the order page never links them to each other. Duplicate detection on web orders now only compares web orders.
+- **Returns:** an admin records « Retournée » on the sale, which puts the units back (D-038). A vendeur cannot.
+- **Visibility (D-015):** « Ventes du jour » shows a vendeur only their own sales; admins can switch to the whole shop. A vendeur can reprint only their own tickets.
+- **Scanner:** any keyboard-wedge scanner. Keys typed while no field has focus are sent to the scan field, so a scan is never lost. Enter looks up a barcode, then a SKU, then falls back to a name search. Shortcuts: F2 (scan), F9 or Ctrl+Entrée (encaisser), Entrée (next customer), P (print).
+- **Receipt:** printed from the till page without a pop-up: the ticket is portalled and everything else is hidden in print. `@page` is sized to 58 or 80 mm (Informations setting), with an A4 option when there is no thermal printer. Automatic printing after each sale is an opt-in, remembered per till. The cart survives a page reload (localStorage on that till).
+- **Not done:** no idempotency key on a sale. The button is disabled while the request runs. If the network drops after the server saved the sale, the till shows an error and the sale appears in « Ventes du jour »; check there before ringing it up again.

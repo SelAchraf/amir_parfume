@@ -1,6 +1,8 @@
 import axios, { AxiosError } from "axios";
 import type {
-  Attribute, AttributeValue, AuditEntry, Brand, Category, Me, Note, Paged, ProductDetail, ProductImage, ProductInput, ProductRow, Role, StaffUser,
+  AllSettings, Attribute, AttributeValue, AuditEntry, BlacklistEntry, Brand, CallOutcome, Category, CmsPage, CmsPageRow, Commune, ImportReport, Me, Note,
+  OrderDetail, OrderList, OrderStatus, Paged, PosItem, ProductDetail, ProductImage, ProductInput, ProductRow, Pulse, QueueItem, ReceiptData, Role, SaleResult,
+  SalesDay, StaffUser, StockList, StockMovement, Wilaya,
 } from "~/types/admin";
 
 /** Admin API client (browser only). Sends the CSRF double-submit token on every write. */
@@ -84,6 +86,79 @@ export const users = {
   update: (id: string, body: Partial<Pick<StaffUser, "username" | "name" | "email" | "phone" | "role" | "isActive">>) => data<StaffUser>(adminApi.patch(`/admin/users/${id}`, body)),
   resetPassword: (id: string) => data<{ temporaryPassword: string }>(adminApi.post(`/admin/users/${id}/reset-password`)),
   audit: (params: Record<string, string | number | undefined>) => data<Paged<AuditEntry>>(adminApi.get("/admin/audit", { params })),
+};
+
+type Params = Record<string, string | number | undefined>;
+
+export const orders = {
+  list: (params: Params) => data<OrderList>(adminApi.get("/admin/orders", { params })),
+  queue: () => data<{ items: QueueItem[] }>(adminApi.get("/admin/orders/queue")).then((r) => r.items),
+  pulse: () => data<Pulse>(adminApi.get("/admin/orders/pulse")),
+  get: (id: string) => data<OrderDetail>(adminApi.get(`/admin/orders/${id}`)),
+  setStatus: (id: string, body: { status: OrderStatus; note?: string; cancelReason?: string; carrierName?: string; trackingNumber?: string }) =>
+    data<OrderDetail>(adminApi.post(`/admin/orders/${id}/status`, body)),
+  logCall: (id: string, body: { outcome: CallOutcome; note?: string; callbackAt?: string; cancelReason?: string }) =>
+    data<OrderDetail>(adminApi.post(`/admin/orders/${id}/calls`, body)),
+  update: (id: string, body: Record<string, unknown>) => data<OrderDetail>(adminApi.patch(`/admin/orders/${id}`, body)),
+  setItems: (id: string, items: { variantId: string; qty: number }[]) => data<OrderDetail>(adminApi.put(`/admin/orders/${id}/items`, { items })),
+  exportUrl: (params: Params) => {
+    const q = new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => Boolean(e[1])).map(([k, v]) => [k, String(v)]));
+    return `/api/v1/admin/orders/export.csv${q.size ? `?${q}` : ""}`;
+  },
+};
+
+export const blacklist = {
+  list: () => data<{ items: BlacklistEntry[] }>(adminApi.get("/admin/blacklist")).then((r) => r.items),
+  add: (phone: string, reason: string) => data<BlacklistEntry>(adminApi.post("/admin/blacklist", { phone, reason })),
+  remove: (phone: string) => adminApi.delete(`/admin/blacklist/${encodeURIComponent(phone)}`),
+};
+
+export const stock = {
+  list: (params: Params) => data<StockList>(adminApi.get("/admin/stock", { params })),
+  movements: (params: Params) => data<Paged<StockMovement>>(adminApi.get("/admin/stock/movements", { params })),
+  adjust: (body: { variantId: string; reason: "RECEPTION" | "RETOUR" | "CASSE"; quantity: number; note?: string } | { variantId: string; reason: "INVENTAIRE"; counted: number; note?: string }) =>
+    data<{ stock: number; reserved: number; available: number; delta: number }>(adminApi.post("/admin/stock/adjust", body)),
+  setThreshold: (id: string, lowStockThreshold: number) => adminApi.patch(`/admin/stock/${id}`, { lowStockThreshold }),
+  import: (file: File, dryRun: boolean) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return data<ImportReport>(adminApi.post(`/admin/stock/import?dryRun=${dryRun}`, fd, { timeout: 120_000 }));
+  },
+};
+
+export const delivery = {
+  list: () => data<{ items: Wilaya[]; ratesNeedReview: boolean }>(adminApi.get("/admin/delivery")),
+  update: (code: number, body: Partial<Pick<Wilaya, "homeFeeDa" | "deskFeeDa" | "homeEnabled" | "deskEnabled" | "delayMinDays" | "delayMaxDays">>) =>
+    data<Wilaya>(adminApi.patch(`/admin/delivery/${code}`, body)),
+  bulk: (body: { codes: number[]; set?: Record<string, number | boolean>; adjust?: { homeDa?: number; deskDa?: number } }) =>
+    data<{ updated: number }>(adminApi.post("/admin/delivery/bulk", body)),
+  /** Public endpoints, shared with checkout (readable by every role). */
+  rates: () => data<{ items: Omit<Wilaya, "_count">[] }>(adminApi.get("/store/delivery")).then((r) => r.items),
+  communes: (code: number) => data<{ items: Commune[] }>(adminApi.get(`/store/delivery/${code}/communes`)).then((r) => r.items),
+};
+
+export const settings = {
+  all: () => data<AllSettings>(adminApi.get("/admin/settings")),
+  save: <K extends keyof AllSettings>(key: K, value: NonNullable<AllSettings[K]>) => data<NonNullable<AllSettings[K]>>(adminApi.put(`/admin/settings/${key}`, value)),
+  /** Public store info (used by print documents, readable by every role). */
+  publicStore: () => data<{ store: AllSettings["store"] }>(adminApi.get("/store/settings")).then((r) => r.store),
+};
+
+export const pages = {
+  list: () => data<{ items: CmsPageRow[] }>(adminApi.get("/admin/pages")).then((r) => r.items),
+  get: (id: string) => data<CmsPage>(adminApi.get(`/admin/pages/${id}`)),
+  save: (body: Omit<CmsPage, "id" | "updatedAt" | "system" | "needsReview" | "slug"> & { slug?: string }, id?: string) =>
+    data<CmsPage>(id ? adminApi.put(`/admin/pages/${id}`, body) : adminApi.post("/admin/pages", body)),
+  remove: (id: string) => adminApi.delete(`/admin/pages/${id}`),
+};
+
+export const pos = {
+  lookup: (code: string) => data<PosItem>(adminApi.get("/admin/pos/lookup", { params: { code } })),
+  search: (q: string) => data<{ items: PosItem[] }>(adminApi.get("/admin/pos/search", { params: { q } })).then((r) => r.items),
+  sell: (body: { items: { variantId: string; qty: number }[]; amountReceivedDa?: number; customerName?: string; phone?: string; note?: string }) =>
+    data<SaleResult>(adminApi.post("/admin/pos/sales", body)),
+  sales: (params: { day?: string; seller?: "me" | "all" }) => data<SalesDay>(adminApi.get("/admin/pos/sales", { params })),
+  receipt: (id: string) => data<ReceiptData>(adminApi.get(`/admin/pos/sales/${id}/receipt`)),
 };
 
 function form(files: File[]) {

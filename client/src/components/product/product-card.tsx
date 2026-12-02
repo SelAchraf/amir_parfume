@@ -15,13 +15,13 @@ export function ProductCard({ card, priority, large }: { card: Card; priority?: 
   return (
     <article className="group relative flex flex-col gap-3">
       <Link to={path(`/parfum/${card.slug}`)} prefetch="intent" className="stage relative block overflow-hidden no-underline" aria-label={alt}>
-        <span className={large ? "block aspect-[5/4] lg:aspect-auto lg:h-full lg:min-h-105" : "block aspect-[4/5]"}>
+        <span className={large ? "block aspect-5/4 lg:aspect-auto lg:h-full lg:min-h-105" : "block aspect-4/5"}>
           <StageImage
             img={first}
             alt={alt}
             sizes={large ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 25vw, 50vw"}
             priority={priority}
-            className="absolute inset-0 size-full object-contain p-[8%] transition-[transform,opacity] duration-[640ms] ease-[var(--ease-expo)] group-hover:-translate-y-1.5 group-hover:scale-[1.02]"
+            className="absolute inset-0 size-full object-contain p-[8%] transition-[transform,opacity] duration-640 ease-expo group-hover:-translate-y-1.5 group-hover:scale-[1.02]"
           />
           {second && (
             <StageImage img={second} alt="" sizes="25vw" className="absolute inset-0 size-full object-contain p-[8%] opacity-0 transition-opacity duration-500 group-hover:opacity-100" />

@@ -55,7 +55,7 @@ export const absUrl = (p: string) => new URL(p, SITE_URL).toString();
 /** Store / LocalBusiness from public settings (SEO.md §4). */
 export function storeJsonLd(settings: {
   store: { name: string; addressFr: string; geo: { lat: number; lng: number }; phone: string; mapsUrl: string } | null;
-  hours: { day: number; open?: string; close?: string; allDay?: boolean }[] | null;
+  hours: { day: number; open?: string; close?: string; allDay?: boolean; closed?: boolean }[] | null;
   socials: { instagram?: string; tiktok?: string } | null;
 }) {
   const s = settings.store;
@@ -74,7 +74,7 @@ export function storeJsonLd(settings: {
     hasMap: s.mapsUrl,
     paymentAccepted: "Cash",
     currenciesAccepted: "DZD",
-    openingHoursSpecification: (settings.hours ?? []).map((h) => ({
+    openingHoursSpecification: (settings.hours ?? []).filter((h) => !h.closed).map((h) => ({
       "@type": "OpeningHoursSpecification",
       dayOfWeek: `https://schema.org/${DAYS[h.day]}`,
       opens: h.allDay ? "00:00" : h.open,

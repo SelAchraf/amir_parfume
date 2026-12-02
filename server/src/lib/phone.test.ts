@@ -20,3 +20,7 @@ describe("formatAlgerianMobile", () => {
   it("groups digits for display", () =>
     expect(formatAlgerianMobile("+213540567653")).toBe("0540 56 76 53"));
 });
+
+describe("formatAlgerianMobile (anonymous sale)", () => {
+  it("leaves an empty phone empty", () => expect(formatAlgerianMobile("")).toBe(""));
+});

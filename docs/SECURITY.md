@@ -25,7 +25,7 @@ Built in from Phase 2. Every phase's definition of done includes "no unguarded r
 
 **Authorization**
 - [x] Every `/api/v1/admin/*` route declares a permission. A test enumerates the router and fails on any route without one.
-- [x] Role matrix (D-015) is covered by tests: each role gets 403 where it should (catalog, users, audit, uploads; orders/POS routes are added as they are built)
+- [x] Role matrix (D-015) is covered by tests: each role gets 403 where it should (catalog, users, audit, uploads, orders, stock, delivery, settings, pages, POS)
 - [ ] (Phase 5–7) Vendeur queries are scoped to `createdById = self` for sales and dashboard
 - [ ] Cost prices: not tracked (D-015), so nothing to hide
 

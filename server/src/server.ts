@@ -2,6 +2,7 @@ import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { logger } from "./lib/logger.js";
 import { prisma } from "./lib/prisma.js";
+import { autoReleaseUnconfirmed } from "./modules/orders/orders.service.js";
 
 const app = createApp();
 const server = app.listen(env.PORT, () => logger.info({ port: env.PORT }, "api listening"));
@@ -15,7 +16,17 @@ async function sweepSessions() {
     logger.error({ err }, "session sweep failed");
   }
 }
-const sweep = setInterval(sweepSessions, 60 * 60 * 1000);
+/** Hourly: cancel web orders left unconfirmed past the configured delay, releasing their stock (D-009). */
+async function releaseStaleOrders() {
+  try {
+    const count = await autoReleaseUnconfirmed();
+    if (count) logger.info({ count }, "unconfirmed orders released");
+  } catch (err) {
+    logger.error({ err }, "auto-release failed");
+  }
+}
+const hourly = () => void sweepSessions().then(releaseStaleOrders);
+const sweep = setInterval(hourly, 60 * 60 * 1000);
 sweep.unref();
 
 function shutdown(signal: string) {

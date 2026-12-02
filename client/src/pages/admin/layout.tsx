@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, Outlet, redirect, useLocation, useNavigate, useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/layout";
 import { auth, toApiError } from "~/services/admin";
 import type { Me, Permission } from "~/types/admin";
 import { ROLES } from "~/components/admin/labels";
 import { Spinner, ToastProvider, cx } from "~/components/admin/ui";
+import { useOrderAlerts } from "~/components/admin/order-alerts";
 
 export const meta: Route.MetaFunction = () => [{ title: "Administration — Amir Parfume" }, { name: "robots", content: "noindex,nofollow" }];
 
@@ -38,12 +39,13 @@ export const useCan = () => {
   return (p: Permission) => me.permissions.includes(p);
 };
 
-type Item = { to: string; label: string; perm: Permission; end?: boolean; soon?: string };
+type Item = { to: string; label: string; perm: Permission; end?: boolean; soon?: string; badge?: boolean };
 const NAV: { group: string; items: Item[] }[] = [
   { group: "Activité", items: [
     { to: "/admin", label: "Tableau de bord", perm: "catalog:read", end: true },
-    { to: "/admin/commandes", label: "Commandes", perm: "orders:read", soon: "Phase 5" },
-    { to: "/admin/caisse", label: "Vente boutique", perm: "pos:use", soon: "Phase 6" },
+    { to: "/admin/commandes/a-confirmer", label: "À confirmer", perm: "orders:read", badge: true },
+    { to: "/admin/commandes", label: "Commandes", perm: "orders:read", end: true },
+    { to: "/admin/caisse", label: "Vente boutique", perm: "pos:use" },
   ]},
   { group: "Catalogue", items: [
     { to: "/admin/produits", label: "Produits", perm: "catalog:read" },
@@ -51,12 +53,13 @@ const NAV: { group: string; items: Item[] }[] = [
     { to: "/admin/marques", label: "Marques", perm: "catalog:read" },
     { to: "/admin/attributs", label: "Attributs", perm: "catalog:read" },
     { to: "/admin/notes", label: "Notes olfactives", perm: "catalog:read" },
-    { to: "/admin/stock", label: "Stock", perm: "stock:read", soon: "Phase 5" },
+    { to: "/admin/stock", label: "Stock", perm: "stock:read" },
   ]},
   { group: "Boutique", items: [
-    { to: "/admin/livraison", label: "Frais de livraison", perm: "delivery:write", soon: "Phase 5" },
-    { to: "/admin/pages", label: "Pages", perm: "pages:write", soon: "Phase 5" },
-    { to: "/admin/reglages", label: "Informations", perm: "settings:write", soon: "Phase 5" },
+    { to: "/admin/livraison", label: "Frais de livraison", perm: "delivery:write" },
+    { to: "/admin/pages", label: "Pages", perm: "pages:write" },
+    { to: "/admin/reglages", label: "Informations", perm: "settings:write" },
+    { to: "/admin/numeros-bloques", label: "Numéros bloqués", perm: "orders:write" },
     { to: "/admin/utilisateurs", label: "Utilisateurs", perm: "users:read" },
   ]},
 ];
@@ -68,6 +71,15 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
   // Below lg the navigation collapses behind a menu button (desktop-first admin, D-017).
   const [menu, setMenu] = useState<{ open: boolean; at: string }>({ open: false, at: pathname });
   const menuOpen = menu.open && menu.at === pathname;
+  const alerts = useOrderAlerts(user.permissions.includes("orders:read"));
+  // Unread count in the tab title, re-applied after each route sets its own title.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const base = document.title.replace(/^\(\d+\) /, "");
+      document.title = alerts.toConfirm ? `(${alerts.toConfirm}) ${base}` : base;
+    }, 50);
+    return () => clearTimeout(t);
+  }, [alerts.toConfirm, pathname]);
   const logout = async () => {
     await auth.logout().catch(() => undefined);
     navigate("/admin/connexion");
@@ -119,7 +131,14 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
                               )
                             }
                           >
-                            {i.label}
+                            <span className="flex items-center justify-between gap-2">
+                              {i.label}
+                              {i.badge && alerts.toConfirm ? (
+                                <span className="bg-accent text-noir num min-w-6 rounded-full px-1.5 text-center text-micro leading-5 font-bold" aria-label={`${alerts.toConfirm} à confirmer`}>
+                                  {alerts.toConfirm}
+                                </span>
+                              ) : null}
+                            </span>
                           </NavLink>
                         </li>
                       ),
@@ -134,13 +153,33 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
               {user.name}
             </NavLink>
             <p className="text-fumee text-xs">{user.username} · {ROLES[user.role]}</p>
-            <button type="button" onClick={logout} className="text-fumee hover:text-ivoire mt-2 text-xs underline">
-              Se déconnecter
-            </button>
+            <div className="mt-2 flex gap-4">
+              <button type="button" onClick={logout} className="text-fumee hover:text-ivoire text-xs underline">
+                Se déconnecter
+              </button>
+              {user.permissions.includes("orders:read") && (
+                <button type="button" onClick={alerts.toggleMute} aria-pressed={!alerts.muted} className="text-fumee hover:text-ivoire text-xs underline">
+                  {alerts.muted ? "Activer le son" : "Couper le son"}
+                </button>
+              )}
+            </div>
           </div>
         </aside>
         <main id="admin-main" className="min-w-0 px-4 py-6 sm:px-8 sm:py-8">
-          <Outlet />
+          {alerts.fresh && (
+            <div role="status" className="bg-encre text-blanc mb-5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xs px-4 py-2.5 text-sm">
+              <span>
+                Nouvelle commande <strong className="num">{alerts.fresh}</strong> reçue sur le site.
+              </span>
+              <NavLink to="/admin/commandes/a-confirmer" onClick={alerts.dismiss} className="text-accent font-semibold">
+                Ouvrir la file d’appels
+              </NavLink>
+              <button type="button" onClick={alerts.dismiss} className="text-fumee hover:text-blanc ms-auto text-xs underline">
+                Masquer
+              </button>
+            </div>
+          )}
+          <Outlet context={alerts} />
         </main>
       </div>
     </ToastProvider>

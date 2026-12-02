@@ -1,0 +1,170 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import request from "supertest";
+import { createApp } from "../../app.js";
+import { invalidateCache } from "../../lib/cache.js";
+import { prisma } from "../../lib/prisma.js";
+import { resetDb } from "../../test/db.js";
+import { seedStore } from "../../test/catalog-fixture.js";
+import { loginAs, type Session } from "../../test/admin-session.js";
+import { autoReleaseUnconfirmed } from "./orders.service.js";
+
+const app = createApp();
+let fx: Awaited<ReturnType<typeof seedStore>>;
+let admin: Session;
+let vendeur: Session;
+let kh100: string;
+let kh10: string;
+let asad: string;
+
+beforeEach(async () => {
+  await resetDb();
+  invalidateCache();
+  fx = await seedStore();
+  admin = await loginAs(app, "ADMIN");
+  vendeur = await loginAs(app, "VENDEUR");
+  kh100 = fx.khamrah.variants.find((v) => v.sku === "KH-100")!.id;
+  kh10 = fx.khamrah.variants.find((v) => v.sku === "KH-10")!.id;
+  asad = fx.asad.variants[0]!.id;
+});
+
+let phoneSeq = 10;
+async function place(items: { variantId: string; qty: number }[] = [{ variantId: kh100, qty: 2 }], phone = `06612345${phoneSeq++}`) {
+  const res = await request(app)
+    .post("/api/v1/store/orders")
+    .send({ items, name: "Yasmine B.", phone, wilayaCode: 16, communeId: 582, deliveryMode: "HOME", address: "12 rue des Oliviers", elapsedMs: 25_000 })
+    .expect(201);
+  return (await prisma.order.findUniqueOrThrow({ where: { number: res.body.number } })).id;
+}
+const variant = (id: string) => prisma.variant.findUniqueOrThrow({ where: { id }, select: { stock: true, reserved: true } });
+const A = "/api/v1/admin/orders";
+
+describe("status flow and stock", () => {
+  it("phone confirmation by a vendeur, shipping turns the reservation into a sale, a return restocks", async () => {
+    const id = await place();
+    expect(await variant(kh100)).toEqual({ stock: 5, reserved: 2 });
+
+    const queue = await vendeur.get(`${A}/queue`).expect(200);
+    expect(queue.body.items).toHaveLength(1);
+    expect(queue.body.items[0]).toMatchObject({ group: "new", attempts: 0, blacklisted: false });
+    expect((await vendeur.get(`${A}/pulse`).expect(200)).body.toConfirm).toBe(1);
+
+    const confirmed = await vendeur.post(`${A}/${id}/calls`, { outcome: "CONFIRMEE", note: "OK pour demain" }).expect(201);
+    expect(confirmed.body.status).toBe("CONFIRMEE");
+    expect(confirmed.body.confirmedAt).toBeTruthy();
+    expect(confirmed.body.callAttempts).toHaveLength(1);
+
+    // D-015: a vendeur stops at Confirmée.
+    await vendeur.post(`${A}/${id}/status`, { status: "PREPAREE" }).expect(403);
+
+    await admin.post(`${A}/${id}/status`, { status: "PREPAREE" }).expect(200);
+    const shipped = await admin.post(`${A}/${id}/status`, { status: "EXPEDIEE", carrierName: "Yalidine", trackingNumber: "YAL-123" }).expect(200);
+    expect(shipped.body).toMatchObject({ status: "EXPEDIEE", carrierName: "Yalidine", trackingNumber: "YAL-123" });
+    expect(await variant(kh100)).toEqual({ stock: 3, reserved: 0 });
+    expect(await prisma.stockMovement.count({ where: { orderId: id, reason: "VENTE_WEB", delta: -2 } })).toBe(1);
+
+    await admin.post(`${A}/${id}/status`, { status: "LIVREE" }).expect(200);
+    const back = await admin.post(`${A}/${id}/status`, { status: "RETOURNEE", note: "Refusé à la porte" }).expect(200);
+    expect(back.body.next).toEqual([]);
+    expect(await variant(kh100)).toEqual({ stock: 5, reserved: 0 });
+    expect(back.body.statusEvents.map((e: { toStatus: string }) => e.toStatus)).toEqual(["NOUVELLE", "CONFIRMEE", "PREPAREE", "EXPEDIEE", "LIVREE", "RETOURNEE"]);
+  });
+
+  it("cancelling needs a reason and releases the reservation; impossible moves are refused", async () => {
+    const id = await place();
+    await admin.post(`${A}/${id}/status`, { status: "LIVREE" }).expect(409);
+    await admin.post(`${A}/${id}/status`, { status: "ANNULEE" }).expect(400);
+    const res = await vendeur.post(`${A}/${id}/status`, { status: "ANNULEE", cancelReason: "Client injoignable" }).expect(200);
+    expect(res.body).toMatchObject({ status: "ANNULEE", cancelReason: "Client injoignable" });
+    expect(await variant(kh100)).toEqual({ stock: 5, reserved: 0 });
+    await admin.post(`${A}/${id}/status`, { status: "CONFIRMEE" }).expect(409);
+  });
+
+  it("a wrong number cancels from the call log; a callback goes to the top of the queue when due", async () => {
+    const a = await place();
+    const b = await place([{ variantId: asad, qty: 1 }]);
+    await vendeur.post(`${A}/${a}/calls`, { outcome: "RAPPELER" }).expect(400); // when to call back is required
+    await vendeur.post(`${A}/${a}/calls`, { outcome: "RAPPELER", callbackAt: new Date(Date.now() - 60_000).toISOString() }).expect(201);
+    const q = await vendeur.get(`${A}/queue`).expect(200);
+    expect(q.body.items.map((i: { id: string; group: string }) => [i.id, i.group])).toEqual([[a, "due"], [b, "new"]]);
+
+    const wrong = await vendeur.post(`${A}/${b}/calls`, { outcome: "FAUX_NUMERO" }).expect(201);
+    expect(wrong.body).toMatchObject({ status: "ANNULEE", cancelReason: "Faux numéro" });
+    expect(await variant(asad)).toEqual({ stock: 3, reserved: 0 });
+  });
+
+  it("auto-releases web orders left unconfirmed past the configured delay", async () => {
+    const old = await place();
+    const fresh = await place([{ variantId: asad, qty: 1 }]);
+    await prisma.order.update({ where: { id: old }, data: { createdAt: new Date(Date.now() - 4 * 86_400_000) } });
+    await prisma.setting.update({ where: { key: "orders" }, data: { value: { autoReleaseUnconfirmedDays: 3, duplicateWindowMinutes: 30, numberPrefix: "AP" } } });
+    expect(await autoReleaseUnconfirmed()).toBe(1);
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: old } })).status).toBe("ANNULEE");
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: fresh } })).status).toBe("NOUVELLE");
+    expect(await variant(kh100)).toEqual({ stock: 5, reserved: 0 });
+  });
+});
+
+describe("edits", () => {
+  it("edits lines: old lines keep their price, new ones take today's, reservations follow", async () => {
+    const id = await place([{ variantId: kh100, qty: 1 }]);
+    await prisma.variant.update({ where: { id: kh100 }, data: { priceDa: 9999 } });
+    await admin.put(`${A}/${id}/items`, { items: [{ variantId: kh100, qty: 9 }] }).expect(409); // only 5 in stock
+    const res = await admin.put(`${A}/${id}/items`, { items: [{ variantId: kh100, qty: 2 }, { variantId: asad, qty: 1 }] }).expect(200);
+    expect(res.body.subtotalDa).toBe(2 * 6900 + 4800);
+    expect(res.body.totalDa).toBe(2 * 6900 + 4800 + 400);
+    expect(await variant(kh100)).toEqual({ stock: 5, reserved: 2 });
+    expect(await variant(asad)).toEqual({ stock: 3, reserved: 1 });
+
+    const less = await admin.put(`${A}/${id}/items`, { items: [{ variantId: asad, qty: 1 }] }).expect(200);
+    expect(less.body.items).toHaveLength(1);
+    expect(await variant(kh100)).toEqual({ stock: 5, reserved: 0 });
+    await vendeur.put(`${A}/${id}/items`, { items: [{ variantId: kh10, qty: 1 }] }).expect(403);
+  });
+
+  it("changing wilaya and mode recomputes the fee; the audit trail names personal fields without copying them", async () => {
+    const id = await place();
+    const res = await admin.patch(`${A}/${id}`, { wilayaCode: 11, communeId: 900, deliveryMode: "DESK", phone: "0770 11 22 33", address: "" }).expect(200);
+    expect(res.body).toMatchObject({ deliveryFeeDa: 1000, deliveryMode: "DESK", address: null, phoneNormalized: "+213770112233", totalDa: 2 * 6900 + 1000 });
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { action: "order.update", entityId: id } });
+    expect(JSON.stringify(log.diff)).not.toContain("770112233");
+    expect(log.diff).toMatchObject({ personal: expect.arrayContaining(["phone", "address"]), deliveryFeeDa: [400, 1000] });
+
+    await admin.patch(`${A}/${id}`, { wilayaCode: 16 }).expect(400); // commune must follow the wilaya
+    await admin.patch(`${A}/${id}`, { deliveryFeeDa: 0 }).expect(200);
+    await vendeur.patch(`${A}/${id}`, { deliveryFeeDa: 100 }).expect(403);
+  });
+});
+
+describe("list, export, blacklist", () => {
+  it("filters by phone digits and status, and exports CSV for admins only", async () => {
+    const id = await place([{ variantId: kh100, qty: 1 }], "0550 99 88 77");
+    await place([{ variantId: asad, qty: 1 }]);
+    await prisma.order.update({ where: { id }, data: { customerName: "=HYPERLINK(\"x\")" } });
+    const list = await vendeur.get(`${A}?q=99 88 77`).expect(200);
+    expect(list.body.items.map((o: { id: string }) => o.id)).toEqual([id]);
+    expect(list.body.statusCounts).toEqual({ NOUVELLE: 2 });
+    expect((await vendeur.get(`${A}?status=LIVREE`).expect(200)).body.total).toBe(0);
+
+    await vendeur.get(`${A}/export.csv`).expect(403);
+    const csv = await admin.get(`${A}/export.csv?status=NOUVELLE`).expect(200);
+    expect(csv.headers["content-type"]).toContain("text/csv");
+    expect(csv.text.startsWith("\uFEFFN° commande;")).toBe(true);
+    expect(csv.text).toContain(`"'=HYPERLINK(""x"")"`); // formula neutralised
+    expect(csv.text).toContain("0550 99 88 77");
+    expect(await prisma.auditLog.count({ where: { action: "order.export" } })).toBe(1);
+  });
+
+  it("blocks a number for web orders until it is removed", async () => {
+    await vendeur.post("/api/v1/admin/blacklist", { phone: "0661 00 00 01" }).expect(403);
+    await admin.post("/api/v1/admin/blacklist", { phone: "0661 00 00 01", reason: "Refus répétés" }).expect(201);
+    const listed = await admin.get("/api/v1/admin/blacklist").expect(200);
+    expect(listed.body.items[0]).toMatchObject({ phoneNormalized: "+213661000001", phoneDisplay: "0661 00 00 01" });
+    await request(app)
+      .post("/api/v1/store/orders")
+      .send({ items: [{ variantId: kh100, qty: 1 }], name: "X Y", phone: "0661000001", wilayaCode: 16, communeId: 582, deliveryMode: "DESK", elapsedMs: 9000 })
+      .expect(422);
+    await admin.del(`/api/v1/admin/blacklist/${encodeURIComponent("+213661000001")}`).expect(204);
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { action: "blacklist.add" } });
+    expect(JSON.stringify(log.diff)).not.toContain("661000001");
+  });
+});

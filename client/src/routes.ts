@@ -25,8 +25,23 @@ const pages = (suffix = "") => [
 
 export default [
   route("admin/connexion", "pages/admin/login.tsx"),
+  // Print documents render without the admin chrome (A4 / A5 sheet).
+  route("admin/commandes/:id/imprimer", "pages/admin/order-print.tsx"),
+  route("admin/caisse/ticket/:id", "pages/admin/pos-ticket.tsx"),
   route("admin", "pages/admin/layout.tsx", { id: "admin" }, [
     index("pages/admin/dashboard.tsx"),
+    route("caisse", "pages/admin/pos.tsx"),
+    route("commandes", "pages/admin/orders.tsx"),
+    route("commandes/a-confirmer", "pages/admin/order-queue.tsx"),
+    route("commandes/:id", "pages/admin/order.tsx"),
+    route("numeros-bloques", "pages/admin/blacklist.tsx"),
+    route("stock", "pages/admin/stock.tsx"),
+    route("stock/import", "pages/admin/stock-import.tsx"),
+    route("livraison", "pages/admin/delivery.tsx"),
+    route("reglages", "pages/admin/settings.tsx"),
+    route("pages", "pages/admin/pages.tsx"),
+    route("pages/nouvelle", "pages/admin/page-edit.tsx", { id: "admin-page-new" }),
+    route("pages/:id", "pages/admin/page-edit.tsx", { id: "admin-page-edit" }),
     route("produits", "pages/admin/products.tsx"),
     route("produits/nouveau", "pages/admin/product-edit.tsx", { id: "admin-product-new" }),
     route("produits/:id", "pages/admin/product-edit.tsx", { id: "admin-product-edit" }),

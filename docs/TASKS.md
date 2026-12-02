@@ -31,7 +31,7 @@
 - [x] Admin UI (French, client-only, lazy; light surface D-027): login, shell with role-filtered nav, dashboard (catalogue counts + low stock), products list (search incl. barcode, filters, sort, bulk, pagination), product editor (variants, scanner-friendly barcode chips, notes pyramid, attributes, images drag-to-reorder, SEO counters, unsaved-changes guard), categories, brands, attributes, notes, users + activity, my account
 - [x] Login switched to identifiant + mot de passe; full name, phone and email on each account; "Mes informations" self-service (D-032)
 - [ ] **Owner:** try the admin: `pnpm --filter server user:recover -- --username owner`, log in with `owner`, then fill in "Mon compte"
-- Deferred: CSV product import (with Stock in Phase 5), TOTP 2FA for super-admin (Phase 8), full audit-log page (Phase 7 dashboard)
+- Deferred: TOTP 2FA for super-admin (Phase 8), full audit-log page (Phase 7 dashboard)
 
 ## Phase 4 — Storefront ✅ (awaiting owner review)
 - [x] Public API `/api/v1/store`: settings, nav, home, listing with disjunctive facets and search, product (301/404/410), categories, brands, pages, delivery rates + communes, quote, order, tracking; rate limits; cache invalidated by admin writes (D-033)
@@ -41,10 +41,20 @@
 - [ ] **Owner:** browse the shop (`pnpm dev` → http://localhost:5173, `/ar` for Arabic) and place a test order
 - Deferred per D-037: sitemap/robots (Phase 7), motion polish + CSP + per-locale dictionaries (Phase 8)
 
-## Phase 5 — Orders admin, delivery fees, stock, settings, users (next)
-- [ ] Orders list + filters, detail, status flow, confirmation-call queue, call log, edit items/fees, invoice / delivery note print, CSV export, new-order sound + badge
-- [ ] Stock adjustments with reasons + movement history + low stock; CSV product import
-- [ ] Delivery fees editor (69 wilayas, bulk), store settings editor, CMS editor (sanitize on write), phone blacklist
+## Phase 5 — Orders admin, delivery fees, stock, settings ✅ (owner moved on to Phase 6, 2026-12-02)
+- [x] Orders: list (status tabs with counts, search by number / name / phone / tracking, source, wilaya, dates, duplicates), detail, status flow with stock effects (D-038), confirmation-call queue (phone-friendly), call log, edit lines / customer / fee, carrier and tracking, invoice and delivery-note print (D-042), audited CSV export, new-order chime + badge + tab count (D-016), hourly auto-cancel of stale orders (D-039)
+- [x] Phone blacklist (page and per-order button)
+- [x] Stock: list with low / out / reserved filters, adjustments (reception, return, breakage, count) that can never drop below reserved units, movement history, low-stock thresholds; CSV product import with dry run (D-041)
+- [x] Delivery fees editor (69 wilayas, inline + bulk set / ± DA / enable / delays), store settings (store info + legal ids, hours incl. closed days, socials, announcement, order rules, receipt width), CMS editor (sanitize on write, fixed system pages)
+- [ ] **Owner:** review on `pnpm dev` → `/admin/commandes/a-confirmer` (place a test order on the shop first), `/admin/stock`, `/admin/livraison`, `/admin/reglages`, `/admin/pages`; fill in RC / NIF / NIS / AI if invoices are needed; relire the six seeded pages
+- Users were already done in Phase 3. Next: Phase 6 (POS).
+
+## Phase 6 — POS « Vente boutique » ✅ (awaiting owner review)
+- [x] API `/admin/pos`: scan lookup (barcode, then SKU), name search, counter sale (catalogue prices, direct stock decrement that never takes units reserved by web orders, change computed), today's sales (a vendeur sees only their own), receipt data (D-043)
+- [x] POS screen `/admin/caisse`: keyboard-wedge scanner input that works even when focus is elsewhere, cart with stock limits, quick cash buttons, change due, optional customer, keyboard shortcuts, phone-friendly, cart kept across reloads
+- [x] Receipt: in-page print at 58 / 80 mm (setting) with an A4 option and opt-in auto-print; reprint page `/admin/caisse/ticket/:id` from « Ventes du jour » and the order page
+- [x] Counter sales in the orders admin: no phone required, no delivery lines, cash received and change shown, return via « Retournée » (restocks)
+- [ ] **Owner:** try a sale on `/admin/caisse` (type a demo barcode such as `2000000000107` and press Entrée), print a ticket, and tell us which receipt printer and scanner you buy (58 or 80 mm)
 
 ## Phases 3–9
 See §13 of the brief. Broken into tasks when each phase starts.

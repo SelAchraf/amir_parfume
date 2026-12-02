@@ -208,3 +208,35 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Admin CMS editor: the same structure the storefront renders (h2 / h3 / lists / links). */
+.cms-editor {
+  & h2 { font-size: 1.25rem; font-weight: 700; margin: 1.25rem 0 0.5rem; }
+  & h3 { font-size: 1.0625rem; font-weight: 700; margin: 1rem 0 0.375rem; }
+  & p { margin: 0 0 0.75rem; }
+  & ul { list-style: disc; padding-inline-start: 1.25rem; margin-bottom: 0.75rem; }
+  & ol { list-style: decimal; padding-inline-start: 1.25rem; margin-bottom: 0.75rem; }
+  & a { color: var(--color-or-fonce); text-decoration: underline; }
+  & > :first-child { margin-top: 0; }
+}
+
+/* POS receipt printing (D-011): only the portalled ticket is printed. */
+@media print {
+  body.printing-receipt > :not(#receipt-print) { display: none !important; }
+  body.printing-receipt { background: #fff; }
+  #receipt-print { display: block; }
+}
+
+/* Keyboard shortcut hint (admin). */
+.kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0 0.35em;
+  border: 1px solid var(--color-trait-fort);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  background: var(--color-blanc);
+  font: 600 0.75rem/1.4 var(--font-sans);
+  text-align: center;
+  color: var(--color-encre);
+}

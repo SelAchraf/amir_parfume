@@ -36,7 +36,7 @@ export type Product = {
   related: Card[]; alsoLike: Card[];
 };
 
-export type Hours = { day: number; open?: string; close?: string; allDay?: boolean }[];
+export type Hours = { day: number; open?: string; close?: string; allDay?: boolean; closed?: boolean }[];
 export type Settings = {
   store: { name: string; nameAr: string; taglineAr?: string; addressFr: string; addressAr: string; geo: { lat: number; lng: number }; mapsUrl: string; phone: string; whatsapp: string; email: string | null } | null;
   hours: Hours | null;

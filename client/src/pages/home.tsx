@@ -103,7 +103,7 @@ function Vitrine({ hero }: { hero: Route.ComponentProps["loaderData"]["home"]["h
           <>
             <div
               ref={bottle}
-              className="relative mx-auto aspect-[4/5] w-[68%] max-w-105 translate-y-[var(--py,0)] lg:col-span-6 lg:col-start-6 lg:row-span-2 lg:row-start-1 lg:w-full lg:self-end"
+              className="relative mx-auto aspect-4/5 w-[68%] max-w-105 translate-y-(--py,0) lg:col-span-6 lg:col-start-6 lg:row-span-2 lg:row-start-1 lg:w-full lg:self-end"
             >
               <StageImage img={hero.images[0]} alt={`${hero.brand.name} ${name}`} sizes="(min-width: 1024px) 40vw, 70vw" priority className="size-full object-contain drop-shadow-[0_40px_40px_rgb(0_0_0/0.6)]" />
             </div>
@@ -267,13 +267,13 @@ function Categories({ categories }: { categories: Route.ComponentProps["loaderDa
     <section aria-labelledby="h-cat" className="pb-16 lg:pb-28">
       <div className={WRAP}>
         <h2 id="h-cat" className="font-display opsz-40 text-[clamp(1.9rem,4.2vw,3.25rem)] leading-tight">{t("home.categoriesTitle")}</h2>
-        <ul className="border-ligne mt-8 grid auto-rows-[136px] grid-cols-2 border-s border-t lg:auto-rows-[180px] lg:grid-cols-4">
+        <ul className="border-ligne mt-8 grid auto-rows-34 grid-cols-2 border-s border-t lg:auto-rows-45 lg:grid-cols-4">
           {list.map((c, i) => (
             <li key={c.slug} className={`border-ligne border-e border-b ${i === 0 ? "col-span-2 row-span-2" : ""}`}>
               <Link to={path(`/rayon/${c.slug}`)} className="group bg-noir relative flex h-full flex-col overflow-hidden p-4 no-underline lg:p-6">
                 <span aria-hidden className="absolute inset-0 bg-[radial-gradient(70%_70%_at_80%_100%,#232327,transparent_70%)] opacity-70 transition-opacity group-hover:opacity-100" />
                 {c.imageUrl && (
-                  <img src={c.imageUrl} alt="" width={160} height={200} loading="lazy" className={`absolute inset-e-[6%] -bottom-[4%] h-[78%] w-auto object-contain transition-transform duration-[640ms] group-hover:-translate-y-2 ${i === 0 ? "" : "opacity-80"}`} />
+                  <img src={c.imageUrl} alt="" width={160} height={200} loading="lazy" className={`absolute inset-e-[6%] bottom-[-4%] h-[78%] w-auto object-contain transition-transform duration-640 group-hover:-translate-y-2 ${i === 0 ? "" : "opacity-80"}`} />
                 )}
                 <span className="relative grid gap-1">
                   <h3 className={`font-display opsz-24 ${i === 0 ? "text-[clamp(2rem,3.4vw,2.75rem)]" : "text-lg lg:text-2xl"}`}>{pick(c.nameFr, c.nameAr)}</h3>
@@ -298,7 +298,7 @@ function BrandStrip({ brands }: { brands: string[] }) {
       </span>
     ));
   return (
-    <div aria-label={t("nav.brands")} className="border-ligne overflow-hidden border-y [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
+    <div aria-label={t("nav.brands")} className="border-ligne overflow-hidden border-y mask-[linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
       <div className="flex w-max animate-[marquee_38s_linear_infinite] gap-16 py-8 hover:[animation-play-state:paused] rtl:animate-[marquee-rtl_38s_linear_infinite]">
         {row(false)}
         {row(true)}

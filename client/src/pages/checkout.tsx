@@ -207,7 +207,7 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
               <textarea id="f-note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className={`${field} h-auto py-2`} />
             </div>
             {/* Honeypot: hidden from people and assistive tech, bots fill it. */}
-            <div aria-hidden className="absolute -inset-s-[9999px] h-px w-px overflow-hidden">
+            <div aria-hidden className="absolute inset-s-[-9999px] h-px w-px overflow-hidden">
               <label htmlFor="f-website">{t("checkout.honeypot")}</label>
               <input id="f-website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
             </div>

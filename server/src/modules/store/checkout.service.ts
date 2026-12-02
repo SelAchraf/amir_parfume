@@ -13,6 +13,10 @@ type Line = { variantId: string; qty: number };
 
 const conc: Record<string, string> = { EXTRAIT: "Extrait", PARFUM: "Parfum", EDP: "EDP", EDT: "EDT", EDC: "EDC", HUILE: "Huile", BRUME: "Brume" };
 
+/** "EDP 100 ml", "50 g": the label snapshotted on order lines. */
+export const variantLabel = (v: { concentration: string | null; size: unknown; sizeUnit: string }) =>
+  `${v.concentration ? `${conc[v.concentration] ?? v.concentration} ` : ""}${Number(v.size)} ${v.sizeUnit === "G" ? "g" : "ml"}`;
+
 /** Promotions are deferred (D-008): the single hook where they will plug in. */
 function applyDiscounts(_subtotal: number, _lines: { variantId: string; qty: number; unitPriceDa: number }[]): number {
   return 0;
@@ -45,7 +49,7 @@ export async function quote(db: Db, items: Line[], wilayaCode?: number, delivery
       productSlug: v.product.slug, productNameFr: v.product.nameFr, productNameAr: v.product.nameAr, brand: v.product.brand.name,
       image: v.product.images[0]?.url ?? null,
       concentration: v.concentration, size: Number(v.size), sizeUnit: v.sizeUnit,
-      label: `${v.concentration ? `${conc[v.concentration]} ` : ""}${Number(v.size)} ${v.sizeUnit === "G" ? "g" : "ml"}`,
+      label: variantLabel(v),
     };
   });
   const sellable = lines.filter((l) => !l.unavailable);
@@ -65,7 +69,7 @@ export async function quote(db: Db, items: Line[], wilayaCode?: number, delivery
 
 const ipHash = (ip: string | undefined) => (ip ? createHmac("sha256", env.SESSION_SECRET).update(`ip:${ip}`).digest("hex").slice(0, 32) : null);
 
-async function nextNumber(tx: Prisma.TransactionClient, prefix: string) {
+export async function nextNumber(tx: Prisma.TransactionClient, prefix: string) {
   const year = new Date().getFullYear();
   const row = await tx.orderCounter.upsert({ where: { year }, create: { year, last: 1 }, update: { last: { increment: 1 } } });
   return `${prefix}-${year}-${String(row.last).padStart(6, "0")}`;
@@ -105,7 +109,7 @@ export async function placeOrder(input: OrderInput, ip?: string) {
 
     const windowStart = new Date(Date.now() - (cfg.duplicateWindowMinutes ?? 30) * 60_000);
     const recent = await tx.order.findMany({
-      where: { phoneNormalized: phone, createdAt: { gte: windowStart }, status: { notIn: ["ANNULEE"] } },
+      where: { phoneNormalized: phone, source: "WEB", createdAt: { gte: windowStart }, status: { notIn: ["ANNULEE"] } },
       select: { items: { select: { variantId: true } } },
     });
     const key = lines.map((l) => l.variantId).sort().join(",");

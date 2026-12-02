@@ -64,7 +64,7 @@ export default function Cms({ loaderData }: Route.ComponentProps) {
             src={`https://www.google.com/maps?q=${s.geo.lat},${s.geo.lng}&z=16&output=embed`}
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
-            className="border-ligne aspect-[4/3] w-full border grayscale invert-[.92] hue-rotate-180"
+            className="border-ligne aspect-4/3 w-full border grayscale invert-[.92] hue-rotate-180"
           />
         </div>
       )}

@@ -203,7 +203,7 @@ function Gallery({ product: p, name }: { product: Product; name: string }) {
         }}
         onPointerLeave={() => setZoom(null)}
         aria-label={t("product.zoom")}
-        className="stage relative block aspect-[4/5] cursor-zoom-in overflow-hidden"
+        className="stage relative block aspect-4/5 cursor-zoom-in overflow-hidden"
       >
         <StageImage
           img={img}
@@ -220,7 +220,7 @@ function Gallery({ product: p, name }: { product: Product; name: string }) {
         <ul className="flex gap-2 overflow-x-auto">
           {p.images.map((im, i) => (
             <li key={im.url}>
-              <button type="button" onClick={() => setIndex(i)} aria-pressed={i === index} aria-label={t("product.photo", { n: i + 1 })} className="stage aria-pressed:outline-accent block size-18 overflow-hidden rounded-xs outline outline-1 outline-transparent">
+              <button type="button" onClick={() => setIndex(i)} aria-pressed={i === index} aria-label={t("product.photo", { n: i + 1 })} className="stage aria-pressed:outline-accent block size-18 overflow-hidden rounded-xs outline outline-transparent">
                 <img src={imageUrl(im.url, 160)} alt="" width={72} height={72} className="size-full object-contain p-1" loading="lazy" />
               </button>
             </li>
@@ -289,7 +289,7 @@ function Pyramid({ product: p }: { product: Product }) {
           <li key={layer} className="grid gap-1.5 md:grid-cols-[7.5rem_1fr] md:items-center md:gap-4">
             <span className="text-fumee text-[0.8125rem]">{t(`product.${layer}`)}</span>
             <span
-              className={`border-ligne flex flex-wrap gap-x-3 gap-y-1 border px-4 py-3 md:mx-[var(--inset)] ${layer === "BASE" ? "bg-charbon" : ""}`}
+              className={`border-ligne flex flex-wrap gap-x-3 gap-y-1 border px-4 py-3 md:mx-(--inset) ${layer === "BASE" ? "bg-charbon" : ""}`}
               style={{ "--inset": `${(tiers.length - 1 - i) * 8}%` } as React.CSSProperties}
             >
               {p.notes[layer].map((n) => <span key={n.slug} className="font-display opsz-24 text-lg">{pick(n.nameFr, n.nameAr)}</span>)}
