@@ -1,20 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FocusEvent, KeyboardEvent as ReactKeyboardEvent, PointerEvent } from "react";
-import { NavLink, Outlet, redirect, useLocation, useNavigate, useRouteLoaderData } from "react-router";
+import { NavLink, Outlet, redirect, useLocation, useNavigate, useRevalidator, useRouteLoaderData } from "react-router";
+import { Trans } from "react-i18next";
 import type { Route } from "./+types/layout";
 import { auth, toApiError } from "~/services/admin";
 import type { Me, Permission } from "~/types/admin";
-import { ROLES } from "~/components/admin/labels";
+import { AdminI18nProvider, adminInstance, adminT, adminTitle, loadAdminI18n, useAdminI18n, useStoredAdminLocale, useLabels, type AdminLocale } from "~/components/admin/i18n";
 import { Spinner, ToastProvider, buttonClass, cx } from "~/components/admin/ui";
 import { useOrderAlerts } from "~/components/admin/order-alerts";
 import { AdminIcon, type AdminIconName } from "~/components/admin/icons";
 
-export const meta: Route.MetaFunction = () => [{ title: "Administration — Amir Parfume" }, { name: "robots", content: "noindex,nofollow" }];
+export const meta: Route.MetaFunction = () => [...adminTitle("shell.title"), { name: "robots", content: "noindex,nofollow" }];
 
-/** Client-only: the admin never renders on the server and its code never reaches storefront pages. */
+/**
+ * Client-only: the admin never renders on the server and its code never reaches storefront pages.
+ * The admin dictionary (D-054) loads alongside the session, so the first paint is already translated.
+ */
 export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   try {
-    const { user } = await auth.me();
+    const [{ user }] = await Promise.all([auth.me(), loadAdminI18n()]);
     return { user };
   } catch (err) {
     if (toApiError(err).status === 401) {
@@ -25,11 +29,15 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   }
 }
 
+// Shown before any dictionary has loaded, so these two lines are the only inline strings of the shell.
+const LOADING: Record<AdminLocale, string> = { fr: "Chargement de l’administration…", ar: "جارٍ تحميل لوحة الإدارة…" };
+
 export function HydrateFallback() {
+  const locale = useStoredAdminLocale();
   return (
-    <div className="admin grid min-h-svh place-items-center">
+    <div className="admin grid min-h-svh place-items-center" dir={locale === "ar" ? "rtl" : "ltr"} lang={locale}>
       <p className="text-encre-2 flex items-center gap-2 text-sm">
-        <Spinner /> Chargement de l’administration…
+        <Spinner /> {LOADING[locale]}
       </p>
     </div>
   );
@@ -41,29 +49,30 @@ export const useCan = () => {
   return (p: Permission) => me.permissions.includes(p);
 };
 
+/** `label` is a key under `shell.nav`. */
 type Item = { to: string; label: string; icon: AdminIconName; perm: Permission; end?: boolean; soon?: string; badge?: boolean };
 const NAV: { group: string; items: Item[] }[] = [
   { group: "Activité", items: [
-    { to: "/admin", label: "Tableau de bord", icon: "dashboard", perm: "catalog:read", end: true },
-    { to: "/admin/commandes/a-confirmer", label: "À confirmer", icon: "confirm", perm: "orders:read", badge: true },
-    { to: "/admin/commandes", label: "Commandes", icon: "orders", perm: "orders:read", end: true },
-    { to: "/admin/caisse", label: "Vente boutique", icon: "register", perm: "pos:use" },
+    { to: "/admin", label: "dashboard", icon: "dashboard", perm: "catalog:read", end: true },
+    // « Commandes » carries the count of orders to confirm; the call queue opens from the orders page, the dashboard and the new-order banner (D-055).
+    { to: "/admin/commandes", label: "orders", icon: "orders", perm: "orders:read", badge: true },
+    { to: "/admin/caisse", label: "pos", icon: "register", perm: "pos:use" },
   ]},
   { group: "Catalogue", items: [
-    { to: "/admin/produits", label: "Produits", icon: "bottle", perm: "catalog:read" },
-    { to: "/admin/categories", label: "Catégories", icon: "tree", perm: "catalog:read" },
-    { to: "/admin/marques", label: "Marques", icon: "seal", perm: "catalog:read" },
-    { to: "/admin/attributs", label: "Attributs", icon: "sliders", perm: "catalog:read" },
-    { to: "/admin/notes", label: "Notes olfactives", icon: "leaf", perm: "catalog:read" },
-    { to: "/admin/stock", label: "Stock", icon: "boxes", perm: "stock:read" },
+    { to: "/admin/produits", label: "products", icon: "bottle", perm: "catalog:read" },
+    { to: "/admin/categories", label: "categories", icon: "tree", perm: "catalog:read" },
+    { to: "/admin/marques", label: "brands", icon: "seal", perm: "catalog:read" },
+    { to: "/admin/attributs", label: "attributes", icon: "sliders", perm: "catalog:read" },
+    { to: "/admin/notes", label: "notes", icon: "leaf", perm: "catalog:read" },
+    { to: "/admin/stock", label: "stock", icon: "boxes", perm: "stock:read" },
   ]},
   { group: "Boutique", items: [
-    { to: "/admin/livraison", label: "Frais de livraison", icon: "truck", perm: "delivery:write" },
-    { to: "/admin/pages", label: "Pages", icon: "document", perm: "pages:write" },
-    { to: "/admin/reglages", label: "Informations", icon: "shop", perm: "settings:write" },
-    { to: "/admin/numeros-bloques", label: "Numéros bloqués", icon: "phone-off", perm: "orders:write" },
-    { to: "/admin/utilisateurs", label: "Utilisateurs", icon: "users", perm: "users:read" },
-    { to: "/admin/activite", label: "Journal d’activité", icon: "clock", perm: "audit:read" },
+    { to: "/admin/livraison", label: "delivery", icon: "truck", perm: "delivery:write" },
+    { to: "/admin/pages", label: "pages", icon: "document", perm: "pages:write" },
+    { to: "/admin/reglages", label: "settings", icon: "shop", perm: "settings:write" },
+    { to: "/admin/numeros-bloques", label: "blacklist", icon: "phone-off", perm: "orders:write" },
+    { to: "/admin/utilisateurs", label: "users", icon: "users", perm: "users:read" },
+    { to: "/admin/activite", label: "activity", icon: "clock", perm: "audit:read" },
   ]},
 ];
 
@@ -90,8 +99,33 @@ const idleRow = "text-encre-2 hover:text-encre hover:bg-nacre/60";
 
 type Tip = { text: string; top: number; start: number };
 
-export default function AdminLayout({ loaderData }: Route.ComponentProps) {
+export default function AdminLayout(props: Route.ComponentProps) {
+  // The loader has loaded the dictionary; the provider must wrap everything that translates.
+  const [inst] = useState(() => adminInstance());
+  return (
+    <AdminI18nProvider i18n={inst}>
+      <Shell {...props} />
+    </AdminI18nProvider>
+  );
+}
+
+function Shell({ loaderData }: Route.ComponentProps) {
   const { user } = loaderData;
+  const { t, locale, setLocale } = useAdminI18n();
+  const labels = useLabels();
+  const revalidator = useRevalidator();
+  const [switching, setSwitching] = useState(false);
+  const switchLanguage = async () => {
+    setSwitching(true);
+    setTip(null);
+    try {
+      await setLocale(t("shell.switchToLang") as AdminLocale);
+      // Re-runs the route `meta` titles in the new language.
+      void revalidator.revalidate();
+    } finally {
+      setSwitching(false);
+    }
+  };
   const navigate = useNavigate();
   const { pathname } = useLocation();
   // Below lg the navigation collapses behind a menu button (desktop-first admin, D-017).
@@ -103,7 +137,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
   const toggleRail = useCallback(() => {
     setTip(null);
     setRail((r) => !r);
-  }, []);
+  }, [setRail, setTip]);
   useEffect(() => {
     try {
       localStorage.setItem(RAIL_KEY, rail ? "1" : "0");
@@ -163,18 +197,21 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
     },
   };
   const count = alerts.toConfirm;
-  const railLabel = rail ? "Déplier le menu" : "Réduire le menu";
+  const railLabel = rail ? t("shell.expand") : t("shell.collapse");
 
   return (
     <ToastProvider>
       <div
+        dir={locale === "ar" ? "rtl" : "ltr"}
+        lang={locale === "ar" ? "ar-DZ" : "fr-DZ"}
         className={cx(
-          "admin grid min-h-svh motion-safe:lg:transition-[grid-template-columns] motion-safe:lg:duration-200 motion-safe:lg:ease-expo",
+          // Phones stack the header over the page: the page row takes the spare height, so a short page never stretches the header.
+          "admin grid min-h-svh max-lg:grid-rows-[auto_1fr] motion-safe:lg:transition-[grid-template-columns] motion-safe:lg:duration-200 motion-safe:lg:ease-expo",
           rail ? "lg:grid-cols-[72px_1fr]" : "lg:grid-cols-[236px_1fr]",
         )}
       >
         <a href="#admin-main" className="bg-accent text-on-accent sr-only z-50 px-3 py-2 focus:not-sr-only focus:fixed focus:inset-s-2 focus:top-2">
-          Aller au contenu
+          {t("shell.skip")}
         </a>
         {/* One scroll area (lg+): the column is pinned to the viewport, the aside clips, and only the nav scrolls. */}
         <div className="bg-poudre border-trait min-w-0 border-b lg:sticky lg:top-0 lg:h-svh lg:self-start lg:border-e lg:border-b-0">
@@ -190,7 +227,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
                 aria-expanded={!rail}
                 aria-controls="admin-nav"
                 aria-keyshortcuts="Control+B Meta+B"
-                data-tip={`${railLabel} (Ctrl + B)`}
+                data-tip={t("shell.shortcut", { label: railLabel })}
                 data-tip-always=""
                 className="border-trait-fort bg-nacre text-encre-2 hover:text-encre hover:border-encre-2 hidden size-9 shrink-0 place-items-center rounded-xs border transition-[border-color,color,transform] duration-150 ease-expo active:translate-y-px lg:grid"
               >
@@ -203,12 +240,12 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
                 aria-controls="admin-nav"
                 onClick={() => setMenu({ open: !menuOpen, at: pathname })}
               >
-                {menuOpen ? "Fermer" : "Menu"}
+                {menuOpen ? t("shell.close") : t("shell.menu")}
               </button>
             </div>
             <nav
               id="admin-nav"
-              aria-label="Administration"
+              aria-label={t("shell.navLabel")}
               onScroll={() => setTip(null)}
               className={cx(
                 "px-3 pb-3 lg:block lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain",
@@ -228,9 +265,9 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
                       {g.items.map((i) =>
                         i.soon ? (
                           <li key={i.to}>
-                            <span className={cx(rowClass(rail), "text-encre-2")} title={`Disponible en ${i.soon}`} data-tip={i.label}>
+                            <span className={cx(rowClass(rail), "text-encre-2")} data-tip={t(`shell.nav.${i.label}`)}>
                               <AdminIcon name={i.icon} className="size-5 shrink-0" />
-                              <span className={cx("flex-1 truncate", rail && "lg:sr-only")}>{i.label}</span>
+                              <span className={cx("flex-1 truncate", rail && "lg:sr-only")}>{t(`shell.nav.${i.label}`)}</span>
                               <span className={cx("text-micro", rail && "lg:hidden")}>{i.soon}</span>
                             </span>
                           </li>
@@ -239,7 +276,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
                             <NavLink
                               to={i.to}
                               end={i.end}
-                              data-tip={i.label}
+                              data-tip={t(`shell.nav.${i.label}`)}
                               className={({ isActive }) =>
                                 cx(
                                   rowClass(rail),
@@ -253,17 +290,17 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
                                 {i.badge && count && rail ? (
                                   <span
                                     className="bg-accent text-on-accent num ring-poudre absolute -top-2 -end-2.5 hidden h-4 min-w-4 rounded-full px-1 text-center text-micro leading-4 font-bold ring-2 lg:block"
-                                    aria-label={`${count} à confirmer`}
+                                    aria-label={t("shell.toConfirm", { count })}
                                   >
                                     {count}
                                   </span>
                                 ) : null}
                               </span>
-                              <span className={cx("min-w-0 flex-1 truncate", rail && "lg:sr-only")}>{i.label}</span>
+                              <span className={cx("min-w-0 flex-1 truncate", rail && "lg:sr-only")}>{t(`shell.nav.${i.label}`)}</span>
                               {i.badge && count ? (
                                 <span
                                   className={cx("bg-accent text-on-accent num min-w-6 rounded-full px-1.5 text-center text-micro leading-5 font-bold", rail && "lg:hidden")}
-                                  aria-label={`${count} à confirmer`}
+                                  aria-label={t("shell.toConfirm", { count })}
                                 >
                                   {count}
                                 </span>
@@ -279,7 +316,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
             <div className={cx("border-trait shrink-0 border-t px-3 py-3 text-sm lg:block", menuOpen ? "block" : "hidden")}>
               <NavLink
                 to="/admin/compte"
-                data-tip={`Mon compte · ${user.name}`}
+                data-tip={t("shell.account", { name: user.name })}
                 className={({ isActive }) => cx(rowClass(rail), "py-1.5", isActive ? "bg-nacre shadow-[0_0_0_1px_var(--color-trait)]" : "hover:bg-nacre/60")}
               >
                 <span aria-hidden className="bg-nacre text-accent ring-trait-fort grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold ring-1">
@@ -288,14 +325,26 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
                 <span className={cx("min-w-0 flex-1", rail && "lg:sr-only")}>
                   <span className="text-encre block truncate font-semibold">{user.name}</span>
                   <span className="text-encre-2 block truncate text-xs">
-                    {user.username} · {ROLES[user.role]}
+                    {user.username} · {labels.role(user.role)}
                   </span>
                 </span>
               </NavLink>
               {/* The new-order sound is set in « Mon compte », not here. */}
-              <button type="button" onClick={logout} data-tip="Se déconnecter" className={cx(rowClass(rail), idleRow, "mt-1 w-full text-xs")}>
+              {/* Language (D-054): the label is the other language, written in that language. */}
+              <button
+                type="button"
+                onClick={switchLanguage}
+                disabled={switching}
+                aria-label={t("shell.switchLabel")}
+                data-tip={t("shell.switchTo")}
+                className={cx(rowClass(rail), idleRow, "mt-1 w-full text-xs disabled:opacity-60")}
+              >
+                <AdminIcon name="translate" className="size-5 shrink-0" />
+                <span lang={t("shell.switchToLang")} className={cx(rail && "lg:sr-only")}>{t("shell.switchTo")}</span>
+              </button>
+              <button type="button" onClick={logout} data-tip={t("shell.logout")} className={cx(rowClass(rail), idleRow, "w-full text-xs")}>
                 <AdminIcon name="logout" className="size-5 shrink-0 rtl:-scale-x-100" />
-                <span className={cx(rail && "lg:sr-only")}>Se déconnecter</span>
+                <span className={cx(rail && "lg:sr-only")}>{t("shell.logout")}</span>
               </button>
             </div>
           </aside>
@@ -313,13 +362,13 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
           {alerts.fresh && (
             <div role="status" className="bg-info-fond text-encre border-info/30 mb-5 flex border flex-wrap items-center gap-x-4 gap-y-1 rounded-xs px-4 py-2.5 text-sm">
               <span>
-                Nouvelle commande <strong className="num">{alerts.fresh}</strong> reçue sur le site.
+                <Trans t={t} i18nKey="shell.fresh" values={{ number: alerts.fresh }} components={{ strong: <strong className="num" dir="ltr" /> }} />
               </span>
               <NavLink to="/admin/commandes/a-confirmer" onClick={alerts.dismiss} className="text-accent font-semibold">
-                Ouvrir la file d’appels
+                {t("shell.openQueue")}
               </NavLink>
               <button type="button" onClick={alerts.dismiss} className="text-encre-2 hover:text-encre ms-auto text-xs underline">
-                Masquer
+                {t("shell.hide")}
               </button>
             </div>
           )}
@@ -332,12 +381,15 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const e = toApiError(error);
+  // adminT falls back to the key only if the dictionary never loaded; the French wording then stays readable.
+  const tr = (key: string, fr: string) => (adminT(key) === key ? fr : adminT(key));
+  const ar = useStoredAdminLocale() === "ar";
   return (
-    <div className="admin min-h-svh px-8 py-16">
-      <h1 className="font-display text-3xl">{e.status === 403 ? "Accès refusé" : "Une erreur est survenue"}</h1>
-      <p className="text-encre-2 mt-2">{e.status === 403 ? "Votre rôle ne permet pas d’ouvrir cette page." : e.message}</p>
+    <div className="admin min-h-svh px-8 py-16" dir={ar ? "rtl" : "ltr"}>
+      <h1 className="font-display text-3xl">{e.status === 403 ? tr("shell.forbiddenTitle", "Accès refusé") : tr("shell.errorTitle", "Une erreur est survenue")}</h1>
+      <p className="text-encre-2 mt-2">{e.status === 403 ? tr("shell.forbiddenBody", "Votre rôle ne permet pas d’ouvrir cette page.") : e.message}</p>
       <a href="/admin" className="text-accent mt-6 inline-block font-semibold">
-        Retour à l’administration
+        {tr("shell.back", "Retour à l’administration")}
       </a>
     </div>
   );

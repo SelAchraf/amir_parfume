@@ -23,7 +23,13 @@ export const idParam = z.object({ id: z.string().min(1).max(40) });
 
 const filters = {
   q: text(80).optional(),
-  status: z.enum(STATUSES).optional(),
+  /** One status, or several separated by commas (`CONFIRMEE,PREPAREE,EXPEDIEE`), as the dashboard links them. */
+  status: z
+    .string()
+    .max(80)
+    .transform((s) => [...new Set(s.split(",").map((x) => x.trim()).filter(Boolean))])
+    .pipe(z.array(z.enum(STATUSES)).max(STATUSES.length))
+    .optional(),
   source: z.enum(["WEB", "BOUTIQUE"]).optional(),
   wilayaCode: z.coerce.number().int().min(1).max(69).optional(),
   from: day.optional(),

@@ -2,15 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/pos";
 import { pos, toApiError } from "~/services/admin";
-import { formatDA } from "~/lib/format";
 import { isAlgerianMobile } from "~/lib/phone";
-import { Badge, Button, Check, ErrorNote, Field, Input, PageHeader, Sheet, cx } from "~/components/admin/ui";
+import { Badge, Button, Check, ErrorNote, Field, Input, Num, PageHeader, Sheet, cx } from "~/components/admin/ui";
 import { PrintableReceipt, printReceipt } from "~/components/admin/receipt";
-import { formatShort } from "~/components/admin/labels";
+import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import type { PosItem, ReceiptData, SaleResult, SalesDay } from "~/types/admin";
 import { useCan } from "./layout";
 
-export const meta: Route.MetaFunction = () => [{ title: "Vente boutique — Amir Parfume" }];
+export const meta: Route.MetaFunction = () => adminTitle("pos.title");
 
 type Line = { item: PosItem; qty: number };
 const CART_KEY = "amir-pos:cart";
@@ -52,6 +51,7 @@ const isTyping = (el: Element | null) => !!el && (el instanceof HTMLInputElement
  */
 export default function Pos() {
   const can = useCan();
+  const { t, fmt } = useAdminI18n();
   const scanRef = useRef<HTMLInputElement>(null);
   const [cart, setCart] = useState<Line[]>(() => (typeof window === "undefined" ? [] : load<Line[]>(CART_KEY, [])));
   const [scan, setScan] = useState("");
@@ -88,14 +88,14 @@ export default function Pos() {
     const c = cartRef.current;
     const current = c.find((l) => l.item.variantId === item.variantId)?.qty ?? 0;
     if (current + 1 > item.available) {
-      setFlash({ tone: "error", text: item.available === 0 ? `Rupture : ${item.name} ${item.label} (0 disponible).` : `Plus que ${item.available} ${item.name} ${item.label} disponible(s).` });
+      setFlash({ tone: "error", text: item.available === 0 ? t("pos.flash.out", { name: `${item.name} ${item.label}` }) : t("pos.flash.only", { count: item.available, name: `${item.name} ${item.label}` }) });
       return;
     }
     const next = current ? c.map((l) => (l.item.variantId === item.variantId ? { item, qty: l.qty + 1 } : l)) : [...c, { item, qty: 1 }];
     cartRef.current = next;
     setCart(next);
-    setFlash({ tone: "ok", text: `Ajouté : ${item.name} ${item.label} · ${formatDA(item.priceDa)}` });
-  }, []);
+    setFlash({ tone: "ok", text: t("pos.flash.added", { name: `${item.name} ${item.label}`, price: fmt.money(item.priceDa) }) });
+  }, [t, fmt]);
 
   const submitScan = async () => {
     const code = scan.trim();
@@ -112,10 +112,10 @@ export default function Pos() {
         if (found.length === 1 && found[0]) return add(found[0]);
         if (found.length > 1) {
           setResults(found);
-          return setFlash({ tone: "ok", text: `${found.length} articles pour « ${code} » : choisissez.` });
+          return setFlash({ tone: "ok", text: t("pos.flash.many", { count: found.length, code }) });
         }
       }
-      setFlash({ tone: "error", text: `Aucun article pour « ${code} ». Vérifiez le code ou cherchez par nom.` });
+      setFlash({ tone: "error", text: t("pos.flash.none", { code }) });
     } finally {
       focusScan();
     }
@@ -199,29 +199,29 @@ export default function Pos() {
   return (
     <div>
       <PageHeader
-        title="Vente boutique"
-        description={<span>Scannez un code-barres ou tapez un nom. <kbd className="kbd">F2</kbd> scanner · <kbd className="kbd">F9</kbd> encaisser</span>}
-        actions={<Button onClick={() => setSalesOpen(true)}>Ventes du jour</Button>}
+        title={t("pos.title")}
+        description={<span>{t("pos.intro")} <kbd className="kbd">F2</kbd> {t("pos.keyScan")} · <kbd className="kbd">F9</kbd> {t("pos.keyCheckout")}</span>}
+        actions={<Button onClick={() => setSalesOpen(true)}>{t("pos.today")}</Button>}
       />
 
       {done ? (
         <section data-pos-done className="border-trait bg-nacre mx-auto grid max-w-xl justify-items-center gap-5 rounded-xs border px-6 py-10 text-center">
           <p className="text-encre-2 text-sm">
-            Vente <span className="num font-semibold">{done.sale.number}</span> enregistrée · <span className="num">{formatDA(done.sale.totalDa)}</span>
+            {t("pos.done.sale")} <span className="num font-semibold">{done.sale.number}</span> · <Num>{fmt.money(done.sale.totalDa)}</Num>
           </p>
           <div>
-            <p className="text-encre-2 text-sm">Monnaie à rendre</p>
-            <p className="num font-sans text-[3.25rem] leading-none font-bold tracking-tight">{formatDA(done.sale.changeDa)}</p>
+            <p className="text-encre-2 text-sm">{t("pos.done.change")}</p>
+            <p className="font-sans text-[3.25rem] leading-none font-bold tracking-tight"><Num>{fmt.money(done.sale.changeDa)}</Num></p>
           </div>
           <div className="flex flex-wrap justify-center gap-2">
-            <Button variant="primary" size="md" className="h-12 px-6 text-base" onClick={reset} autoFocus>Nouvelle vente</Button>
-            <Button className="h-12 px-6 text-base" disabled={!done.receipt} onClick={printReceipt}>Imprimer le ticket</Button>
+            <Button variant="primary" size="md" className="h-12 px-6 text-base" onClick={reset} autoFocus>{t("pos.done.next")}</Button>
+            <Button className="h-12 px-6 text-base" disabled={!done.receipt} onClick={printReceipt}>{t("pos.done.print")}</Button>
           </div>
           <div className="text-encre-2 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs">
-            <Check label="Imprimer automatiquement après chaque vente" checked={autoPrint} onChange={(e) => { setAutoPrint(e.target.checked); save(AUTO_KEY, e.target.checked); }} />
-            <Check label="Format A4 (sans imprimante ticket)" checked={a4} onChange={(e) => setA4(e.target.checked)} />
+            <Check label={t("pos.done.autoPrint")} checked={autoPrint} onChange={(e) => { setAutoPrint(e.target.checked); save(AUTO_KEY, e.target.checked); }} />
+            <Check label={t("pos.done.a4")} checked={a4} onChange={(e) => setA4(e.target.checked)} />
           </div>
-          <p className="text-encre-2 text-xs"><kbd className="kbd">Entrée</kbd> nouvelle vente · <kbd className="kbd">P</kbd> imprimer</p>
+          <p className="text-encre-2 text-xs"><kbd className="kbd">{t("pos.done.enterKey")}</kbd> {t("pos.done.enterHint")} · <kbd className="kbd">P</kbd> {t("pos.done.printHint")}</p>
           <PrintableReceipt data={done.receipt} a4={a4} />
         </section>
       ) : (
@@ -234,7 +234,7 @@ export default function Pos() {
               }}
               className="relative"
             >
-              <label htmlFor="pos-scan" className="sr-only">Code-barres, SKU ou nom de l’article</label>
+              <label htmlFor="pos-scan" className="sr-only">{t("pos.scanLabel")}</label>
               <input
                 id="pos-scan"
                 ref={scanRef}
@@ -244,11 +244,11 @@ export default function Pos() {
                 autoComplete="off"
                 spellCheck={false}
                 enterKeyHint="search"
-                placeholder="Scanner ou taper un code, un nom…"
+                placeholder={t("pos.scanPlaceholder")}
                 className="border-encre bg-nacre text-encre placeholder:text-encre-2 num focus:border-accent h-14 w-full rounded-xs border-2 px-4 text-lg focus:shadow-[0_0_0_2px_var(--color-accent-fond)] focus:outline-none focus-visible:outline-none"
               />
               {results.length > 0 && (
-                <ul role="listbox" aria-label="Articles trouvés" className="border-trait bg-nacre absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto rounded-xs border shadow-[0_8px_24px_color-mix(in_oklab,var(--color-prune)_12%,transparent)]">
+                <ul role="listbox" aria-label={t("pos.found")} className="border-trait bg-nacre absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto rounded-xs border shadow-[0_8px_24px_color-mix(in_oklab,var(--color-prune)_12%,transparent)]">
                   {results.map((r) => (
                     <li key={r.variantId} role="option" aria-selected={false}>
                       <button
@@ -263,7 +263,7 @@ export default function Pos() {
                         <span>
                           <span className="font-semibold">{r.name}</span> <span className="num text-encre-2">{r.label}</span>
                         </span>
-                        <span className="num text-encre-2 whitespace-nowrap">{r.available > 0 ? `${formatDA(r.priceDa)} · ${r.available} dispo` : "Rupture"}</span>
+                        <span className="num text-encre-2 whitespace-nowrap">{r.available > 0 ? <><Num>{fmt.money(r.priceDa)}</Num> · {t("order.items.inStock", { count: r.available })}</> : t("order.items.out")}</span>
                       </button>
                     </li>
                   ))}
@@ -277,8 +277,8 @@ export default function Pos() {
             <div className="border-trait bg-nacre rounded-xs border">
               {cart.length === 0 ? (
                 <div className="px-5 py-14 text-center">
-                  <p className="font-semibold">Panier vide</p>
-                  <p className="text-encre-2 mt-1 text-sm">Scannez le premier article : il apparaît ici avec son prix.</p>
+                  <p className="font-semibold">{t("pos.empty")}</p>
+                  <p className="text-encre-2 mt-1 text-sm">{t("pos.emptyBody")}</p>
                 </div>
               ) : (
                 <ul className="divide-trait divide-y">
@@ -290,16 +290,16 @@ export default function Pos() {
                       <span className="min-w-0">
                         <span className="block truncate font-semibold">{l.item.name}</span>
                         <span className="num text-encre-2 text-xs">
-                          {l.item.label} · {formatDA(l.item.priceDa)}
-                          {!l.item.online && <span className="ms-1"><Badge>Hors ligne</Badge></span>}
+                          {l.item.label} · <Num>{fmt.money(l.item.priceDa)}</Num>
+                          {!l.item.online && <span className="ms-1"><Badge>{t("pos.offline")}</Badge></span>}
                         </span>
                       </span>
                       <span className="flex items-center gap-1">
-                        <Button variant="secondary" className="w-10 px-0 text-lg" aria-label={`Retirer un ${l.item.name}`} onClick={() => setQty(l.item.variantId, l.qty - 1)}>−</Button>
-                        <span className="num w-8 text-center text-base font-bold" aria-label="Quantité">{l.qty}</span>
-                        <Button variant="secondary" className="w-10 px-0 text-lg" aria-label={`Ajouter un ${l.item.name}`} disabled={l.qty >= l.item.available} onClick={() => setQty(l.item.variantId, l.qty + 1)}>+</Button>
+                        <Button variant="secondary" className="w-10 px-0 text-lg" aria-label={t("pos.minus", { name: l.item.name })} onClick={() => setQty(l.item.variantId, l.qty - 1)}>−</Button>
+                        <span className="num w-8 text-center text-base font-bold" aria-label={t("pos.qty")}>{l.qty}</span>
+                        <Button variant="secondary" className="w-10 px-0 text-lg" aria-label={t("pos.plus", { name: l.item.name })} disabled={l.qty >= l.item.available} onClick={() => setQty(l.item.variantId, l.qty + 1)}>+</Button>
                       </span>
-                      <span className="num col-span-3 text-end font-semibold sm:col-span-1">{formatDA(l.item.priceDa * l.qty)}</span>
+                      <span className="col-span-3 text-end font-semibold sm:col-span-1"><Num>{fmt.money(l.item.priceDa * l.qty)}</Num></span>
                     </li>
                   ))}
                 </ul>
@@ -307,51 +307,51 @@ export default function Pos() {
             </div>
             {cart.length > 0 && (
               <div>
-                <Button variant="ghost" size="sm" onClick={() => { setCart([]); focusScan(); }}>Vider le panier</Button>
+                <Button variant="ghost" size="sm" onClick={() => { setCart([]); focusScan(); }}>{t("pos.clear")}</Button>
               </div>
             )}
           </section>
 
           <aside className="border-trait bg-nacre grid gap-4 rounded-xs border p-5 lg:sticky lg:top-6">
             <div className="flex items-baseline justify-between">
-              <span className="text-encre-2 text-sm"><span className="num">{units}</span> article(s)</span>
-              <span className="num font-sans text-[2.25rem] leading-none font-bold tracking-tight">{formatDA(total)}</span>
+              <span className="text-encre-2 text-sm num">{t("pos.units", { count: units })}</span>
+              <span className="font-sans text-[2.25rem] leading-none font-bold tracking-tight"><Num>{fmt.money(total)}</Num></span>
             </div>
 
-            <Field label="Espèces reçues (DA)" hint={received === "" ? "Laissez vide si le client donne le montant exact." : undefined} error={short ? `Il manque ${formatDA(total - (receivedDa ?? 0))}.` : undefined}>
+            <Field label={t("pos.received")} hint={received === "" ? t("pos.receivedHint") : undefined} error={short ? t("pos.missing", { amount: fmt.money(total - (receivedDa ?? 0)) }) : undefined}>
               {(id, d) => (
                 <Input id={id} aria-describedby={d} aria-invalid={short || undefined} type="number" inputMode="numeric" min={0} className="num h-12 text-lg" value={received} onChange={(e) => setReceived(e.target.value)} />
               )}
             </Field>
             {suggestions.length > 0 && (
               <div className="flex flex-wrap gap-2">
-                <Button onClick={() => setReceived(String(total))}>Exact</Button>
+                <Button onClick={() => setReceived(String(total))}>{t("pos.exact")}</Button>
                 {suggestions.map((v) => (
-                  <Button key={v} className="num" onClick={() => setReceived(String(v))}>{formatDA(v)}</Button>
+                  <Button key={v} onClick={() => setReceived(String(v))}><Num>{fmt.money(v)}</Num></Button>
                 ))}
               </div>
             )}
             <div className="border-trait flex items-baseline justify-between border-t pt-3">
-              <span className="text-sm font-semibold">Rendu</span>
-              <span className="num text-2xl font-bold">{formatDA(change)}</span>
+              <span className="text-sm font-semibold">{t("order.sum.change")}</span>
+              <span className="text-2xl font-bold"><Num>{fmt.money(change)}</Num></span>
             </div>
 
             {customer.open ? (
               <div className="grid gap-3">
-                <Field label="Nom du client">{(id) => <Input id={id} value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} />}</Field>
-                <Field label="Téléphone" hint="Utile pour un échange ou un retour." error={phoneInvalid ? "Mobile algérien : 05, 06 ou 07 + 8 chiffres." : undefined}>
+                <Field label={t("pos.customerName")}>{(id) => <Input id={id} value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} />}</Field>
+                <Field label={t("pos.phone")} hint={t("pos.phoneHint")} error={phoneInvalid ? t("pos.phoneInvalid") : undefined}>
                   {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={phoneInvalid || undefined} inputMode="tel" dir="ltr" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} />}
                 </Field>
               </div>
             ) : (
               <button type="button" className="text-accent min-h-10 justify-self-start text-sm font-semibold underline-offset-4 hover:underline" onClick={() => setCustomer({ ...customer, open: true })}>
-                Ajouter un client (facultatif)
+                {t("pos.addCustomer")}
               </button>
             )}
 
             {error && <ErrorNote>{error}</ErrorNote>}
             <Button variant="primary" className="h-14 text-lg" busy={busy} disabled={!cart.length || short || phoneInvalid} onClick={checkout}>
-              Encaisser {cart.length > 0 && <span className="num">{formatDA(total)}</span>}
+              {t("pos.checkout")} {cart.length > 0 && <Num>{fmt.money(total)}</Num>}
             </Button>
           </aside>
         </div>
@@ -363,6 +363,7 @@ export default function Pos() {
 }
 
 function SalesSheet({ canSeeAll, canOpenOrders, onClose }: { canSeeAll: boolean; canOpenOrders: boolean; onClose: () => void }) {
+  const { t, fmt } = useAdminI18n();
   const [scope, setScope] = useState<"me" | "all">(canSeeAll ? "all" : "me");
   const [state, setState] = useState<{ data: SalesDay | null; error: string | null; key: string }>({ data: null, error: null, key: "" });
   const key = scope;
@@ -379,40 +380,40 @@ function SalesSheet({ canSeeAll, canOpenOrders, onClose }: { canSeeAll: boolean;
   const data = state.key === key ? state.data : null;
 
   return (
-    <Sheet open onClose={onClose} title="Ventes du jour">
+    <Sheet open onClose={onClose} title={t("pos.today")}>
       <div className="grid gap-4">
         {canSeeAll && (
-          <div className="flex gap-2" role="group" aria-label="Vendeur">
-            <Button size="sm" variant={scope === "all" ? "primary" : "secondary"} aria-pressed={scope === "all"} onClick={() => setScope("all")}>Toute la boutique</Button>
-            <Button size="sm" variant={scope === "me" ? "primary" : "secondary"} aria-pressed={scope === "me"} onClick={() => setScope("me")}>Mes ventes</Button>
+          <div className="flex gap-2" role="group" aria-label={t("pos.sales.seller")}>
+            <Button size="sm" variant={scope === "all" ? "primary" : "secondary"} aria-pressed={scope === "all"} onClick={() => setScope("all")}>{t("pos.sales.all")}</Button>
+            <Button size="sm" variant={scope === "me" ? "primary" : "secondary"} aria-pressed={scope === "me"} onClick={() => setScope("me")}>{t("pos.sales.mine")}</Button>
           </div>
         )}
         {state.error && <ErrorNote>{state.error}</ErrorNote>}
-        {!data && !state.error && <p className="text-encre-2 text-sm">Chargement…</p>}
+        {!data && !state.error && <p className="text-encre-2 text-sm">{t("common.loading")}</p>}
         {data && (
           <>
             <dl className="border-trait grid grid-cols-3 divide-x divide-trait rounded-xs border text-center">
-              <div className="p-3"><dt className="text-encre-2 text-xs">Ventes</dt><dd className="num text-base sm:text-xl font-bold">{data.totals.count}</dd></div>
-              <div className="p-3"><dt className="text-encre-2 text-xs">Articles</dt><dd className="num text-base sm:text-xl font-bold">{data.totals.units}</dd></div>
-              <div className="px-2 py-3"><dt className="text-encre-2 text-xs">Encaissé</dt><dd className="num text-base sm:text-xl font-bold">{formatDA(data.totals.totalDa)}</dd></div>
+              <div className="p-3"><dt className="text-encre-2 text-xs">{t("pos.sales.count")}</dt><dd className="num text-base sm:text-xl font-bold">{data.totals.count}</dd></div>
+              <div className="p-3"><dt className="text-encre-2 text-xs">{t("orders.col.items")}</dt><dd className="num text-base sm:text-xl font-bold">{data.totals.units}</dd></div>
+              <div className="px-2 py-3"><dt className="text-encre-2 text-xs">{t("pos.sales.total")}</dt><dd className="text-base sm:text-xl font-bold"><Num>{fmt.money(data.totals.totalDa)}</Num></dd></div>
             </dl>
             {data.items.length === 0 ? (
-              <p className="text-encre-2 text-sm">Aucune vente aujourd’hui{data.scope === "me" ? " à votre nom" : ""}.</p>
+              <p className="text-encre-2 text-sm">{t(data.scope === "me" ? "pos.sales.noneMine" : "pos.sales.none")}</p>
             ) : (
               <ul className="divide-trait divide-y text-sm">
                 {data.items.map((s) => (
                   <li key={s.id} className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 py-2.5">
                     <span>
                       <span className="num font-semibold">{s.number}</span>
-                      <span className="text-encre-2"> · <span className="num">{formatShort(s.createdAt).slice(-5)}</span>{data.scope === "all" && s.seller ? ` · ${s.seller.name}` : ""}</span>
-                      {s.status !== "LIVREE" && <span className="ms-2"><Badge tone="danger">{s.status === "RETOURNEE" ? "Retournée" : "Annulée"}</Badge></span>}
+                      <span className="text-encre-2"> · <span className="num">{fmt.time(s.createdAt)}</span>{data.scope === "all" && s.seller ? ` · ${s.seller.name}` : ""}</span>
+                      {s.status !== "LIVREE" && <span className="ms-2"><Badge tone="danger">{t(s.status === "RETOURNEE" ? "enum.orderStatus.RETOURNEE" : "enum.orderStatus.ANNULEE")}</Badge></span>}
                       <span className="text-encre-2 block text-xs">{s.items.map((i) => `${i.qty} × ${i.productNameSnapshot} ${i.variantLabelSnapshot}`).join(" · ")}</span>
                     </span>
                     <span className="grid justify-items-end gap-1">
-                      <span className="num font-semibold">{formatDA(s.totalDa)}</span>
+                      <Num className="font-semibold">{fmt.money(s.totalDa)}</Num>
                       <span className="flex gap-3 text-xs">
-                        <a href={`/admin/caisse/ticket/${s.id}`} target="_blank" rel="noopener" className="text-accent font-semibold">Ticket</a>
-                        {canOpenOrders && <Link to={`/admin/commandes/${s.id}`} className="text-accent font-semibold">Détail</Link>}
+                        <a href={`/admin/caisse/ticket/${s.id}`} target="_blank" rel="noopener" className="text-accent font-semibold">{t("pos.sales.ticket")}</a>
+                        {canOpenOrders && <Link to={`/admin/commandes/${s.id}`} className="text-accent font-semibold">{t("pos.sales.detail")}</Link>}
                       </span>
                     </span>
                   </li>

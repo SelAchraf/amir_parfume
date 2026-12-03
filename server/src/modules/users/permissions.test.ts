@@ -51,6 +51,9 @@ describe("role matrix (D-015)", () => {
     ["list users", (s) => s.get("/api/v1/admin/users"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],
     ["read audit log", (s) => s.get("/api/v1/admin/audit"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],
     ["upload an image", (s) => s.post("/api/v1/admin/catalog/products/none/images"), { SUPER_ADMIN: 400, ADMIN: 400, VENDEUR: 403 }],
+    ["upload a note image", (s) => s.post("/api/v1/admin/catalog/notes/none/image"), { SUPER_ADMIN: 400, ADMIN: 400, VENDEUR: 403 }],
+    ["remove a note image", (s) => s.del("/api/v1/admin/catalog/notes/none/image"), { SUPER_ADMIN: 404, ADMIN: 404, VENDEUR: 403 }],
+    ["list attributes with product counts", (s) => s.get("/api/v1/admin/catalog/attributes"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 200 }],
     // Phase 5
     ["list orders", (s) => s.get("/api/v1/admin/orders"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 200 }],
     ["confirmation queue", (s) => s.get("/api/v1/admin/orders/queue"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 200 }],

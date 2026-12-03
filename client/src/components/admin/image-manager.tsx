@@ -2,10 +2,12 @@ import { useRef, useState, type DragEvent } from "react";
 import { catalog, toApiError } from "~/services/admin";
 import type { ProductImage } from "~/types/admin";
 import { Button, Input, cx, useToast } from "./ui";
+import { useAdminI18n } from "./i18n";
 
 /** Upload (multi-file, drag & drop), reorder (drag or arrow buttons), alt text, delete. First image = cover. */
 export function ImageManager({ productId, images, onChange, disabled }: { productId: string; images: ProductImage[]; onChange: (imgs: ProductImage[]) => void; disabled?: boolean }) {
   const toast = useToast();
+  const { t } = useAdminI18n();
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
@@ -16,7 +18,7 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
     setBusy(true);
     try {
       onChange((await catalog.uploadImages(productId, files)).items);
-      toast("success", `${files.length} image(s) ajoutée(s).`);
+      toast("success", t("images.added", { count: files.length }));
     } catch (err) {
       toast("error", toApiError(err).message);
     } finally {
@@ -51,7 +53,7 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
     void reorder(ids);
   };
   const remove = async (img: ProductImage) => {
-    if (!window.confirm("Supprimer cette image ?")) return;
+    if (!window.confirm(t("images.deleteConfirm"))) return;
     try {
       await catalog.deleteImage(img.id);
       onChange(images.filter((i) => i.id !== img.id));
@@ -90,16 +92,16 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
             >
               <div className="bg-poudre relative aspect-[4/5] overflow-hidden rounded-xs">
                 <img src={img.url} alt={img.altFr ?? ""} className="size-full object-contain" loading="lazy" />
-                {i === 0 && <span className="bg-nacre text-encre border-trait absolute inset-s-1.5 top-1.5 border rounded-xs px-1.5 py-0.5 text-micro font-semibold">Couverture</span>}
+                {i === 0 && <span className="bg-nacre text-encre border-trait absolute inset-s-1.5 top-1.5 border rounded-xs px-1.5 py-0.5 text-micro font-semibold">{t("images.cover")}</span>}
               </div>
-              <Input defaultValue={img.altFr ?? ""} onBlur={(e) => saveAlt(img, e.target.value.trim())} placeholder="Texte alternatif" aria-label={`Texte alternatif de l’image ${i + 1}`} className="h-8 text-xs" disabled={disabled} />
+              <Input defaultValue={img.altFr ?? ""} onBlur={(e) => saveAlt(img, e.target.value.trim())} placeholder={t("images.alt")} aria-label={t("images.altOf", { n: i + 1 })} className="h-8 text-xs" disabled={disabled} />
               {!disabled && (
                 <div className="flex items-center justify-between">
                   <div className="flex gap-1">
-                    <Button size="sm" variant="ghost" onClick={() => move(img.id, -1)} disabled={i === 0} aria-label="Déplacer avant">←</Button>
-                    <Button size="sm" variant="ghost" onClick={() => move(img.id, 1)} disabled={i === images.length - 1} aria-label="Déplacer après">→</Button>
+                    <Button size="sm" variant="ghost" onClick={() => move(img.id, -1)} disabled={i === 0} aria-label={t("images.before")}><span aria-hidden className="rtl:-scale-x-100">←</span></Button>
+                    <Button size="sm" variant="ghost" onClick={() => move(img.id, 1)} disabled={i === images.length - 1} aria-label={t("images.after")}><span aria-hidden className="rtl:-scale-x-100">→</span></Button>
                   </div>
-                  <Button size="sm" variant="ghost" className="hover:text-alerte" onClick={() => remove(img)}>Supprimer</Button>
+                  <Button size="sm" variant="ghost" className="hover:text-alerte" onClick={() => remove(img)}>{t("common.delete")}</Button>
                 </div>
               )}
             </li>
@@ -113,10 +115,10 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
           onDrop={onZoneDrop}
           className={cx("border-trait-fort grid justify-items-start gap-2 rounded-xs border border-dashed px-5 py-6 text-sm", dropActive && "border-accent bg-accent-fond")}
         >
-          <p className="font-semibold">Déposez des photos ici</p>
-          <p className="text-encre-2 text-xs">JPEG, PNG, WebP ou AVIF · 5 Mo max par image · 12 images max. La première image sert de couverture.</p>
+          <p className="font-semibold">{t("images.drop")}</p>
+          <p className="text-encre-2 text-xs">{t("images.rules")}</p>
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden onChange={(e) => upload([...(e.target.files ?? [])])} />
-          <Button size="sm" busy={busy} onClick={() => fileRef.current?.click()}>Choisir des fichiers</Button>
+          <Button size="sm" busy={busy} onClick={() => fileRef.current?.click()}>{t("images.choose")}</Button>
         </div>
       )}
     </div>

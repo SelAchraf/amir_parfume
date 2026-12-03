@@ -8,7 +8,6 @@ import type { SVGProps } from "react";
 const HANDSET = "M5.5 4.5h2.6l1.3 3.4-1.7 1.1a9.5 9.5 0 0 0 4.8 4.8l1.1-1.7 3.4 1.3V16a1.8 1.8 0 0 1-2 1.8A14 14 0 0 1 3.7 6.5a1.8 1.8 0 0 1 1.8-2z";
 const P = {
   dashboard: "M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z",
-  confirm: `${HANDSET}M14 6.5l2 2 4.5-5`,
   orders: "M8.5 5H6v15.5h12V5h-2.5M9 3.5h6v3H9zM9 11h6M9 14.5h6M9 18h3.5",
   register: "M3.5 8V5.5H6M18 5.5h2.5V8M3.5 16v2.5H6M18 18.5h2.5V16M7.5 8.5v7M10 8.5v7M12 8.5v7M14.5 8.5v7M16.5 8.5v7",
   bottle: "M10 3.5h4v3h-4zM11 6.5v2M13 6.5v2M6.5 11A2.5 2.5 0 0 1 9 8.5h6a2.5 2.5 0 0 1 2.5 2.5v7.5a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2zM9.5 14.5h5",
@@ -25,7 +24,10 @@ const P = {
   clock: "M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 7.5V12l3 2",
   "chevrons-start": "M11 7l-5 5 5 5M18 7l-5 5 5 5",
   "chevrons-end": "M6 7l5 5-5 5M13 7l5 5-5 5",
+  "chevron-end": "M9.5 6l6 6-6 6",
   logout: "M10 4H5.5v16H10M14 8l4 4-4 4M18 12H9.5",
+  // A script glyph beside a Latin A: the usual « translate » sign, not tied to either language.
+  translate: "M3.5 5.5h9M8 3.5v2M10.5 5.5c-.8 3.2-3 5.8-6 7.5M5.5 8.5c1.2 2 3 3.6 5.5 4.6M12.5 20.5l4-9.5 4 9.5M14 17h5",
 } as const;
 export type AdminIconName = keyof typeof P;
 

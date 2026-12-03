@@ -168,3 +168,42 @@ describe("images", () => {
     expect(await prisma.productImage.count()).toBe(1);
   });
 });
+
+describe("notes and attributes for the admin tables (D-056)", () => {
+  it("uploads, replaces and removes a note image; the shop never sees it", async () => {
+    const up = (n: string) =>
+      s.agent.post(`/api/v1/admin/catalog/notes/${oud}/image`).set("X-CSRF-Token", s.csrf).attach("images", PNG, { filename: n, contentType: "image/png" });
+    const first = (await up("oud.png").expect(200)).body;
+    expect(first.imageUrl).toMatch(/^\/uploads\/notes\/.+\.png$/);
+    const second = (await up("oud-2.png").expect(200)).body;
+    expect(second.imageUrl).not.toBe(first.imageUrl);
+    expect(await prisma.auditLog.count({ where: { action: "note.image", entityId: oud } })).toBe(2);
+
+    // A fake image and an unknown note are refused.
+    await s.agent.post(`/api/v1/admin/catalog/notes/${oud}/image`).set("X-CSRF-Token", s.csrf)
+      .attach("images", Buffer.from("<svg onload=alert(1)>"), { filename: "x.png", contentType: "image/png" }).expect(400);
+    await s.agent.post("/api/v1/admin/catalog/notes/none/image").set("X-CSRF-Token", s.csrf)
+      .attach("images", PNG, { filename: "a.png", contentType: "image/png" }).expect(404);
+
+    const listed = (await s.get("/api/v1/admin/catalog/notes").expect(200)).body.items;
+    expect(listed.find((n: { id: string }) => n.id === oud)).toMatchObject({ imageUrl: second.imageUrl });
+
+    const p = (await s.post("/api/v1/admin/catalog/products", product({ status: "ACTIVE" })).expect(201)).body;
+    const shop = await s.agent.get(`/api/v1/store/products/${p.slug}`).expect(200);
+    expect(shop.body.notes).toBeTruthy();
+    expect(JSON.stringify(shop.body)).not.toContain("imageUrl\":\"/uploads/notes");
+
+    const removed = (await s.del(`/api/v1/admin/catalog/notes/${oud}/image`).expect(200)).body;
+    expect(removed).toMatchObject({ imageUrl: null, imagePublicId: null });
+  });
+
+  it("counts each product once per attribute", async () => {
+    const attrId = (await prisma.attributeValue.findUniqueOrThrow({ where: { id: familleOud } })).attributeId;
+    const second = (await s.post(`/api/v1/admin/catalog/attributes/${attrId}/values`, { labelFr: "Ambré", labelAr: "عنبري" }).expect(201)).body.id;
+    await s.post("/api/v1/admin/catalog/products", product({ attributeValueIds: [familleOud, second] })).expect(201);
+    await s.post("/api/v1/admin/catalog/products", product({ nameFr: "Autre", variants: [{ concentration: "EDP", size: 50, priceDa: 4000, stock: 1, barcodes: [] }], attributeValueIds: [second] })).expect(201);
+    const items = (await s.get("/api/v1/admin/catalog/attributes").expect(200)).body.items;
+    expect(items.find((a: { id: string }) => a.id === attrId)).toMatchObject({ productCount: 2 });
+    await s.del(`/api/v1/admin/catalog/attributes/${attrId}`).expect(409);
+  });
+});

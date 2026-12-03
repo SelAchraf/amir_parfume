@@ -4,14 +4,8 @@ export const algiersToday = (now = Date.now()) => new Date(now + 3_600_000).toIS
 export const shiftDay = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
 
 export type Preset = "jour" | "7j" | "30j" | "mois" | "mois-dernier" | "annee";
-export const PRESETS: { id: Preset; label: string }[] = [
-  { id: "jour", label: "Aujourd’hui" },
-  { id: "7j", label: "7 jours" },
-  { id: "30j", label: "30 jours" },
-  { id: "mois", label: "Ce mois" },
-  { id: "mois-dernier", label: "Mois dernier" },
-  { id: "annee", label: "12 mois" },
-];
+/** In display order; each id is also its label key under `periods`. */
+export const PRESETS: Preset[] = ["jour", "7j", "30j", "mois", "mois-dernier", "annee"];
 
 export function presetRange(p: Preset, today = algiersToday()): { from: string; to: string } {
   const monthStart = `${today.slice(0, 8)}01`;
@@ -31,21 +25,35 @@ export function presetRange(p: Preset, today = algiersToday()): { from: string; 
 /** Which preset (if any) a range corresponds to, for the selected state. */
 export const presetOf = (r: { from: string; to: string }, today = algiersToday()) =>
   PRESETS.find((p) => {
-    const x = presetRange(p.id, today);
+    const x = presetRange(p, today);
     return x.from === r.from && x.to === r.to;
-  })?.id ?? null;
+  }) ?? null;
 
-const dfmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" });
-const yfmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-const mfmt = new Intl.DateTimeFormat("fr-FR", { month: "short", year: "2-digit", timeZone: "UTC" });
+type Locale = "fr" | "ar";
+const TAG: Record<Locale, string> = { fr: "fr-FR", ar: "ar-DZ" };
+const cache = new Map<string, Intl.DateTimeFormat>();
+const fmt = (locale: Locale, kind: "d" | "y" | "m") => {
+  const k = `${locale}:${kind}`;
+  let f = cache.get(k);
+  if (!f) {
+    const opts: Intl.DateTimeFormatOptions =
+      kind === "d" ? { day: "numeric", month: "short" } : kind === "y" ? { day: "numeric", month: "short", year: "numeric" } : { month: "short", year: "2-digit" };
+    f = new Intl.DateTimeFormat(TAG[locale], { ...opts, timeZone: "UTC" });
+    cache.set(k, f);
+  }
+  return f;
+};
 const asDate = (day: string) => new Date(`${day.length === 7 ? `${day}-01` : day}T00:00:00Z`);
 
-/** "3 nov." for a day, "nov. 26" for a month key ("2026-11"). */
-export const bucketLabel = (key: string) => (key.length === 7 ? mfmt : dfmt).format(asDate(key));
+/** "3 nov." for a day, "nov. 26" for a month key ("2026-11"), in the admin language. */
+export const bucketLabel = (key: string, locale: Locale = "fr") => fmt(locale, key.length === 7 ? "m" : "d").format(asDate(key));
 
-/** "du 3 nov. au 2 déc. 2026" / "le 2 déc. 2026". */
-export function rangeLabel({ from, to }: { from: string; to: string }) {
-  if (from === to) return `le ${yfmt.format(asDate(to))}`;
+/**
+ * The dates of a range, ready for the `periods.onDay` / `periods.range` sentences:
+ * one day → `{ day: "2 déc. 2026" }`; otherwise `{ from: "3 nov.", to: "2 déc. 2026" }` (year once when shared).
+ */
+export function rangeParts({ from, to }: { from: string; to: string }, locale: Locale = "fr"): { day: string } | { from: string; to: string } {
+  if (from === to) return { day: fmt(locale, "y").format(asDate(to)) };
   const sameYear = from.slice(0, 4) === to.slice(0, 4);
-  return `du ${(sameYear ? dfmt : yfmt).format(asDate(from))} au ${yfmt.format(asDate(to))}`;
+  return { from: fmt(locale, sameYear ? "d" : "y").format(asDate(from)), to: fmt(locale, "y").format(asDate(to)) };
 }

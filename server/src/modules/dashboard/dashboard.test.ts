@@ -87,8 +87,8 @@ describe("sales statistics", () => {
       deliveryRate: 66.7, // 2 delivered of 3 that reached the customer
     });
     expect(r.web.wilayas).toEqual([
-      { code: 16, name: "Alger", orders: 5, cancelled: 1, delivered: 2, returned: 1, deliveredDa: 18_600, returnRate: 33.3 },
-      { code: 11, name: "Tamanrasset", orders: 1, cancelled: 0, delivered: 0, returned: 0, deliveredDa: 0, returnRate: null },
+      { code: 16, name: "Alger", nameAr: "الجزائر", orders: 5, cancelled: 1, delivered: 2, returned: 1, deliveredDa: 18_600, returnRate: 33.3 },
+      { code: 11, name: "Tamanrasset", nameAr: expect.any(String), orders: 1, cancelled: 0, delivered: 0, returned: 0, deliveredDa: 0, returnRate: null },
     ]);
     // Out for delivery right now, fee included (the courier collects the total).
     expect(r.pipeline).toEqual({ count: 1, amountDa: 6900 + 1500 });

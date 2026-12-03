@@ -109,14 +109,15 @@ async function webFunnel(rows: { status: OrderStatus; subtotalDa: number; wilaya
   const rate = (n: number, of: number) => (of ? Math.round((n / of) * 1000) / 10 : null);
 
   const codes = [...new Set(rows.map((r) => r.wilayaCode).filter((c): c is number => c !== null))];
-  const names = new Map((await prisma.wilaya.findMany({ where: { code: { in: codes } }, select: { code: true, nameFr: true } })).map((w) => [w.code, w.nameFr]));
+  const names = new Map((await prisma.wilaya.findMany({ where: { code: { in: codes } }, select: { code: true, nameFr: true, nameAr: true } })).map((w) => [w.code, w]));
   const wilayas = codes
     .map((code) => {
       const rs = rows.filter((r) => r.wilayaCode === code);
       const delivered = rs.filter((r) => r.status === "LIVREE");
       const returned = rs.filter((r) => r.status === "RETOURNEE").length;
       return {
-        code, name: names.get(code) ?? String(code), orders: rs.length,
+        // Both names: the admin shows the one for its language (D-054).
+        code, name: names.get(code)?.nameFr ?? String(code), nameAr: names.get(code)?.nameAr ?? null, orders: rs.length,
         cancelled: rs.filter((r) => r.status === "ANNULEE").length,
         delivered: delivered.length, returned,
         deliveredDa: sumDa(delivered.map((r) => r.subtotalDa)),
@@ -136,11 +137,12 @@ async function webFunnel(rows: { status: OrderStatus; subtotalDa: number; wilaya
 }
 
 function sellers(rows: { source: OrderSource; subtotalDa: number; sellerId: string | null; seller: { name: string } | null }[]) {
-  const out = new Map<string, { name: string; count: number; amountDa: number }>();
+  // name null = the seller's account was deleted; the admin words it in its own language.
+  const out = new Map<string, { name: string | null; count: number; amountDa: number }>();
   for (const o of rows) {
     if (o.source !== "BOUTIQUE") continue;
     const key = o.sellerId ?? "";
-    const s = out.get(key) ?? { name: o.seller?.name ?? "Compte supprimé", count: 0, amountDa: 0 };
+    const s = out.get(key) ?? { name: o.seller?.name ?? null, count: 0, amountDa: 0 };
     s.count += 1;
     s.amountDa += o.subtotalDa;
     out.set(key, s);

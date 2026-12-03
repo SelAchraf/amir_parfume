@@ -139,12 +139,19 @@ brandsRouter.post("/:id/logo", write, validate({ params: idParam }), imageUpload
 export const attributesRouter = Router();
 
 attributesRouter.get("/", read, async (_req, res) => {
-  res.json({
-    items: await prisma.attribute.findMany({
+  const [items, used] = await Promise.all([
+    prisma.attribute.findMany({
       orderBy: { sort: "asc" },
       include: { values: { orderBy: { sort: "asc" }, include: { _count: { select: { products: true } } } } },
     }),
-  });
+    // Distinct products per attribute: a product with two values of a multiple-choice attribute counts once.
+    prisma.$queryRaw<{ attributeId: string; n: bigint }[]>`
+      SELECT av."attributeId", COUNT(DISTINCT pav."productId") AS n
+      FROM product_attribute_values pav JOIN attribute_values av ON av.id = pav."attributeValueId"
+      GROUP BY av."attributeId"`,
+  ]);
+  const products = new Map(used.map((u) => [u.attributeId, Number(u.n)]));
+  res.json({ items: items.map((a) => ({ ...a, productCount: products.get(a.id) ?? 0 })) });
 });
 
 attributesRouter.post("/", write, validate({ body: attributeSchema }), async (req, res) => {
@@ -240,7 +247,32 @@ notesRouter.delete("/:id", write, validate({ params: idParam }), async (req, res
   const id = String(req.params.id);
   const used = await prisma.productNote.count({ where: { noteId: id } });
   if (used > 0) throw conflict(`Note utilisée par ${used} produit(s)`);
-  await prisma.note.delete({ where: { id } });
+  const row = await prisma.note.delete({ where: { id } });
+  if (row.imageUrl) await deleteImage({ url: row.imageUrl, publicId: row.imagePublicId });
   await audit(prisma, { userId: actor(req).id, action: "note.delete", entity: "Note", entityId: id, ip: req.ip });
   res.status(204).end();
+});
+
+/** A picture for the note, uploaded by hand only (D-056, D-014). Shown in the admin; the shop does not read it. */
+notesRouter.post("/:id/image", write, validate({ params: idParam }), imageUpload, async (req, res) => {
+  const id = String(req.params.id);
+  const before = await prisma.note.findUnique({ where: { id } });
+  if (!before) throw notFound();
+  const [file] = res.locals.images as CheckedImage[];
+  if (!file) throw notFound();
+  const img = await storeImage(file.buffer, "notes", file.ext, file);
+  const row = await prisma.note.update({ where: { id }, data: { imageUrl: img.url, imagePublicId: img.publicId } });
+  if (before.imageUrl) await deleteImage({ url: before.imageUrl, publicId: before.imagePublicId });
+  await audit(prisma, { userId: actor(req).id, action: "note.image", entity: "Note", entityId: id, diff: { slug: row.slug }, ip: req.ip });
+  res.json(row);
+});
+
+notesRouter.delete("/:id/image", write, validate({ params: idParam }), async (req, res) => {
+  const id = String(req.params.id);
+  const before = await prisma.note.findUnique({ where: { id } });
+  if (!before) throw notFound();
+  const row = await prisma.note.update({ where: { id }, data: { imageUrl: null, imagePublicId: null } });
+  if (before.imageUrl) await deleteImage({ url: before.imageUrl, publicId: before.imagePublicId });
+  await audit(prisma, { userId: actor(req).id, action: "note.image_delete", entity: "Note", entityId: id, diff: { slug: row.slug }, ip: req.ip });
+  res.json(row);
 });

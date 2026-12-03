@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { formatDA } from "~/lib/format";
 import { bucketLabel } from "./periods";
-import { cx } from "./ui";
+import { useAdminI18n } from "./i18n";
+import { Num, cx } from "./ui";
 
 /**
  * Takings per day (or month), site and boutique stacked (D-044).
@@ -10,8 +10,8 @@ import { cx } from "./ui";
  * « Voir les chiffres » carries the same data for screen readers and keyboard users.
  */
 export const SERIES = {
-  web: { label: "Site", className: "bg-accent" },
-  boutique: { label: "Boutique", className: "bg-cuivre" },
+  web: { label: "chart.web", className: "bg-accent" },
+  boutique: { label: "chart.boutique", className: "bg-cuivre" },
 } as const;
 
 type Point = { key: string; webDa: number; boutiqueDa: number; count: number };
@@ -23,14 +23,17 @@ export function niceCeil(n: number) {
   return ([1, 2, 2.5, 5, 10].find((m) => m * p >= n) ?? 10) * p;
 }
 
-/** 150 000 → "150 k", 1 250 000 → "1,25 M" (axis only; figures elsewhere are exact). */
-export function compactDA(n: number) {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} M`;
-  if (n >= 1000) return `${(n / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} k`;
+/** 150 000 → "150 k", 1 250 000 → "1,25 M" (axis only; figures elsewhere are exact). Units come from the dictionary. */
+export function compactDA(n: number, units: { thousand: string; million: string } = { thousand: "k", million: "M" }) {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toLocaleString("fr-FR", { maximumFractionDigits: 2 })}\u00a0${units.million}`;
+  if (n >= 1000) return `${(n / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}\u00a0${units.thousand}`;
   return String(n);
 }
 
 export function SalesChart({ points, showWeb }: { points: Point[]; showWeb: boolean }) {
+  const { t, locale, fmt } = useAdminI18n();
+  const units = { thousand: t("chart.thousand"), million: t("chart.million") };
+  const label = (key: string) => bucketLabel(key, locale);
   const [hover, setHover] = useState<number | null>(null);
   const totals = points.map((p) => p.boutiqueDa + (showWeb ? p.webDa : 0));
   const top = niceCeil(Math.max(0, ...totals));
@@ -41,11 +44,11 @@ export function SalesChart({ points, showWeb }: { points: Point[]; showWeb: bool
   return (
     <div>
       {showWeb && (
-        <ul className="mb-4 flex gap-5 text-[13px]" aria-label="Légende">
+        <ul className="mb-4 flex gap-5 text-[13px]" aria-label={t("chart.legend")}>
           {(["web", "boutique"] as const).map((k) => (
             <li key={k} className="flex items-center gap-2">
               <span aria-hidden className={cx("size-2.5 rounded-[2px]", SERIES[k].className)} />
-              {SERIES[k].label}
+              {t(SERIES[k].label)}
             </li>
           ))}
         </ul>
@@ -55,7 +58,7 @@ export function SalesChart({ points, showWeb }: { points: Point[]; showWeb: bool
         <div className="text-encre-2 num relative h-48 w-10 text-end text-[11px]">
           {[1, 0.5, 0].map((f) => (
             <span key={f} className="absolute inset-e-0 -translate-y-1/2" style={{ top: `${(1 - f) * 100}%` }}>
-              {compactDA(top * f)}
+              <span dir="ltr">{compactDA(top * f, units)}</span>
             </span>
           ))}
         </div>
@@ -86,10 +89,10 @@ export function SalesChart({ points, showWeb }: { points: Point[]; showWeb: bool
               className="bg-nacre text-encre border-trait-fort pointer-events-none absolute top-2 z-10 w-max rounded-xs border px-3 py-2 text-xs shadow-[0_6px_16px_color-mix(in_oklab,var(--color-prune)_14%,transparent)]"
               style={hover < points.length / 2 ? { insetInlineStart: `${((hover + 1) / points.length) * 100}%` } : { insetInlineEnd: `${((points.length - hover) / points.length) * 100}%` }}
             >
-              <p className="mb-1 font-semibold">{bucketLabel(active.key)}</p>
-              {showWeb && <p className="num">Site : {formatDA(active.webDa)}</p>}
-              <p className="num">Boutique : {formatDA(active.boutiqueDa)}</p>
-              <p className="text-encre-2 num mt-0.5">{active.count} vente{active.count > 1 ? "s" : ""}</p>
+              <p className="mb-1 font-semibold">{label(active.key)}</p>
+              {showWeb && <p>{t("chart.web")} : <Num>{fmt.money(active.webDa)}</Num></p>}
+              <p>{t("chart.boutique")} : <Num>{fmt.money(active.boutiqueDa)}</Num></p>
+              <p className="text-encre-2 num mt-0.5">{t("chart.sales", { count: active.count })}</p>
             </div>
           )}
         </div>
@@ -102,30 +105,30 @@ export function SalesChart({ points, showWeb }: { points: Point[]; showWeb: bool
                 className={cx("num absolute -translate-x-1/2 whitespace-nowrap rtl:translate-x-1/2", i !== 0 && i !== points.length - 1 && (i % (every * 2) !== 0 || points.length - 1 - i < every) && "max-sm:hidden")}
                 style={{ insetInlineStart: `${((i + 0.5) / points.length) * 100}%`, display: i !== points.length - 1 && points.length - 1 - i < every / 2 ? "none" : undefined }}
               >
-                {bucketLabel(p.key)}
+                {label(p.key)}
               </span>
             ) : null,
           )}
         </div>
       </div>
       <details className="mt-4 text-sm">
-        <summary className="text-encre-2 hover:text-encre cursor-pointer text-[13px] font-semibold">Voir les chiffres</summary>
+        <summary className="text-encre-2 hover:text-encre cursor-pointer text-[13px] font-semibold">{t("chart.showFigures")}</summary>
         <div className="mt-2 max-h-72 overflow-auto">
           <table className="w-full text-[13px]">
             <thead className="text-encre-2 text-xs">
               <tr className="border-trait border-b">
-                <th scope="col" className="py-1.5 text-start font-semibold">Période</th>
-                {showWeb && <th scope="col" className="py-1.5 text-end font-semibold">Site</th>}
-                <th scope="col" className="py-1.5 text-end font-semibold">Boutique</th>
-                <th scope="col" className="py-1.5 text-end font-semibold">Ventes</th>
+                <th scope="col" className="py-1.5 text-start font-semibold">{t("chart.period")}</th>
+                {showWeb && <th scope="col" className="py-1.5 text-end font-semibold">{t("chart.web")}</th>}
+                <th scope="col" className="py-1.5 text-end font-semibold">{t("chart.boutique")}</th>
+                <th scope="col" className="py-1.5 text-end font-semibold">{t("chart.salesCol")}</th>
               </tr>
             </thead>
             <tbody className="divide-trait divide-y">
               {points.map((p) => (
                 <tr key={p.key}>
-                  <th scope="row" className="py-1.5 text-start font-normal">{bucketLabel(p.key)}</th>
-                  {showWeb && <td className="num py-1.5 text-end">{formatDA(p.webDa)}</td>}
-                  <td className="num py-1.5 text-end">{formatDA(p.boutiqueDa)}</td>
+                  <th scope="row" className="py-1.5 text-start font-normal">{label(p.key)}</th>
+                  {showWeb && <td className="py-1.5 text-end"><Num>{fmt.money(p.webDa)}</Num></td>}
+                  <td className="py-1.5 text-end"><Num>{fmt.money(p.boutiqueDa)}</Num></td>
                   <td className="num py-1.5 text-end">{p.count}</td>
                 </tr>
               ))}

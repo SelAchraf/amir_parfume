@@ -61,7 +61,7 @@ Built in from Phase 2. Every phase's definition of done includes "no unguarded r
 | 2026-12-02 | 8 | Claude (owner to confirm) | Checklist §2 verified item by item against the code; web-app CSP/headers added (D-048); optional TOTP 2FA (D-049). Open: shared SSR rate-limit IP (TASKS, Phase 9). Full OWASP pass before the staging deploy (Phase 9) |
 | 2026-12-02 | 9 | Claude (owner to confirm) | OWASP Top 10:2025 pass, see §4. Fixed: shared SSR rate-limit IP (D-050), phone in tracking URLs (now POST), phones in access logs (query strings dropped), failed sign-ins not logged, api listening on all interfaces, no release-age guard for dependencies, `X-Robots-Tag` missing on staging. Deploy config rehearsed (DEPLOYMENT.md). Open: run on the real VPS, external TLS and header scan once the domain exists |
 
-**Uploads (Phase 3):** admin-only (`catalog:write`), 5 MB, 10 files, image MIME types only, magic-byte check, signed Cloudinary upload; never served by the API (D-030).
+**Uploads (Phase 3):** admin-only (`catalog:write`), 5 MB, 10 files, image MIME types only, magic-byte check, signed Cloudinary upload; never served by the API (D-030). The same middleware guards product images, category images, brand logos and note images (`POST /admin/catalog/notes/:id/image`, D-056); each upload and removal is audited.
 
 ## 4. OWASP Top 10:2025 pass (Phase 9, before staging)
 

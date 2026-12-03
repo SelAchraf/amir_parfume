@@ -1,16 +1,19 @@
 import { useState, type FormEvent } from "react";
-import { redirect, useNavigate, useSearchParams } from "react-router";
+import { redirect, useNavigate, useRevalidator, useSearchParams } from "react-router";
 import type { Route } from "./+types/login";
 import { auth, toApiError } from "~/services/admin";
 import { Button, ErrorNote, Field, Input } from "~/components/admin/ui";
+import { AdminIcon } from "~/components/admin/icons";
+import { AdminI18nProvider, adminInstance, adminT, loadAdminI18n, useAdminI18n } from "~/components/admin/i18n";
 
-export const meta: Route.MetaFunction = () => [{ title: "Connexion — Amir Parfume" }, { name: "robots", content: "noindex,nofollow" }];
+export const meta: Route.MetaFunction = () => [{ title: `${adminT("login.title")} — Amir Parfume` }, { name: "robots", content: "noindex,nofollow" }];
 
 /** Already signed in → straight to the admin. */
 export async function clientLoader() {
   try {
     await auth.me();
   } catch {
+    await loadAdminI18n();
     return null;
   }
   throw redirect("/admin");
@@ -22,6 +25,17 @@ export function HydrateFallback() {
 const safeNext = (s: string | null) => (s && s.startsWith("/admin") && !s.startsWith("//") ? s : "/admin");
 
 export default function Login() {
+  const [inst] = useState(() => adminInstance());
+  return (
+    <AdminI18nProvider i18n={inst}>
+      <LoginForm />
+    </AdminI18nProvider>
+  );
+}
+
+function LoginForm() {
+  const { t, locale, setLocale } = useAdminI18n();
+  const revalidator = useRevalidator();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
@@ -56,7 +70,7 @@ export default function Login() {
       } else {
         // Wrong password, lockout or rate limit: back to the first step.
         restart();
-        setError(apiErr.status === 429 ? "Trop de tentatives. Patientez 15 minutes avant de réessayer." : apiErr.message);
+        setError(apiErr.status === 429 ? t("totp.tooMany") : apiErr.message);
       }
     } finally {
       setBusy(false);
@@ -64,7 +78,7 @@ export default function Login() {
   };
 
   return (
-    <div className="bg-papier relative isolate grid min-h-svh place-items-center px-4 py-12">
+    <div className="bg-papier relative isolate grid min-h-svh place-items-center px-4 py-12" dir={locale === "ar" ? "rtl" : "ltr"} lang={locale === "ar" ? "ar-DZ" : "fr-DZ"}>
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10"
@@ -73,20 +87,19 @@ export default function Login() {
       <div className="w-full max-w-sm">
         <img src="/brand/logo-horizontal-light.svg" alt="Amir Parfume" width={185} height={68} className="mx-auto mb-8 h-16 w-auto" />
         <form onSubmit={submit} className="admin bg-nacre border-trait grid gap-4 rounded-xs border p-6" noValidate>
-          <h1 className="font-display opsz-24 text-2xl">{needsCode ? "Validation en deux étapes" : "Administration"}</h1>
+          <h1 className="font-display opsz-24 text-2xl">{needsCode ? t("totp.title") : t("shell.title")}</h1>
           {error && <ErrorNote>{error}</ErrorNote>}
           {needsCode ? (
             <>
-              <p className="text-encre-2 text-sm text-pretty">
-                Ouvrez votre application d’authentification et saisissez le code à 6 chiffres affiché pour Amir Parfume.
-              </p>
-              <Field label="Code de vérification">
+              <p className="text-encre-2 text-sm text-pretty">{t("login.codeIntro")}</p>
+              <Field label={t("login.code")}>
                 {(id) => (
                   <Input
                     id={id}
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     pattern="[0-9 ]*"
+                    dir="ltr"
                     maxLength={7}
                     className="num text-center text-lg tracking-[0.3em]"
                     required
@@ -97,16 +110,16 @@ export default function Login() {
                 )}
               </Field>
               <Button type="submit" variant="primary" busy={busy} disabled={code.replace(/\s/g, "").length !== 6} className="mt-2 w-full">
-                Valider
+                {t("login.verify")}
               </Button>
               <button type="button" onClick={restart} className="text-encre-2 hover:text-encre justify-self-start text-sm underline-offset-4 hover:underline">
-                Changer d’identifiant
+                {t("login.changeUser")}
               </button>
-              <p className="text-encre-2 text-xs text-pretty">Téléphone perdu ? Un administrateur peut désactiver la validation en deux étapes de votre compte.</p>
+              <p className="text-encre-2 text-xs text-pretty">{t("login.lostPhone")}</p>
             </>
           ) : (
             <>
-              <Field label="Identifiant">
+              <Field label={t("users.col.username")}>
                 {(id) => (
                   <Input
                     id={id}
@@ -114,6 +127,7 @@ export default function Login() {
                     autoCapitalize="none"
                     autoCorrect="off"
                     spellCheck={false}
+                    dir="ltr"
                     required
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
@@ -121,16 +135,28 @@ export default function Login() {
                   />
                 )}
               </Field>
-              <Field label="Mot de passe">
+              <Field label={t("login.password")}>
                 {(id) => <Input id={id} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />}
               </Field>
               <Button type="submit" variant="primary" busy={busy} disabled={!username || !password} className="mt-2 w-full">
-                Se connecter
+                {t("login.submit")}
               </Button>
-              <p className="text-encre-2 text-xs text-pretty">Mot de passe oublié ? Demandez à un administrateur de le réinitialiser.</p>
+              <p className="text-encre-2 text-xs text-pretty">{t("login.forgot")}</p>
             </>
           )}
         </form>
+        <button
+          type="button"
+          onClick={async () => {
+            await setLocale(locale === "ar" ? "fr" : "ar");
+            void revalidator.revalidate();
+          }}
+          aria-label={t("shell.switchLabel")}
+          className="text-encre-2 hover:text-encre mx-auto mt-5 flex min-h-10 items-center gap-2 text-sm"
+        >
+          <AdminIcon name="translate" className="size-4.5" />
+          <span lang={t("shell.switchToLang")}>{t("shell.switchTo")}</span>
+        </button>
       </div>
     </div>
   );

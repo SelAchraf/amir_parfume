@@ -148,7 +148,7 @@ const dayStart = (d: string) => new Date(`${d}T00:00:00+01:00`);
 
 function whereOf(f: OrderFilters): Prisma.OrderWhereInput {
   const where: Prisma.OrderWhereInput = {
-    status: f.status as OrderStatus | undefined,
+    status: f.status?.length ? { in: f.status as OrderStatus[] } : undefined,
     source: f.source,
     wilayaCode: f.wilayaCode,
     ...(f.flagged ? { isFlaggedDuplicate: true } : {}),
@@ -174,8 +174,8 @@ function whereOf(f: OrderFilters): Prisma.OrderWhereInput {
 const rowSelect = {
   id: true, number: true, createdAt: true, source: true, status: true, customerName: true, phone: true, deliveryMode: true,
   totalDa: true, isFlaggedDuplicate: true,
-  wilaya: { select: { code: true, nameFr: true } },
-  commune: { select: { nameFr: true } },
+  wilaya: { select: { code: true, nameFr: true, nameAr: true } },
+  commune: { select: { nameFr: true, nameAr: true } },
   items: { select: { qty: true } },
   _count: { select: { callAttempts: true } },
 } satisfies Prisma.OrderSelect;
@@ -234,8 +234,8 @@ export async function queue() {
     select: {
       id: true, number: true, createdAt: true, source: true, customerName: true, phone: true, phoneNormalized: true, deliveryMode: true,
       address: true, note: true, totalDa: true, deliveryFeeDa: true, isFlaggedDuplicate: true,
-      wilaya: { select: { code: true, nameFr: true } },
-      commune: { select: { nameFr: true } },
+      wilaya: { select: { code: true, nameFr: true, nameAr: true } },
+      commune: { select: { nameFr: true, nameAr: true } },
       items: { select: { productNameSnapshot: true, variantLabelSnapshot: true, qty: true } },
       callAttempts: { orderBy: { createdAt: "desc" }, select: { outcome: true, note: true, createdAt: true, callbackAt: true, agent: { select: { name: true } } } },
     },

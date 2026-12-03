@@ -144,6 +144,13 @@ describe("list, export, blacklist", () => {
     expect(list.body.items.map((o: { id: string }) => o.id)).toEqual([id]);
     expect(list.body.statusCounts).toEqual({ NOUVELLE: 2 });
     expect((await vendeur.get(`${A}?status=LIVREE`).expect(200)).body.total).toBe(0);
+    // Several statuses at once (dashboard « Confirmé, pas encore livré »).
+    await prisma.order.update({ where: { id }, data: { status: "EXPEDIEE" } });
+    const inFlight = await vendeur.get(`${A}?status=CONFIRMEE,PREPAREE,EXPEDIEE&source=WEB`).expect(200);
+    expect(inFlight.body.items.map((o: { id: string }) => o.id)).toEqual([id]);
+    expect((await vendeur.get(`${A}?status=NOUVELLE,EXPEDIEE`).expect(200)).body.total).toBe(2);
+    await vendeur.get(`${A}?status=CONFIRMEE,PERDUE`).expect(400);
+    await prisma.order.update({ where: { id }, data: { status: "NOUVELLE" } });
 
     await vendeur.get(`${A}/export.csv`).expect(403);
     const csv = await admin.get(`${A}/export.csv?status=NOUVELLE`).expect(200);

@@ -20,7 +20,7 @@ export async function list(q: StockListQuery) {
     select: {
       id: true, sku: true, concentration: true, size: true, sizeUnit: true, priceDa: true, stock: true, reserved: true, lowStockThreshold: true, isActive: true,
       barcodes: { select: { code: true } },
-      product: { select: { id: true, nameFr: true, status: true, brand: { select: { name: true } }, images: { take: 1, orderBy: { sort: "asc" }, select: { url: true } } } },
+      product: { select: { id: true, nameFr: true, nameAr: true, status: true, brand: { select: { name: true } }, images: { take: 1, orderBy: { sort: "asc" }, select: { url: true } } } },
     },
   });
   const needle = q.q ? fold(q.q) : "";
@@ -58,7 +58,7 @@ export async function movements(q: MovementsQuery) {
       include: {
         user: { select: { name: true } },
         order: { select: { id: true, number: true } },
-        variant: { select: { sku: true, concentration: true, size: true, sizeUnit: true, product: { select: { nameFr: true, brand: { select: { name: true } } } } } },
+        variant: { select: { sku: true, concentration: true, size: true, sizeUnit: true, product: { select: { nameFr: true, nameAr: true, brand: { select: { name: true } } } } } },
       },
     }),
     prisma.stockMovement.count({ where }),

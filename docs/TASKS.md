@@ -114,3 +114,18 @@
 - [x] Checked at 1280 (expanded, rail, reload, RTL), 768 and 360; keyboard and contrast; Impeccable audit; `pnpm check`
 - [x] Follow-up: group headings removed (hairlines), sound switch moved to « Mon compte », single scroll area in the sidebar
 - [ ] **Owner:** on `pnpm dev`, fold the sidebar with the double-chevron button beside the logo or Ctrl + B, reload, and say whether the icons read clearly (especially « À confirmer », « Vente boutique », « Numéros bloqués »); check « Son des nouvelles commandes » in « Mon compte »
+
+## Admin UI pass (owner brief, 2026-12-03)
+- [x] **Phase 1:** `Select` with its own chevron (logical, mirrors in RTL), raw selects moved to it; `useDirty` + `Button pristine` on every edit form
+- [ ] **Owner:** review Phase 1 on `pnpm dev` (open any edit sheet or « Informations de la boutique »: Save stays muted until you change a field)
+- [x] **Phase 2a:** admin FR/AR switcher, lazy `admin` namespace, `dir`/`lang`, locale formats; sidebar, dashboard, catalogue pages (D-054)
+- [ ] **Owner:** review Phase 2a on `pnpm dev` (sidebar footer « العربية », then dashboard, products, a product sheet, categories, brands, attributes, notes)
+- [x] **Phase 2b:** orders, queue, order detail, POS, stock (+ import), delivery, blacklist, pages (+ editor), settings, users, activity, account, login; `labels.ts` reduced to tones + print wording (D-054)
+- [ ] **Owner:** review Phase 2b on `pnpm dev` in « العربية »: an order (call buttons, timeline, WhatsApp), « À confirmer », the POS (sell then « Ventes du jour »), stock history, « Informations de la boutique » hours, users, activity details; and the language button on the login page
+- [x] **Phase 3:** dashboard KPI cards are full-card links to filtered lists (orders `?status=` takes several statuses), custom dates inline at 40 px, « Voir tous les stocks bas »
+- [ ] **Owner:** review Phase 3 on `pnpm dev`: click each of the four cards on the dashboard, « Dates… » (desktop and phone width), and the link under « Stock bas »
+- [x] **Phase 4:** « À confirmer » leaves the sidebar (the call queue page stays); the count badge sits on « Commandes », which stays active on every orders page; title count, chime and banner unchanged (D-055)
+- [ ] **Owner:** review Phase 4 on `pnpm dev`: the sidebar (expanded and folded), the badge on « Commandes », a new order arriving (chime, tab title, banner), and the « File d’appels » button on the orders page
+- [x] **Phase 5:** catalogue tables share one row model (whole row opens the sheet, keyboard-ready); brand logos; attributes table with value chips and product counts; notes table with images (migration `note_image`, upload + remove endpoints, D-056); phone header no longer stretches on short pages
+- [ ] **Owner:** review Phase 5 on `pnpm dev`: categories, brands, attributes (the « … » chip, « Supprimer » on an attribute in use), notes (create one, then add and remove its image). Run `pnpm --filter server db:migrate` first if the dev database predates this phase
+

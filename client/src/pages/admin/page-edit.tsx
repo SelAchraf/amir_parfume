@@ -5,8 +5,10 @@ import { pages, toApiError } from "~/services/admin";
 import { Button, Check, Counter, ErrorNote, Field, Input, PageHeader, Panel, Textarea, useToast } from "~/components/admin/ui";
 import { RichText } from "~/components/admin/rich-text";
 import type { CmsPage } from "~/types/admin";
+import { useDirty } from "~/components/admin/use-dirty";
+import { adminT, useAdminI18n } from "~/components/admin/i18n";
 
-export const meta: Route.MetaFunction = ({ loaderData }) => [{ title: `${loaderData?.page?.titleFr ?? "Nouvelle page"} — Amir Parfume` }];
+export const meta: Route.MetaFunction = ({ loaderData }) => [{ title: `${loaderData?.page?.titleFr ?? adminT("pages.new")} — Amir Parfume` }];
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   return { page: params.id ? await pages.get(params.id) : null };
@@ -19,18 +21,19 @@ export default function PageEdit({ loaderData }: Route.ComponentProps) {
   const { page } = loaderData;
   const navigate = useNavigate();
   const toast = useToast();
+  const { t, pick } = useAdminI18n();
   const [saved, setSaved] = useState<Draft>(() => (page ? { ...blank, ...page } : blank));
   const [d, setD] = useState<Draft>(saved);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const dirty = JSON.stringify(d) !== JSON.stringify(saved);
+  const { dirty } = useDirty(saved, d);
 
   const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !busy && currentLocation.pathname !== nextLocation.pathname);
   useEffect(() => {
     if (blocker.state !== "blocked") return;
-    if (window.confirm("Des modifications ne sont pas enregistrées. Quitter quand même ?")) blocker.proceed();
+    if (window.confirm(t("common.leaveUnsaved"))) blocker.proceed();
     else blocker.reset();
-  }, [blocker]);
+  }, [blocker, t]);
 
   const save = async () => {
     setBusy(true);
@@ -41,7 +44,7 @@ export default function PageEdit({ loaderData }: Route.ComponentProps) {
       const next = { ...blank, ...r };
       setSaved(next);
       setD(next);
-      toast("success", d.isPublished ? "Page enregistrée et publiée." : "Brouillon enregistré.");
+      toast("success", t(d.isPublished ? "pageEdit.savedPublished" : "pageEdit.savedDraft"));
       if (!page) navigate(`/admin/pages/${r.id}`, { replace: true });
     } catch (err) {
       const e = toApiError(err);
@@ -51,11 +54,11 @@ export default function PageEdit({ loaderData }: Route.ComponentProps) {
     }
   };
   const remove = async () => {
-    if (!page || !window.confirm(`Supprimer définitivement « ${page.titleFr} » ?`)) return;
+    if (!page || !window.confirm(t("pageEdit.deleteConfirm", { name: pick(page.titleFr, page.titleAr) }))) return;
     try {
       await pages.remove(page.id);
       setSaved(d); // nothing left to protect
-      toast("success", "Page supprimée.");
+      toast("success", t("pageEdit.deleted"));
       navigate("/admin/pages");
     } catch (err) {
       toast("error", toApiError(err).message);
@@ -65,9 +68,9 @@ export default function PageEdit({ loaderData }: Route.ComponentProps) {
     <Field label={label} hint={<Counter value={d[k]} max={max} />}>
       {(id, h) =>
         k.startsWith("seoDesc") ? (
-          <Textarea id={id} aria-describedby={h} rows={2} className="min-h-0" dir={ar ? "rtl" : undefined} value={d[k] ?? ""} onChange={(e) => setD({ ...d, [k]: e.target.value || null })} />
+          <Textarea id={id} aria-describedby={h} rows={2} className="min-h-0" dir={ar ? "rtl" : "ltr"} lang={ar ? "ar" : "fr"} value={d[k] ?? ""} onChange={(e) => setD({ ...d, [k]: e.target.value || null })} />
         ) : (
-          <Input id={id} aria-describedby={h} dir={ar ? "rtl" : undefined} value={d[k] ?? ""} onChange={(e) => setD({ ...d, [k]: e.target.value || null })} />
+          <Input id={id} aria-describedby={h} dir={ar ? "rtl" : "ltr"} lang={ar ? "ar" : "fr"} value={d[k] ?? ""} onChange={(e) => setD({ ...d, [k]: e.target.value || null })} />
         )
       }
     </Field>
@@ -76,26 +79,26 @@ export default function PageEdit({ loaderData }: Route.ComponentProps) {
   return (
     <div>
       <PageHeader
-        title={page ? page.titleFr : "Nouvelle page"}
+        title={page ? pick(page.titleFr, page.titleAr) : t("pages.new")}
         description={
           page ? (
             <span className="flex flex-wrap gap-3">
-              <a href={`/page/${saved.slug}`} target="_blank" rel="noopener" className="text-accent font-semibold">Voir en français</a>
-              <a href={`/ar/page/${saved.slug}`} target="_blank" rel="noopener" className="text-accent font-semibold">Voir en arabe</a>
-              {!saved.isPublished && <span>(brouillon : visible seulement une fois publiée)</span>}
+              <a href={`/page/${saved.slug}`} target="_blank" rel="noopener" className="text-accent font-semibold">{t("pageEdit.viewFr")}</a>
+              <a href={`/ar/page/${saved.slug}`} target="_blank" rel="noopener" className="text-accent font-semibold">{t("pageEdit.viewAr")}</a>
+              {!saved.isPublished && <span>{t("pageEdit.draftNote")}</span>}
             </span>
           ) : undefined
         }
         actions={
           <>
-            <Link to="/admin/pages" className="text-encre-2 self-center text-sm">Toutes les pages</Link>
-            <Button variant="primary" busy={busy} disabled={!dirty && !!page} onClick={save}>Enregistrer</Button>
+            <Link to="/admin/pages" className="text-encre-2 self-center text-sm">{t("pageEdit.all")}</Link>
+            <Button variant="primary" busy={busy} pristine={!dirty} onClick={save}>{t("common.save")}</Button>
           </>
         }
       />
       {page?.needsReview && (
         <p className="bg-avis-fond text-encre mb-5 rounded-xs px-4 py-3 text-sm">
-          Texte rédigé automatiquement : relisez-le (surtout les conditions de retour et la confidentialité) puis enregistrez pour retirer la mention « À relire ».
+          {t("pageEdit.reviewNote")}
         </p>
       )}
       {error && <div className="mb-5"><ErrorNote>{error}</ErrorNote></div>}
@@ -104,40 +107,40 @@ export default function PageEdit({ loaderData }: Route.ComponentProps) {
         <div className="grid gap-5 2xl:grid-cols-2">
           <Panel title="Français">
             <div className="grid gap-4">
-              <Field label="Titre" required>{(id) => <Input id={id} value={d.titleFr} onChange={(e) => setD({ ...d, titleFr: e.target.value })} />}</Field>
+              <Field label={t("pageEdit.titleFr")} required>{(id) => <Input id={id} dir="ltr" lang="fr" value={d.titleFr} onChange={(e) => setD({ ...d, titleFr: e.target.value })} />}</Field>
               <div className="grid gap-1.5">
-                <span className="text-[13px] font-semibold">Contenu</span>
-                <RichText id="body-fr" label="Contenu en français" value={saved.bodyFr} key={`fr-${page?.id ?? "new"}`} onChange={(html) => setD((x) => ({ ...x, bodyFr: html }))} />
+                <span className="text-[13px] font-semibold">{t("pageEdit.bodyFr")}</span>
+                <RichText id="body-fr" label={t("pageEdit.bodyFrLabel")} dir="ltr" lang="fr" value={saved.bodyFr} key={`fr-${page?.id ?? "new"}`} onChange={(html) => setD((x) => ({ ...x, bodyFr: html }))} />
               </div>
             </div>
           </Panel>
           <Panel title="العربية">
             <div className="grid gap-4">
-              <Field label="Titre (AR)" required>{(id) => <Input id={id} dir="rtl" lang="ar" value={d.titleAr} onChange={(e) => setD({ ...d, titleAr: e.target.value })} />}</Field>
+              <Field label={t("pageEdit.titleAr")} required>{(id) => <Input id={id} dir="rtl" lang="ar" value={d.titleAr} onChange={(e) => setD({ ...d, titleAr: e.target.value })} />}</Field>
               <div className="grid gap-1.5">
-                <span className="text-[13px] font-semibold">Contenu (AR)</span>
-                <RichText id="body-ar" label="Contenu en arabe" dir="rtl" lang="ar" value={saved.bodyAr} key={`ar-${page?.id ?? "new"}`} onChange={(html) => setD((x) => ({ ...x, bodyAr: html }))} />
+                <span className="text-[13px] font-semibold">{t("pageEdit.bodyAr")}</span>
+                <RichText id="body-ar" label={t("pageEdit.bodyArLabel")} dir="rtl" lang="ar" value={saved.bodyAr} key={`ar-${page?.id ?? "new"}`} onChange={(html) => setD((x) => ({ ...x, bodyAr: html }))} />
               </div>
             </div>
           </Panel>
         </div>
 
         <div className="grid gap-5">
-          <Panel title="Publication">
+          <Panel title={t("pageEdit.publication")}>
             <div className="grid gap-4">
-              <Check label="Publiée sur le site" checked={d.isPublished} onChange={(e) => setD({ ...d, isPublished: e.target.checked })} />
-              <Field label="Adresse" hint={page?.system ? "Utilisée par le pied de page : elle ne peut pas changer." : "Laissez vide pour la générer depuis le titre."}>
+              <Check label={t("pageEdit.published")} checked={d.isPublished} onChange={(e) => setD({ ...d, isPublished: e.target.checked })} />
+              <Field label={t("common.slug")} hint={t(page?.system ? "pageEdit.slugSystem" : "pageEdit.slugHint")}>
                 {(id, h) => <Input id={id} aria-describedby={h} dir="ltr" value={d.slug} disabled={page?.system} onChange={(e) => setD({ ...d, slug: e.target.value.toLowerCase() })} />}
               </Field>
-              {page && !page.system && <div><Button variant="danger" size="sm" onClick={remove}>Supprimer la page</Button></div>}
+              {page && !page.system && <div><Button variant="danger" size="sm" onClick={remove}>{t("pageEdit.delete")}</Button></div>}
             </div>
           </Panel>
-          <Panel title="Référencement" description="Laissez vide pour utiliser le titre.">
+          <Panel title={t("pageEdit.seo")} description={t("pageEdit.seoHint")}>
             <div className="grid gap-4">
-              {seo("seoTitleFr", "Titre Google (FR)", 70)}
-              {seo("seoDescFr", "Description Google (FR)", 160)}
-              {seo("seoTitleAr", "Titre Google (AR)", 70, true)}
-              {seo("seoDescAr", "Description Google (AR)", 160, true)}
+              {seo("seoTitleFr", t("pageEdit.seoTitleFr"), 70)}
+              {seo("seoDescFr", t("pageEdit.seoDescFr"), 160)}
+              {seo("seoTitleAr", t("pageEdit.seoTitleAr"), 70, true)}
+              {seo("seoDescAr", t("pageEdit.seoDescAr"), 160, true)}
             </div>
           </Panel>
         </div>

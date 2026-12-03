@@ -70,6 +70,8 @@ export const catalog = {
   notes: () => data<{ items: Note[] }>(adminApi.get(`${C}/notes`)).then((r) => r.items),
   saveNote: (body: Partial<Note>, id?: string) => data<Note>(id ? adminApi.patch(`${C}/notes/${id}`, body) : adminApi.post(`${C}/notes`, body)),
   deleteNote: (id: string) => adminApi.delete(`${C}/notes/${id}`),
+  uploadNoteImage: (id: string, file: File) => data<Note>(adminApi.post(`${C}/notes/${id}/image`, form([file]))),
+  removeNoteImage: (id: string) => data<Note>(adminApi.delete(`${C}/notes/${id}/image`)),
 
   products: (params: Record<string, string | number | undefined>) => data<Paged<ProductRow>>(adminApi.get(`${C}/products`, { params })),
   product: (id: string) => data<ProductDetail>(adminApi.get(`${C}/products/${id}`)),

@@ -4,8 +4,10 @@ import type { Route } from "./+types/stock-import";
 import { catalog, stock, toApiError } from "~/services/admin";
 import { Badge, Button, ErrorNote, PageHeader, Panel, useToast } from "~/components/admin/ui";
 import type { ImportReport } from "~/types/admin";
+import { Trans } from "react-i18next";
+import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 
-export const meta: Route.MetaFunction = () => [{ title: "Importer des produits — Amir Parfume" }];
+export const meta: Route.MetaFunction = () => adminTitle("import.title");
 
 export async function clientLoader() {
   return { categories: await catalog.categories() };
@@ -28,6 +30,8 @@ function downloadTemplate() {
 
 export default function StockImport({ loaderData }: Route.ComponentProps) {
   const toast = useToast();
+  const { t } = useAdminI18n();
+  const B = <strong className="text-encre" />;
   const [file, setFile] = useState<File | null>(null);
   const [report, setReport] = useState<ImportReport | null>(null);
   const [busy, setBusy] = useState<"check" | "import" | null>(null);
@@ -40,7 +44,7 @@ export default function StockImport({ loaderData }: Route.ComponentProps) {
     try {
       const r = await stock.import(file, dryRun);
       setReport(r);
-      if (r.committed) toast("success", `${r.created} produit(s) créé(s).`);
+      if (r.committed) toast("success", t("import.created", { count: r.created }));
     } catch (err) {
       setError(toApiError(err).message);
     } finally {
@@ -52,29 +56,28 @@ export default function StockImport({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="max-w-4xl">
-      <PageHeader title="Importer des produits" description="Un fichier CSV, une ligne par contenance. Rien n’est écrit avant la vérification." />
+      <PageHeader title={t("import.title")} description={t("import.intro")} />
       <div className="grid gap-5">
-        <Panel title="1. Préparer le fichier">
+        <Panel title={t("import.step1")}>
           <div className="grid gap-3 text-sm">
             <p>
-              Les lignes qui ont la même <strong>marque</strong> et le même <strong>nom</strong> forment un seul produit avec plusieurs contenances. Colonnes obligatoires :
-              marque, nom, categorie, genre, contenance, prix. Les marques absentes sont créées ; les catégories doivent exister.
+              <Trans t={t} i18nKey="import.rules" components={[<strong />]} />
             </p>
             <ul className="text-encre-2 grid gap-1 text-xs">
-              <li><strong className="text-encre">categorie</strong> : {loaderData.categories.map((c) => c.slug).join(", ")}</li>
-              <li><strong className="text-encre">genre</strong> : homme, femme ou mixte · <strong className="text-encre">unite</strong> : ml ou g (vide = ml)</li>
-              <li><strong className="text-encre">concentration</strong> : EDP, EDT, Extrait, Parfum, EDC, Huile, Brume, ou vide (bakhoor)</li>
-              <li><strong className="text-encre">prix, stock</strong> : nombres entiers en DA · <strong className="text-encre">codes_barres</strong> : séparés par un espace</li>
-              <li><strong className="text-encre">statut</strong> : brouillon (par défaut) ou en ligne · un produit déjà au catalogue est ignoré, jamais écrasé</li>
+              <li><Trans t={t} i18nKey="import.colCategory" values={{ list: loaderData.categories.map((c) => c.slug).join(", ") }} components={[B]} /></li>
+              <li><Trans t={t} i18nKey="import.colGender" components={[B]} /></li>
+              <li><Trans t={t} i18nKey="import.colConcentration" components={[B]} /></li>
+              <li><Trans t={t} i18nKey="import.colPrice" components={[B]} /></li>
+              <li><Trans t={t} i18nKey="import.colStatus" components={[B]} /></li>
             </ul>
-            <div><Button onClick={downloadTemplate}>Télécharger le modèle</Button></div>
+            <div><Button onClick={downloadTemplate}>{t("import.template")}</Button></div>
           </div>
         </Panel>
 
-        <Panel title="2. Vérifier puis importer">
+        <Panel title={t("import.step2")}>
           <div className="grid gap-4">
             <label className="grid gap-1.5 text-sm">
-              <span className="text-[13px] font-semibold">Fichier CSV (1 Mo maximum)</span>
+              <span className="text-[13px] font-semibold">{t("import.file")}</span>
               <input
                 type="file"
                 accept=".csv,text/csv"
@@ -87,9 +90,9 @@ export default function StockImport({ loaderData }: Route.ComponentProps) {
             </label>
             {error && <ErrorNote>{error}</ErrorNote>}
             <div className="flex flex-wrap gap-2">
-              <Button busy={busy === "check"} disabled={!file || !!busy} onClick={() => run(true)}>Vérifier le fichier</Button>
+              <Button busy={busy === "check"} disabled={!file || !!busy} onClick={() => run(true)}>{t("import.check")}</Button>
               <Button variant="primary" busy={busy === "import"} disabled={!canImport || !!busy} onClick={() => run(false)}>
-                {canImport ? `Importer ${toCreate.length} produit(s)` : "Importer"}
+                {canImport ? t("import.runCount", { count: toCreate.length }) : t("import.run")}
               </Button>
             </div>
           </div>
@@ -97,24 +100,24 @@ export default function StockImport({ loaderData }: Route.ComponentProps) {
 
         {report && (
           <Panel
-            title={report.committed ? "Import terminé" : report.errors.length ? "Corrigez le fichier" : "Prêt à importer"}
+            title={t(report.committed ? "import.done" : report.errors.length ? "import.fix" : "import.ready")}
             description={
               <span className="num">
-                {report.rows} ligne(s) lue(s) · {toCreate.length} produit(s) à créer · {report.products.length - toCreate.length} déjà au catalogue
-                {report.newBrands.length ? ` · nouvelles marques : ${report.newBrands.join(", ")}` : ""}
+                {t("import.summary", { rows: report.rows, create: toCreate.length, existing: report.products.length - toCreate.length })}
+                {report.newBrands.length ? ` · ${t("import.newBrands", { list: report.newBrands.join(", ") })}` : ""}
               </span>
             }
           >
             {report.committed && (
               <p className="mb-4 text-sm">
-                {report.created} produit(s) créé(s), stock initial enregistré comme réception.{" "}
-                <Link to="/admin/produits?sort=created" className="text-accent font-semibold">Voir les produits</Link>
+                {t("import.createdLong", { count: report.created })}{" "}
+                <Link to="/admin/produits?sort=created" className="text-accent font-semibold">{t("import.see")}</Link>
               </p>
             )}
             {report.errors.length > 0 && (
               <ul className="border-alerte/30 bg-alerte-fond text-alerte mb-4 grid gap-1 rounded-xs border px-4 py-3 text-sm">
                 {report.errors.map((e, i) => (
-                  <li key={i}><span className="num font-semibold">Ligne {e.line}</span> : {e.message}</li>
+                  <li key={i}><span className="num font-semibold">{t("import.line", { line: e.line })}</span>{t("order.phone.colon")}{e.message}</li>
                 ))}
               </ul>
             )}
@@ -122,19 +125,19 @@ export default function StockImport({ loaderData }: Route.ComponentProps) {
               <table className="w-full text-sm">
                 <thead className="text-encre-2 text-xs">
                   <tr>
-                    <th className="pb-2 text-start font-semibold">Produit</th>
-                    <th className="pb-2 text-start font-semibold">Lignes</th>
-                    <th className="pb-2 text-end font-semibold">Contenances</th>
-                    <th className="pb-2 text-end font-semibold">Action</th>
+                    <th className="pb-2 text-start font-semibold">{t("order.items.product")}</th>
+                    <th className="pb-2 text-start font-semibold">{t("import.lines")}</th>
+                    <th className="pb-2 text-end font-semibold">{t("import.variants")}</th>
+                    <th className="pb-2 text-end font-semibold">{t("import.action")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-trait divide-y">
                   {report.products.map((p) => (
                     <tr key={`${p.brand}|${p.name}`}>
-                      <td className="py-2">{p.brand} <strong>{p.name}</strong>{p.newBrand && <span className="ms-2"><Badge tone="warning">Nouvelle marque</Badge></span>}</td>
+                      <td className="py-2">{p.brand} <strong>{p.name}</strong>{p.newBrand && <span className="ms-2"><Badge tone="warning">{t("import.newBrand")}</Badge></span>}</td>
                       <td className="num text-encre-2 py-2">{p.lines.join(", ")}</td>
                       <td className="num py-2 text-end">{p.variants}</td>
-                      <td className="py-2 text-end">{p.action === "create" ? <Badge tone={report.committed ? "success" : "info"}>{report.committed ? "Créé" : "À créer"}</Badge> : <Badge>Déjà présent</Badge>}</td>
+                      <td className="py-2 text-end">{p.action === "create" ? <Badge tone={report.committed ? "success" : "info"}>{t(report.committed ? "import.wasCreated" : "import.toCreate")}</Badge> : <Badge>{t("import.exists")}</Badge>}</td>
                     </tr>
                   ))}
                 </tbody>

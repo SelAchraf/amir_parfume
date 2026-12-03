@@ -48,9 +48,9 @@ export async function list(q: z.infer<typeof productListQuery>) {
       orderBy,
       ...skipTake(q),
       select: {
-        id: true, slug: true, nameFr: true, gender: true, status: true, isNew: true, isBestSeller: true, isFeatured: true, updatedAt: true,
+        id: true, slug: true, nameFr: true, nameAr: true, gender: true, status: true, isNew: true, isBestSeller: true, isFeatured: true, updatedAt: true,
         brand: { select: { name: true } },
-        category: { select: { nameFr: true } },
+        category: { select: { nameFr: true, nameAr: true } },
         images: { take: 1, orderBy: { sort: "asc" }, select: { url: true } },
         variants: { orderBy: { sort: "asc" }, select: { id: true, size: true, sizeUnit: true, concentration: true, priceDa: true, compareAtDa: true, stock: true, reserved: true, lowStockThreshold: true, isActive: true } },
       },

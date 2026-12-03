@@ -3,7 +3,7 @@ import { type RouteConfig, index, layout, prefix, route } from "@react-router/de
 /**
  * French is unprefixed, Arabic lives under /ar (D-020). Both trees share the same page modules;
  * route ids are suffixed for the Arabic copies.
- * /admin is French-only, client-rendered and lazy-loaded: never part of storefront bundles (D-019).
+ * /admin is client-rendered and lazy-loaded, never part of storefront bundles (D-019), in French or Arabic (D-054).
  */
 const pages = (suffix = "") => [
   index("pages/home.tsx", { id: `home${suffix}` }),

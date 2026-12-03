@@ -1,27 +1,28 @@
 import { useCallback, useRef } from "react";
 import { cx } from "./ui";
+import { useAdminI18n } from "./i18n";
 
-type Cmd = { label: string; title: string; run: (el: HTMLElement) => void; className?: string };
+type Cmd = { key: string; run: (el: HTMLElement, ask: (q: string) => string | null) => void; className?: string };
 
 const exec = (command: string, value?: string) => document.execCommand(command, false, value);
 
+/** Labels and tooltips live in the admin dictionary (`richText.<key>.label` / `.title`). */
 const COMMANDS: Cmd[] = [
-  { label: "Titre", title: "Titre de section (H2)", run: () => exec("formatBlock", "<h2>") },
-  { label: "Sous-titre", title: "Sous-titre (H3)", run: () => exec("formatBlock", "<h3>") },
-  { label: "Paragraphe", title: "Texte normal", run: () => exec("formatBlock", "<p>") },
-  { label: "G", title: "Gras", run: () => exec("bold"), className: "font-bold" },
-  { label: "I", title: "Italique", run: () => exec("italic"), className: "italic" },
-  { label: "Liste", title: "Liste à puces", run: () => exec("insertUnorderedList") },
-  { label: "1. Liste", title: "Liste numérotée", run: () => exec("insertOrderedList") },
+  { key: "h2", run: () => exec("formatBlock", "<h2>") },
+  { key: "h3", run: () => exec("formatBlock", "<h3>") },
+  { key: "p", run: () => exec("formatBlock", "<p>") },
+  { key: "bold", run: () => exec("bold"), className: "font-bold" },
+  { key: "italic", run: () => exec("italic"), className: "italic" },
+  { key: "ul", run: () => exec("insertUnorderedList") },
+  { key: "ol", run: () => exec("insertOrderedList") },
   {
-    label: "Lien",
-    title: "Ajouter un lien sur la sélection",
-    run: () => {
-      const url = window.prompt("Adresse du lien (https://…, tel:… ou mailto:…)", "https://");
+    key: "link",
+    run: (_el, ask) => {
+      const url = ask("richText.linkPrompt");
       if (url && /^(https:\/\/|tel:|mailto:)/.test(url)) exec("createLink", url);
     },
   },
-  { label: "Sans lien", title: "Retirer le lien", run: () => exec("unlink") },
+  { key: "unlink", run: () => exec("unlink") },
 ];
 
 /**
@@ -30,6 +31,7 @@ const COMMANDS: Cmd[] = [
  * anything else. Uncontrolled: the initial HTML is set once, changes flow out through onChange.
  */
 export function RichText({ id, value, onChange, dir, lang, label }: { id: string; value: string; onChange: (html: string) => void; dir?: "rtl" | "ltr"; lang?: string; label: string }) {
+  const { t } = useAdminI18n();
   const ref = useRef<HTMLDivElement | null>(null);
   const initial = useRef(value);
   const setRef = useCallback((el: HTMLDivElement | null) => {
@@ -40,21 +42,21 @@ export function RichText({ id, value, onChange, dir, lang, label }: { id: string
 
   return (
     <div className="border-trait-fort focus-within:border-accent bg-nacre rounded-xs border">
-      <div role="toolbar" aria-label={`Mise en forme : ${label}`} className="border-trait flex flex-wrap gap-1 border-b p-1.5">
+      <div role="toolbar" aria-label={t("richText.toolbar", { label })} className="border-trait flex flex-wrap gap-1 border-b p-1.5">
         {COMMANDS.map((c) => (
           <button
-            key={c.label}
+            key={c.key}
             type="button"
-            title={c.title}
+            title={t(`richText.${c.key}.title`)}
             onMouseDown={(e) => e.preventDefault()} // keep the text selection
             onClick={() => {
               ref.current?.focus();
-              if (ref.current) c.run(ref.current);
+              if (ref.current) c.run(ref.current, (q) => window.prompt(t(q), "https://"));
               emit();
             }}
             className={cx("text-encre-2 hover:bg-papier hover:text-encre h-8 rounded-xs px-2.5 text-[13px]", c.className)}
           >
-            {c.label}
+            {t(`richText.${c.key}.label`)}
           </button>
         ))}
       </div>

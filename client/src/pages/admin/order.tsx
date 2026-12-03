@@ -2,15 +2,16 @@ import { useState } from "react";
 import { Link, useRevalidator } from "react-router";
 import type { Route } from "./+types/order";
 import { blacklist, catalog, delivery, orders, toApiError } from "~/services/admin";
-import { formatDA } from "~/lib/format";
 import { whatsappLink } from "~/lib/phone";
-import { Badge, Button, ErrorNote, Field, Input, PageHeader, Panel, Select, Sheet, Textarea, cx, useToast, buttonClass } from "~/components/admin/ui";
+import { Badge, Button, ErrorNote, Field, Input, Num, PageHeader, Panel, Select, Sheet, Textarea, cx, useToast, buttonClass } from "~/components/admin/ui";
 import { CallForm } from "~/components/admin/call-form";
-import { CALL_OUTCOMES, DELIVERY_MODES, ORDER_STATUSES, STATUS_ACTIONS, STATUS_TONE, concentrationLabel, formatDateTime, formatShort } from "~/components/admin/labels";
-import type { Commune, OrderDetail, OrderStatus, ProductRow } from "~/types/admin";
+import { STATUS_TONE } from "~/components/admin/labels";
+import { adminT, useAdminI18n, useLabels } from "~/components/admin/i18n";
+import type { Commune, OrderDetail, OrderStatus, ProductRow, Wilaya } from "~/types/admin";
 import { useCan } from "./layout";
+import { useDirty } from "~/components/admin/use-dirty";
 
-export const meta: Route.MetaFunction = ({ loaderData }) => [{ title: `${loaderData?.order.number ?? "Commande"} — Amir Parfume` }];
+export const meta: Route.MetaFunction = ({ loaderData }) => [{ title: `${loaderData?.order.number ?? adminT("order.title")} — Amir Parfume` }];
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   return { order: await orders.get(params.id) };
@@ -29,6 +30,8 @@ export default function Order({ loaderData }: Route.ComponentProps) {
   const writable = can("orders:write");
   const editableLines = writable && o.source === "WEB" && HOLDING.includes(o.status);
   const editableCustomer = writable && o.source === "WEB" && HOLDING.includes(o.status);
+  const { t, fmt } = useAdminI18n();
+  const labels = useLabels();
 
   return (
     <div>
@@ -37,24 +40,24 @@ export default function Order({ loaderData }: Route.ComponentProps) {
         title={<span className="num font-sans text-[1.75rem] font-bold tracking-tight">{o.number}</span>}
         description={
           <span className="flex flex-wrap items-center gap-2">
-            <Badge tone={STATUS_TONE[o.status]}>{ORDER_STATUSES[o.status]}</Badge>
-            {o.isFlaggedDuplicate && <Badge tone="danger">Doublon possible</Badge>}
-            <span className="num">{formatDateTime(o.createdAt)}</span> · {o.source === "WEB" ? "Commande du site" : `Vente boutique${o.seller ? ` (${o.seller.name})` : ""}`}
+            <Badge tone={STATUS_TONE[o.status]}>{labels.orderStatus(o.status)}</Badge>
+            {o.isFlaggedDuplicate && <Badge tone="danger">{t("order.duplicate")}</Badge>}
+            <span className="num">{fmt.dateTime(o.createdAt)}</span> · {o.source === "WEB" ? t("order.fromWeb") : o.seller ? t("order.fromShopBy", { name: o.seller.name }) : t("order.fromShop")}
           </span>
         }
         actions={
           <>
             {o.source === "BOUTIQUE" && (
               <a href={`/admin/caisse/ticket/${o.id}`} target="_blank" rel="noopener" className={buttonClass("secondary")}>
-                Réimprimer le ticket
+                {t("order.reprint")}
               </a>
             )}
             <a href={`/admin/commandes/${o.id}/imprimer?doc=commande`} target="_blank" rel="noopener" className={buttonClass("secondary")}>
-              Imprimer la facture
+              {t("order.invoice")}
             </a>
             {o.source === "WEB" && (
               <a href={`/admin/commandes/${o.id}/imprimer?doc=livraison`} target="_blank" rel="noopener" className={buttonClass("secondary")}>
-                Bon de livraison
+                {t("order.deliveryNote")}
               </a>
             )}
           </>
@@ -62,7 +65,7 @@ export default function Order({ loaderData }: Route.ComponentProps) {
       />
       {o.status === "ANNULEE" && o.cancelReason && (
         <div className="mb-5">
-          <ErrorNote>Commande annulée : {o.cancelReason}</ErrorNote>
+          <ErrorNote>{t("order.cancelledBecause", { reason: o.cancelReason })}</ErrorNote>
         </div>
       )}
 
@@ -70,7 +73,7 @@ export default function Order({ loaderData }: Route.ComponentProps) {
         <div className="grid gap-5">
           <Items order={o} editable={editableLines} onSaved={update} />
           {CALLABLE.includes(o.status) && can("orders:confirm") && (
-            <Panel title="Appel de confirmation" description="Chaque appel est enregistré avec son résultat.">
+            <Panel title={t("order.callTitle")} description={t("order.callHint")}>
               <CallForm orderId={o.id} onDone={update} />
             </Panel>
           )}
@@ -93,21 +96,26 @@ type Line = { variantId: string; qty: number; label: string; name: string; unitP
 
 function Items({ order: o, editable, onSaved }: { order: OrderDetail; editable: boolean; onSaved: (o: OrderDetail) => void }) {
   const toast = useToast();
+  const { t, fmt, pick } = useAdminI18n();
+  const labels = useLabels();
   const [lines, setLines] = useState<Line[] | null>(null);
+  const [startLines, setStartLines] = useState<Line[] | null>(null);
+  const linesDirty = useDirty(startLines, lines).dirty;
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState("");
   const [results, setResults] = useState<ProductRow[]>([]);
 
-  const start = () =>
-    setLines(
-      o.items
+  const start = () => {
+    const first: Line[] = o.items
         .filter((i) => i.variantId && i.variant)
         .map((i) => ({
           variantId: i.variantId as string, qty: i.qty, label: i.variantLabelSnapshot, name: i.productNameSnapshot, unitPriceDa: i.unitPriceDa,
           // This order already holds its own units, so they count as available to it.
           max: (i.variant ? i.variant.stock - i.variant.reserved : 0) + i.qty,
-        })),
-    );
+        }));
+    setStartLines(first);
+    setLines(first);
+  };
   const find = async () => {
     if (search.trim().length < 2) return;
     try {
@@ -121,7 +129,7 @@ function Items({ order: o, editable, onSaved }: { order: OrderDetail; editable: 
     setBusy(true);
     try {
       onSaved(await orders.setItems(o.id, lines.map(({ variantId, qty }) => ({ variantId, qty }))));
-      toast("success", "Articles mis à jour, totaux recalculés.");
+      toast("success", t("order.items.saved"));
       setLines(null);
       setResults([]);
       setSearch("");
@@ -135,17 +143,17 @@ function Items({ order: o, editable, onSaved }: { order: OrderDetail; editable: 
 
   return (
     <Panel
-      title="Articles"
-      actions={editable && !lines && <Button size="sm" onClick={start}>Modifier les articles</Button>}
+      title={t("order.items.title")}
+      actions={editable && !lines && <Button size="sm" onClick={start}>{t("order.items.edit")}</Button>}
     >
       {!lines ? (
         <table className="w-full text-sm">
           <thead className="text-encre-2 text-xs">
             <tr>
-              <th className="pb-2 text-start font-semibold">Produit</th>
-              <th className="hidden pb-2 text-end font-semibold sm:table-cell">Prix</th>
-              <th className="ps-3 pb-2 text-end font-semibold">Qté</th>
-              <th className="pb-2 text-end font-semibold">Total</th>
+              <th className="pb-2 text-start font-semibold">{t("order.items.product")}</th>
+              <th className="hidden pb-2 text-end font-semibold sm:table-cell">{t("order.items.price")}</th>
+              <th className="ps-3 pb-2 text-end font-semibold">{t("order.items.qty")}</th>
+              <th className="pb-2 text-end font-semibold">{t("orders.col.total")}</th>
             </tr>
           </thead>
           <tbody className="divide-trait divide-y">
@@ -161,14 +169,14 @@ function Items({ order: o, editable, onSaved }: { order: OrderDetail; editable: 
                       <span className="text-encre-2 num block text-xs">
                         {i.variantLabelSnapshot}
                         <span className="hidden sm:inline">{i.variant ? ` · ${i.variant.sku}` : ""}</span>
-                        {!i.variant && " · retiré du catalogue"}
+                        {!i.variant && ` · ${t("order.items.removed")}`}
                       </span>
                     </span>
                   </span>
                 </td>
-                <td className="num hidden py-2.5 text-end whitespace-nowrap sm:table-cell">{formatDA(i.unitPriceDa)}</td>
+                <td className="hidden py-2.5 text-end whitespace-nowrap sm:table-cell"><Num>{fmt.money(i.unitPriceDa)}</Num></td>
                 <td className="num ps-3 py-2.5 text-end">{i.qty}</td>
-                <td className="num ps-3 py-2.5 text-end font-semibold whitespace-nowrap">{formatDA(i.lineTotalDa)}</td>
+                <td className="ps-3 py-2.5 text-end font-semibold whitespace-nowrap"><Num>{fmt.money(i.lineTotalDa)}</Num></td>
               </tr>
             ))}
           </tbody>
@@ -180,19 +188,19 @@ function Items({ order: o, editable, onSaved }: { order: OrderDetail; editable: 
               <li key={l.variantId} className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
                 <span className="min-w-0 flex-1">
                   <span className="font-semibold">{l.name}</span> <span className="text-encre-2 num">{l.label}</span>
-                  <span className="text-encre-2 num block text-xs">{formatDA(l.unitPriceDa)} · {l.max} disponible(s)</span>
+                  <span className="text-encre-2 num block text-xs"><Num>{fmt.money(l.unitPriceDa)}</Num> · {t("order.items.available", { count: l.max })}</span>
                 </span>
                 <Input
                   type="number"
                   min={1}
                   max={Math.min(50, l.max)}
                   value={l.qty}
-                  aria-label={`Quantité ${l.name} ${l.label}`}
+                  aria-label={t("order.items.qtyOf", { name: `${l.name} ${l.label}` })}
                   onChange={(e) => setLines(lines.map((x, j) => (j === idx ? { ...x, qty: Math.max(1, Math.trunc(Number(e.target.value) || 1)) } : x)))}
                   className="num w-20 text-end"
                 />
                 <Button size="sm" variant="ghost" onClick={() => setLines(lines.filter((_, j) => j !== idx))} disabled={lines.length === 1}>
-                  Retirer
+                  {t("order.items.remove")}
                 </Button>
               </li>
             ))}
@@ -205,8 +213,8 @@ function Items({ order: o, editable, onSaved }: { order: OrderDetail; editable: 
                 void find();
               }}
             >
-              <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Ajouter un article : nom, marque ou code-barres" aria-label="Rechercher un article à ajouter" />
-              <Button type="submit">Chercher</Button>
+              <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("order.items.addPlaceholder")} aria-label={t("order.items.addLabel")} />
+              <Button type="submit">{t("order.items.find")}</Button>
             </form>
             {results.length > 0 && (
               <ul className="grid gap-1">
@@ -220,13 +228,13 @@ function Items({ order: o, editable, onSaved }: { order: OrderDetail; editable: 
                           <button
                             type="button"
                             disabled={avail <= 0}
-                            onClick={() => setLines([...lines, { variantId: v.id, qty: 1, name: `${p.brand.name} ${p.nameFr}`, label: `${v.concentration ? `${concentrationLabel(v.concentration)} ` : ""}${v.size} ${v.sizeUnit === "G" ? "g" : "ml"}`, unitPriceDa: v.priceDa, max: avail }])}
+                            onClick={() => setLines([...lines, { variantId: v.id, qty: 1, name: `${p.brand.name} ${pick(p.nameFr, p.nameAr)}`, label: `${v.concentration ? `${labels.concentration(v.concentration)} ` : ""}${fmt.size(v.size, v.sizeUnit)}`, unitPriceDa: v.priceDa, max: avail }])}
                             className="hover:bg-papier flex w-full items-center justify-between gap-3 rounded-xs px-2 py-1.5 text-start text-sm disabled:opacity-50"
                           >
                             <span>
-                              {p.brand.name} {p.nameFr} <span className="text-encre-2 num">{v.size} {v.sizeUnit === "G" ? "g" : "ml"}</span>
+                              {p.brand.name} {pick(p.nameFr, p.nameAr)} <Num className="text-encre-2">{fmt.size(v.size, v.sizeUnit)}</Num>
                             </span>
-                            <span className="num text-encre-2 text-xs whitespace-nowrap">{avail > 0 ? `${formatDA(v.priceDa)} · ${avail} dispo` : "Rupture"}</span>
+                            <span className="num text-encre-2 text-xs whitespace-nowrap">{avail > 0 ? <><Num>{fmt.money(v.priceDa)}</Num> · {t("order.items.inStock", { count: avail })}</> : t("order.items.out")}</span>
                           </button>
                         </li>
                       );
@@ -236,21 +244,21 @@ function Items({ order: o, editable, onSaved }: { order: OrderDetail; editable: 
             )}
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <span className="text-encre-2 me-auto text-xs">Les articles déjà commandés gardent leur prix ; les ajouts prennent le prix actuel. Le stock réservé suit les quantités.</span>
-            <Button variant="ghost" onClick={() => setLines(null)}>Annuler</Button>
-            <Button variant="primary" busy={busy} onClick={save}>Enregistrer les articles</Button>
+            <span className="text-encre-2 me-auto text-xs">{t("order.items.hint")}</span>
+            <Button variant="ghost" onClick={() => setLines(null)}>{t("common.cancel")}</Button>
+            <Button variant="primary" busy={busy} pristine={!linesDirty} onClick={save}>{t("order.items.save")}</Button>
           </div>
         </div>
       )}
       <dl className="border-trait mt-4 grid gap-1 border-t pt-3 text-sm sm:ms-auto sm:max-w-xs">
-        <div className="flex justify-between"><dt className="text-encre-2">Sous-total</dt><dd className="num">{formatDA(total)}</dd></div>
-        {o.source === "WEB" && <div className="flex justify-between"><dt className="text-encre-2">Livraison ({DELIVERY_MODES[o.deliveryMode].toLowerCase()})</dt><dd className="num">{formatDA(o.deliveryFeeDa)}</dd></div>}
-        {o.discountDa > 0 && <div className="flex justify-between"><dt className="text-encre-2">Remise</dt><dd className="num">−{formatDA(o.discountDa)}</dd></div>}
-        <div className="flex justify-between text-base font-bold"><dt>{o.source === "WEB" ? "À encaisser" : "Total encaissé"}</dt><dd className="num">{formatDA(total - o.discountDa + o.deliveryFeeDa)}</dd></div>
+        <div className="flex justify-between"><dt className="text-encre-2">{t("order.sum.subtotal")}</dt><dd><Num>{fmt.money(total)}</Num></dd></div>
+        {o.source === "WEB" && <div className="flex justify-between"><dt className="text-encre-2">{t("order.sum.delivery", { mode: labels.deliveryMode(o.deliveryMode) })}</dt><dd><Num>{fmt.money(o.deliveryFeeDa)}</Num></dd></div>}
+        {o.discountDa > 0 && <div className="flex justify-between"><dt className="text-encre-2">{t("order.sum.discount")}</dt><dd><Num>−{fmt.money(o.discountDa)}</Num></dd></div>}
+        <div className="flex justify-between text-base font-bold"><dt>{t(o.source === "WEB" ? "order.sum.toCollect" : "order.sum.collected")}</dt><dd><Num>{fmt.money(total - o.discountDa + o.deliveryFeeDa)}</Num></dd></div>
         {o.source === "BOUTIQUE" && o.amountReceivedDa !== null && (
           <>
-            <div className="flex justify-between"><dt className="text-encre-2">Espèces reçues</dt><dd className="num">{formatDA(o.amountReceivedDa)}</dd></div>
-            <div className="flex justify-between"><dt className="text-encre-2">Rendu</dt><dd className="num">{formatDA(o.amountReceivedDa - o.totalDa)}</dd></div>
+            <div className="flex justify-between"><dt className="text-encre-2">{t("order.sum.received")}</dt><dd><Num>{fmt.money(o.amountReceivedDa)}</Num></dd></div>
+            <div className="flex justify-between"><dt className="text-encre-2">{t("order.sum.change")}</dt><dd><Num>{fmt.money(o.amountReceivedDa - o.totalDa)}</Num></dd></div>
           </>
         )}
       </dl>
@@ -263,6 +271,8 @@ function Items({ order: o, editable, onSaved }: { order: OrderDetail; editable: 
 function StatusPanel({ order: o, onSaved }: { order: OrderDetail; onSaved: (o: OrderDetail) => void }) {
   const can = useCan();
   const toast = useToast();
+  const { t } = useAdminI18n();
+  const labels = useLabels();
   const [target, setTarget] = useState<OrderStatus | null>(null);
   const [note, setNote] = useState("");
   const [reason, setReason] = useState("");
@@ -282,7 +292,7 @@ function StatusPanel({ order: o, onSaved }: { order: OrderDetail; onSaved: (o: O
         ...(target === "ANNULEE" ? { cancelReason: reason.trim() } : {}),
         ...(target === "EXPEDIEE" ? { carrierName: carrier.trim(), trackingNumber: tracking.trim() } : {}),
       });
-      toast("success", `Commande passée en « ${ORDER_STATUSES[target]} ».`);
+      toast("success", t("order.status.done", { status: labels.orderStatus(target) }));
       setTarget(null);
       setNote("");
       onSaved(next);
@@ -294,21 +304,21 @@ function StatusPanel({ order: o, onSaved }: { order: OrderDetail; onSaved: (o: O
   };
 
   const EFFECT: Partial<Record<OrderStatus, string>> = {
-    ANNULEE: "Le stock réservé redevient disponible.",
-    EXPEDIEE: "Le stock réservé est déduit définitivement.",
-    RETOURNEE: "Les articles reviennent en stock (produits scellés uniquement, D-010).",
+    ANNULEE: t("order.status.effectCancel"),
+    EXPEDIEE: t("order.status.effectShip"),
+    RETOURNEE: t("order.status.effectReturn"),
   };
 
   return (
-    <Panel title="Statut">
+    <Panel title={t("orders.col.status")}>
       {allowed.length === 0 ? (
-        <p className="text-encre-2 text-sm">{o.next.length ? "Votre rôle ne permet pas d’aller plus loin sur cette commande." : "Commande clôturée."}</p>
+        <p className="text-encre-2 text-sm">{t(o.next.length ? "order.status.notAllowed" : "order.status.closed")}</p>
       ) : (
         <div className="grid gap-3">
           <div className="flex flex-wrap gap-2">
             {allowed.map((s) => (
               <Button key={s} variant={s === "ANNULEE" || s === "RETOURNEE" ? "danger" : target === s || (!target && s === allowed[0]) ? "primary" : "secondary"} aria-pressed={target === s} onClick={() => setTarget(target === s ? null : s)}>
-                {STATUS_ACTIONS[s]}
+                {labels.statusAction(s)}
               </Button>
             ))}
           </div>
@@ -316,20 +326,20 @@ function StatusPanel({ order: o, onSaved }: { order: OrderDetail; onSaved: (o: O
             <div className="border-trait bg-papier grid gap-3 rounded-xs border p-3">
               {EFFECT[target] && <p className="text-encre-2 text-xs">{EFFECT[target]}</p>}
               {target === "ANNULEE" && (
-                <Field label="Motif d’annulation" required>
+                <Field label={t("call.reason")} required>
                   {(id) => <Input id={id} value={reason} onChange={(e) => setReason(e.target.value)} />}
                 </Field>
               )}
               {target === "EXPEDIEE" && (
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Field label="Transporteur">{(id) => <Input id={id} value={carrier} onChange={(e) => setCarrier(e.target.value)} placeholder="Ex. : Yalidine" />}</Field>
-                  <Field label="N° de suivi">{(id) => <Input id={id} value={tracking} onChange={(e) => setTracking(e.target.value)} />}</Field>
+                  <Field label={t("order.ship.carrier")}>{(id) => <Input id={id} value={carrier} onChange={(e) => setCarrier(e.target.value)} placeholder={t("order.ship.carrierPlaceholderShort")} />}</Field>
+                  <Field label={t("order.ship.tracking")}>{(id) => <Input id={id} value={tracking} onChange={(e) => setTracking(e.target.value)} />}</Field>
                 </div>
               )}
-              <Field label="Note (facultatif)">{(id) => <Input id={id} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
+              <Field label={t("order.status.note")}>{(id) => <Input id={id} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
               <div>
                 <Button variant={target === "ANNULEE" || target === "RETOURNEE" ? "danger" : "primary"} busy={busy} disabled={target === "ANNULEE" && reason.trim().length < 2} onClick={go}>
-                  Valider : {ORDER_STATUSES[target]}
+                  {t("order.status.apply", { status: labels.orderStatus(target) })}
                 </Button>
               </div>
             </div>
@@ -344,18 +354,24 @@ function StatusPanel({ order: o, onSaved }: { order: OrderDetail; onSaved: (o: O
 
 function Customer({ order: o, editable, onSaved }: { order: OrderDetail; editable: boolean; onSaved: (o: OrderDetail) => void }) {
   const toast = useToast();
+  const { t, pick } = useAdminI18n();
+  const labels = useLabels();
   const [open, setOpen] = useState(false);
-  const [wilayas, setWilayas] = useState<{ code: number; nameFr: string; homeFeeDa: number; deskFeeDa: number }[]>([]);
+  const [wilayas, setWilayas] = useState<Omit<Wilaya, "_count">[]>([]);
   const [communes, setCommunes] = useState<Commune[]>([]);
   const [draft, setDraft] = useState({ customerName: "", phone: "", wilayaCode: 0, communeId: 0, deliveryMode: "HOME" as "HOME" | "DESK", address: "", note: "", fee: "" });
+  const [opened, setOpened] = useState(draft);
+  const { dirty } = useDirty(opened, draft);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const edit = async () => {
-    setDraft({
+    const current = {
       customerName: o.customerName, phone: o.phoneDisplay, wilayaCode: o.wilayaCode ?? 16, communeId: o.communeId ?? 0,
-      deliveryMode: o.deliveryMode === "DESK" ? "DESK" : "HOME", address: o.address ?? "", note: o.note ?? "", fee: String(o.deliveryFeeDa),
-    });
+      deliveryMode: (o.deliveryMode === "DESK" ? "DESK" : "HOME") as "HOME" | "DESK", address: o.address ?? "", note: o.note ?? "", fee: String(o.deliveryFeeDa),
+    };
+    setOpened(current);
+    setDraft(current);
     setError(null);
     setOpen(true);
     try {
@@ -384,7 +400,7 @@ function Customer({ order: o, editable, onSaved }: { order: OrderDetail; editabl
         address: draft.deliveryMode === "HOME" ? draft.address : "", note: draft.note, deliveryFeeDa: Math.max(0, Math.trunc(Number(draft.fee) || 0)),
       });
       onSaved(next);
-      toast("success", "Coordonnées enregistrées.");
+      toast("success", t("order.customer.saved"));
       setOpen(false);
     } catch (err) {
       const e = toApiError(err);
@@ -395,31 +411,31 @@ function Customer({ order: o, editable, onSaved }: { order: OrderDetail; editabl
   };
 
   return (
-    <Panel title={o.source === "BOUTIQUE" ? "Client" : "Client et livraison"} actions={editable && <Button size="sm" onClick={edit}>Modifier</Button>}>
+    <Panel title={t(o.source === "BOUTIQUE" ? "order.customer.title" : "order.customer.titleWeb")} actions={editable && <Button size="sm" onClick={edit}>{t("common.edit")}</Button>}>
       <dl className="grid gap-3 text-sm">
         <div>
-          <dt className="text-encre-2 text-xs">Client</dt>
+          <dt className="text-encre-2 text-xs">{t("order.customer.title")}</dt>
           <dd className="font-semibold">{o.customerName}</dd>
           {o.phoneNormalized ? (
           <dd className="mt-1 flex flex-wrap gap-3">
             <a href={`tel:${o.phoneNormalized}`} className="num font-semibold" dir="ltr">{o.phoneDisplay}</a>
-            <a href={whatsappLink(o.phoneNormalized, `Bonjour, c’est Amir Parfume au sujet de votre commande ${o.number}.`)} target="_blank" rel="noopener noreferrer" className="text-accent font-semibold">WhatsApp</a>
+            <a href={whatsappLink(o.phoneNormalized, t("order.customer.whatsapp", { number: o.number }))} target="_blank" rel="noopener noreferrer" className="text-accent font-semibold">WhatsApp</a>
           </dd>
           ) : (
-            <dd className="text-encre-2">Sans téléphone (vente au comptoir)</dd>
+            <dd className="text-encre-2">{t("order.customer.noPhone")}</dd>
           )}
         </div>
         <div>
-          <dt className="text-encre-2 text-xs">{DELIVERY_MODES[o.deliveryMode]}</dt>
+          <dt className="text-encre-2 text-xs">{labels.deliveryMode(o.deliveryMode)}</dt>
           <dd>
-            {o.source === "BOUTIQUE" ? <>Remis en boutique{o.seller ? ` par ${o.seller.name}` : ""}</> : o.wilaya ? <><span className="num">{o.wilaya.code}</span> {o.wilaya.nameFr}</> : "—"}
-            {o.commune ? `, ${o.commune.nameFr}` : ""}
+            {o.source === "BOUTIQUE" ? (o.seller ? t("order.customer.handedBy", { name: o.seller.name }) : t("order.customer.handed")) : o.wilaya ? <><span className="num">{o.wilaya.code}</span> {pick(o.wilaya.nameFr, o.wilaya.nameAr)}</> : "—"}
+            {o.commune ? `${t("common.listSep")}${pick(o.commune.nameFr, o.commune.nameAr)}` : ""}
             {o.address && <span className="block">{o.address}</span>}
           </dd>
         </div>
         {o.note && (
           <div>
-            <dt className="text-encre-2 text-xs">Note du client</dt>
+            <dt className="text-encre-2 text-xs">{t("queue.customerNote")}</dt>
             <dd className="bg-avis-fond rounded-xs px-3 py-2">{o.note}</dd>
           </div>
         )}
@@ -427,55 +443,55 @@ function Customer({ order: o, editable, onSaved }: { order: OrderDetail; editabl
       <Sheet
         open={open}
         onClose={() => setOpen(false)}
-        title="Modifier le client et la livraison"
+        title={t("order.customer.sheet")}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setOpen(false)}>Annuler</Button>
-            <Button variant="primary" busy={busy} onClick={save} disabled={!draft.communeId}>Enregistrer</Button>
+            <Button variant="ghost" onClick={() => setOpen(false)}>{t("common.cancel")}</Button>
+            <Button variant="primary" busy={busy} pristine={!dirty} onClick={save} disabled={!draft.communeId}>{t("common.save")}</Button>
           </>
         }
       >
         <div className="grid gap-4">
           {error && <ErrorNote>{error}</ErrorNote>}
-          <Field label="Nom" required>{(id) => <Input id={id} value={draft.customerName} onChange={(e) => setDraft({ ...draft, customerName: e.target.value })} />}</Field>
-          <Field label="Téléphone mobile" required hint="05, 06 ou 07 suivi de 8 chiffres.">
+          <Field label={t("order.customer.name")} required>{(id) => <Input id={id} value={draft.customerName} onChange={(e) => setDraft({ ...draft, customerName: e.target.value })} />}</Field>
+          <Field label={t("order.customer.phone")} required hint={t("order.customer.phoneHint")}>
             {(id, d) => <Input id={id} aria-describedby={d} inputMode="tel" dir="ltr" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />}
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Wilaya" required>
+            <Field label={t("orders.wilaya")} required>
               {(id) => (
                 <Select id={id} value={draft.wilayaCode} onChange={(e) => void pickWilaya(Number(e.target.value))}>
-                  {wilayas.map((w) => <option key={w.code} value={w.code}>{w.code} · {w.nameFr}</option>)}
+                  {wilayas.map((w) => <option key={w.code} value={w.code}>{w.code} · {pick(w.nameFr, w.nameAr)}</option>)}
                 </Select>
               )}
             </Field>
-            <Field label="Commune" required>
+            <Field label={t("order.customer.commune")} required>
               {(id) => (
                 <Select id={id} value={draft.communeId} onChange={(e) => setDraft({ ...draft, communeId: Number(e.target.value) })}>
-                  <option value={0}>Choisir…</option>
-                  {communes.map((c) => <option key={c.id} value={c.id}>{c.nameFr}</option>)}
+                  <option value={0}>{t("order.customer.choose")}</option>
+                  {communes.map((c) => <option key={c.id} value={c.id}>{pick(c.nameFr, c.nameAr)}</option>)}
                 </Select>
               )}
             </Field>
           </div>
           <fieldset className="grid gap-2">
-            <legend className="text-[13px] font-semibold">Mode de livraison</legend>
+            <legend className="text-[13px] font-semibold">{t("order.customer.mode")}</legend>
             <div className="flex gap-4 text-sm">
               {(["HOME", "DESK"] as const).map((m) => (
                 <label key={m} className="inline-flex items-center gap-2">
                   <input type="radio" name="mode" className="accent-accent size-4" checked={draft.deliveryMode === m} onChange={() => pickMode(m)} />
-                  {DELIVERY_MODES[m]}
+                  {labels.deliveryMode(m)}
                 </label>
               ))}
             </div>
           </fieldset>
           {draft.deliveryMode === "HOME" && (
-            <Field label="Adresse" required>{(id) => <Textarea id={id} rows={2} className="min-h-0" value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} />}</Field>
+            <Field label={t("order.customer.address")} required>{(id) => <Textarea id={id} rows={2} className="min-h-0" value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} />}</Field>
           )}
-          <Field label="Frais de livraison (DA)" hint="Pré-rempli avec le tarif de la wilaya ; modifiable (geste commercial, tarif négocié).">
+          <Field label={t("order.customer.fee")} hint={t("order.customer.feeHint")}>
             {(id, d) => <Input id={id} aria-describedby={d} type="number" min={0} className="num" value={draft.fee} onChange={(e) => setDraft({ ...draft, fee: e.target.value })} />}
           </Field>
-          <Field label="Note du client">{(id) => <Textarea id={id} rows={2} className="min-h-0" value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} />}</Field>
+          <Field label={t("queue.customerNote")}>{(id) => <Textarea id={id} rows={2} className="min-h-0" value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} />}</Field>
         </div>
       </Sheet>
     </Panel>
@@ -486,16 +502,17 @@ function Customer({ order: o, editable, onSaved }: { order: OrderDetail; editabl
 
 function Shipment({ order: o, editable, onSaved }: { order: OrderDetail; editable: boolean; onSaved: (o: OrderDetail) => void }) {
   const toast = useToast();
+  const { t } = useAdminI18n();
   const [carrier, setCarrier] = useState(o.carrierName ?? "");
   const [tracking, setTracking] = useState(o.trackingNumber ?? "");
   const [busy, setBusy] = useState(false);
-  const dirty = carrier !== (o.carrierName ?? "") || tracking !== (o.trackingNumber ?? "");
+  const { dirty } = useDirty({ carrier: o.carrierName, tracking: o.trackingNumber }, { carrier, tracking });
   if (o.source !== "WEB") return null;
   const save = async () => {
     setBusy(true);
     try {
       onSaved(await orders.update(o.id, { carrierName: carrier, trackingNumber: tracking }));
-      toast("success", "Suivi enregistré.");
+      toast("success", t("order.ship.saved"));
     } catch (err) {
       toast("error", toApiError(err).message);
     } finally {
@@ -503,15 +520,15 @@ function Shipment({ order: o, editable, onSaved }: { order: OrderDetail; editabl
     }
   };
   return (
-    <Panel title="Expédition" description="Saisie manuelle tant qu’aucun transporteur n’est relié (D-007). Le client voit ces informations sur la page Suivi.">
+    <Panel title={t("order.ship.title")} description={t("order.ship.hint")}>
       {editable ? (
         <div className="grid gap-3">
-          <Field label="Transporteur">{(id) => <Input id={id} value={carrier} onChange={(e) => setCarrier(e.target.value)} placeholder="Ex. : Yalidine, ZR Express" />}</Field>
-          <Field label="N° de suivi">{(id) => <Input id={id} value={tracking} onChange={(e) => setTracking(e.target.value)} />}</Field>
-          <div><Button size="sm" busy={busy} disabled={!dirty} onClick={save}>Enregistrer le suivi</Button></div>
+          <Field label={t("order.ship.carrier")}>{(id) => <Input id={id} value={carrier} onChange={(e) => setCarrier(e.target.value)} placeholder={t("order.ship.carrierPlaceholder")} />}</Field>
+          <Field label={t("order.ship.tracking")}>{(id) => <Input id={id} value={tracking} onChange={(e) => setTracking(e.target.value)} />}</Field>
+          <div><Button size="sm" busy={busy} pristine={!dirty} onClick={save}>{t("order.ship.save")}</Button></div>
         </div>
       ) : (
-        <p className="text-sm">{o.carrierName || o.trackingNumber ? <>{o.carrierName ?? "—"} · <span className="num">{o.trackingNumber ?? "—"}</span></> : <span className="text-encre-2">Aucun suivi saisi.</span>}</p>
+        <p className="text-sm">{o.carrierName || o.trackingNumber ? <>{o.carrierName ?? "—"} · <span className="num">{o.trackingNumber ?? "—"}</span></> : <span className="text-encre-2">{t("order.ship.none")}</span>}</p>
       )}
     </Panel>
   );
@@ -521,6 +538,8 @@ function Shipment({ order: o, editable, onSaved }: { order: OrderDetail; editabl
 
 function SamePhone({ order: o, canBlock }: { order: OrderDetail; canBlock: boolean }) {
   const toast = useToast();
+  const { t, fmt } = useAdminI18n();
+  const labels = useLabels();
   const revalidator = useRevalidator();
   const [reason, setReason] = useState("");
   const [asking, setAsking] = useState(false);
@@ -530,7 +549,7 @@ function SamePhone({ order: o, canBlock }: { order: OrderDetail; canBlock: boole
     try {
       if (o.blacklist) await blacklist.remove(o.phoneNormalized);
       else await blacklist.add(o.phoneNormalized, reason.trim());
-      toast("success", o.blacklist ? "Numéro débloqué." : "Numéro bloqué : il ne pourra plus commander sur le site.");
+      toast("success", t(o.blacklist ? "order.phone.unblocked" : "order.phone.blocked"));
       setAsking(false);
       void revalidator.revalidate();
     } catch (err) {
@@ -540,22 +559,22 @@ function SamePhone({ order: o, canBlock }: { order: OrderDetail; canBlock: boole
     }
   };
   return (
-    <Panel title="Ce numéro">
+    <Panel title={t("order.phone.title")}>
       {o.blacklist && (
         <p className="text-alerte mb-3 text-sm font-semibold">
-          Bloqué depuis le <span className="num">{formatShort(o.blacklist.createdAt)}</span>{o.blacklist.reason ? ` : ${o.blacklist.reason}` : ""}
+          {t("order.phone.blockedSince")} <span className="num">{fmt.short(o.blacklist.createdAt)}</span>{o.blacklist.reason ? `${t("order.phone.colon")}${o.blacklist.reason}` : ""}
         </p>
       )}
       {o.otherOrders.length === 0 ? (
-        <p className="text-encre-2 text-sm">Aucune autre commande avec ce numéro.</p>
+        <p className="text-encre-2 text-sm">{t("order.phone.noOther")}</p>
       ) : (
         <ul className="divide-trait divide-y text-sm">
           {o.otherOrders.map((x) => (
             <li key={x.id} className="flex items-center justify-between gap-2 py-2">
               <Link to={`/admin/commandes/${x.id}`} className="num font-semibold no-underline hover:underline">{x.number}</Link>
               <span className="flex items-center gap-2">
-                <span className="num text-encre-2 text-xs">{formatDA(x.totalDa)}</span>
-                <Badge tone={STATUS_TONE[x.status]}>{ORDER_STATUSES[x.status]}</Badge>
+                <Num className="text-encre-2 text-xs">{fmt.money(x.totalDa)}</Num>
+                <Badge tone={STATUS_TONE[x.status]}>{labels.orderStatus(x.status)}</Badge>
               </span>
             </li>
           ))}
@@ -564,17 +583,17 @@ function SamePhone({ order: o, canBlock }: { order: OrderDetail; canBlock: boole
       {canBlock && (
         <div className={cx("mt-4", asking && "grid gap-2")}>
           {asking && !o.blacklist && (
-            <Field label="Motif (facultatif)">{(id) => <Input id={id} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ex. : colis refusés à répétition" />}</Field>
+            <Field label={t("order.phone.reason")}>{(id) => <Input id={id} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("order.phone.reasonPlaceholder")} />}</Field>
           )}
           {o.blacklist ? (
-            <Button size="sm" busy={busy} onClick={toggle}>Débloquer ce numéro</Button>
+            <Button size="sm" busy={busy} onClick={toggle}>{t("order.phone.unblock")}</Button>
           ) : asking ? (
             <div className="flex gap-2">
-              <Button size="sm" variant="danger" busy={busy} onClick={toggle}>Bloquer ce numéro</Button>
-              <Button size="sm" variant="ghost" onClick={() => setAsking(false)}>Annuler</Button>
+              <Button size="sm" variant="danger" busy={busy} onClick={toggle}>{t("order.phone.block")}</Button>
+              <Button size="sm" variant="ghost" onClick={() => setAsking(false)}>{t("common.cancel")}</Button>
             </div>
           ) : (
-            <Button size="sm" variant="danger" onClick={() => setAsking(true)}>Bloquer ce numéro…</Button>
+            <Button size="sm" variant="danger" onClick={() => setAsking(true)}>{t("order.phone.blockAsk")}</Button>
           )}
         </div>
       )}
@@ -585,17 +604,29 @@ function SamePhone({ order: o, canBlock }: { order: OrderDetail; canBlock: boole
 // ───────────── History ─────────────
 
 function Timeline({ order: o }: { order: OrderDetail }) {
+  const { t, fmt } = useAdminI18n();
+  const labels = useLabels();
   type Entry = { at: string; title: string; who: string | null; note: string | null };
   const entries: Entry[] = [
-    ...o.statusEvents.map((e) => ({ at: e.createdAt, title: e.fromStatus ? `${ORDER_STATUSES[e.fromStatus]} → ${ORDER_STATUSES[e.toStatus]}` : ORDER_STATUSES[e.toStatus], who: e.user?.name ?? (e.fromStatus ? "Automatique" : null), note: e.note })),
-    ...o.callAttempts.map((c) => ({ at: c.createdAt, title: `Appel : ${CALL_OUTCOMES[c.outcome]}${c.callbackAt ? ` (rappel ${formatShort(c.callbackAt)})` : ""}`, who: c.agent?.name ?? null, note: c.note })),
+    ...o.statusEvents.map((e) => ({
+      at: e.createdAt,
+      title: e.fromStatus ? t("order.timeline.move", { from: labels.orderStatus(e.fromStatus), to: labels.orderStatus(e.toStatus) }) : labels.orderStatus(e.toStatus),
+      who: e.user?.name ?? (e.fromStatus ? t("order.timeline.auto") : null),
+      note: e.note,
+    })),
+    ...o.callAttempts.map((c) => ({
+      at: c.createdAt,
+      title: c.callbackAt ? t("order.timeline.callBack", { outcome: labels.callOutcome(c.outcome), at: fmt.short(c.callbackAt) }) : t("order.timeline.call", { outcome: labels.callOutcome(c.outcome) }),
+      who: c.agent?.name ?? null,
+      note: c.note,
+    })),
   ].sort((a, b) => b.at.localeCompare(a.at));
   return (
-    <Panel title="Historique">
+    <Panel title={t("order.timeline.title")}>
       <ol className="grid gap-3 text-sm">
         {entries.map((e, i) => (
           <li key={i} className="grid grid-cols-[7.5rem_1fr] gap-3">
-            <span className="num text-encre-2 text-xs leading-5">{formatShort(e.at)}</span>
+            <span className="num text-encre-2 text-xs leading-5">{fmt.short(e.at)}</span>
             <span>
               <span className="font-semibold">{e.title}</span>
               {e.who && <span className="text-encre-2"> · {e.who}</span>}

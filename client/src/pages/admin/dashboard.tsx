@@ -1,12 +1,14 @@
 import { useState, type ReactNode } from "react";
 import { Form, Link, useNavigation } from "react-router";
+import { Trans } from "react-i18next";
 import type { Route } from "./+types/dashboard";
 import { catalog, dashboard, orders } from "~/services/admin";
-import { Button, Input, PageHeader, Panel, cx } from "~/components/admin/ui";
-import { ORDER_STATUSES } from "~/components/admin/labels";
-import { PRESETS, presetOf, presetRange, rangeLabel } from "~/components/admin/periods";
+import { Button, Num, PageHeader, Panel, cx } from "~/components/admin/ui";
+import { AdminIcon } from "~/components/admin/icons";
+import { IN_FLIGHT } from "~/components/admin/labels";
+import { useAdminI18n, useLabels } from "~/components/admin/i18n";
+import { PRESETS, presetOf, presetRange, rangeParts } from "~/components/admin/periods";
 import { SERIES, SalesChart } from "~/components/admin/sales-chart";
-import { formatDA } from "~/lib/format";
 import type { DashboardStats, OrderStatus } from "~/types/admin";
 import { useMe } from "./layout";
 
@@ -30,8 +32,19 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   return { stats, toConfirm: pulse.toConfirm, drafts: drafts.total, low: low.items };
 }
 
+/** "du 3 nov. au 2 déc. 2026" / "le 2 déc. 2026" in the admin language. */
+function useRangeLabel() {
+  const { t, locale } = useAdminI18n();
+  return (r: { from: string; to: string }) => {
+    const p = rangeParts(r, locale);
+    return "day" in p ? t("periods.onDay", { day: p.day }) : t("periods.range", p);
+  };
+}
+
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
   const me = useMe();
+  const { t } = useAdminI18n();
+  const rangeLabel = useRangeLabel();
   const { stats, toConfirm, drafts, low } = loaderData;
   const mine = stats.scope === "me";
   const lowRows = low.flatMap((p) =>
@@ -40,7 +53,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      <PageHeader title={`Bonjour ${me.name}`} description={`${mine ? "Vos ventes en boutique" : "Ventes encaissées"} ${rangeLabel(stats.period)}.`} />
+      <PageHeader title={t("dashboard.hello", { name: me.name })} description={t(mine ? "dashboard.mineIn" : "dashboard.allIn", { range: rangeLabel(stats.period) })} />
 
       <Now toConfirm={toConfirm} pipeline={stats.pipeline} drafts={drafts} lowCount={lowRows.length} mine={mine} />
 
@@ -49,18 +62,18 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
       <Takings stats={stats} />
 
       <Panel
-        title={stats.period.granularity === "month" ? "Encaissé par mois" : "Encaissé par jour"}
-        description="Montant des articles des commandes livrées et des ventes en boutique, hors frais de livraison."
+        title={t(stats.period.granularity === "month" ? "dashboard.byMonth" : "dashboard.byDay")}
+        description={t("dashboard.chartHint")}
       >
         <SalesChart points={stats.series} showWeb={!mine} />
       </Panel>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <Panel title="Meilleures ventes" description="Toutes contenances confondues, sur les ventes encaissées.">
+        <Panel title={t("dashboard.top")} description={t("dashboard.topHint")}>
           <TopProducts items={stats.topProducts} />
         </Panel>
         {stats.web && (
-          <Panel title="Commandes du site" description="Commandes reçues sur la période, selon leur statut aujourd’hui.">
+          <Panel title={t("dashboard.web")} description={t("dashboard.webHint")}>
             <WebFunnel web={stats.web} period={stats.period} />
           </Panel>
         )}
@@ -68,7 +81,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
       </div>
 
       {stats.web && (
-        <Panel title="Par wilaya" description="Commandes du site reçues sur la période. Le taux de retour compare les retours aux colis remis.">
+        <Panel title={t("dashboard.wilayas")} description={t("dashboard.wilayasHint")}>
           <Wilayas rows={stats.web.wilayas} />
         </Panel>
       )}
@@ -76,7 +89,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
       {!mine && (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           {stats.sellers && (
-            <Panel title="Ventes en boutique par vendeur">
+            <Panel title={t("dashboard.sellers")}>
               <Sellers rows={stats.sellers} />
             </Panel>
           )}
@@ -89,77 +102,98 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
 
 // ─────────── Right now ───────────
 
+/** Each card opens the list it counts, already filtered. */
 function Now({ toConfirm, pipeline, drafts, lowCount, mine }: { toConfirm: number; pipeline: DashboardStats["pipeline"]; drafts: number; lowCount: number; mine: boolean }) {
-  const cells: { label: string; value: ReactNode; to: string; alert?: boolean; hint?: string }[] = [
-    { label: "Commandes à confirmer", value: toConfirm, to: "/admin/commandes/a-confirmer", alert: toConfirm > 0 },
-    ...(pipeline ? [{ label: "Confirmé, pas encore livré", value: formatDA(pipeline.amountDa), to: "/admin/commandes?source=WEB", hint: `${pipeline.count} commande${pipeline.count > 1 ? "s" : ""} à encaisser, livraison comprise` }] : []),
-    { label: "Contenances en stock bas", value: lowCount, to: "/admin/stock?filter=low", alert: lowCount > 0 },
-    ...(!mine ? [{ label: "Brouillons à terminer", value: drafts, to: "/admin/produits?status=DRAFT" }] : []),
+  const { t, fmt } = useAdminI18n();
+  const cells: { key: string; label: string; value: ReactNode; to: string; alert?: boolean; hint?: string }[] = [
+    { key: "toConfirm", label: t("dashboard.now.toConfirm"), value: toConfirm, to: "/admin/commandes?status=NOUVELLE", alert: toConfirm > 0 },
+    ...(pipeline
+      ? [{ key: "pipeline", label: t("dashboard.now.pipeline"), value: <Num>{fmt.money(pipeline.amountDa)}</Num>, to: `/admin/commandes?status=${IN_FLIGHT.join(",")}&source=WEB`, hint: t("dashboard.now.pipelineHint", { count: pipeline.count }) }]
+      : []),
+    { key: "low", label: t("dashboard.now.low"), value: lowCount, to: "/admin/stock?filter=low", alert: lowCount > 0 },
+    ...(!mine ? [{ key: "drafts", label: t("dashboard.now.drafts"), value: drafts, to: "/admin/produits?status=DRAFT" }] : []),
   ];
   return (
-    <dl className={cx("border-trait bg-nacre grid divide-trait rounded-xs border max-sm:divide-y sm:divide-x", cells.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
+    // 1 px gaps over the border colour draw the dividers in every layout (1, 2 or 4 columns).
+    <ul className={cx("border-trait bg-trait grid gap-px overflow-hidden rounded-xs border", cells.length === 4 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3")}>
       {cells.map((c) => (
-        <div key={c.label} className="px-5 py-4">
-          <dt className="text-encre-2 text-[13px]">{c.label}</dt>
-          <dd className={cx("num mt-1 text-xl font-bold", c.alert && "text-alerte")}>
-            <Link to={c.to} className="no-underline hover:underline">{c.value}</Link>
-          </dd>
-          {c.hint && <dd className="text-encre-2 mt-0.5 text-xs">{c.hint}</dd>}
-        </div>
+        <li key={c.key} className="bg-nacre flex">
+          <Link
+            to={c.to}
+            className="group hover:bg-papier relative flex w-full items-start justify-between gap-3 px-5 py-4 no-underline transition-colors focus-visible:-outline-offset-2"
+          >
+            <span className="min-w-0">
+              <span className="text-encre-2 block text-[13px]">{c.label}</span>
+              <span className={cx("num mt-1 block text-xl font-bold", c.alert && "text-alerte")}>{c.value}</span>
+              {c.hint && <span className="text-encre-2 mt-0.5 block text-xs">{c.hint}</span>}
+            </span>
+            <AdminIcon
+              name="chevron-end"
+              className="text-encre-2 group-hover:text-encre mt-0.5 size-4 shrink-0 transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5 motion-reduce:transition-none"
+            />
+          </Link>
+        </li>
       ))}
-    </dl>
+    </ul>
   );
 }
 
 // ─────────── Period ───────────
 
+const SEGMENT = "flex h-[34px] items-center rounded-[1px] px-3 text-[13px] font-semibold no-underline transition-colors";
+/** A date input with its label as an inline prefix, as tall as the segmented control (40 px). */
+const DATE_FIELD =
+  "border-trait-fort bg-nacre hover:border-encre-2 focus-within:border-accent flex h-10 min-w-0 items-center gap-2 rounded-xs border ps-3 pe-2 text-sm focus-within:shadow-[0_0_0_1px_var(--color-accent)]";
+
 function PeriodPicker({ period }: { period: DashboardStats["period"] }) {
+  const { t } = useAdminI18n();
   const nav = useNavigation();
   const current = presetOf(period);
   const [custom, setCustom] = useState(current === null);
   const busy = nav.state === "loading" && nav.location.pathname === "/admin";
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-      <nav aria-label="Période" className="border-trait-fort bg-nacre flex flex-wrap rounded-xs border p-0.5">
+    <div className="flex flex-wrap items-center gap-2">
+      <nav aria-label={t("periods.label")} className="border-trait-fort bg-nacre flex flex-wrap rounded-xs border p-0.5">
         {PRESETS.map((p) => {
-          const r = presetRange(p.id);
-          const on = current === p.id && !custom;
+          const r = presetRange(p);
+          const on = current === p && !custom;
           return (
             <Link
-              key={p.id}
+              key={p}
               to={`?du=${r.from}&au=${r.to}`}
               preventScrollReset
               aria-current={on ? "true" : undefined}
               onClick={() => setCustom(false)}
-              className={cx("rounded-[1px] px-3 py-1.5 text-[13px] font-semibold no-underline transition-colors", on ? "bg-accent text-on-accent" : "text-encre-2 hover:text-encre hover:bg-papier")}
+              className={cx(SEGMENT, on ? "bg-accent text-on-accent" : "text-encre-2 hover:text-encre hover:bg-papier")}
             >
-              {p.label}
+              {t(`periods.${p}`)}
             </Link>
           );
         })}
         <button
           type="button"
           aria-expanded={custom}
+          aria-controls="period-dates"
           onClick={() => setCustom((c) => !c)}
-          className={cx("rounded-[1px] px-3 py-1.5 text-[13px] font-semibold transition-colors", custom ? "bg-accent text-on-accent" : "text-encre-2 hover:text-encre hover:bg-papier")}
+          className={cx(SEGMENT, custom ? "bg-accent text-on-accent" : "text-encre-2 hover:text-encre hover:bg-papier")}
         >
-          Dates…
+          {t("periods.custom")}
         </button>
       </nav>
       {custom && (
-        <Form method="get" preventScrollReset className="flex flex-wrap items-end gap-2">
-          <label className="grid gap-1 text-[13px] font-semibold">
-            Du
-            <Input type="date" name="du" required defaultValue={period.from} className="num w-40" />
+        <Form id="period-dates" method="get" preventScrollReset className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+          <label className={DATE_FIELD}>
+            <span className="text-encre-2 shrink-0 text-[13px] font-semibold">{t("periods.from")}</span>
+            <input type="date" name="du" required defaultValue={period.from} className="num w-full min-w-0 bg-transparent outline-none sm:w-34" />
           </label>
-          <label className="grid gap-1 text-[13px] font-semibold">
-            Au
-            <Input type="date" name="au" required defaultValue={period.to} className="num w-40" />
+          <label className={DATE_FIELD}>
+            <span className="text-encre-2 shrink-0 text-[13px] font-semibold">{t("periods.to")}</span>
+            <input type="date" name="au" required defaultValue={period.to} className="num w-full min-w-0 bg-transparent outline-none sm:w-34" />
           </label>
-          <Button type="submit" variant="primary">Afficher</Button>
+          <Button type="submit" variant="primary" className="max-sm:col-span-2">{t("periods.show")}</Button>
         </Form>
       )}
-      {busy && <span role="status" className="text-encre-2 text-xs">Mise à jour…</span>}
+      {busy && <span role="status" className="text-encre-2 text-xs">{t("periods.updating")}</span>}
     </div>
   );
 }
@@ -167,40 +201,41 @@ function PeriodPicker({ period }: { period: DashboardStats["period"] }) {
 // ─────────── Takings ───────────
 
 function Takings({ stats }: { stats: DashboardStats }) {
+  const { t, fmt } = useAdminI18n();
   const r = stats.realised;
   const delta = r.previousAmountDa ? Math.round(((r.amountDa - r.previousAmountDa) / r.previousAmountDa) * 100) : null;
   return (
     <dl className={cx("border-trait bg-nacre grid divide-trait rounded-xs border max-md:divide-y md:divide-x", r.web ? "md:grid-cols-[1.4fr_1fr_1fr]" : "md:grid-cols-[1.4fr_1fr]")}>
       <div className="px-5 py-5">
-        <dt className="text-encre-2 text-[13px]">{stats.scope === "me" ? "Mes ventes encaissées" : "Encaissé"}</dt>
-        <dd className="num mt-1 text-[1.75rem] leading-tight font-bold">{formatDA(r.amountDa)}</dd>
+        <dt className="text-encre-2 text-[13px]">{t(stats.scope === "me" ? "dashboard.takings.mine" : "dashboard.takings.all")}</dt>
+        <dd className="mt-1 text-[1.75rem] leading-tight font-bold"><Num>{fmt.money(r.amountDa)}</Num></dd>
         <dd className="text-encre-2 mt-1 text-xs">
           {delta === null ? (
-            r.previousCount ? null : "Rien sur la période précédente."
+            r.previousCount ? null : t("dashboard.takings.nothingBefore")
           ) : (
             <>
-              <span className={cx("num font-semibold", delta > 0 ? "text-succes" : delta < 0 ? "text-alerte" : "text-encre")}>
+              <Num className={cx("font-semibold", delta > 0 ? "text-succes" : delta < 0 ? "text-alerte" : "text-encre")}>
                 {delta > 0 ? "+" : delta < 0 ? "−" : ""}
-                {Math.abs(delta)} %
-              </span>{" "}
-              par rapport aux {stats.period.days} jours précédents (<span className="num">{formatDA(r.previousAmountDa)}</span>)
+                {fmt.percent(Math.abs(delta))}
+              </Num>{" "}
+              {t("dashboard.takings.vsBefore", { days: stats.period.days })} (<Num>{fmt.money(r.previousAmountDa)}</Num>)
             </>
           )}
         </dd>
       </div>
       <div className="px-5 py-5">
-        <dt className="text-encre-2 text-[13px]">Ventes</dt>
+        <dt className="text-encre-2 text-[13px]">{t("dashboard.takings.sales")}</dt>
         <dd className="num mt-1 text-xl font-bold">{r.count}</dd>
         <dd className="text-encre-2 mt-1 text-xs">
-          <span className="num">{r.units}</span> article{r.units > 1 ? "s" : ""} · panier moyen <span className="num">{formatDA(r.averageDa)}</span>
+          <span className="num">{t("dashboard.takings.units", { count: r.units })}</span> · {t("dashboard.takings.basket")} <Num>{fmt.money(r.averageDa)}</Num>
         </dd>
       </div>
       {r.web && (
         <div className="px-5 py-5">
-          <dt className="text-encre-2 text-[13px]">Site / boutique</dt>
+          <dt className="text-encre-2 text-[13px]">{t("dashboard.takings.split")}</dt>
           <dd className="mt-1.5 grid gap-1 text-sm">
-            <Split label="Site" value={r.web} total={r.amountDa} tone={SERIES.web.className} />
-            <Split label="Boutique" value={r.boutique} total={r.amountDa} tone={SERIES.boutique.className} />
+            <Split label={t("chart.web")} value={r.web} total={r.amountDa} tone={SERIES.web.className} />
+            <Split label={t("chart.boutique")} value={r.boutique} total={r.amountDa} tone={SERIES.boutique.className} />
           </dd>
         </div>
       )}
@@ -209,6 +244,7 @@ function Takings({ stats }: { stats: DashboardStats }) {
 }
 
 function Split({ label, value, total, tone }: { label: string; value: { count: number; amountDa: number }; total: number; tone: string }) {
+  const { fmt } = useAdminI18n();
   const share = total ? Math.round((value.amountDa / total) * 100) : 0;
   return (
     <div className="flex items-center justify-between gap-3">
@@ -216,9 +252,9 @@ function Split({ label, value, total, tone }: { label: string; value: { count: n
         <span aria-hidden className={cx("size-2.5 rounded-xs", tone)} />
         {label}
       </span>
-      <span className="num">
-        <strong>{formatDA(value.amountDa)}</strong> <span className="text-encre-2 text-xs">{share} %</span>
-      </span>
+      <Num>
+        <strong>{fmt.money(value.amountDa)}</strong> <span className="text-encre-2 text-xs">{fmt.percent(share)}</span>
+      </Num>
     </div>
   );
 }
@@ -228,15 +264,16 @@ function Split({ label, value, total, tone }: { label: string; value: { count: n
 const TH = "py-2 text-xs font-semibold text-encre-2";
 
 function TopProducts({ items }: { items: DashboardStats["topProducts"] }) {
-  if (!items.length) return <p className="text-encre-2 text-sm">Aucune vente encaissée sur cette période.</p>;
+  const { t, fmt } = useAdminI18n();
+  if (!items.length) return <p className="text-encre-2 text-sm">{t("dashboard.noSales")}</p>;
   const max = Math.max(1, ...items.map((p) => p.units));
   return (
     <table className="w-full text-sm">
       <thead>
         <tr className="border-trait border-b">
-          <th scope="col" className={cx(TH, "text-start")}>Produit</th>
-          <th scope="col" className={cx(TH, "ps-2 text-end sm:w-20")}>Unités</th>
-          <th scope="col" className={cx(TH, "ps-3 text-end sm:w-32")}>Montant</th>
+          <th scope="col" className={cx(TH, "text-start")}>{t("dashboard.product")}</th>
+          <th scope="col" className={cx(TH, "ps-2 text-end sm:w-20")}>{t("dashboard.units")}</th>
+          <th scope="col" className={cx(TH, "ps-3 text-end sm:w-32")}>{t("dashboard.amount")}</th>
         </tr>
       </thead>
       <tbody className="divide-trait divide-y">
@@ -250,7 +287,7 @@ function TopProducts({ items }: { items: DashboardStats["topProducts"] }) {
               </span>
             </td>
             <td className="num py-2 text-end font-semibold">{p.units}</td>
-            <td className="num py-2 ps-3 text-end whitespace-nowrap">{formatDA(p.amountDa)}</td>
+            <td className="py-2 ps-3 text-end whitespace-nowrap"><Num>{fmt.money(p.amountDa)}</Num></td>
           </tr>
         ))}
       </tbody>
@@ -261,30 +298,31 @@ function TopProducts({ items }: { items: DashboardStats["topProducts"] }) {
 const FUNNEL: OrderStatus[] = ["NOUVELLE", "CONFIRMEE", "PREPAREE", "EXPEDIEE", "LIVREE", "RETOURNEE", "ANNULEE"];
 
 function WebFunnel({ web, period }: { web: NonNullable<DashboardStats["web"]>; period: DashboardStats["period"] }) {
-  const rate = (r: number | null) => (r === null ? "—" : `${r.toLocaleString("fr-FR")} %`);
+  const { t, fmt } = useAdminI18n();
+  const labels = useLabels();
   return (
     <div className="grid gap-5">
       <dl className="grid grid-cols-3 gap-4">
         <div>
-          <dt className="text-encre-2 text-[13px]">Reçues</dt>
+          <dt className="text-encre-2 text-[13px]">{t("dashboard.received")}</dt>
           <dd className="num mt-0.5 text-xl font-bold">{web.received}</dd>
-          <dd className="num text-encre-2 text-xs">{formatDA(web.receivedDa)}</dd>
+          <dd className="text-encre-2 text-xs"><Num>{fmt.money(web.receivedDa)}</Num></dd>
         </div>
         <div>
-          <dt className="text-encre-2 text-[13px]">Taux de confirmation</dt>
-          <dd className="num mt-0.5 text-xl font-bold">{rate(web.confirmationRate)}</dd>
-          <dd className="text-encre-2 text-xs">des commandes traitées</dd>
+          <dt className="text-encre-2 text-[13px]">{t("dashboard.confirmationRate")}</dt>
+          <dd className="mt-0.5 text-xl font-bold"><Num>{fmt.percent(web.confirmationRate)}</Num></dd>
+          <dd className="text-encre-2 text-xs">{t("dashboard.ofProcessed")}</dd>
         </div>
         <div>
-          <dt className="text-encre-2 text-[13px]">Taux de livraison</dt>
-          <dd className="num mt-0.5 text-xl font-bold">{rate(web.deliveryRate)}</dd>
-          <dd className="text-encre-2 text-xs">des colis remis</dd>
+          <dt className="text-encre-2 text-[13px]">{t("dashboard.deliveryRate")}</dt>
+          <dd className="mt-0.5 text-xl font-bold"><Num>{fmt.percent(web.deliveryRate)}</Num></dd>
+          <dd className="text-encre-2 text-xs">{t("dashboard.ofHanded")}</dd>
         </div>
       </dl>
       <ul className="divide-trait border-trait divide-y border-t text-sm">
         {FUNNEL.map((s) => (
           <li key={s} className="flex items-center justify-between py-1.5">
-            <Link to={`/admin/commandes?status=${s}&source=WEB&from=${period.from}&to=${period.to}`} className="no-underline hover:underline">{ORDER_STATUSES[s]}</Link>
+            <Link to={`/admin/commandes?status=${s}&source=WEB&from=${period.from}&to=${period.to}`} className="no-underline hover:underline">{labels.orderStatus(s)}</Link>
             <span className={cx("num", web.byStatus[s] ? "font-semibold" : "text-encre-2")}>{web.byStatus[s]}</span>
           </li>
         ))}
@@ -294,8 +332,9 @@ function WebFunnel({ web, period }: { web: NonNullable<DashboardStats["web"]>; p
 }
 
 function Wilayas({ rows }: { rows: NonNullable<DashboardStats["web"]>["wilayas"] }) {
+  const { t, fmt, pick } = useAdminI18n();
   const [all, setAll] = useState(false);
-  if (!rows.length) return <p className="text-encre-2 text-sm">Aucune commande du site sur cette période.</p>;
+  if (!rows.length) return <p className="text-encre-2 text-sm">{t("dashboard.noWebOrders")}</p>;
   const shown = all ? rows : rows.slice(0, 10);
   return (
     <>
@@ -303,13 +342,13 @@ function Wilayas({ rows }: { rows: NonNullable<DashboardStats["web"]>["wilayas"]
         <table className="w-full min-w-155 text-sm">
           <thead>
             <tr className="border-trait border-b">
-              <th scope="col" className={cx(TH, "text-start")}>Wilaya</th>
-              <th scope="col" className={cx(TH, "text-end")}>Commandes</th>
-              <th scope="col" className={cx(TH, "text-end")}>Annulées</th>
-              <th scope="col" className={cx(TH, "text-end")}>Livrées</th>
-              <th scope="col" className={cx(TH, "text-end")}>Retours</th>
-              <th scope="col" className={cx(TH, "text-end")}>Taux de retour</th>
-              <th scope="col" className={cx(TH, "text-end")}>Encaissé</th>
+              <th scope="col" className={cx(TH, "text-start")}>{t("dashboard.wilaya")}</th>
+              <th scope="col" className={cx(TH, "text-end")}>{t("dashboard.ordersCol")}</th>
+              <th scope="col" className={cx(TH, "text-end")}>{t("dashboard.cancelled")}</th>
+              <th scope="col" className={cx(TH, "text-end")}>{t("dashboard.delivered")}</th>
+              <th scope="col" className={cx(TH, "text-end")}>{t("dashboard.returns")}</th>
+              <th scope="col" className={cx(TH, "text-end")}>{t("dashboard.returnRate")}</th>
+              <th scope="col" className={cx(TH, "text-end")}>{t("dashboard.cashed")}</th>
             </tr>
           </thead>
           <tbody className="divide-trait divide-y">
@@ -317,14 +356,14 @@ function Wilayas({ rows }: { rows: NonNullable<DashboardStats["web"]>["wilayas"]
               <tr key={w.code}>
                 <th scope="row" className="py-2 text-start font-semibold">
                   <span className="text-encre-2 num me-2 font-normal">{String(w.code).padStart(2, "0")}</span>
-                  {w.name}
+                  {pick(w.name, w.nameAr)}
                 </th>
                 <td className="num py-2 text-end">{w.orders}</td>
                 <td className="num py-2 text-end">{w.cancelled}</td>
                 <td className="num py-2 text-end">{w.delivered}</td>
                 <td className="num py-2 text-end">{w.returned}</td>
-                <td className={cx("num py-2 text-end", (w.returnRate ?? 0) >= 30 && "text-alerte font-semibold")}>{w.returnRate === null ? "—" : `${w.returnRate.toLocaleString("fr-FR")} %`}</td>
-                <td className="num py-2 text-end">{formatDA(w.deliveredDa)}</td>
+                <td className={cx("py-2 text-end", (w.returnRate ?? 0) >= 30 && "text-alerte font-semibold")}><Num>{fmt.percent(w.returnRate)}</Num></td>
+                <td className="py-2 text-end"><Num>{fmt.money(w.deliveredDa)}</Num></td>
               </tr>
             ))}
           </tbody>
@@ -332,7 +371,7 @@ function Wilayas({ rows }: { rows: NonNullable<DashboardStats["web"]>["wilayas"]
       </div>
       {rows.length > 10 && (
         <Button size="sm" variant="ghost" className="mt-3" onClick={() => setAll((a) => !a)}>
-          {all ? "Afficher les 10 premières" : `Afficher les ${rows.length} wilayas`}
+          {all ? t("dashboard.showTop10") : t("dashboard.showAllWilayas", { count: rows.length })}
         </Button>
       )}
     </>
@@ -340,22 +379,23 @@ function Wilayas({ rows }: { rows: NonNullable<DashboardStats["web"]>["wilayas"]
 }
 
 function Sellers({ rows }: { rows: NonNullable<DashboardStats["sellers"]> }) {
-  if (!rows.length) return <p className="text-encre-2 text-sm">Aucune vente en boutique sur cette période.</p>;
+  const { t, fmt } = useAdminI18n();
+  if (!rows.length) return <p className="text-encre-2 text-sm">{t("dashboard.noBoutique")}</p>;
   return (
     <table className="w-full text-sm">
       <thead>
         <tr className="border-trait border-b">
-          <th scope="col" className={cx(TH, "text-start")}>Vendeur</th>
-          <th scope="col" className={cx(TH, "text-end")}>Tickets</th>
-          <th scope="col" className={cx(TH, "text-end")}>Montant</th>
+          <th scope="col" className={cx(TH, "text-start")}>{t("dashboard.seller")}</th>
+          <th scope="col" className={cx(TH, "text-end")}>{t("dashboard.tickets")}</th>
+          <th scope="col" className={cx(TH, "text-end")}>{t("dashboard.amount")}</th>
         </tr>
       </thead>
       <tbody className="divide-trait divide-y">
-        {rows.map((s) => (
-          <tr key={s.name}>
-            <th scope="row" className="py-2 text-start font-semibold">{s.name}</th>
+        {rows.map((s, i) => (
+          <tr key={s.name ?? `deleted-${i}`}>
+            <th scope="row" className="py-2 text-start font-semibold">{s.name ?? t("dashboard.deletedAccount")}</th>
             <td className="num py-2 text-end">{s.count}</td>
-            <td className="num py-2 text-end">{formatDA(s.amountDa)}</td>
+            <td className="py-2 text-end"><Num>{fmt.money(s.amountDa)}</Num></td>
           </tr>
         ))}
       </tbody>
@@ -363,31 +403,36 @@ function Sellers({ rows }: { rows: NonNullable<DashboardStats["sellers"]> }) {
   );
 }
 
-type LowRow = { p: { id: string; nameFr: string; brand: { name: string } }; v: { id: string; size: number; sizeUnit: "ML" | "G"; priceDa: number }; available: number };
+type LowRow = { p: { id: string; nameFr: string; nameAr?: string | null; brand: { name: string } }; v: { id: string; size: number; sizeUnit: "ML" | "G"; priceDa: number }; available: number };
 
 function LowStock({ rows }: { rows: LowRow[] }) {
+  const { t, fmt, pick } = useAdminI18n();
   return (
-    <Panel title="Stock bas" description="Contenances dont le stock disponible est au niveau du seuil d’alerte ou en dessous.">
+    <Panel title={t("dashboard.low")} description={t("dashboard.lowHint")}>
       {rows.length === 0 ? (
-        <p className="text-encre-2 text-sm">Aucune alerte de stock.</p>
+        <p className="text-encre-2 text-sm">{t("dashboard.noLow")}</p>
       ) : (
         <ul className="divide-trait divide-y">
           {rows.slice(0, 12).map(({ p, v, available }) => (
             <li key={v.id} className="flex items-center justify-between gap-4 py-2 text-sm">
               <Link to={`/admin/produits/${p.id}`} className="font-semibold no-underline hover:underline">
-                {p.brand.name} {p.nameFr} <span className="text-encre-2 num font-normal">{v.size} {v.sizeUnit === "G" ? "g" : "ml"}</span>
+                {p.brand.name} {pick(p.nameFr, p.nameAr)} <Num className="text-encre-2 font-normal">{fmt.size(v.size, v.sizeUnit)}</Num>
               </Link>
               <span className="num text-encre-2 whitespace-nowrap">
-                <strong className={available <= 0 ? "text-alerte" : "text-encre"}>{available}</strong> dispo
+                <Trans t={t} i18nKey="dashboard.available" values={{ count: available }} components={[<strong key="n" className={available <= 0 ? "text-alerte" : "text-encre"} />]} />
               </span>
             </li>
           ))}
-          {rows.length > 12 && (
-            <li className="pt-2 text-sm">
-              <Link to="/admin/stock?filter=low" className="text-accent font-semibold">Voir les {rows.length} contenances</Link>
-            </li>
-          )}
         </ul>
+      )}
+      {rows.length > 0 && (
+        <p className="border-trait mt-2 border-t pt-3 text-sm">
+          <Link to="/admin/stock?filter=low" className="text-accent inline-flex items-center gap-1 font-semibold no-underline hover:underline">
+            {t("dashboard.seeAllLow")}
+            {rows.length > 12 && <span className="num text-encre-2 font-normal">({rows.length})</span>}
+            <AdminIcon name="chevron-end" className="size-4 rtl:-scale-x-100" />
+          </Link>
+        </p>
       )}
     </Panel>
   );

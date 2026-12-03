@@ -3,8 +3,14 @@ import { useRevalidator } from "react-router";
 import type { Route } from "./+types/brands";
 import { catalog, toApiError } from "~/services/admin";
 import type { Brand } from "~/types/admin";
-import { Badge, Button, Check, EmptyState, ErrorNote, Field, Input, PageHeader, Sheet, Textarea, useToast } from "~/components/admin/ui";
+import { imageUrl } from "~/lib/image";
+import { Badge, Button, Check, EmptyState, ErrorNote, Field, Input, Num, PageHeader, Sheet, Textarea, cx, useToast } from "~/components/admin/ui";
+import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
+import { useDirty } from "~/components/admin/use-dirty";
+import { ROW, ROW_OPEN, RowActions, TABLE, TH, Thumb } from "~/components/admin/catalog-table";
 import { useCan } from "./layout";
+
+export const meta: Route.MetaFunction = () => adminTitle("brands.title");
 
 export async function clientLoader() {
   return { items: await catalog.brands() };
@@ -17,8 +23,13 @@ const n = (s: string) => (s.trim() === "" ? null : s);
 export default function Brands({ loaderData }: Route.ComponentProps) {
   const writable = useCan()("catalog:write");
   const toast = useToast();
+  const { t } = useAdminI18n();
   const revalidator = useRevalidator();
   const [editing, setEditing] = useState<Draft | null>(null);
+  // What the sheet opened with: Save stays off until the draft differs from it.
+  const [opened, setOpened] = useState<Draft | null>(null);
+  const { dirty } = useDirty(opened, editing);
+  const open = (d: Draft) => { setError(null); setOpened(d); setEditing(d); };
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -31,7 +42,7 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
     try {
       const { id, _count: _c, logoUrl: _l, ...body } = editing;
       await catalog.saveBrand(body, id);
-      toast("success", "Marque enregistrée.");
+      toast("success", t("brands.saved"));
       setEditing(null);
       revalidator.revalidate();
     } catch (err) {
@@ -45,17 +56,19 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
     if (!file || !editing?.id) return;
     try {
       const updated = await catalog.uploadBrandLogo(editing.id, file);
+      // The logo is saved at once, so it is part of the baseline, not a pending change.
       set({ logoUrl: updated.logoUrl });
+      setOpened((o) => ({ ...o, logoUrl: updated.logoUrl }));
       revalidator.revalidate();
     } catch (err) {
       toast("error", toApiError(err).message);
     }
   };
   const remove = async (b: Brand) => {
-    if (!window.confirm(`Supprimer la marque « ${b.name} » ?`)) return;
+    if (!window.confirm(t("brands.deleteConfirm", { name: b.name }))) return;
     try {
       await catalog.deleteBrand(b.id);
-      toast("success", "Marque supprimée.");
+      toast("success", t("brands.deleted"));
       setEditing(null);
       revalidator.revalidate();
     } catch (err) {
@@ -66,34 +79,43 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
   return (
     <div>
       <PageHeader
-        title="Marques"
-        description="Les logos de marque ne sont affichés que si vous disposez de leurs fichiers officiels."
-        actions={writable && <Button variant="primary" onClick={() => { setError(null); setEditing(blank); }}>Nouvelle marque</Button>}
+        title={t("brands.title")}
+        description={t("brands.description")}
+        actions={writable && <Button variant="primary" onClick={() => open(blank)}>{t("brands.new")}</Button>}
       />
-      <div className="border-trait bg-nacre overflow-x-auto rounded-xs border">
+      <div className="border-trait bg-nacre relative overflow-x-auto rounded-xs border">
         {loaderData.items.length === 0 ? (
-          <EmptyState title="Aucune marque" body="Ajoutez les maisons que vous vendez : Lattafa, Ard Al Zaafaran…" />
+          <EmptyState title={t("brands.empty")} body={t("brands.emptyBody")} />
         ) : (
-          <table className="w-full min-w-150 text-sm">
+          <table className={cx(TABLE, "min-w-160")}>
             <thead className="border-trait text-encre-2 border-b text-xs">
               <tr>
-                <th className="px-3 py-2.5 text-start font-semibold">Marque</th>
-                <th className="px-3 py-2.5 text-start font-semibold">Pays</th>
-                <th className="px-3 py-2.5 text-start font-semibold">Adresse</th>
-                <th className="px-3 py-2.5 text-end font-semibold">Produits</th>
-                <th className="px-3 py-2.5 text-start font-semibold">État</th>
+                <th className={TH}>{t("brands.brand")}</th>
+                <th className={TH}>{t("brands.country")}</th>
+                <th className={TH}>{t("common.slug")}</th>
+                <th className={cx(TH, "text-end")}>{t("common.products")}</th>
+                <th className={TH}>{t("common.state")}</th>
+                {writable && <th className={TH}><span className="sr-only">{t("common.actions")}</span></th>}
               </tr>
             </thead>
             <tbody className="divide-trait divide-y">
               {loaderData.items.map((b) => (
-                <tr key={b.id} className="hover:bg-papier">
+                <tr key={b.id} className={ROW}>
                   <td className="px-3 py-2">
-                    <button type="button" className="font-semibold hover:underline" onClick={() => { setError(null); setEditing(b); }}>{b.name}</button>
+                    <span className="flex items-center gap-3">
+                      <Thumb src={b.logoUrl} name={b.name} fit="contain" />
+                      <button type="button" className={ROW_OPEN} onClick={() => open(b)}>{b.name}</button>
+                    </span>
                   </td>
                   <td className="text-encre-2 px-3 py-2">{b.country ?? "—"}</td>
-                  <td className="num text-encre-2 px-3 py-2">/marques/{b.slug}</td>
+                  <td className="text-encre-2 px-3 py-2 whitespace-nowrap"><Num>/marques/{b.slug}</Num></td>
                   <td className="num px-3 py-2 text-end">{b._count?.products ?? 0}</td>
-                  <td className="px-3 py-2">{b.isActive ? <Badge tone="success">Visible</Badge> : <Badge>Masquée</Badge>}</td>
+                  <td className="px-3 py-2">{b.isActive ? <Badge tone="success">{t("common.visible")}</Badge> : <Badge>{t("common.hiddenF")}</Badge>}</td>
+                  {writable && (
+                    <td className="px-3 py-2 text-end">
+                      <RowActions label={b.name} used={b._count?.products ?? 0} blockedMessage={t("brands.inUse", { count: b._count?.products ?? 0 })} onEdit={() => open(b)} onDelete={() => remove(b)} />
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -104,12 +126,12 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
       <Sheet
         open={editing !== null}
         onClose={() => setEditing(null)}
-        title={editing?.id ? `Modifier « ${editing.name} »` : "Nouvelle marque"}
+        title={editing?.id ? t("brands.editTitle", { name: editing.name }) : t("brands.new")}
         footer={writable && editing && (
           <>
-            {editing.id && <Button variant="danger" className="me-auto" onClick={() => remove(editing as Brand)}>Supprimer</Button>}
-            <Button onClick={() => setEditing(null)}>Annuler</Button>
-            <Button variant="primary" busy={busy} onClick={save}>Enregistrer</Button>
+            {editing.id && <Button variant="danger" className="me-auto" onClick={() => remove(editing as Brand)}>{t("common.delete")}</Button>}
+            <Button onClick={() => setEditing(null)}>{t("common.cancel")}</Button>
+            <Button variant="primary" busy={busy} pristine={!dirty} onClick={save}>{t("common.save")}</Button>
           </>
         )}
       >
@@ -117,23 +139,23 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
           <fieldset disabled={!writable} className="grid gap-4">
             {error && <ErrorNote>{error}</ErrorNote>}
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Nom" required>{(id) => <Input id={id} value={editing.name ?? ""} onChange={(e) => set({ name: e.target.value })} />}</Field>
-              <Field label="Pays">{(id) => <Input id={id} value={editing.country ?? ""} onChange={(e) => set({ country: n(e.target.value) })} />}</Field>
+              <Field label={t("brands.name")} required>{(id) => <Input id={id} dir="ltr" value={editing.name ?? ""} onChange={(e) => set({ name: e.target.value })} />}</Field>
+              <Field label={t("brands.country")}>{(id) => <Input id={id} value={editing.country ?? ""} onChange={(e) => set({ country: n(e.target.value) })} />}</Field>
             </div>
-            <Field label="Présentation (français)">{(id) => <Textarea id={id} rows={3} value={editing.descriptionFr ?? ""} onChange={(e) => set({ descriptionFr: n(e.target.value) })} />}</Field>
-            <Field label="Présentation (arabe)">{(id) => <Textarea id={id} rows={3} dir="rtl" lang="ar" value={editing.descriptionAr ?? ""} onChange={(e) => set({ descriptionAr: n(e.target.value) })} />}</Field>
+            <Field label={t("brands.descriptionFr")}>{(id) => <Textarea id={id} rows={3} dir="ltr" lang="fr" value={editing.descriptionFr ?? ""} onChange={(e) => set({ descriptionFr: n(e.target.value) })} />}</Field>
+            <Field label={t("brands.descriptionAr")}>{(id) => <Textarea id={id} rows={3} dir="rtl" lang="ar" value={editing.descriptionAr ?? ""} onChange={(e) => set({ descriptionAr: n(e.target.value) })} />}</Field>
             <div className="grid gap-4 sm:grid-cols-2">
-              {editing.id && <Field label="Adresse" hint="Changer l’adresse redirige l’ancienne.">{(id) => <Input id={id} className="num" value={editing.slug ?? ""} onChange={(e) => set({ slug: e.target.value.toLowerCase() })} />}</Field>}
-              <Field label="Ordre d’affichage">{(id) => <Input id={id} type="number" min={0} className="num" value={editing.sort ?? 0} onChange={(e) => set({ sort: Number(e.target.value) })} />}</Field>
+              {editing.id && <Field label={t("common.slug")} hint={t("common.slugHint")}>{(id) => <Input id={id} dir="ltr" className="num" value={editing.slug ?? ""} onChange={(e) => set({ slug: e.target.value.toLowerCase() })} />}</Field>}
+              <Field label={t("common.displayOrder")}>{(id) => <Input id={id} type="number" min={0} className="num" value={editing.sort ?? 0} onChange={(e) => set({ sort: Number(e.target.value) })} />}</Field>
             </div>
-            <Check label="Visible dans la boutique" checked={editing.isActive ?? true} onChange={(e) => set({ isActive: e.target.checked })} />
+            <Check label={t("common.visibleInShop")} checked={editing.isActive ?? true} onChange={(e) => set({ isActive: e.target.checked })} />
             {editing.id && (
               <div className="grid gap-2">
-                <span className="text-[13px] font-semibold">Logo officiel</span>
+                <span className="text-[13px] font-semibold">{t("brands.logo")}</span>
                 <div className="flex items-center gap-4">
-                  <span className="border-trait bg-papier grid h-16 w-32 place-items-center overflow-hidden rounded-xs border">{editing.logoUrl ? <img src={editing.logoUrl} alt="" className="max-h-full max-w-full object-contain" /> : <span className="text-encre-2 text-xs">Aucun</span>}</span>
+                  <span className="border-trait bg-papier grid h-16 w-32 place-items-center overflow-hidden rounded-xs border">{editing.logoUrl ? <img src={imageUrl(editing.logoUrl, 256)} alt="" width={128} height={64} className="max-h-full max-w-full object-contain" /> : <span className="text-encre-2 text-xs">{t("common.none")}</span>}</span>
                   <input ref={fileRef} type="file" accept="image/png,image/webp,image/avif,image/jpeg" hidden onChange={(e) => upload(e.target.files?.[0])} />
-                  <Button size="sm" onClick={() => fileRef.current?.click()}>{editing.logoUrl ? "Remplacer" : "Ajouter le logo"}</Button>
+                  <Button size="sm" onClick={() => fileRef.current?.click()}>{editing.logoUrl ? t("common.replace") : t("brands.addLogo")}</Button>
                 </div>
               </div>
             )}

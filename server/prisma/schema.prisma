@@ -337,10 +337,13 @@ model Barcode {
 }
 
 model Note {
-  id     String @id @default(cuid())
-  slug   String @unique
-  nameFr String
-  nameAr String
+  id            String  @id @default(cuid())
+  slug          String  @unique
+  nameFr        String
+  nameAr        String
+  /// Admin-only picture, uploaded by hand (D-056; never fetched from elsewhere, D-014).
+  imagePublicId String?
+  imageUrl      String?
 
   products ProductNote[]
 

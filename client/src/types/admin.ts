@@ -23,8 +23,8 @@ export type Brand = Seo & {
   logoUrl: string | null; sort: number; isActive: boolean; _count?: { products: number };
 };
 export type AttributeValue = { id: string; attributeId: string; slug: string; labelFr: string; labelAr: string; sort: number; _count?: { products: number } };
-export type Attribute = { id: string; slug: string; nameFr: string; nameAr: string; type: "SINGLE" | "MULTI"; isFilterable: boolean; sort: number; values: AttributeValue[] };
-export type Note = { id: string; slug: string; nameFr: string; nameAr: string; _count?: { products: number } };
+export type Attribute = { id: string; slug: string; nameFr: string; nameAr: string; type: "SINGLE" | "MULTI"; isFilterable: boolean; sort: number; values: AttributeValue[]; /** Distinct products using any of its values (admin list). */ productCount?: number };
+export type Note = { id: string; slug: string; nameFr: string; nameAr: string; imageUrl?: string | null; _count?: { products: number } };
 
 export type ProductImage = { id: string; url: string; width: number; height: number; altFr: string | null; altAr: string | null; sort: number };
 export type Variant = {
@@ -40,8 +40,8 @@ export type ProductDetail = Seo & {
   attributes: { attributeValue: AttributeValue }[];
 };
 export type ProductRow = {
-  id: string; slug: string; nameFr: string; gender: Gender; status: ProductStatus; isNew: boolean; isBestSeller: boolean; isFeatured: boolean; updatedAt: string;
-  brand: { name: string }; category: { nameFr: string }; images: { url: string }[];
+  id: string; slug: string; nameFr: string; nameAr: string | null; gender: Gender; status: ProductStatus; isNew: boolean; isBestSeller: boolean; isFeatured: boolean; updatedAt: string;
+  brand: { name: string }; category: { nameFr: string; nameAr: string }; images: { url: string }[];
   variants: Pick<Variant, "id" | "size" | "sizeUnit" | "concentration" | "priceDa" | "compareAtDa" | "stock" | "reserved" | "lowStockThreshold" | "isActive">[];
 };
 export type Paged<T> = { items: T[]; page: number; pageSize: number; total: number; pages: number };
@@ -58,10 +58,10 @@ export type DashboardStats = {
   topProducts: { productId: string | null; name: string; units: number; amountDa: number }[];
   web: {
     received: number; receivedDa: number; byStatus: Record<OrderStatus, number>; confirmationRate: number | null; deliveryRate: number | null;
-    wilayas: { code: number; name: string; orders: number; cancelled: number; delivered: number; returned: number; deliveredDa: number; returnRate: number | null }[];
+    wilayas: { code: number; name: string; nameAr: string | null; orders: number; cancelled: number; delivered: number; returned: number; deliveredDa: number; returnRate: number | null }[];
   } | null;
   pipeline: SalesSplit | null;
-  sellers: { name: string; count: number; amountDa: number }[] | null;
+  sellers: { name: string | null; count: number; amountDa: number }[] | null;
 };
 
 export type VariantInput = {
@@ -83,8 +83,8 @@ export type StockReason = "RECEPTION" | "CASSE" | "INVENTAIRE" | "RETOUR" | "VEN
 
 export type OrderRow = {
   id: string; number: string; createdAt: string; source: "WEB" | "BOUTIQUE"; status: OrderStatus; customerName: string; phone: string;
-  deliveryMode: DeliveryMode; totalDa: number; isFlaggedDuplicate: boolean; wilaya: { code: number; nameFr: string } | null;
-  commune: { nameFr: string } | null; itemCount: number; calls: number;
+  deliveryMode: DeliveryMode; totalDa: number; isFlaggedDuplicate: boolean; wilaya: { code: number; nameFr: string; nameAr: string } | null;
+  commune: { nameFr: string; nameAr: string } | null; itemCount: number; calls: number;
 };
 export type OrderList = Paged<OrderRow> & { statusCounts: Partial<Record<OrderStatus, number>> };
 
@@ -94,7 +94,7 @@ export type PhoneHistory = { total: number; delivered: number; returned: number;
 export type QueueItem = {
   id: string; number: string; createdAt: string; source: "WEB" | "BOUTIQUE"; customerName: string; phone: string; deliveryMode: DeliveryMode;
   address: string | null; note: string | null; totalDa: number; deliveryFeeDa: number; isFlaggedDuplicate: boolean;
-  wilaya: { code: number; nameFr: string } | null; commune: { nameFr: string } | null;
+  wilaya: { code: number; nameFr: string; nameAr: string } | null; commune: { nameFr: string; nameAr: string } | null;
   items: { productNameSnapshot: string; variantLabelSnapshot: string; qty: number }[];
   attempts: number; lastAttempt: CallAttempt | null; nextCallAt: string | null; group: "due" | "new" | "retry" | "later";
   history: PhoneHistory; blacklisted: boolean;
@@ -126,12 +126,12 @@ export type BlacklistEntry = { phoneNormalized: string; phoneDisplay: string; re
 export type StockRow = {
   id: string; sku: string; label: string; size: number; sizeUnit: SizeUnit; priceDa: number; stock: number; reserved: number; available: number;
   lowStockThreshold: number; isActive: boolean; low: boolean; barcodes: { code: string }[];
-  product: { id: string; nameFr: string; status: ProductStatus; brand: { name: string }; images: { url: string }[] };
+  product: { id: string; nameFr: string; nameAr: string | null; status: ProductStatus; brand: { name: string }; images: { url: string }[] };
 };
 export type StockList = Paged<StockRow> & { counts: { all: number; low: number; out: number; units: number; reserved: number } };
 export type StockMovement = {
   id: string; delta: number; reason: StockReason; note: string | null; createdAt: string; user: { name: string } | null;
-  order: { id: string; number: string } | null; variant: { sku: string; label: string; product: { nameFr: string; brand: { name: string } } };
+  order: { id: string; number: string } | null; variant: { sku: string; label: string; product: { nameFr: string; nameAr: string | null; brand: { name: string } } };
 };
 export type ImportReport = {
   rows: number; committed: boolean; created: number; newBrands: string[];

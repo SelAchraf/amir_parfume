@@ -16,7 +16,7 @@ export function Receipt({ data, a4 = false }: { data: ReceiptData; a4?: boolean 
   const small = receiptWidthMm === 58;
   const legal = [store.legal?.rc && `RC ${store.legal.rc}`, store.legal?.nif && `NIF ${store.legal.nif}`].filter(Boolean).join(" · ");
   return (
-    <div className="receipt bg-white text-black" style={{ width: `${width}mm`, fontSize: small ? "8.5pt" : "9.5pt", lineHeight: 1.35 }}>
+    <div className="receipt bg-white text-black" dir="ltr" lang="fr" style={{ width: `${width}mm`, fontSize: small ? "8.5pt" : "9.5pt", lineHeight: 1.35 }}>
       <style>{`@page { size: ${a4 ? "A4" : `${receiptWidthMm}mm auto`}; margin: ${a4 ? "15mm" : "4mm"}; }`}</style>
       <header className="text-center">
         <p className="font-display text-[1.6em] leading-tight font-semibold">{store.name}</p>

@@ -2,11 +2,12 @@ import { useState } from "react";
 import { Form, Link, useNavigation, useRevalidator, useSearchParams } from "react-router";
 import type { Route } from "./+types/products";
 import { catalog, toApiError } from "~/services/admin";
-import { formatDA } from "~/lib/format";
-import { Badge, Button, EmptyState, Input, PageHeader, Select, useToast, cx, buttonClass } from "~/components/admin/ui";
-import { GENDERS, STATUSES, formatDateTime } from "~/components/admin/labels";
+import { Badge, Button, EmptyState, Input, Num, PageHeader, Select, useToast, cx, buttonClass } from "~/components/admin/ui";
+import { GENDER_KEYS, PRODUCT_STATUS_KEYS, adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import type { ProductRow } from "~/types/admin";
 import { useCan } from "./layout";
+
+export const meta: Route.MetaFunction = () => adminTitle("products.title");
 
 const FILTERS = ["q", "status", "categoryId", "brandId", "gender", "lowStock", "sort", "page"] as const;
 
@@ -17,28 +18,21 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   return { list, categories, brands };
 }
 
-const priceRange = (p: ProductRow) => {
+const priceRange = (p: ProductRow, money: (n: number) => string) => {
   const prices = p.variants.filter((v) => v.isActive).map((v) => v.priceDa);
   if (!prices.length) return "—";
   const min = Math.min(...prices);
   const max = Math.max(...prices);
-  return min === max ? formatDA(min) : `${formatDA(min)} – ${formatDA(max)}`;
+  return min === max ? money(min) : `${money(min)} – ${money(max)}`;
 };
 
-const BULK_ACTIONS: { value: string; label: string }[] = [
-  { value: "activate", label: "Mettre en ligne" },
-  { value: "draft", label: "Repasser en brouillon" },
-  { value: "archive", label: "Archiver" },
-  { value: "flagNew", label: "Marquer « Nouveauté »" },
-  { value: "unflagNew", label: "Retirer « Nouveauté »" },
-  { value: "flagBestSeller", label: "Marquer « Meilleure vente »" },
-  { value: "unflagBestSeller", label: "Retirer « Meilleure vente »" },
-  { value: "flagFeatured", label: "Mettre en avant (accueil)" },
-  { value: "unflagFeatured", label: "Retirer de l’accueil" },
-];
+/** Each one is also its label key under `products.bulk`. */
+const BULK_ACTIONS = ["activate", "draft", "archive", "flagNew", "unflagNew", "flagBestSeller", "unflagBestSeller", "flagFeatured", "unflagFeatured"] as const;
 
 export default function Products({ loaderData }: Route.ComponentProps) {
   const { list, categories, brands } = loaderData;
+  const { t, fmt, pick } = useAdminI18n();
+  const labels = useLabels();
   const [params, setParams] = useSearchParams();
   const can = useCan();
   const toast = useToast();
@@ -70,7 +64,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
     setBusy(true);
     try {
       const { updated } = await catalog.bulk([...selected], action);
-      toast("success", `${updated} produit(s) mis à jour.`);
+      toast("success", t("products.updated", { count: updated }));
       setAction("");
       revalidator.revalidate();
     } catch (err) {
@@ -86,67 +80,67 @@ export default function Products({ loaderData }: Route.ComponentProps) {
   return (
     <div>
       <PageHeader
-        title="Produits"
-        description={<span className="num">{list.total} produit(s){filtered ? " correspondant aux filtres" : ""}</span>}
-        actions={writable && <Link to="/admin/produits/nouveau" className={buttonClass("primary")}>Nouveau produit</Link>}
+        title={t("products.title")}
+        description={<span className="num">{t(filtered ? "products.countFiltered" : "products.count", { count: list.total })}</span>}
+        actions={writable && <Link to="/admin/produits/nouveau" className={buttonClass("primary")}>{t("products.new")}</Link>}
       />
 
-      <Form role="search" className="mb-4 grid gap-2 sm:grid-cols-[minmax(220px,2fr)_repeat(5,minmax(0,1fr))]" onSubmit={(e) => { e.preventDefault(); setParam("q", String(new FormData(e.currentTarget).get("q") ?? "").trim()); }}>
-        <Input name="q" type="search" placeholder="Nom, marque, SKU ou code-barres" defaultValue={params.get("q") ?? ""} aria-label="Rechercher" />
-        <Select aria-label="Statut" value={params.get("status") ?? ""} onChange={(e) => setParam("status", e.target.value)}>
-          <option value="">Tous statuts</option>
-          {Object.entries(STATUSES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      <Form role="search" className="mb-4 grid gap-2 sm:grid-cols-[minmax(200px,1.5fr)_repeat(5,minmax(0,1fr))]" onSubmit={(e) => { e.preventDefault(); setParam("q", String(new FormData(e.currentTarget).get("q") ?? "").trim()); }}>
+        <Input name="q" type="search" placeholder={t("products.searchPlaceholder")} defaultValue={params.get("q") ?? ""} aria-label={t("common.search")} />
+        <Select aria-label={t("products.status")} value={params.get("status") ?? ""} onChange={(e) => setParam("status", e.target.value)}>
+          <option value="">{t("products.allStatuses")}</option>
+          {PRODUCT_STATUS_KEYS.map((v) => <option key={v} value={v}>{labels.productStatus(v)}</option>)}
         </Select>
-        <Select aria-label="Catégorie" value={params.get("categoryId") ?? ""} onChange={(e) => setParam("categoryId", e.target.value)}>
-          <option value="">Toutes catégories</option>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.nameFr}</option>)}
+        <Select aria-label={t("products.category")} value={params.get("categoryId") ?? ""} onChange={(e) => setParam("categoryId", e.target.value)}>
+          <option value="">{t("products.allCategories")}</option>
+          {categories.map((c) => <option key={c.id} value={c.id}>{pick(c.nameFr, c.nameAr)}</option>)}
         </Select>
-        <Select aria-label="Marque" value={params.get("brandId") ?? ""} onChange={(e) => setParam("brandId", e.target.value)}>
-          <option value="">Toutes marques</option>
+        <Select aria-label={t("products.brand")} value={params.get("brandId") ?? ""} onChange={(e) => setParam("brandId", e.target.value)}>
+          <option value="">{t("products.allBrands")}</option>
           {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
         </Select>
-        <Select aria-label="Genre" value={params.get("gender") ?? ""} onChange={(e) => setParam("gender", e.target.value)}>
-          <option value="">Tous genres</option>
-          {Object.entries(GENDERS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        <Select aria-label={t("products.gender")} value={params.get("gender") ?? ""} onChange={(e) => setParam("gender", e.target.value)}>
+          <option value="">{t("products.allGenders")}</option>
+          {GENDER_KEYS.map((v) => <option key={v} value={v}>{labels.gender(v)}</option>)}
         </Select>
-        <Select aria-label="Tri" value={params.get("sort") ?? "updated"} onChange={(e) => setParam("sort", e.target.value)}>
-          <option value="updated">Modifiés récemment</option>
-          <option value="created">Créés récemment</option>
-          <option value="name">Nom A → Z</option>
+        <Select aria-label={t("products.sort")} value={params.get("sort") ?? "updated"} onChange={(e) => setParam("sort", e.target.value)}>
+          <option value="updated">{t("products.sortUpdated")}</option>
+          <option value="created">{t("products.sortCreated")}</option>
+          <option value="name">{t("products.sortName")}</option>
         </Select>
       </Form>
 
       {writable && selected.size > 0 && (
-        <div className="bg-accent-fond border-accent/30 text-encre mb-3 flex flex-wrap items-center gap-3 rounded-xs border px-4 py-2.5 text-sm" role="region" aria-label="Actions groupées">
-          <span className="num font-semibold">{selected.size} sélectionné(s)</span>
-          <select value={action} onChange={(e) => setAction(e.target.value)} className="border-trait-fort bg-nacre text-encre h-8 rounded-xs border px-2 text-sm" aria-label="Action">
-            <option value="">Choisir une action…</option>
-            {BULK_ACTIONS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
-          </select>
-          <Button size="sm" variant="secondary" onClick={runBulk} busy={busy} disabled={!action}>Appliquer</Button>
-          <button type="button" className="text-encre-2 hover:text-encre ms-auto min-h-8 text-xs underline" onClick={() => setSelected(new Set())}>Annuler la sélection</button>
+        <div className="bg-accent-fond border-accent/30 text-encre mb-3 flex flex-wrap items-center gap-3 rounded-xs border px-4 py-2.5 text-sm" role="region" aria-label={t("products.bulkRegion")}>
+          <span className="num font-semibold">{t("products.selected", { count: selected.size })}</span>
+          <Select size="sm" className="w-auto" value={action} onChange={(e) => setAction(e.target.value)} aria-label={t("products.action")}>
+            <option value="">{t("products.chooseAction")}</option>
+            {BULK_ACTIONS.map((a) => <option key={a} value={a}>{t(`products.bulk.${a}`)}</option>)}
+          </Select>
+          <Button size="sm" variant="secondary" onClick={runBulk} busy={busy} disabled={!action}>{t("common.apply")}</Button>
+          <button type="button" className="text-encre-2 hover:text-encre ms-auto min-h-8 text-xs underline" onClick={() => setSelected(new Set())}>{t("products.clearSelection")}</button>
         </div>
       )}
 
       <div className={cx("border-trait bg-nacre overflow-x-auto rounded-xs border transition-opacity", loading && "opacity-60")}>
         {list.items.length === 0 ? (
           <EmptyState
-            title={filtered ? "Aucun produit ne correspond à ces filtres" : "Aucun produit pour l’instant"}
-            body={filtered ? "Élargissez la recherche ou retirez un filtre." : "Créez votre premier parfum : nom, marque, contenances et prix suffisent pour commencer."}
-            action={filtered ? <Button onClick={() => setParams(new URLSearchParams())}>Effacer les filtres</Button> : writable && <Link to="/admin/produits/nouveau" className="text-accent font-semibold">Créer un produit</Link>}
+            title={t(filtered ? "products.emptyFiltered" : "products.empty")}
+            body={t(filtered ? "products.emptyFilteredBody" : "products.emptyBody")}
+            action={filtered ? <Button onClick={() => setParams(new URLSearchParams())}>{t("products.clearFilters")}</Button> : writable && <Link to="/admin/produits/nouveau" className="text-accent font-semibold">{t("products.create")}</Link>}
           />
         ) : (
           <table className="w-full min-w-215 text-sm">
             <thead className="border-trait text-encre-2 border-b text-start text-xs">
               <tr>
-                {writable && <th className="w-10 px-3 py-2.5"><input type="checkbox" className="accent-accent size-4" checked={allOnPage} onChange={toggleAll} aria-label="Tout sélectionner" /></th>}
-                <th className="px-3 py-2.5 text-start font-semibold">Produit</th>
-                <th className="px-3 py-2.5 text-start font-semibold">Catégorie</th>
-                <th className="px-3 py-2.5 text-start font-semibold">Contenances</th>
-                <th className="px-3 py-2.5 text-end font-semibold">Prix</th>
-                <th className="px-3 py-2.5 text-end font-semibold">Stock dispo</th>
-                <th className="px-3 py-2.5 text-start font-semibold">Statut</th>
-                <th className="px-3 py-2.5 text-start font-semibold">Modifié</th>
+                {writable && <th className="w-10 px-3 py-2.5"><input type="checkbox" className="accent-accent size-4" checked={allOnPage} onChange={toggleAll} aria-label={t("products.selectAll")} /></th>}
+                <th className="px-3 py-2.5 text-start font-semibold">{t("products.product")}</th>
+                <th className="px-3 py-2.5 text-start font-semibold">{t("products.category")}</th>
+                <th className="px-3 py-2.5 text-start font-semibold">{t("products.sizes")}</th>
+                <th className="px-3 py-2.5 text-end font-semibold">{t("products.price")}</th>
+                <th className="px-3 py-2.5 text-end font-semibold">{t("products.available")}</th>
+                <th className="px-3 py-2.5 text-start font-semibold">{t("products.status")}</th>
+                <th className="px-3 py-2.5 text-start font-semibold">{t("products.modified")}</th>
               </tr>
             </thead>
             <tbody className="divide-trait divide-y">
@@ -155,7 +149,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
                 const low = p.variants.some((v) => v.isActive && v.stock - v.reserved <= v.lowStockThreshold);
                 return (
                   <tr key={p.id} className={cx("hover:bg-papier", selected.has(p.id) && "bg-accent-fond")}>
-                    {writable && <td className="px-3 py-2"><input type="checkbox" className="accent-accent size-4" checked={selected.has(p.id)} onChange={() => toggle(p.id)} aria-label={`Sélectionner ${p.nameFr}`} /></td>}
+                    {writable && <td className="px-3 py-2"><input type="checkbox" className="accent-accent size-4" checked={selected.has(p.id)} onChange={() => toggle(p.id)} aria-label={t("products.select", { name: pick(p.nameFr, p.nameAr) })} /></td>}
                     <td className="px-3 py-2">
                       <Link to={`/admin/produits/${p.id}`} className="flex items-center gap-3 no-underline">
                         <span className="bg-poudre size-11 shrink-0 overflow-hidden rounded-xs">
@@ -163,21 +157,21 @@ export default function Products({ loaderData }: Route.ComponentProps) {
                         </span>
                         <span>
                           <span className="text-encre-2 block text-micro font-semibold">{p.brand.name}</span>
-                          <span className="font-semibold hover:underline">{p.nameFr}</span>
+                          <span className="font-semibold hover:underline">{pick(p.nameFr, p.nameAr)}</span>
                           <span className="ms-2 inline-flex gap-1 align-middle">
-                            {p.isNew && <Badge>Nouveau</Badge>}
-                            {p.isBestSeller && <Badge>Best-seller</Badge>}
-                            {p.isFeatured && <Badge tone="info">Accueil</Badge>}
+                            {p.isNew && <Badge>{t("products.badgeNew")}</Badge>}
+                            {p.isBestSeller && <Badge>{t("products.badgeBest")}</Badge>}
+                            {p.isFeatured && <Badge tone="info">{t("products.badgeHome")}</Badge>}
                           </span>
                         </span>
                       </Link>
                     </td>
-                    <td className="text-encre-2 px-3 py-2">{p.category.nameFr} · {GENDERS[p.gender]}</td>
-                    <td className="num text-encre-2 px-3 py-2">{p.variants.filter((v) => v.isActive).map((v) => `${v.size} ${v.sizeUnit === "G" ? "g" : "ml"}`).join(" · ") || "—"}</td>
-                    <td className="num px-3 py-2 text-end whitespace-nowrap">{priceRange(p)}</td>
+                    <td className="text-encre-2 px-3 py-2">{pick(p.category.nameFr, p.category.nameAr)} · {labels.gender(p.gender)}</td>
+                    <td className="text-encre-2 px-3 py-2"><Num>{p.variants.filter((v) => v.isActive).map((v) => fmt.size(v.size, v.sizeUnit)).join(" · ") || "—"}</Num></td>
+                    <td className="px-3 py-2 text-end whitespace-nowrap"><Num>{priceRange(p, fmt.money)}</Num></td>
                     <td className={cx("num px-3 py-2 text-end font-semibold", low && "text-alerte")}>{avail}</td>
-                    <td className="px-3 py-2"><Badge tone={p.status === "ACTIVE" ? "success" : p.status === "DRAFT" ? "warning" : "neutral"}>{STATUSES[p.status]}</Badge></td>
-                    <td className="text-encre-2 px-3 py-2 text-xs whitespace-nowrap">{formatDateTime(p.updatedAt)}</td>
+                    <td className="px-3 py-2"><Badge tone={p.status === "ACTIVE" ? "success" : p.status === "DRAFT" ? "warning" : "neutral"}>{labels.productStatus(p.status)}</Badge></td>
+                    <td className="text-encre-2 px-3 py-2 text-xs whitespace-nowrap">{fmt.dateTime(p.updatedAt)}</td>
                   </tr>
                 );
               })}
@@ -187,11 +181,11 @@ export default function Products({ loaderData }: Route.ComponentProps) {
       </div>
 
       {list.pages > 1 && (
-        <nav aria-label="Pagination" className="mt-4 flex items-center justify-between text-sm">
-          <span className="num text-encre-2">Page {list.page} sur {list.pages}</span>
+        <nav aria-label={t("common.pagination")} className="mt-4 flex items-center justify-between text-sm">
+          <span className="num text-encre-2">{t("common.pageOf", { page: list.page, pages: list.pages })}</span>
           <div className="flex gap-2">
-            <Button size="sm" disabled={list.page <= 1} onClick={() => setParam("page", String(list.page - 1))}>Précédente</Button>
-            <Button size="sm" disabled={list.page >= list.pages} onClick={() => setParam("page", String(list.page + 1))}>Suivante</Button>
+            <Button size="sm" disabled={list.page <= 1} onClick={() => setParam("page", String(list.page - 1))}>{t("common.previous")}</Button>
+            <Button size="sm" disabled={list.page >= list.pages} onClick={() => setParam("page", String(list.page + 1))}>{t("common.next")}</Button>
           </div>
         </nav>
       )}
