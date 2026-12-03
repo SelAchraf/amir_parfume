@@ -26,8 +26,6 @@ const P = {
   "chevrons-start": "M11 7l-5 5 5 5M18 7l-5 5 5 5",
   "chevrons-end": "M6 7l5 5-5 5M13 7l5 5-5 5",
   logout: "M10 4H5.5v16H10M14 8l4 4-4 4M18 12H9.5",
-  sound: "M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11",
-  "sound-off": "M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.5l5 5M21 9.5l-5 5",
 } as const;
 export type AdminIconName = keyof typeof P;
 

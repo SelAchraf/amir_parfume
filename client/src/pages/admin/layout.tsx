@@ -163,7 +163,6 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
     },
   };
   const count = alerts.toConfirm;
-  const canHear = user.permissions.includes("orders:read");
   const railLabel = rail ? "Déplier le menu" : "Réduire le menu";
 
   return (
@@ -177,9 +176,10 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
         <a href="#admin-main" className="bg-accent text-on-accent sr-only z-50 px-3 py-2 focus:not-sr-only focus:fixed focus:inset-s-2 focus:top-2">
           Aller au contenu
         </a>
-        <div className="bg-poudre border-trait min-w-0 border-b lg:border-e lg:border-b-0">
-          <aside className="text-encre flex flex-col lg:sticky lg:top-0 lg:h-svh lg:overflow-x-hidden" {...tipEvents}>
-            <div className={cx("flex items-center justify-between gap-2 px-5 py-4 lg:py-5", rail && "lg:flex-col lg:gap-3 lg:px-3")}>
+        {/* One scroll area (lg+): the column is pinned to the viewport, the aside clips, and only the nav scrolls. */}
+        <div className="bg-poudre border-trait min-w-0 border-b lg:sticky lg:top-0 lg:h-svh lg:self-start lg:border-e lg:border-b-0">
+          <aside className="text-encre flex flex-col lg:h-full lg:overflow-hidden" {...tipEvents}>
+            <div className={cx("flex shrink-0 items-center justify-between gap-2 px-5 py-4 lg:py-5", rail && "lg:flex-col lg:gap-3 lg:px-3")}>
               <img src="/brand/logo-horizontal-light.svg" alt="Amir Parfume" width={110} height={40} className={cx("h-10 w-auto", rail && "lg:hidden")} />
               {/* Compact mark for the rail: the crown and flacon of the logo, same ink. */}
               <img src="/brand/logo-icon.svg" alt="Amir Parfume" width={120} height={168} className={cx("hidden h-10 w-auto", rail && "lg:block")} />
@@ -210,17 +210,22 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
               id="admin-nav"
               aria-label="Administration"
               onScroll={() => setTip(null)}
-              className={cx("flex-1 overflow-y-auto px-3 pb-4 lg:block", menuOpen ? "block" : "hidden")}
+              className={cx(
+                "px-3 pb-3 lg:block lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain",
+                // A thin token-coloured scrollbar; the gutter is reserved on both edges so rail icons stay centred when it appears.
+                "lg:[scrollbar-color:var(--color-trait-fort)_var(--color-poudre)] lg:[scrollbar-gutter:stable_both-edges] lg:[scrollbar-width:thin]",
+                rail && "lg:px-0",
+                menuOpen ? "block" : "hidden",
+              )}
             >
-              {NAV.map((g) => {
-                const items = g.items.filter((i) => user.permissions.includes(i.perm));
-                if (!items.length) return null;
-                return (
-                  <div key={g.group} className={cx("mt-4", rail && "lg:border-trait lg:mx-1 lg:mt-3 lg:border-t lg:pt-3 lg:first:mt-0 lg:first:border-t-0 lg:first:pt-0")}>
-                    {/* In the rail the group name stays for screen readers; a hairline marks the group instead. */}
-                    <p className={cx("text-encre-2 px-2.5 pb-1.5 text-micro font-semibold", rail && "lg:sr-only")}>{g.group}</p>
+              {NAV.map((g) => ({ ...g, items: g.items.filter((i) => user.permissions.includes(i.perm)) }))
+                .filter((g) => g.items.length)
+                .map((g, n) => (
+                  // Groups have no heading (owner's request); a hairline separates them, never before the first one.
+                  <div key={g.group}>
+                    {n > 0 && <hr className="border-trait my-2 border-t" />}
                     <ul className="grid gap-0.5">
-                      {items.map((i) =>
+                      {g.items.map((i) =>
                         i.soon ? (
                           <li key={i.to}>
                             <span className={cx(rowClass(rail), "text-encre-2")} title={`Disponible en ${i.soon}`} data-tip={i.label}>
@@ -269,10 +274,9 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
                       )}
                     </ul>
                   </div>
-                );
-              })}
+                ))}
             </nav>
-            <div className={cx("border-trait border-t px-3 py-3 text-sm lg:block", menuOpen ? "block" : "hidden")}>
+            <div className={cx("border-trait shrink-0 border-t px-3 py-3 text-sm lg:block", menuOpen ? "block" : "hidden")}>
               <NavLink
                 to="/admin/compte"
                 data-tip={`Mon compte · ${user.name}`}
@@ -288,24 +292,11 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
                   </span>
                 </span>
               </NavLink>
-              <div className={cx("mt-1 flex flex-wrap gap-x-1", rail && "lg:flex-col lg:items-stretch")}>
-                <button type="button" onClick={logout} data-tip="Se déconnecter" className={cx(rowClass(rail), idleRow, "text-xs")}>
-                  <AdminIcon name="logout" className="size-5 shrink-0 rtl:-scale-x-100" />
-                  <span className={cx(rail && "lg:sr-only")}>Se déconnecter</span>
-                </button>
-                {canHear && (
-                  <button
-                    type="button"
-                    onClick={alerts.toggleMute}
-                    data-tip={alerts.muted ? "Activer le son" : "Couper le son"}
-                    className={cx(rowClass(rail), idleRow, "text-xs")}
-                  >
-                    {/* The icon shows the current state; the words name the action. */}
-                    <AdminIcon name={alerts.muted ? "sound-off" : "sound"} className="size-5 shrink-0" />
-                    <span className={cx(rail && "lg:sr-only")}>{alerts.muted ? "Activer le son" : "Couper le son"}</span>
-                  </button>
-                )}
-              </div>
+              {/* The new-order sound is set in « Mon compte », not here. */}
+              <button type="button" onClick={logout} data-tip="Se déconnecter" className={cx(rowClass(rail), idleRow, "mt-1 w-full text-xs")}>
+                <AdminIcon name="logout" className="size-5 shrink-0 rtl:-scale-x-100" />
+                <span className={cx(rail && "lg:sr-only")}>Se déconnecter</span>
+              </button>
             </div>
           </aside>
           {tip && (

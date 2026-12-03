@@ -84,6 +84,39 @@ export function Check({ label, className, ...rest }: ComponentProps<"input"> & {
   );
 }
 
+/** On/off switch (`role="switch"`): accent track when on, the thumb travels to the inline end (mirrored in RTL). */
+export function Switch({ checked, onChange, label, hint }: { checked: boolean; onChange: (next: boolean) => void; label: string; hint?: ReactNode }) {
+  const id = useId();
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div>
+        <p id={`${id}-l`} className="text-sm font-semibold">{label}</p>
+        {hint && <p id={`${id}-h`} className="text-encre-2 mt-0.5 text-xs">{hint}</p>}
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-labelledby={`${id}-l`}
+        aria-describedby={hint ? `${id}-h` : undefined}
+        onClick={() => onChange(!checked)}
+        className={cx(
+          "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 ease-expo",
+          checked ? "bg-accent border-accent hover:bg-accent-vif" : "bg-poudre border-trait-fort hover:border-encre-2",
+        )}
+      >
+        <span
+          aria-hidden
+          className={cx(
+            "bg-nacre size-[18px] rounded-full shadow-[0_1px_2px_color-mix(in_oklab,var(--color-prune)_30%,transparent)] transition-transform duration-150 ease-expo",
+            checked ? "translate-x-[22px] rtl:-translate-x-[22px]" : "translate-x-[2px] rtl:-translate-x-[2px]",
+          )}
+        />
+      </button>
+    </div>
+  );
+}
+
 /** Counter for SEO fields: turns red past the recommended length. */
 export function Counter({ value, max }: { value: string | null | undefined; max: number }) {
   const n = value?.length ?? 0;

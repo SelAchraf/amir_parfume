@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate, useRevalidator } from "react-router";
+import { useNavigate, useOutletContext, useRevalidator } from "react-router";
 import type { Route } from "./+types/account";
 import { auth, toApiError } from "~/services/admin";
-import { Button, ErrorNote, Field, Input, PageHeader, Panel, useToast } from "~/components/admin/ui";
+import { Button, ErrorNote, Field, Input, PageHeader, Panel, Switch, useToast } from "~/components/admin/ui";
+import type { useOrderAlerts } from "~/components/admin/order-alerts";
 import { ROLES } from "~/components/admin/labels";
 import { TwoFactorPanel } from "~/components/admin/two-factor";
 import { useMe } from "./layout";
@@ -24,6 +25,8 @@ export default function Account({ loaderData }: Route.ComponentProps) {
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   const { profile } = loaderData;
+  // The layout's alerts (outlet context): one poller and one mute preference for the whole admin.
+  const alerts = useOutletContext<ReturnType<typeof useOrderAlerts>>();
 
   const [info, setInfo] = useState({ name: profile.name, phone: localPhone(profile.phone), email: profile.email ?? "" });
   const [infoError, setInfoError] = useState<string | null>(null);
@@ -104,6 +107,16 @@ export default function Account({ loaderData }: Route.ComponentProps) {
             <div><Button type="submit" variant="primary" busy={busy} disabled={!current || next.length < 12}>Modifier le mot de passe</Button></div>
           </form>
         </Panel>
+        {me.permissions.includes("orders:read") && (
+          <Panel title="Alertes" description="Réglage propre à ce navigateur.">
+            <Switch
+              label="Son des nouvelles commandes"
+              hint="Deux notes douces quand une commande arrive sur le site."
+              checked={!alerts.muted}
+              onChange={alerts.toggleMute}
+            />
+          </Panel>
+        )}
         <TwoFactorPanel username={me.username} enabledAt={profile.totpEnabledAt} onChange={() => revalidator.revalidate()} />
         <Panel title="Sessions" description="Déconnecte ce navigateur et tous vos autres appareils (téléphone, caisse…).">
           <Button variant="danger" onClick={logoutAll}>Se déconnecter partout</Button>

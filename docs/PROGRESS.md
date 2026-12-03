@@ -264,3 +264,25 @@
 - **Impeccable audit:** the detector found nothing on the two source files. Its element rules need a signed-in live page, which the CDP pass above covered. Fixed during review: the rail badge used `text-[10px]`; it now uses the `text-micro` token. Known limit: the tooltip is `pointer-events: none`, so it cannot itself be hovered (WCAG 1.4.13 « hoverable »). It only repeats the visible-on-focus accessible name, sits 10 px from its icon and is dismissible with Échap.
 - `pnpm check`: green (client 33 tests, server 238 tests, lint, typecheck, `pnpm audit --prod`: no known vulnerabilities).
 - Not committed (AGENTS.md rule 11).
+
+## 2026-12-03 — Admin sidebar follow-up: no group headings, sound switch moved, one scroll area (D-053)
+- **Group headings removed** (« Activité », « Catalogue », « Boutique ») in both states, including the `sr-only` copies in the rail. Item order and permission filtering unchanged. Empty groups are dropped before rendering, and a `trait` hairline (`<hr>`, `my-2`) sits only between two visible groups, never at the top or bottom.
+- **Sound control moved:**
+  - The sidebar footer is now avatar + « Se déconnecter » only.
+  - « Mon compte » gets an « Alertes » panel (only with `orders:read`) holding a « Son des nouvelles commandes » switch, with the hint « Deux notes douces quand une commande arrive sur le site ».
+  - The switch reads and toggles the layout's `useOrderAlerts` state through the existing outlet context, so there is one poller and one preference. The `amir-admin:mute` storage key is unchanged.
+  - New `Switch` in `components/admin/ui.tsx`: `role="switch"`, `aria-checked`, labelled and described by its text; accent track when on, thumb mirrored in RTL.
+  - The unused `sound` / `sound-off` icons were removed.
+- **One scroll area:**
+  - **Cause:** the aside had `lg:overflow-x-hidden`, which computes `overflow-y` to `auto`, so the aside scrolled as well as the nav. The nav also lacked `min-h-0`, so it never shrank.
+  - **Now:** the column is `lg:sticky lg:top-0 lg:h-svh lg:self-start`; the aside is `lg:h-full lg:overflow-hidden`; header and footer are `shrink-0`; only the nav scrolls (`lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain`).
+  - **Scrollbar:** thin, with `scrollbar-gutter: stable both-edges` so rail icons stay centred. The thumb is `trait-fort` on `poudre`, not the requested `trait`: `trait` on `poudre` is about 1.1:1, so the thumb would be invisible.
+  - **Below `lg`:** these classes do not apply; the open menu is in the page flow and scrolls with the document.
+- **Checks** (headless Chrome over CDP with real scrollbars; auth stubbed in the browser as in the previous entry, no database writes):
+  - **Scroll containers** counted at 1280×800 and 1280×600, expanded and rail, LTR and forced RTL: exactly one in the sidebar in every case (`#admin-nav`), and the document still scrolls the page.
+  - **Rail:** icons are 0 px from the nav centre in both directions. The gutter is 10 px per edge.
+  - **Keyboard:** at 1280×600 in the rail, Tab reaches all 16 items and each focused item is inside the nav's visible box (scrolled into view).
+  - **Switch:** Space toggles it (`aria-checked` true → false, storage `1`).
+  - **768 and 360 px:** the menu opens with no scroll container inside it and no horizontal overflow. No page errors.
+- **Impeccable:** the detector found nothing on the changed files (`layout.tsx`, `account.tsx`, `ui.tsx`, `icons.tsx`). Screenshots reviewed: no eyebrow or group labels, hairlines only, switch states readable without colour (thumb position).
+- `pnpm check`: green (client 33 tests, server 238 tests, lint, typecheck, `pnpm audit --prod`: no known vulnerabilities). Not committed (AGENTS.md rule 11).

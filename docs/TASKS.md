@@ -112,4 +112,5 @@
 - [x] Authored admin icon set, one icon per nav item, toggle chevrons, logout, sound
 - [x] `lg`+ rail (236 → 72 px, persisted, Ctrl/⌘ + B), tooltips on hover and focus, corner badge, avatar footer; « Menu » below `lg` with icons
 - [x] Checked at 1280 (expanded, rail, reload, RTL), 768 and 360; keyboard and contrast; Impeccable audit; `pnpm check`
-- [ ] **Owner:** on `pnpm dev`, fold the sidebar with the double-chevron button beside the logo or Ctrl + B, reload, and say whether the icons read clearly (especially « À confirmer », « Vente boutique », « Numéros bloqués »)
+- [x] Follow-up: group headings removed (hairlines), sound switch moved to « Mon compte », single scroll area in the sidebar
+- [ ] **Owner:** on `pnpm dev`, fold the sidebar with the double-chevron button beside the logo or Ctrl + B, reload, and say whether the icons read clearly (especially « À confirmer », « Vente boutique », « Numéros bloqués »); check « Son des nouvelles commandes » in « Mon compte »
