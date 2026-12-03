@@ -4,7 +4,7 @@ import type { Route } from "./+types/order-queue";
 import { orders } from "~/services/admin";
 import { formatDA } from "~/lib/format";
 import { formatAlgerianMobile, whatsappLink } from "~/lib/phone";
-import { Badge, EmptyState, PageHeader } from "~/components/admin/ui";
+import { Badge, EmptyState, PageHeader, buttonClass, cx } from "~/components/admin/ui";
 import { CallForm } from "~/components/admin/call-form";
 import { CALL_OUTCOMES, DELIVERY_MODES, ago, formatShort } from "~/components/admin/labels";
 import type { useOrderAlerts } from "~/components/admin/order-alerts";
@@ -17,7 +17,7 @@ export async function clientLoader() {
   return { items: await orders.queue(), loadedAt: Date.now() };
 }
 
-const GROUP: Record<QueueItem["group"], { label: string; tone: "danger" | "warning" | "neutral" | "dark" }> = {
+const GROUP: Record<QueueItem["group"], { label: string; tone: "danger" | "warning" | "neutral" | "info" }> = {
   due: { label: "Rappel à faire", tone: "danger" },
   new: { label: "Jamais appelée", tone: "warning" },
   retry: { label: "Déjà essayée", tone: "neutral" },
@@ -57,11 +57,11 @@ export default function OrderQueue({ loaderData }: Route.ComponentProps) {
             </span>
           ) : undefined
         }
-        actions={<Link to="/admin/commandes" className="text-or-fonce self-center text-sm font-semibold">Toutes les commandes</Link>}
+        actions={<Link to="/admin/commandes" className="text-accent self-center text-sm font-semibold">Toutes les commandes</Link>}
       />
 
       {items.length === 0 ? (
-        <div className="border-trait bg-blanc rounded-xs border">
+        <div className="border-trait bg-nacre rounded-xs border">
           <EmptyState title="Tout est confirmé" body="Aucune commande n’attend d’appel. Les nouvelles commandes du site arrivent ici automatiquement, avec une alerte sonore." />
         </div>
       ) : (
@@ -70,7 +70,7 @@ export default function OrderQueue({ loaderData }: Route.ComponentProps) {
             const expanded = open === o.id;
             const phone = formatAlgerianMobile(o.phone);
             return (
-              <li key={o.id} className="border-trait bg-blanc rounded-xs border">
+              <li key={o.id} className="border-trait bg-nacre rounded-xs border">
                 <button
                   type="button"
                   onClick={() => setOpen(expanded ? null : o.id)}
@@ -98,10 +98,10 @@ export default function OrderQueue({ loaderData }: Route.ComponentProps) {
                 {expanded && (
                   <div className="border-trait grid gap-4 border-t px-4 py-4">
                     <div className="flex flex-wrap gap-2">
-                      <a href={`tel:${o.phone}`} className="bg-encre text-blanc inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xs px-4 text-base font-semibold no-underline hover:bg-black sm:flex-none">
+                      <a href={`tel:${o.phone}`} className={cx(buttonClass("primary", "lg"), "flex-1 sm:flex-none")}>
                         Appeler <span className="num whitespace-nowrap" dir="ltr">{phone}</span>
                       </a>
-                      <a href={whatsappLink(o.phone)} target="_blank" rel="noopener noreferrer" className="border-trait-fort text-encre hover:border-encre inline-flex h-12 items-center justify-center rounded-xs border px-4 text-sm font-semibold no-underline">
+                      <a href={whatsappLink(o.phone)} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "lg")}>
                         WhatsApp
                       </a>
                     </div>
@@ -171,7 +171,7 @@ export default function OrderQueue({ loaderData }: Route.ComponentProps) {
                         }}
                       />
                     )}
-                    <Link to={`/admin/commandes/${o.id}`} className="text-or-fonce justify-self-start text-sm font-semibold">
+                    <Link to={`/admin/commandes/${o.id}`} className="text-accent justify-self-start text-sm font-semibold">
                       Détail de la commande
                     </Link>
                   </div>

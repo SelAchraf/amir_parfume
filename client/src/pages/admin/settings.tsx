@@ -201,7 +201,7 @@ function PosPanel({ initial }: { initial: AllSettings["pos"] }) {
         <legend className="sr-only">Largeur du ticket</legend>
         {([80, 58] as const).map((w) => (
           <label key={w} className="inline-flex items-center gap-2">
-            <input type="radio" name="receipt" className="accent-encre size-4" checked={width === w} onChange={() => setWidth(w)} />
+            <input type="radio" name="receipt" className="accent-accent size-4" checked={width === w} onChange={() => setWidth(w)} />
             <span className="num">{w} mm</span>
           </label>
         ))}

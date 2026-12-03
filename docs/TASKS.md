@@ -99,3 +99,11 @@
 - [ ] **Owner:** browse `pnpm dev` → http://localhost:5173 and `/ar`, and say whether the rose accent and the cream ground feel right for the shop
 - [ ] **Owner, later:** the OG image and favicon still use the noir logo plate (the logo stays monochrome); say if the social preview should move to a light plate
 
+
+## Admin and POS redesign — « Atelier Rosé » ✅ (awaiting owner review)
+- [x] Admin tokens on the storefront family, dark and gold tokens removed, contrast checked (D-052)
+- [x] Light sidebar with the light-ground logo, rose active item, « Menu » collapse kept
+- [x] Every admin page, login + 2FA, POS (large targets), sheets, toasts, badges, bulk bars, chart series; print views and the QR stay black on white
+- [x] design-taste-frontend pass and Impeccable audit (nested variant boxes and a long footnote fixed)
+- [x] Screenshots for each role at 1440 / 360, LTR and RTL, live contrast audit, print PDFs, bundle 156.4–158.6 KB; QA data removed
+- [ ] **Owner:** sign in to `/admin` and use it for a while (orders, a product, the POS); say whether the light sidebar and the rose accent work for a full day, or whether you want to see the deep-plum sidebar variant

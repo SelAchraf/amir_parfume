@@ -67,15 +67,6 @@
   --color-sauge: #56695a; /* trust / success hints only, sparingly */
   --color-danger: #b3261e;
 
-  /* Admin sidebar and login backdrop only (D-027): the former dark ground, kept as it was. */
-  --color-noir: #0b0b0c;
-  --color-charbon: #161618;
-  --color-graphite: #2a2a2d;
-  --color-ligne-noir: #2f2f33;
-  --color-ivoire: #f5f2ec;
-  --color-fumee: #9a9a9f;
-  --color-champagne: #c8a96a;
-
   --drop-shadow-flacon: 0 28px 24px color-mix(in oklab, var(--color-prune) 20%, transparent);
 
   /* Fonts: Latin faces first; Arabic faces catch Arabic glyphs via unicode-range. */
@@ -89,18 +80,22 @@
   --text-h3: 1.375rem;
   --text-micro: 0.6875rem;
 
-  /* Admin (light, D-027): long data-entry sessions on a desktop under shop lighting. */
-  --color-papier: #f7f6f3;
-  --color-blanc: #ffffff;
-  --color-trait: #e4e1da;
-  --color-trait-fort: #c9c5bc;
-  --color-encre: #18181a;
-  --color-encre-2: #5b5b61;
-  --color-or-fonce: #7f6229;
+  /* Admin (D-052): the same daylight family, calmer for all-day use. Shared values point at the storefront tokens. */
+  --color-papier: var(--color-creme); /* page ground */
+  --color-trait: #e8dcd6; /* table and panel hairlines (decorative) */
+  --color-trait-fort: var(--color-ligne-forte); /* borders of controls: inputs, outlined buttons (≥ 3:1) */
+  --color-encre: var(--color-prune); /* ink */
+  --color-encre-2: var(--color-brume); /* secondary text */
+  --color-accent-fond: #f5e7ea; /* selected rows, bulk-action bar, selected chips */
   --color-succes: #2b6e46;
-  --color-alerte: #b3261e;
-  --color-alerte-fond: #fbeceb;
-  --color-avis-fond: #f6efe0;
+  --color-succes-fond: #e6f0e8;
+  --color-alerte: var(--color-danger);
+  --color-alerte-fond: #fbeae8;
+  --color-avis: #8a5a0b; /* warning text (amber) */
+  --color-avis-fond: #f8edd7;
+  --color-info: #2d5a80;
+  --color-info-fond: #e7eef5;
+  --color-cuivre: #a4744a; /* second chart series (boutique); 3.9:1 on nacre */
 
   --radius-xs: 2px;
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -152,13 +147,15 @@
   }
 }
 
-/* Admin surface: light ground, readable focus ring (or-fonce ≥ 3:1 on white). */
+/* Admin surface (D-052): cream ground, plum ink, rose focus ring (7.2:1 on nacre). */
 @utility admin {
   background: var(--color-papier);
   color: var(--color-encre);
   color-scheme: light;
-  & :focus-visible { outline-color: var(--color-or-fonce); }
-  & ::selection { background: #e9dcc0; color: var(--color-encre); }
+  & :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  & ::selection { background: var(--color-accent-fond); color: var(--color-encre); }
+  /* Tables: figures line up in columns. */
+  & table { font-variant-numeric: tabular-nums lining-nums; }
 }
 
 /* Storefront primitives (DESIGN.md §5) */
@@ -281,7 +278,7 @@
   & p { margin: 0 0 0.75rem; }
   & ul { list-style: disc; padding-inline-start: 1.25rem; margin-bottom: 0.75rem; }
   & ol { list-style: decimal; padding-inline-start: 1.25rem; margin-bottom: 0.75rem; }
-  & a { color: var(--color-or-fonce); text-decoration: underline; }
+  & a { color: var(--color-accent); text-decoration: underline; }
   & > :first-child { margin-top: 0; }
 }
 
@@ -300,7 +297,7 @@
   border: 1px solid var(--color-trait-fort);
   border-bottom-width: 2px;
   border-radius: 3px;
-  background: var(--color-blanc);
+  background: var(--color-nacre);
   font: 600 0.75rem/1.4 var(--font-sans);
   text-align: center;
   color: var(--color-encre);

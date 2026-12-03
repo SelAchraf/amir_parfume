@@ -68,7 +68,7 @@ export default function Blacklist({ loaderData }: Route.ComponentProps) {
             <Button type="submit" variant="danger" busy={busy === "add"} disabled={!isAlgerianMobile(phone)}>Bloquer</Button>
           </form>
         </Panel>
-        <div className="border-trait bg-blanc rounded-xs border">
+        <div className="border-trait bg-nacre rounded-xs border">
           {items.length === 0 ? (
             <EmptyState title="Aucun numéro bloqué" body="Bloquez un numéro depuis une commande (« Ce numéro ») ou avec le formulaire ci-dessus." />
           ) : (

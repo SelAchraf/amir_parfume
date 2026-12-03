@@ -70,7 +70,7 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
         description="Les rayons de la boutique : Orientaux, Inspirés, Designer, Niche, Bakhoor…"
         actions={writable && <Button variant="primary" onClick={() => { setError(null); setEditing(blank); }}>Nouvelle catégorie</Button>}
       />
-      <div className="border-trait bg-blanc overflow-x-auto rounded-xs border">
+      <div className="border-trait bg-nacre overflow-x-auto rounded-xs border">
         {loaderData.items.length === 0 ? (
           <EmptyState title="Aucune catégorie" body="Créez au moins une catégorie avant d’ajouter des produits." />
         ) : (
@@ -90,7 +90,7 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
                 <tr key={c.id} className="hover:bg-papier">
                   <td className="px-3 py-2">
                     <button type="button" className="flex items-center gap-3 text-start font-semibold hover:underline" onClick={() => { setError(null); setEditing(c); }}>
-                      <span className="bg-noir size-10 shrink-0 overflow-hidden rounded-xs">{c.imageUrl && <img src={c.imageUrl} alt="" className="size-full object-cover" loading="lazy" />}</span>
+                      <span className="bg-poudre size-10 shrink-0 overflow-hidden rounded-xs">{c.imageUrl && <img src={c.imageUrl} alt="" className="size-full object-cover" loading="lazy" />}</span>
                       {c.nameFr}
                     </button>
                   </td>
@@ -136,7 +136,7 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
               <div className="grid gap-2">
                 <span className="text-[13px] font-semibold">Image de la catégorie</span>
                 <div className="flex items-center gap-4">
-                  <span className="bg-noir size-20 overflow-hidden rounded-xs">{editing.imageUrl && <img src={editing.imageUrl} alt="" className="size-full object-cover" />}</span>
+                  <span className="bg-poudre size-20 overflow-hidden rounded-xs">{editing.imageUrl && <img src={editing.imageUrl} alt="" className="size-full object-cover" />}</span>
                   <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" hidden onChange={(e) => upload(e.target.files?.[0])} />
                   <Button size="sm" onClick={() => fileRef.current?.click()}>{editing.imageUrl ? "Remplacer" : "Ajouter une image"}</Button>
                 </div>

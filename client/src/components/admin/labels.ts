@@ -24,8 +24,9 @@ export const formatDateTime = (iso: string | null) => (iso ? dtf.format(new Date
 export const ORDER_STATUSES: Record<OrderStatus, string> = {
   NOUVELLE: "Nouvelle", CONFIRMEE: "Confirmée", PREPAREE: "Préparée", EXPEDIEE: "Expédiée", LIVREE: "Livrée", RETOURNEE: "Retournée", ANNULEE: "Annulée",
 };
-export const STATUS_TONE: Record<OrderStatus, "neutral" | "success" | "warning" | "danger" | "dark"> = {
-  NOUVELLE: "warning", CONFIRMEE: "dark", PREPAREE: "neutral", EXPEDIEE: "neutral", LIVREE: "success", RETOURNEE: "danger", ANNULEE: "danger",
+/** Red is kept for what costs money or needs action (a returned parcel); a cancelled order is closed, not an error (D-052). */
+export const STATUS_TONE: Record<OrderStatus, "neutral" | "success" | "warning" | "danger" | "info"> = {
+  NOUVELLE: "warning", CONFIRMEE: "info", PREPAREE: "info", EXPEDIEE: "neutral", LIVREE: "success", RETOURNEE: "danger", ANNULEE: "neutral",
 };
 /** Verb shown on the button that moves an order to this status. */
 export const STATUS_ACTIONS: Record<OrderStatus, string> = {

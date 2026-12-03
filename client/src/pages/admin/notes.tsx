@@ -71,7 +71,7 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
         </Panel>
       )}
       <Input type="search" placeholder="Rechercher une note" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Rechercher une note" className="mb-3 max-w-sm" />
-      <div className="border-trait bg-blanc rounded-xs border">
+      <div className="border-trait bg-nacre rounded-xs border">
         <ul className="divide-trait divide-y">
           {shown.map((n) =>
             editing?.id === n.id ? (

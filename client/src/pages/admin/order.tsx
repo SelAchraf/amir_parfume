@@ -4,7 +4,7 @@ import type { Route } from "./+types/order";
 import { blacklist, catalog, delivery, orders, toApiError } from "~/services/admin";
 import { formatDA } from "~/lib/format";
 import { whatsappLink } from "~/lib/phone";
-import { Badge, Button, ErrorNote, Field, Input, PageHeader, Panel, Select, Sheet, Textarea, cx, useToast } from "~/components/admin/ui";
+import { Badge, Button, ErrorNote, Field, Input, PageHeader, Panel, Select, Sheet, Textarea, cx, useToast, buttonClass } from "~/components/admin/ui";
 import { CallForm } from "~/components/admin/call-form";
 import { CALL_OUTCOMES, DELIVERY_MODES, ORDER_STATUSES, STATUS_ACTIONS, STATUS_TONE, concentrationLabel, formatDateTime, formatShort } from "~/components/admin/labels";
 import type { Commune, OrderDetail, OrderStatus, ProductRow } from "~/types/admin";
@@ -45,15 +45,15 @@ export default function Order({ loaderData }: Route.ComponentProps) {
         actions={
           <>
             {o.source === "BOUTIQUE" && (
-              <a href={`/admin/caisse/ticket/${o.id}`} target="_blank" rel="noopener" className="border-trait-fort bg-blanc text-encre hover:border-encre inline-flex h-10 items-center rounded-xs border px-4 text-sm font-semibold no-underline">
+              <a href={`/admin/caisse/ticket/${o.id}`} target="_blank" rel="noopener" className={buttonClass("secondary")}>
                 Réimprimer le ticket
               </a>
             )}
-            <a href={`/admin/commandes/${o.id}/imprimer?doc=commande`} target="_blank" rel="noopener" className="border-trait-fort bg-blanc text-encre hover:border-encre inline-flex h-10 items-center rounded-xs border px-4 text-sm font-semibold no-underline">
+            <a href={`/admin/commandes/${o.id}/imprimer?doc=commande`} target="_blank" rel="noopener" className={buttonClass("secondary")}>
               Imprimer la facture
             </a>
             {o.source === "WEB" && (
-              <a href={`/admin/commandes/${o.id}/imprimer?doc=livraison`} target="_blank" rel="noopener" className="border-trait-fort bg-blanc text-encre hover:border-encre inline-flex h-10 items-center rounded-xs border px-4 text-sm font-semibold no-underline">
+              <a href={`/admin/commandes/${o.id}/imprimer?doc=livraison`} target="_blank" rel="noopener" className={buttonClass("secondary")}>
                 Bon de livraison
               </a>
             )}
@@ -153,7 +153,7 @@ function Items({ order: o, editable, onSaved }: { order: OrderDetail; editable: 
               <tr key={i.id}>
                 <td className="py-2.5 pe-3">
                   <span className="flex items-center gap-3">
-                    <span className="bg-noir size-10 shrink-0 overflow-hidden rounded-xs">
+                    <span className="bg-poudre size-10 shrink-0 overflow-hidden rounded-xs">
                       {i.variant?.product.images[0] && <img src={i.variant.product.images[0].url} alt="" width={40} height={40} className="size-full object-cover" />}
                     </span>
                     <span>
@@ -403,7 +403,7 @@ function Customer({ order: o, editable, onSaved }: { order: OrderDetail; editabl
           {o.phoneNormalized ? (
           <dd className="mt-1 flex flex-wrap gap-3">
             <a href={`tel:${o.phoneNormalized}`} className="num font-semibold" dir="ltr">{o.phoneDisplay}</a>
-            <a href={whatsappLink(o.phoneNormalized, `Bonjour, c’est Amir Parfume au sujet de votre commande ${o.number}.`)} target="_blank" rel="noopener noreferrer" className="text-or-fonce font-semibold">WhatsApp</a>
+            <a href={whatsappLink(o.phoneNormalized, `Bonjour, c’est Amir Parfume au sujet de votre commande ${o.number}.`)} target="_blank" rel="noopener noreferrer" className="text-accent font-semibold">WhatsApp</a>
           </dd>
           ) : (
             <dd className="text-encre-2">Sans téléphone (vente au comptoir)</dd>
@@ -463,7 +463,7 @@ function Customer({ order: o, editable, onSaved }: { order: OrderDetail; editabl
             <div className="flex gap-4 text-sm">
               {(["HOME", "DESK"] as const).map((m) => (
                 <label key={m} className="inline-flex items-center gap-2">
-                  <input type="radio" name="mode" className="accent-encre size-4" checked={draft.deliveryMode === m} onChange={() => pickMode(m)} />
+                  <input type="radio" name="mode" className="accent-accent size-4" checked={draft.deliveryMode === m} onChange={() => pickMode(m)} />
                   {DELIVERY_MODES[m]}
                 </label>
               ))}

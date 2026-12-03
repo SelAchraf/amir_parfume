@@ -119,7 +119,7 @@ export default function Activity({ loaderData }: Route.ComponentProps) {
         {filtered && <Button variant="ghost" onClick={() => setParams(new URLSearchParams(), { preventScrollReset: true })}>Effacer les filtres</Button>}
       </div>
 
-      <div className="border-trait bg-blanc rounded-xs border">
+      <div className="border-trait bg-nacre rounded-xs border">
         {log.items.length === 0 ? (
           <EmptyState title={filtered ? "Aucune action pour ces filtres" : "Aucune activité pour l’instant"} body={filtered ? "Élargissez la période ou choisissez une autre personne." : undefined} />
         ) : (
@@ -136,7 +136,7 @@ export default function Activity({ loaderData }: Route.ComponentProps) {
                       {to && (
                         <>
                           {" · "}
-                          <Link to={to} className="text-or-fonce font-semibold">Ouvrir</Link>
+                          <Link to={to} className="text-accent font-semibold">Ouvrir</Link>
                         </>
                       )}
                     </p>

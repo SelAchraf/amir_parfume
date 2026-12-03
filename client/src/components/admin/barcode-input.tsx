@@ -26,7 +26,7 @@ export function BarcodeInput({ value, onChange, disabled, label }: { value: stri
   };
   return (
     <div>
-      <div className={cx("border-trait-fort bg-blanc flex min-h-10 flex-wrap items-center gap-1 rounded-xs border px-1.5 py-1 focus-within:border-encre", error && "border-alerte")}>
+      <div className={cx("border-trait-fort bg-nacre flex min-h-10 flex-wrap items-center gap-1 rounded-xs border px-1.5 py-1 focus-within:border-encre", error && "border-alerte")}>
         {value.map((code) => (
           <span key={code} className="bg-papier border-trait num inline-flex items-center gap-1 rounded-xs border ps-1.5 text-xs">
             {code}

@@ -80,8 +80,8 @@ export default function PageEdit({ loaderData }: Route.ComponentProps) {
         description={
           page ? (
             <span className="flex flex-wrap gap-3">
-              <a href={`/page/${saved.slug}`} target="_blank" rel="noopener" className="text-or-fonce font-semibold">Voir en français</a>
-              <a href={`/ar/page/${saved.slug}`} target="_blank" rel="noopener" className="text-or-fonce font-semibold">Voir en arabe</a>
+              <a href={`/page/${saved.slug}`} target="_blank" rel="noopener" className="text-accent font-semibold">Voir en français</a>
+              <a href={`/ar/page/${saved.slug}`} target="_blank" rel="noopener" className="text-accent font-semibold">Voir en arabe</a>
               {!saved.isPublished && <span>(brouillon : visible seulement une fois publiée)</span>}
             </span>
           ) : undefined

@@ -127,6 +127,7 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - The super-admin is created from `SUPERADMIN_*` env only if no super-admin exists. Recovery: `pnpm --filter server user:recover -- --email <email>`.
 
 ## D-027 — Admin uses a light surface
+- **Superseded in part by D-052** (2026-12-03): the sidebar is light (powder) and the rose accent replaces `or-fonce`; the light ground, Bodoni titles and the no-side-bar active state stay.
 - **Context:** The storefront is dark (D-002). The admin is used for long data-entry sessions on a desktop under shop lighting (D-017).
 - **Decision:** The admin has a light ground (`papier #F7F6F3`, white panels, ink `#18181A`) with a noir sidebar carrying the logo. Page titles use Bodoni, and the focus ring is darker champagne (`or-fonce #7F6229`, ≥ 3:1 on white). Tokens are in `client/src/styles/app.css` (`@utility admin`).
 - **Consequences:** The admin and the storefront are visually distinct. Shared fonts and the accent keep it on-brand.
@@ -262,3 +263,12 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - **Logo** stays monochrome: the storefront uses the existing light-ground variant (`logo-horizontal-light.svg`, noir ink). Favicons and the OG image are unchanged.
 - **Why the accent hovers darker, not lighter:** on a light ground a lighter fill reads as disabled; deepening it reads as pressed in.
 - **Consequences:** product photos are shot or cut out on a transparent background (IMAGE_PLAN.md) and sit on the daylight stage; the stage adds a faint floor tone, so cut-outs without their own shadow still stand on something.
+
+## D-052 — Admin and POS « Atelier Rosé »: light sidebar, rose accent (2026-12-03)
+- **Updates D-027.** Requested by the owner: the admin and POS should match the storefront palette (D-051), with no black parts (noir sidebar, near-black ink) and no champagne or gold left, and must not look like the logo colours.
+- **Decision:** the admin shares the storefront's base tokens where values match (`papier` = `creme`, `encre` = `prune`, `encre-2` = `brume`, `alerte` = `danger`, panels on `nacre`, control borders on `ligne-forte`). The sidebar is light (`poudre`) with the light-ground logo; the active item is a nacre fill, rose text and bold weight (still no coloured side bar). The deep-rose `accent` replaces `or-fonce` for primary buttons, links, the focus ring and selection. New status tints (`succes-fond`, `avis`/`avis-fond`, `info`/`info-fond`) and `accent-fond` for selection; chart series are accent and `cuivre`. Full table in DESIGN.md §9.
+- **Why light, not a deep-plum sidebar:** the admin is used all day; a light column keeps the eye on the work, matches the storefront and avoids a dark block that reads as the old noir. A plum sidebar was considered and not built.
+- **Departures from the brief's starting values:** control borders use `ligne-forte #8F7A82` (3.9:1) instead of `#CDBCB4` (1.8:1, too faint for WCAG 1.4.11; `trait` stays a decorative hairline); the accent hover deepens to `#742B40` as on the storefront (D-051) instead of lightening to `#A54862`; panels use `nacre #FFFBF8` rather than pure white.
+- **Status colours:** a confirmed order is blue (`info`), not ink; a cancelled order is neutral, red is kept for returns and errors, so the brand rose never stands for "error".
+- **Unchanged:** print views (A4 order, delivery note, thermal ticket) stay black on white; the 2FA QR code stays black on white.
+

@@ -5,7 +5,7 @@ import { catalog, dashboard, orders } from "~/services/admin";
 import { Button, Input, PageHeader, Panel, cx } from "~/components/admin/ui";
 import { ORDER_STATUSES } from "~/components/admin/labels";
 import { PRESETS, presetOf, presetRange, rangeLabel } from "~/components/admin/periods";
-import { SalesChart } from "~/components/admin/sales-chart";
+import { SERIES, SalesChart } from "~/components/admin/sales-chart";
 import { formatDA } from "~/lib/format";
 import type { DashboardStats, OrderStatus } from "~/types/admin";
 import { useMe } from "./layout";
@@ -97,7 +97,7 @@ function Now({ toConfirm, pipeline, drafts, lowCount, mine }: { toConfirm: numbe
     ...(!mine ? [{ label: "Brouillons à terminer", value: drafts, to: "/admin/produits?status=DRAFT" }] : []),
   ];
   return (
-    <dl className={cx("border-trait bg-blanc grid divide-trait rounded-xs border max-sm:divide-y sm:divide-x", cells.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
+    <dl className={cx("border-trait bg-nacre grid divide-trait rounded-xs border max-sm:divide-y sm:divide-x", cells.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
       {cells.map((c) => (
         <div key={c.label} className="px-5 py-4">
           <dt className="text-encre-2 text-[13px]">{c.label}</dt>
@@ -120,7 +120,7 @@ function PeriodPicker({ period }: { period: DashboardStats["period"] }) {
   const busy = nav.state === "loading" && nav.location.pathname === "/admin";
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-      <nav aria-label="Période" className="border-trait-fort bg-blanc flex flex-wrap rounded-xs border p-0.5">
+      <nav aria-label="Période" className="border-trait-fort bg-nacre flex flex-wrap rounded-xs border p-0.5">
         {PRESETS.map((p) => {
           const r = presetRange(p.id);
           const on = current === p.id && !custom;
@@ -131,7 +131,7 @@ function PeriodPicker({ period }: { period: DashboardStats["period"] }) {
               preventScrollReset
               aria-current={on ? "true" : undefined}
               onClick={() => setCustom(false)}
-              className={cx("rounded-[1px] px-3 py-1.5 text-[13px] font-semibold no-underline transition-colors", on ? "bg-encre text-blanc" : "text-encre-2 hover:text-encre hover:bg-papier")}
+              className={cx("rounded-[1px] px-3 py-1.5 text-[13px] font-semibold no-underline transition-colors", on ? "bg-accent text-on-accent" : "text-encre-2 hover:text-encre hover:bg-papier")}
             >
               {p.label}
             </Link>
@@ -141,7 +141,7 @@ function PeriodPicker({ period }: { period: DashboardStats["period"] }) {
           type="button"
           aria-expanded={custom}
           onClick={() => setCustom((c) => !c)}
-          className={cx("rounded-[1px] px-3 py-1.5 text-[13px] font-semibold transition-colors", custom ? "bg-encre text-blanc" : "text-encre-2 hover:text-encre hover:bg-papier")}
+          className={cx("rounded-[1px] px-3 py-1.5 text-[13px] font-semibold transition-colors", custom ? "bg-accent text-on-accent" : "text-encre-2 hover:text-encre hover:bg-papier")}
         >
           Dates…
         </button>
@@ -170,7 +170,7 @@ function Takings({ stats }: { stats: DashboardStats }) {
   const r = stats.realised;
   const delta = r.previousAmountDa ? Math.round(((r.amountDa - r.previousAmountDa) / r.previousAmountDa) * 100) : null;
   return (
-    <dl className={cx("border-trait bg-blanc grid divide-trait rounded-xs border max-md:divide-y md:divide-x", r.web ? "md:grid-cols-[1.4fr_1fr_1fr]" : "md:grid-cols-[1.4fr_1fr]")}>
+    <dl className={cx("border-trait bg-nacre grid divide-trait rounded-xs border max-md:divide-y md:divide-x", r.web ? "md:grid-cols-[1.4fr_1fr_1fr]" : "md:grid-cols-[1.4fr_1fr]")}>
       <div className="px-5 py-5">
         <dt className="text-encre-2 text-[13px]">{stats.scope === "me" ? "Mes ventes encaissées" : "Encaissé"}</dt>
         <dd className="num mt-1 text-[1.75rem] leading-tight font-bold">{formatDA(r.amountDa)}</dd>
@@ -199,8 +199,8 @@ function Takings({ stats }: { stats: DashboardStats }) {
         <div className="px-5 py-5">
           <dt className="text-encre-2 text-[13px]">Site / boutique</dt>
           <dd className="mt-1.5 grid gap-1 text-sm">
-            <Split label="Site" value={r.web} total={r.amountDa} tone="bg-[#3a3a3f]" />
-            <Split label="Boutique" value={r.boutique} total={r.amountDa} tone="bg-[#b08d4a]" />
+            <Split label="Site" value={r.web} total={r.amountDa} tone={SERIES.web.className} />
+            <Split label="Boutique" value={r.boutique} total={r.amountDa} tone={SERIES.boutique.className} />
           </dd>
         </div>
       )}
@@ -246,7 +246,7 @@ function TopProducts({ items }: { items: DashboardStats["topProducts"] }) {
               <span className="text-encre-2 num me-2 inline-block w-4 text-end text-xs max-sm:hidden">{i + 1}</span>
               {p.productId ? <Link to={`/admin/produits/${p.productId}`} className="font-semibold no-underline hover:underline">{p.name}</Link> : <span className="font-semibold">{p.name}</span>}
               <span aria-hidden className="bg-trait mt-1 block h-1 rounded-full sm:ms-6">
-                <span className="bg-encre-2 block h-1 rounded-full" style={{ width: `${(p.units / max) * 100}%` }} />
+                <span className="bg-accent block h-1 rounded-full" style={{ width: `${(p.units / max) * 100}%` }} />
               </span>
             </td>
             <td className="num py-2 text-end font-semibold">{p.units}</td>
@@ -384,7 +384,7 @@ function LowStock({ rows }: { rows: LowRow[] }) {
           ))}
           {rows.length > 12 && (
             <li className="pt-2 text-sm">
-              <Link to="/admin/stock?filter=low" className="text-or-fonce font-semibold">Voir les {rows.length} contenances</Link>
+              <Link to="/admin/stock?filter=low" className="text-accent font-semibold">Voir les {rows.length} contenances</Link>
             </li>
           )}
         </ul>

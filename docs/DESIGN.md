@@ -31,7 +31,7 @@ Strategy: **Restrained**. Warm tinted neutrals plus one accent that does real wo
 
 All body-text pairs pass WCAG AA (4.5:1). A live check of every visible text element on 11 pages × FR/AR × 1440/360 px found none below AA (PROGRESS 2026-12-02). Selection is accent with on-accent text. `theme-color` is `--creme`.
 
-**Shared with the admin (D-027):** the former dark tokens `--noir #0B0B0C`, `--charbon`, `--graphite`, `--ivoire`, `--fumee`, plus `--champagne #C8A96A` and `--ligne-noir #2F2F33`, remain **for the admin sidebar and login backdrop only**. Storefront code never uses them.
+**Shared with the admin (D-052):** the admin uses the same family; its tokens point at these values where they match (§9). The former dark tokens (`noir`, `charbon`, `graphite`, `ivoire`, `fumee`, `champagne`, `ligne-noir`) and the admin's `or-fonce` are gone.
 
 ## 3. Type
 
@@ -86,8 +86,48 @@ Category mosaic: the lead tile spans 2×2; the last tile stretches over whatever
 
 ## 8. Logo
 
-Crown-stopper flacon, single-weight line art, drawn from scratch (no stock artwork). Wordmark "AMIR" in Bodoni Moda (opsz 28) and "PARFUME" in tracked Manrope between hairlines. Tagline in Amiri. The storefront uses `logo-horizontal-light.svg` (noir ink for light grounds); the admin sidebar keeps the dark-ground variant. Files: lockup and horizontal in dark and light, icon (`currentColor`), favicon SVG plus 32 / 180 / 192 / 512 PNG, OG image 1200×630. Text is converted to outlines, so no fonts are needed. Rebuild with `docs/design/logo/build.sh`.
+Crown-stopper flacon, single-weight line art, drawn from scratch (no stock artwork). Wordmark "AMIR" in Bodoni Moda (opsz 28) and "PARFUME" in tracked Manrope between hairlines. Tagline in Amiri. The storefront uses `logo-horizontal-light.svg` (noir ink for light grounds); the admin sidebar and login use it too (D-052); the dark-ground variant is kept for dark plates such as the OG image. Files: lockup and horizontal in dark and light, icon (`currentColor`), favicon SVG plus 32 / 180 / 192 / 512 PNG, OG image 1200×630. Text is converted to outlines, so no fonts are needed. Rebuild with `docs/design/logo/build.sh`.
 
-## 9. Admin surface (D-027)
+## 9. Admin surface (D-027, D-052)
 
-Operate mode: clarity over expression. Light ground (`papier`), white panels with 1 px `trait` borders, ink `encre`, secondary text `encre-2` (6.3:1 on white). Noir sidebar with the transparent horizontal logo; the active item is shown by a graphite fill and bold text (no colored side bar). Page titles in Bodoni (opsz 40); everything else in Manrope at 13–15 px. Buttons: primary is ink-filled; secondary, ghost and danger are outlined. Forms: 40 px controls and 13 px semibold labels above the field, hint or error below. Error text uses `alerte` and also names the problem in words. Tables: 12 px headers and hairline row dividers, with numbers in tabular figures and right-aligned. Side sheets use the native `<dialog>`. Toasts sit bottom-end, and errors stay up longer. Below `lg` the navigation collapses behind a "Menu" button.
+Operate mode: clarity and speed over expression, for a desktop used all day under shop lighting and for the counter POS. The admin is the storefront's daylight family, calmer: no black, no champagne, and none of the logo colours. Before/after captures: `docs/design/admin-rose/`.
+
+**Colour.** Tokens in `client/src/styles/app.css`; where a value matches the storefront, the admin token points at it (`var(--color-…)`), and no admin component hard-codes a hex value (the print views excepted, see below).
+
+| Token | Value | Use | Contrast |
+|---|---|---|---|
+| `papier` | = `creme` `#F8F2EE` | page ground | |
+| `nacre` | `#FFFBF8` | panels, tables, inputs, sheets (chosen over pure white: calmer next to the cream ground, still reads as a clean table surface) | |
+| `poudre` | `#EFE3DD` | sidebar, hover fills, disabled fills | |
+| `trait` | `#E8DCD6` | table and panel hairlines (decorative) | |
+| `trait-fort` | = `ligne-forte` `#8F7A82` | borders of controls: inputs, outlined buttons, chips, checkbox groups | 3.9:1 nacre · 3.2:1 poudre |
+| `encre` | = `prune` `#2E2026` | ink | 15.1:1 nacre |
+| `encre-2` | = `brume` `#6E5C62` | secondary text, table headers | 6.1:1 nacre · 5.0:1 poudre |
+| `accent` | `#8C3A50` | primary buttons, active nav item, selected period, active tab underline, links, focus ring, the « à confirmer » count | 7.2:1 nacre · 5.9:1 poudre |
+| `accent-vif` | `#742B40` | accent hover (deepens) | |
+| `accent-fond` | `#F5E7EA` | selection: selected rows, bulk-action bar, selected chips and radio cards, `::selection` | ink 13.0:1 · accent 6.2:1 |
+| `succes` / `succes-fond` | `#2B6E46` / `#E6F0E8` | delivered, active, success toasts | 5.3:1 on its tint |
+| `alerte` / `alerte-fond` | = `danger` `#B3261E` / `#FBEAE8` | errors, returned orders, low stock, danger buttons | 5.6:1 on its tint |
+| `avis` / `avis-fond` | `#8A5A0B` / `#F8EDD7` | warning: new order to call, read-only notes, customer notes | 5.1:1 on its tint |
+| `info` / `info-fond` | `#2D5A80` / `#E7EEF5` | confirmed / prepared orders, the new-order banner, « Accueil » flag | 6.2:1 on its tint |
+| `cuivre` | `#A4744A` | second chart series (boutique) | 3.9:1 nacre (chart mark) |
+
+The rose accent is kept for actions and selection; whole tables and cards are never rose. Status hues are each different from the accent (red is orange-red, amber, blue, green), and every status also names itself in words, so "error" never reads as "brand". A cancelled order is neutral (closed, not an error); a returned parcel is red.
+
+**Sidebar.** `poudre` column with a `trait` hairline on its inline-end edge, the light-ground logo, group labels in `encre-2`. The active item is a `nacre` fill with a 1 px `trait` ring, `accent` text and bold weight, with no coloured side bar. Hover: `nacre` at 60 %. Below `lg` the navigation collapses behind a « Menu » button (outlined).
+
+**Type.** Page titles in Bodoni at opsz 40 (2 rem); panel titles Manrope 15 px bold; everything else Manrope 13–15 px. Tables: 12 px `encre-2` headers, hairline row dividers, tabular lining figures on every admin table, numbers end-aligned.
+
+**Buttons.** One hierarchy in `components/admin/ui.tsx` (`Button` and `buttonClass()` for links that act as buttons): primary is the only filled button (accent, deeper on hover); secondary is outlined (`trait-fort` border on nacre, ink border on hover); ghost is bare text; danger is outlined in `alerte`. All step on hover and press 1 px on click. Disabled: `poudre` fill with `encre-2` text, no press. Heights 32 (sm), 40 (default), 48 (lg: the call button in the queue).
+
+**Forms.** 40 px controls on `nacre` with a `trait-fort` border; focus turns the border `accent` with a 1 px accent ring (2 px total). Labels 13 px semibold above the field, hint or error below; error text uses `alerte` and names the problem in words. Checkboxes and radios use the accent. Selected chips (attributes) and radio cards (stock reasons): accent border, inner accent ring, `accent-fond` fill.
+
+**Surfaces.** Panels: `nacre` with a 1 px `trait` border, 2 px radius, no shadow. Side sheets: native `<dialog>` on `nacre`, backdrop 40 % `prune`. Toasts sit bottom-end, tinted (`succes-fond` / `alerte-fond` with their text colour and a soft prune shadow); errors stay up longer. Bulk-action bars: `accent-fond` with an accent hairline, real outlined controls inside. Empty states: 15 px semibold title, one line of help, one action. The chart tooltip is a nacre card with a `trait-fort` border.
+
+**Charts.** Site = `accent`, boutique = `cuivre`, separated by a 2 px gap in stacked bars, with a legend and the figures table (« Voir les chiffres ») so colour is never the only cue.
+
+**POS.** Same palette, high contrast and large targets: a 56 px scan field with a 2 px ink border (accent on focus), 48 px result rows, 40 px quantity steppers, 40 px cash suggestions, a 56 px « Encaisser » button and a 36 px total in ink.
+
+**Print views** (`order-print.tsx`, `pos-ticket.tsx`, `receipt.tsx`) stay black on white with their own literal values: they are printed on paper and on thermal receipt printers. **The 2FA QR code** stays black modules on a white quiet zone so phones can scan it.
+
+**RTL.** The admin is French-only (D-019), but every layout uses logical properties and mirrors under `dir="rtl"` (checked on every page at 1440 and 360).

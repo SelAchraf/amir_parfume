@@ -4,12 +4,18 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 
 // ─────────── Buttons ───────────
 type Variant = "primary" | "secondary" | "ghost" | "danger";
+// One hierarchy (D-052): primary is the only filled button (rose); the rest are outlined or bare.
 const BTN: Record<Variant, string> = {
-  primary: "bg-encre text-blanc hover:bg-black disabled:bg-encre-2",
-  secondary: "bg-blanc text-encre border border-trait-fort hover:border-encre",
-  ghost: "text-encre-2 hover:text-encre hover:bg-trait/60",
-  danger: "bg-blanc text-alerte border border-alerte/40 hover:bg-alerte-fond",
+  primary: "bg-accent text-on-accent hover:bg-accent-vif disabled:bg-poudre disabled:text-encre-2",
+  secondary: "bg-nacre text-encre border border-trait-fort hover:border-encre hover:bg-poudre/40 disabled:text-encre-2",
+  ghost: "text-encre-2 hover:text-encre hover:bg-poudre disabled:text-encre-2",
+  danger: "bg-nacre text-alerte border border-alerte hover:bg-alerte-fond",
 };
+const BTN_BASE =
+  "inline-flex items-center justify-center gap-2 rounded-xs font-semibold whitespace-nowrap no-underline transition-[background-color,border-color,color,transform] duration-150 ease-expo active:translate-y-px disabled:cursor-not-allowed disabled:active:translate-y-0";
+/** Button look for links (`<Link className={buttonClass("primary")}>`), so a link that acts as a button matches one. */
+export const buttonClass = (variant: Variant = "secondary", size: "sm" | "md" | "lg" = "md") =>
+  cx(BTN_BASE, size === "sm" ? "h-8 px-3 text-[13px]" : size === "lg" ? "h-12 px-5 text-base" : "h-10 px-4 text-sm", BTN[variant]);
 
 export function Button({ variant = "secondary", busy, size = "md", className, children, ...rest }: ComponentProps<"button"> & { variant?: Variant; busy?: boolean; size?: "sm" | "md" }) {
   return (
@@ -18,12 +24,7 @@ export function Button({ variant = "secondary", busy, size = "md", className, ch
       {...rest}
       disabled={rest.disabled || busy}
       aria-busy={busy || undefined}
-      className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-xs font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60",
-        size === "sm" ? "h-8 px-3 text-[13px]" : "h-10 px-4 text-sm",
-        BTN[variant],
-        className,
-      )}
+      className={cx(buttonClass(variant, size), className)}
     >
       {busy && <Spinner />}
       {children}
@@ -58,7 +59,7 @@ export function Field({ label, hint, error, children, className, required }: Fie
 /** Full width unless the caller sets a width (Tailwind cannot tell which of two w-* classes wins). */
 const width = (className?: string) => (/(^|\s)(w-|max-w-|flex-1)/.test(className ?? "") ? "" : "w-full");
 const INPUT =
-  "rounded-xs border border-trait-fort bg-blanc px-3 text-sm text-encre placeholder:text-encre-2 hover:border-encre-2 focus:border-encre focus:outline-none aria-[invalid=true]:border-alerte disabled:bg-papier disabled:text-encre-2";
+  "rounded-xs border border-trait-fort bg-nacre px-3 text-sm text-encre placeholder:text-encre-2 hover:border-encre-2 focus:border-accent focus:outline-none focus-visible:outline-none focus:shadow-[0_0_0_1px_var(--color-accent)] aria-[invalid=true]:border-alerte disabled:bg-poudre disabled:text-encre-2 disabled:border-trait";
 
 export function Input({ className, ...rest }: ComponentProps<"input">) {
   return <input {...rest} className={cx(INPUT, width(className), "h-10", className)} />;
@@ -77,7 +78,7 @@ export function Select({ className, children, ...rest }: ComponentProps<"select"
 export function Check({ label, className, ...rest }: ComponentProps<"input"> & { label: ReactNode }) {
   return (
     <label className={cx("inline-flex cursor-pointer items-center gap-2 text-sm select-none", className)}>
-      <input type="checkbox" {...rest} className="accent-encre size-4" />
+      <input type="checkbox" {...rest} className="accent-accent size-4" />
       {label}
     </label>
   );
@@ -95,7 +96,7 @@ export function PageHeader({ title, description, actions }: { title: ReactNode; 
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
         <h1 className="font-display opsz-40 text-[2rem] leading-tight">{title}</h1>
-        {description && <p className="text-encre-2 mt-1 text-sm">{description}</p>}
+        {description && <p className="text-encre-2 mt-1.5 text-sm">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
@@ -104,7 +105,7 @@ export function PageHeader({ title, description, actions }: { title: ReactNode; 
 
 export function Panel({ title, description, children, className, actions }: { title?: string; description?: ReactNode; children: ReactNode; className?: string; actions?: ReactNode }) {
   return (
-    <section className={cx("border-trait bg-blanc rounded-xs border", className)}>
+    <section className={cx("border-trait bg-nacre rounded-xs border", className)}>
       {title && (
         <header className="border-trait flex items-start justify-between gap-4 border-b px-5 py-3.5">
           <div>
@@ -119,12 +120,13 @@ export function Panel({ title, description, children, className, actions }: { ti
   );
 }
 
+// Status tones (D-052): each one its own hue, none of them the rose accent, so "error" never reads as "brand".
 const BADGE = {
   neutral: "bg-papier text-encre-2 border-trait",
-  success: "bg-[#e8f3ec] text-succes border-[#cfe5d7]",
-  warning: "bg-avis-fond text-or-fonce border-[#eadbb8]",
-  danger: "bg-alerte-fond text-alerte border-[#f2cfcc]",
-  dark: "bg-encre text-blanc border-encre",
+  success: "bg-succes-fond text-succes border-succes/25",
+  warning: "bg-avis-fond text-avis border-avis/25",
+  danger: "bg-alerte-fond text-alerte border-alerte/25",
+  info: "bg-info-fond text-info border-info/25",
 } as const;
 export function Badge({ tone = "neutral", children }: { tone?: keyof typeof BADGE; children: ReactNode }) {
   return <span className={cx("inline-flex items-center rounded-xs border px-1.5 py-0.5 text-micro leading-tight font-semibold whitespace-nowrap", BADGE[tone])}>{children}</span>;
@@ -132,8 +134,8 @@ export function Badge({ tone = "neutral", children }: { tone?: keyof typeof BADG
 
 export function EmptyState({ title, body, action }: { title: string; body?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="grid justify-items-start gap-2 px-5 py-12">
-      <p className="font-semibold">{title}</p>
+    <div className="grid justify-items-start gap-1.5 px-5 py-12">
+      <p className="text-[15px] font-semibold">{title}</p>
       {body && <p className="text-encre-2 max-w-[52ch] text-sm">{body}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
@@ -165,7 +167,7 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
       ref={setRef}
       onClose={onClose}
       aria-label={title}
-      className="admin bg-blanc text-encre fixed inset-y-0 inset-e-0 inset-s-auto m-0 h-dvh max-h-none w-[min(560px,100vw)] max-w-none p-0 shadow-[0_0_40px_rgb(0_0_0/0.18)] backdrop:bg-black/30"
+      className="admin bg-nacre text-encre fixed inset-y-0 inset-e-0 inset-s-auto m-0 h-dvh max-h-none w-[min(560px,100vw)] max-w-none p-0 shadow-[0_0_40px_color-mix(in_oklab,var(--color-prune)_16%,transparent)] backdrop:bg-prune/40"
     >
       <div className="flex h-full flex-col">
         <header className="border-trait flex items-center justify-between border-b px-6 py-4">
@@ -203,8 +205,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={t.id}
             role={t.tone === "error" ? "alert" : "status"}
             className={cx(
-              "max-w-sm rounded-xs px-4 py-3 text-sm font-medium shadow-[0_8px_24px_rgb(0_0_0/0.18)]",
-              t.tone === "error" ? "bg-alerte text-blanc" : "bg-encre text-blanc",
+              "max-w-sm rounded-xs border px-4 py-3 text-sm font-semibold shadow-[0_8px_24px_color-mix(in_oklab,var(--color-prune)_14%,transparent)]",
+              t.tone === "error" ? "bg-alerte-fond text-alerte border-alerte/40" : "bg-succes-fond text-succes border-succes/30",
             )}
           >
             {t.text}

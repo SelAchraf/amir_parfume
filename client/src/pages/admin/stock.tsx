@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Form, Link, useNavigation, useRevalidator, useSearchParams } from "react-router";
 import type { Route } from "./+types/stock";
 import { catalog, stock, toApiError } from "~/services/admin";
-import { Badge, Button, EmptyState, ErrorNote, Field, Input, PageHeader, Select, Sheet, cx, useToast } from "~/components/admin/ui";
+import { Badge, Button, EmptyState, ErrorNote, Field, Input, PageHeader, Select, Sheet, cx, useToast, buttonClass } from "~/components/admin/ui";
 import { STOCK_REASONS, formatShort } from "~/components/admin/labels";
 import type { StockMovement, StockReason, StockRow } from "~/types/admin";
 import { useCan } from "./layout";
@@ -57,7 +57,7 @@ export default function Stock({ loaderData }: Route.ComponentProps) {
           <>
             <Button onClick={() => setHistory({ row: null })}>Tous les mouvements</Button>
             {can("catalog:write") && (
-              <Link to="/admin/stock/import" className="border-trait-fort bg-blanc text-encre hover:border-encre inline-flex h-10 items-center rounded-xs border px-4 text-sm font-semibold no-underline">
+              <Link to="/admin/stock/import" className={buttonClass("secondary")}>
                 Importer des produits (CSV)
               </Link>
             )}
@@ -74,7 +74,7 @@ export default function Stock({ loaderData }: Route.ComponentProps) {
               type="button"
               aria-current={filter === k ? "page" : undefined}
               onClick={() => setParam("filter", k === "all" ? "" : k)}
-              className={cx("-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap", filter === k ? "border-encre font-semibold" : "text-encre-2 hover:text-encre border-transparent")}
+              className={cx("-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap", filter === k ? "border-accent text-encre font-semibold" : "text-encre-2 hover:text-encre border-transparent")}
             >
               {label} {n !== null && <span className={cx("num text-xs", k !== "all" && n > 0 ? "text-alerte font-semibold" : "text-encre-2")}>{n}</span>}
             </button>
@@ -101,7 +101,7 @@ export default function Stock({ loaderData }: Route.ComponentProps) {
         </Select>
       </Form>
 
-      <div className={cx("border-trait bg-blanc overflow-x-auto rounded-xs border transition-opacity", loading && "opacity-60")}>
+      <div className={cx("border-trait bg-nacre overflow-x-auto rounded-xs border transition-opacity", loading && "opacity-60")}>
         {list.items.length === 0 ? (
           <EmptyState
             title={filter === "all" && !params.get("q") ? "Aucune contenance au catalogue" : "Rien à signaler pour ce filtre"}
@@ -236,8 +236,8 @@ function AdjustSheet({ row, onClose }: { row: StockRow; onClose: () => void }) {
         <fieldset className="grid gap-2">
           <legend className="mb-1 text-[13px] font-semibold">Motif</legend>
           {(Object.keys(REASON_HELP) as Reason[]).map((r) => (
-            <label key={r} className={cx("border-trait flex cursor-pointer gap-3 rounded-xs border px-3 py-2.5 text-sm", reason === r && "border-encre bg-papier")}>
-              <input type="radio" name="reason" className="accent-encre mt-0.5 size-4" checked={reason === r} onChange={() => setReason(r)} />
+            <label key={r} className={cx("border-trait flex cursor-pointer gap-3 rounded-xs border px-3 py-2.5 text-sm", reason === r && "border-accent bg-accent-fond")}>
+              <input type="radio" name="reason" className="accent-accent mt-0.5 size-4" checked={reason === r} onChange={() => setReason(r)} />
               <span>
                 <span className="font-semibold">{STOCK_REASONS[r]}</span>
                 <span className="text-encre-2 block text-xs">{REASON_HELP[r]}</span>

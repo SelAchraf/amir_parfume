@@ -116,7 +116,7 @@ export default function Users({ loaderData }: Route.ComponentProps) {
       />
 
       {temp && (
-        <div role="status" className="border-or-fonce/40 bg-avis-fond mb-4 grid gap-1 rounded-xs border px-4 py-3 text-sm">
+        <div role="status" className="border-avis/30 bg-avis-fond mb-4 grid gap-1 rounded-xs border px-4 py-3 text-sm">
           <p>Nouveau mot de passe temporaire de <strong>{temp.name}</strong> (identifiant <strong className="num">{temp.username}</strong>), affiché une seule fois :</p>
           <p className="num text-base font-bold select-all">{temp.password}</p>
           <p className="text-encre-2 text-xs">Transmettez-le de vive voix ; la personne le change ensuite dans « Mon compte ».</p>
@@ -124,7 +124,7 @@ export default function Users({ loaderData }: Route.ComponentProps) {
         </div>
       )}
 
-      <div className="border-trait bg-blanc mb-8 overflow-x-auto rounded-xs border">
+      <div className="border-trait bg-nacre mb-8 overflow-x-auto rounded-xs border">
         <table className="w-full min-w-225 text-sm">
           <thead className="border-trait text-encre-2 border-b text-xs">
             <tr>
@@ -148,7 +148,7 @@ export default function Users({ loaderData }: Route.ComponentProps) {
                     <span className="font-semibold">{u.name}</span>
                     {u.id === me.id && <span className="text-encre-2"> (vous)</span>}
                   </td>
-                  <td className="num px-3 py-2.5">{u.username}</td>
+                  <td className="num px-3 py-2.5 whitespace-nowrap">{u.username}</td>
                   <td className="px-3 py-2.5 text-[13px]">
                     {phone && <a href={`tel:${u.phone}`} className="num block no-underline hover:underline">{phone}</a>}
                     {u.email && <a href={`mailto:${u.email}`} className="text-encre-2 block no-underline hover:underline">{u.email}</a>}
@@ -163,7 +163,7 @@ export default function Users({ loaderData }: Route.ComponentProps) {
                       ROLES[u.role]
                     )}
                   </td>
-                  <td className="text-encre-2 px-3 py-2.5 text-xs">{formatDateTime(u.lastLoginAt)}</td>
+                  <td className="text-encre-2 num px-3 py-2.5 text-xs whitespace-nowrap">{formatDateTime(u.lastLoginAt)}</td>
                   <td className="px-3 py-2.5">
                     <span className="inline-flex flex-wrap gap-1">
                       {!u.isActive ? <Badge>Désactivé</Badge> : locked ? <Badge tone="danger">Bloqué 15 min</Badge> : <Badge tone="success">Actif</Badge>}
@@ -172,7 +172,7 @@ export default function Users({ loaderData }: Route.ComponentProps) {
                   </td>
                   <td className="px-3 py-2.5 text-end">
                     {canEdit && (
-                      <span className="inline-flex gap-1">
+                      <span className="inline-flex flex-wrap justify-end gap-1">
                         <Button size="sm" variant="ghost" onClick={() => { setError(null); setDetails({ id: u.id, username: u.username, name: u.name, phone: phone ?? "", email: u.email ?? "" }); }}>Modifier</Button>
                         <Button size="sm" variant="ghost" onClick={() => reset(u)}>Nouveau mot de passe</Button>
                         {u.totpEnabledAt && <Button size="sm" variant="ghost" onClick={() => resetTotp(u)}>Retirer la 2FA</Button>}
@@ -191,9 +191,9 @@ export default function Users({ loaderData }: Route.ComponentProps) {
 
       <div className="mb-3 flex items-baseline justify-between gap-4">
         <h2 className="text-[15px] font-bold">Activité récente sur les comptes</h2>
-        <Link to="/admin/activite" className="text-or-fonce text-sm font-semibold">Tout le journal d’activité</Link>
+        <Link to="/admin/activite" className="text-accent text-sm font-semibold">Tout le journal d’activité</Link>
       </div>
-      <ul className="border-trait bg-blanc divide-trait divide-y rounded-xs border text-sm">
+      <ul className="border-trait bg-nacre divide-trait divide-y rounded-xs border text-sm">
         {loaderData.audit.length === 0 && <li className="text-encre-2 px-4 py-4">Aucune activité.</li>}
         {loaderData.audit.map((a) => (
           <li key={a.id} className="flex flex-wrap justify-between gap-2 px-4 py-2.5">

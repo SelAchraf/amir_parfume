@@ -6,12 +6,12 @@ import { cx } from "./ui";
 /**
  * Takings per day (or month), site and boutique stacked (D-044).
  * Two fixed series colours (dataviz validator: separation and 3:1 contrast pass on white):
- * site = ink, boutique = deep champagne. Hover/focus a column for the figures; the table under
+ * site = rose accent, boutique = copper (D-052). Hover/focus a column for the figures; the table under
  * « Voir les chiffres » carries the same data for screen readers and keyboard users.
  */
 export const SERIES = {
-  web: { label: "Site", className: "bg-[#3a3a3f]" },
-  boutique: { label: "Boutique", className: "bg-[#b08d4a]" },
+  web: { label: "Site", className: "bg-accent" },
+  boutique: { label: "Boutique", className: "bg-cuivre" },
 } as const;
 
 type Point = { key: string; webDa: number; boutiqueDa: number; count: number };
@@ -83,13 +83,13 @@ export function SalesChart({ points, showWeb }: { points: Point[]; showWeb: bool
           </div>
           {active && hover !== null && (
             <div
-              className="bg-encre text-blanc pointer-events-none absolute top-2 z-10 w-max rounded-xs px-3 py-2 text-xs shadow-[0_6px_16px_rgb(0_0_0/0.18)]"
+              className="bg-nacre text-encre border-trait-fort pointer-events-none absolute top-2 z-10 w-max rounded-xs border px-3 py-2 text-xs shadow-[0_6px_16px_color-mix(in_oklab,var(--color-prune)_14%,transparent)]"
               style={hover < points.length / 2 ? { insetInlineStart: `${((hover + 1) / points.length) * 100}%` } : { insetInlineEnd: `${((points.length - hover) / points.length) * 100}%` }}
             >
               <p className="mb-1 font-semibold">{bucketLabel(active.key)}</p>
               {showWeb && <p className="num">Site : {formatDA(active.webDa)}</p>}
               <p className="num">Boutique : {formatDA(active.boutiqueDa)}</p>
-              <p className="text-fumee num mt-0.5">{active.count} vente{active.count > 1 ? "s" : ""}</p>
+              <p className="text-encre-2 num mt-0.5">{active.count} vente{active.count > 1 ? "s" : ""}</p>
             </div>
           )}
         </div>
@@ -99,7 +99,7 @@ export function SalesChart({ points, showWeb }: { points: Point[]; showWeb: bool
             i % every === 0 || i === points.length - 1 ? (
               <span
                 key={p.key}
-                className={cx("num absolute -translate-x-1/2 whitespace-nowrap", i !== 0 && i !== points.length - 1 && (i % (every * 2) !== 0 || points.length - 1 - i < every) && "max-sm:hidden")}
+                className={cx("num absolute -translate-x-1/2 whitespace-nowrap rtl:translate-x-1/2", i !== 0 && i !== points.length - 1 && (i % (every * 2) !== 0 || points.length - 1 - i < every) && "max-sm:hidden")}
                 style={{ insetInlineStart: `${((i + 0.5) / points.length) * 100}%`, display: i !== points.length - 1 && points.length - 1 - i < every / 2 ? "none" : undefined }}
               >
                 {bucketLabel(p.key)}

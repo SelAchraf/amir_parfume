@@ -35,6 +35,7 @@ See §3 of the brief, mirrored in `docs/ARCHITECTURE.md`. Server feature code li
 8. **SEO:** new public pages ship with title, description, canonical, hreflang and JSON-LD where relevant (`docs/SEO.md`).
 9. Follow `docs/SECURITY.md` and `docs/SEO.md` checklists.
 10. **Finish a task by** running `pnpm check`, then updating `docs/PROGRESS.md` (dated entry) and `docs/TASKS.md`.
+11. **Never commit or push.** Agents leave every change uncommitted in the working tree, even when a task brief asks for a commit; the owner reviews and commits. No `git commit`, `git push`, `git commit --amend`, rebase or reset of existing commits.
 
 ## Conventions
-TypeScript strict, no `any` (use `unknown` + narrowing). Named exports. File names in kebab-case, components in PascalCase. Commit messages: conventional commits (`feat(orders): …`).
+TypeScript strict, no `any` (use `unknown` + narrowing). Named exports. File names in kebab-case, components in PascalCase. Commit messages (written by the owner): conventional commits (`feat(orders): …`).

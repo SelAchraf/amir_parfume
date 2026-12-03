@@ -78,7 +78,7 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
                       type="button"
                       disabled={!writable}
                       onClick={() => { setError(null); setValue({ ...v, attributeId: a.id }); }}
-                      className="border-trait-fort bg-blanc enabled:hover:border-encre inline-flex h-8 items-center gap-2 rounded-xs border px-3 text-[13px]"
+                      className="border-trait-fort bg-nacre enabled:hover:border-encre inline-flex h-8 items-center gap-2 rounded-xs border px-3 text-[13px]"
                     >
                       {v.labelFr}
                       <span className="text-encre-2" dir="rtl" lang="ar">{v.labelAr}</span>

@@ -105,9 +105,9 @@ export default function Delivery({ loaderData }: Route.ComponentProps) {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Wilaya ou code" aria-label="Filtrer les wilayas" className="max-w-64" />
         {selected.size > 0 && (
-          <div className="bg-encre text-blanc flex flex-wrap items-center gap-2 rounded-xs px-3 py-1.5 text-sm" role="region" aria-label="Modification groupée">
+          <div className="bg-accent-fond border-accent/30 text-encre flex flex-wrap items-center gap-2 rounded-xs border px-3 py-1.5 text-sm" role="region" aria-label="Modification groupée">
             <span className="num font-semibold">{selected.size} sélectionnée(s)</span>
-            <select className="text-encre h-8 rounded-xs bg-white px-2" aria-label="Champ" value={bulk.field} onChange={(e) => setBulk({ ...bulk, field: e.target.value, value: "" })}>
+            <select className="border-trait-fort bg-nacre text-encre h-8 rounded-xs border px-2 text-sm" aria-label="Champ" value={bulk.field} onChange={(e) => setBulk({ ...bulk, field: e.target.value, value: "" })}>
               <option value="homeFeeDa">Tarif domicile</option>
               <option value="deskFeeDa">Tarif stop-desk</option>
               <option value="homeEnabled">Domicile disponible</option>
@@ -116,7 +116,7 @@ export default function Delivery({ loaderData }: Route.ComponentProps) {
               <option value="delayMaxDays">Délai maximum</option>
             </select>
             {isToggle ? (
-              <select className="text-encre h-8 rounded-xs bg-white px-2" aria-label="Valeur" value={bulk.value} onChange={(e) => setBulk({ ...bulk, value: e.target.value })}>
+              <select className="border-trait-fort bg-nacre text-encre h-8 rounded-xs border px-2 text-sm" aria-label="Valeur" value={bulk.value} onChange={(e) => setBulk({ ...bulk, value: e.target.value })}>
                 <option value="">Choisir…</option>
                 <option value="on">Activer</option>
                 <option value="off">Désactiver</option>
@@ -124,26 +124,26 @@ export default function Delivery({ loaderData }: Route.ComponentProps) {
             ) : (
               <>
                 {(bulk.field === "homeFeeDa" || bulk.field === "deskFeeDa") && (
-                  <select className="text-encre h-8 rounded-xs bg-white px-2" aria-label="Opération" value={bulk.mode} onChange={(e) => setBulk({ ...bulk, mode: e.target.value })}>
+                  <select className="border-trait-fort bg-nacre text-encre h-8 rounded-xs border px-2 text-sm" aria-label="Opération" value={bulk.mode} onChange={(e) => setBulk({ ...bulk, mode: e.target.value })}>
                     <option value="set">Fixer à</option>
                     <option value="adjust">Ajouter (± DA)</option>
                   </select>
                 )}
-                <input type="number" className="num text-encre h-8 w-24 rounded-xs bg-white px-2" aria-label="Valeur" value={bulk.value} onChange={(e) => setBulk({ ...bulk, value: e.target.value })} />
+                <input type="number" className="num border-trait-fort bg-nacre text-encre h-8 w-24 rounded-xs border px-2 text-sm" aria-label="Valeur" value={bulk.value} onChange={(e) => setBulk({ ...bulk, value: e.target.value })} />
               </>
             )}
             <Button size="sm" busy={busy} disabled={bulk.value === "" || dirtyCodes.length > 0} title={dirtyCodes.length ? "Enregistrez d’abord les modifications en cours" : undefined} onClick={applyBulk}>Appliquer</Button>
-            <button type="button" className="ms-1 text-xs underline" onClick={() => setSelected(new Set())}>Annuler</button>
+            <button type="button" className="text-encre-2 hover:text-encre ms-1 min-h-8 text-xs underline" onClick={() => setSelected(new Set())}>Annuler</button>
           </div>
         )}
       </div>
 
-      <div className="border-trait bg-blanc overflow-x-auto rounded-xs border">
+      <div className="border-trait bg-nacre overflow-x-auto rounded-xs border">
         <table className="w-full min-w-215 text-sm">
           <thead className="border-trait text-encre-2 border-b text-xs">
             <tr>
               <th className="w-10 px-3 py-2.5">
-                <input type="checkbox" className="accent-encre size-4" checked={allVisible} aria-label="Tout sélectionner"
+                <input type="checkbox" className="accent-accent size-4" checked={allVisible} aria-label="Tout sélectionner"
                   onChange={() => setSelected(allVisible ? new Set() : new Set([...selected, ...visible.map((w) => w.code)]))} />
               </th>
               <th className="px-3 py-2.5 text-start font-semibold">Wilaya</th>
@@ -159,9 +159,9 @@ export default function Delivery({ loaderData }: Route.ComponentProps) {
               const dirty = dirtyCodes.includes(w.code);
               const badDelay = r.delayMinDays > r.delayMaxDays;
               return (
-                <tr key={w.code} className={cx(dirty && "bg-avis-fond/60", selected.has(w.code) && "bg-papier")}>
+                <tr key={w.code} className={cx(dirty && "bg-avis-fond/60", selected.has(w.code) && "bg-accent-fond")}>
                   <td className="px-3 py-1.5">
-                    <input type="checkbox" className="accent-encre size-4" checked={selected.has(w.code)} aria-label={`Sélectionner ${w.nameFr}`}
+                    <input type="checkbox" className="accent-accent size-4" checked={selected.has(w.code)} aria-label={`Sélectionner ${w.nameFr}`}
                       onChange={() => setSelected((s) => { const n = new Set(s); if (n.has(w.code)) n.delete(w.code); else n.add(w.code); return n; })} />
                   </td>
                   <td className="px-3 py-1.5">
@@ -174,7 +174,7 @@ export default function Delivery({ loaderData }: Route.ComponentProps) {
                     return (
                       <td key={m} className="px-3 py-1.5">
                         <span className="flex items-center justify-end gap-2">
-                          <input type="checkbox" className="accent-encre size-4" checked={r[on]} onChange={(e) => set(w, { [on]: e.target.checked })}
+                          <input type="checkbox" className="accent-accent size-4" checked={r[on]} onChange={(e) => set(w, { [on]: e.target.checked })}
                             aria-label={`${m === "home" ? "Domicile" : "Stop-desk"} disponible à ${w.nameFr}`} />
                           <Input type="number" min={0} step={50} value={r[fee]} disabled={!r[on]} onChange={(e) => set(w, { [fee]: int(e.target.value) })}
                             aria-label={`Tarif ${m === "home" ? "domicile" : "stop-desk"} ${w.nameFr}`} className="num h-8 w-24 text-end" />
@@ -196,7 +196,7 @@ export default function Delivery({ loaderData }: Route.ComponentProps) {
           </tbody>
         </table>
       </div>
-      <p className="text-encre-2 mt-3 text-xs">
+      <p className="text-encre-2 mt-3 max-w-[56ch] text-xs">
         Décocher une case retire ce mode de livraison pour la wilaya : le client ne peut plus le choisir. Les wilayas 59 à 69 n’existent pour les transporteurs qu’à partir du 1er janvier 2027 (D-023).
       </p>
     </div>

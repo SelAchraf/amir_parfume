@@ -149,7 +149,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
           </ErrorNote>
         </div>
       )}
-      {readOnly && <p className="bg-avis-fond text-or-fonce mb-4 rounded-xs px-4 py-2.5 text-sm">Lecture seule : votre rôle permet de consulter le catalogue, pas de le modifier.</p>}
+      {readOnly && <p className="bg-avis-fond text-avis mb-4 rounded-xs px-4 py-2.5 text-sm">Lecture seule : votre rôle permet de consulter le catalogue, pas de le modifier.</p>}
 
       <fieldset disabled={readOnly} className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="grid min-w-0 gap-6">
@@ -185,13 +185,14 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
             description="Une ligne par format vendu (ex. EDP 100 ml, décant 10 ml). Prix en dinars, sans centimes."
             actions={!readOnly && <Button size="sm" onClick={() => set("variants", [...form.variants, { ...emptyVariant(), concentration: form.variants[0]?.concentration ?? "EDP", size: 10 }])}>Ajouter une contenance</Button>}
           >
-            <div className="grid gap-4">
+            {/* Variants are separated by a hairline the legend sits on, not boxed inside the panel (no card in a card). */}
+            <div className="divide-trait grid divide-y">
               {form.variants.map((v, i) => {
                 const pct = discountPercent(v.priceDa, v.compareAtDa);
                 const isNew = !v.id;
                 return (
-                  <fieldset key={v.id ?? `new-${i}`} className={cx("border-trait grid gap-3 rounded-xs border p-4", !v.isActive && "bg-papier")}>
-                    <legend className="text-encre-2 px-1 text-xs font-semibold">
+                  <fieldset key={v.id ?? `new-${i}`} className={cx("grid gap-3 pt-2 pb-5 last:pb-0", !v.isActive && "text-encre-2")}>
+                    <legend className="text-encre-2 pe-2 text-xs font-semibold">
                       {v.sku ? <span className="num">{v.sku}</span> : "Nouvelle contenance"}
                       {!v.isActive && " · désactivée"}
                     </legend>
@@ -307,7 +308,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
       </fieldset>
 
       {!readOnly && (
-        <div className="border-trait bg-blanc/95 fixed inset-x-0 bottom-0 z-20 border-t backdrop-blur lg:inset-s-59">
+        <div className="border-trait bg-nacre/95 fixed inset-x-0 bottom-0 z-20 border-t backdrop-blur lg:inset-s-59">
           <div className="flex items-center justify-end gap-3 px-4 py-3 sm:px-8">
             <span className="text-encre-2 me-auto text-sm" aria-live="polite">{dirty ? "Modifications non enregistrées" : product ? "Tout est enregistré" : ""}</span>
             {dirty && product && <Button variant="ghost" onClick={() => setForm(saved)}>Annuler les modifications</Button>}
@@ -385,7 +386,7 @@ function AttributePicker({ attribute, value, onChange }: { attribute: Attribute;
               role={attribute.type === "SINGLE" ? "radio" : "checkbox"}
               aria-checked={on}
               onClick={() => toggle(v.id)}
-              className={cx("h-8 rounded-xs border px-3 text-[13px] transition-colors", on ? "bg-encre text-blanc border-encre" : "border-trait-fort bg-blanc hover:border-encre")}
+              className={cx("h-8 rounded-xs border px-3 text-[13px] transition-colors", on ? "border-accent bg-accent-fond text-accent font-semibold shadow-[inset_0_0_0_1px_var(--color-accent)]" : "border-trait-fort bg-nacre hover:border-encre")}
             >
               {v.labelFr}
             </button>

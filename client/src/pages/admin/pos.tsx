@@ -205,7 +205,7 @@ export default function Pos() {
       />
 
       {done ? (
-        <section data-pos-done className="border-trait bg-blanc mx-auto grid max-w-xl justify-items-center gap-5 rounded-xs border px-6 py-10 text-center">
+        <section data-pos-done className="border-trait bg-nacre mx-auto grid max-w-xl justify-items-center gap-5 rounded-xs border px-6 py-10 text-center">
           <p className="text-encre-2 text-sm">
             Vente <span className="num font-semibold">{done.sale.number}</span> enregistrée · <span className="num">{formatDA(done.sale.totalDa)}</span>
           </p>
@@ -245,10 +245,10 @@ export default function Pos() {
                 spellCheck={false}
                 enterKeyHint="search"
                 placeholder="Scanner ou taper un code, un nom…"
-                className="border-encre bg-blanc text-encre placeholder:text-encre-2 num h-14 w-full rounded-xs border-2 px-4 text-lg focus:outline-none"
+                className="border-encre bg-nacre text-encre placeholder:text-encre-2 num focus:border-accent h-14 w-full rounded-xs border-2 px-4 text-lg focus:shadow-[0_0_0_2px_var(--color-accent-fond)] focus:outline-none focus-visible:outline-none"
               />
               {results.length > 0 && (
-                <ul role="listbox" aria-label="Articles trouvés" className="border-trait bg-blanc absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto rounded-xs border shadow-[0_8px_24px_rgb(0_0_0/0.12)]">
+                <ul role="listbox" aria-label="Articles trouvés" className="border-trait bg-nacre absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto rounded-xs border shadow-[0_8px_24px_color-mix(in_oklab,var(--color-prune)_12%,transparent)]">
                   {results.map((r) => (
                     <li key={r.variantId} role="option" aria-selected={false}>
                       <button
@@ -258,7 +258,7 @@ export default function Pos() {
                           add(r);
                           focusScan();
                         }}
-                        className="hover:bg-papier flex w-full items-center justify-between gap-3 px-4 py-2.5 text-start text-sm disabled:opacity-50"
+                        className="hover:bg-accent-fond flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2.5 text-start text-sm disabled:text-encre-2 disabled:hover:bg-transparent"
                       >
                         <span>
                           <span className="font-semibold">{r.name}</span> <span className="num text-encre-2">{r.label}</span>
@@ -274,7 +274,7 @@ export default function Pos() {
               {flash?.text}
             </p>
 
-            <div className="border-trait bg-blanc rounded-xs border">
+            <div className="border-trait bg-nacre rounded-xs border">
               {cart.length === 0 ? (
                 <div className="px-5 py-14 text-center">
                   <p className="font-semibold">Panier vide</p>
@@ -284,7 +284,7 @@ export default function Pos() {
                 <ul className="divide-trait divide-y">
                   {cart.map((l) => (
                     <li key={l.item.variantId} className="grid grid-cols-[2.75rem_1fr_auto] items-center gap-3 px-4 py-3 sm:grid-cols-[2.75rem_1fr_auto_6.5rem]">
-                      <span className="bg-noir size-11 overflow-hidden rounded-xs">
+                      <span className="bg-poudre size-11 overflow-hidden rounded-xs">
                         {l.item.image && <img src={l.item.image} alt="" width={44} height={44} className="size-full object-cover" />}
                       </span>
                       <span className="min-w-0">
@@ -295,9 +295,9 @@ export default function Pos() {
                         </span>
                       </span>
                       <span className="flex items-center gap-1">
-                        <Button size="sm" variant="secondary" className="w-8 px-0" aria-label={`Retirer un ${l.item.name}`} onClick={() => setQty(l.item.variantId, l.qty - 1)}>−</Button>
-                        <span className="num w-7 text-center font-semibold" aria-label="Quantité">{l.qty}</span>
-                        <Button size="sm" variant="secondary" className="w-8 px-0" aria-label={`Ajouter un ${l.item.name}`} disabled={l.qty >= l.item.available} onClick={() => setQty(l.item.variantId, l.qty + 1)}>+</Button>
+                        <Button variant="secondary" className="w-10 px-0 text-lg" aria-label={`Retirer un ${l.item.name}`} onClick={() => setQty(l.item.variantId, l.qty - 1)}>−</Button>
+                        <span className="num w-8 text-center text-base font-bold" aria-label="Quantité">{l.qty}</span>
+                        <Button variant="secondary" className="w-10 px-0 text-lg" aria-label={`Ajouter un ${l.item.name}`} disabled={l.qty >= l.item.available} onClick={() => setQty(l.item.variantId, l.qty + 1)}>+</Button>
                       </span>
                       <span className="num col-span-3 text-end font-semibold sm:col-span-1">{formatDA(l.item.priceDa * l.qty)}</span>
                     </li>
@@ -312,7 +312,7 @@ export default function Pos() {
             )}
           </section>
 
-          <aside className="border-trait bg-blanc grid gap-4 rounded-xs border p-5 lg:sticky lg:top-6">
+          <aside className="border-trait bg-nacre grid gap-4 rounded-xs border p-5 lg:sticky lg:top-6">
             <div className="flex items-baseline justify-between">
               <span className="text-encre-2 text-sm"><span className="num">{units}</span> article(s)</span>
               <span className="num font-sans text-[2.25rem] leading-none font-bold tracking-tight">{formatDA(total)}</span>
@@ -325,9 +325,9 @@ export default function Pos() {
             </Field>
             {suggestions.length > 0 && (
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" onClick={() => setReceived(String(total))}>Exact</Button>
+                <Button onClick={() => setReceived(String(total))}>Exact</Button>
                 {suggestions.map((v) => (
-                  <Button key={v} size="sm" className="num" onClick={() => setReceived(String(v))}>{formatDA(v)}</Button>
+                  <Button key={v} className="num" onClick={() => setReceived(String(v))}>{formatDA(v)}</Button>
                 ))}
               </div>
             )}
@@ -344,13 +344,13 @@ export default function Pos() {
                 </Field>
               </div>
             ) : (
-              <button type="button" className="text-or-fonce justify-self-start text-sm font-semibold" onClick={() => setCustomer({ ...customer, open: true })}>
+              <button type="button" className="text-accent min-h-10 justify-self-start text-sm font-semibold underline-offset-4 hover:underline" onClick={() => setCustomer({ ...customer, open: true })}>
                 Ajouter un client (facultatif)
               </button>
             )}
 
             {error && <ErrorNote>{error}</ErrorNote>}
-            <Button variant="primary" className="h-14 text-base" busy={busy} disabled={!cart.length || short || phoneInvalid} onClick={checkout}>
+            <Button variant="primary" className="h-14 text-lg" busy={busy} disabled={!cart.length || short || phoneInvalid} onClick={checkout}>
               Encaisser {cart.length > 0 && <span className="num">{formatDA(total)}</span>}
             </Button>
           </aside>
@@ -411,8 +411,8 @@ function SalesSheet({ canSeeAll, canOpenOrders, onClose }: { canSeeAll: boolean;
                     <span className="grid justify-items-end gap-1">
                       <span className="num font-semibold">{formatDA(s.totalDa)}</span>
                       <span className="flex gap-3 text-xs">
-                        <a href={`/admin/caisse/ticket/${s.id}`} target="_blank" rel="noopener" className="text-or-fonce font-semibold">Ticket</a>
-                        {canOpenOrders && <Link to={`/admin/commandes/${s.id}`} className="text-or-fonce font-semibold">Détail</Link>}
+                        <a href={`/admin/caisse/ticket/${s.id}`} target="_blank" rel="noopener" className="text-accent font-semibold">Ticket</a>
+                        {canOpenOrders && <Link to={`/admin/commandes/${s.id}`} className="text-accent font-semibold">Détail</Link>}
                       </span>
                     </span>
                   </li>

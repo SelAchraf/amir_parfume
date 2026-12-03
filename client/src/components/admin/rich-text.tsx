@@ -39,7 +39,7 @@ export function RichText({ id, value, onChange, dir, lang, label }: { id: string
   const emit = () => ref.current && onChange(ref.current.innerHTML);
 
   return (
-    <div className="border-trait-fort focus-within:border-encre rounded-xs border bg-white">
+    <div className="border-trait-fort focus-within:border-accent bg-nacre rounded-xs border">
       <div role="toolbar" aria-label={`Mise en forme : ${label}`} className="border-trait flex flex-wrap gap-1 border-b p-1.5">
         {COMMANDS.map((c) => (
           <button

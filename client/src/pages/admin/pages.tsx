@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import type { Route } from "./+types/pages";
 import { pages } from "~/services/admin";
-import { Badge, EmptyState, PageHeader } from "~/components/admin/ui";
+import { Badge, EmptyState, PageHeader, buttonClass } from "~/components/admin/ui";
 import { formatDateTime } from "~/components/admin/labels";
 
 export const meta: Route.MetaFunction = () => [{ title: "Pages — Amir Parfume" }];
@@ -18,9 +18,9 @@ export default function Pages({ loaderData }: Route.ComponentProps) {
       <PageHeader
         title="Pages"
         description={toReview ? <span className="num">{toReview} page(s) rédigée(s) automatiquement à relire avant publication.</span> : "Textes d’information du site, en français et en arabe."}
-        actions={<Link to="/admin/pages/nouvelle" className="bg-encre text-blanc inline-flex h-10 items-center rounded-xs px-4 text-sm font-semibold no-underline hover:bg-black">Nouvelle page</Link>}
+        actions={<Link to="/admin/pages/nouvelle" className={buttonClass("primary")}>Nouvelle page</Link>}
       />
-      <div className="border-trait bg-blanc rounded-xs border">
+      <div className="border-trait bg-nacre rounded-xs border">
         {items.length === 0 ? (
           <EmptyState title="Aucune page" />
         ) : (

@@ -30,7 +30,7 @@ See docs/PROJECT.md (scope) and docs/DECISIONS.md (D-001 to D-017). Deferred: pr
 
 ## Brand Commitments
 - Name **Amir Parfume** (spelling kept). Arabic name « امير للعطور ». Tagline « عطور لطافة و أرض زعفران ».
-- The logo stays monochrome (noir line art; a light-ground and a dark-ground variant). The site palette is **« Atelier Rosé »** (D-051): blush cream, nacre and powder neutrals, plum-brown ink and one deep-rose accent. It does not reuse the logo colours (noir, ivoire, smoke grey, champagne). The admin keeps its own light surface with a noir sidebar (D-027).
+- The logo stays monochrome (noir line art; a light-ground and a dark-ground variant). The site palette is **« Atelier Rosé »** (D-051): blush cream, nacre and powder neutrals, plum-brown ink and one deep-rose accent. It does not reuse the logo colours (noir, ivoire, smoke grey, champagne). The admin uses the same palette, calmer, with a light powder sidebar (D-052).
 - Logo: crown + flacon line-art, redrawn as vector (docs/design/logo/).
 - Dupes are always labelled « Inspiré de » / « مستوحى من », never "copie".
 

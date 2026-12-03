@@ -16,7 +16,7 @@ export async function clientLoader() {
   throw redirect("/admin");
 }
 export function HydrateFallback() {
-  return <div className="bg-noir min-h-svh" />;
+  return <div className="bg-papier min-h-svh" />;
 }
 
 const safeNext = (s: string | null) => (s && s.startsWith("/admin") && !s.startsWith("//") ? s : "/admin");
@@ -64,15 +64,15 @@ export default function Login() {
   };
 
   return (
-    <div className="bg-noir relative isolate grid min-h-svh place-items-center px-4 py-12">
+    <div className="bg-papier relative isolate grid min-h-svh place-items-center px-4 py-12">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10"
-        style={{ background: "radial-gradient(40% 36% at 50% 22%, rgb(245 242 236 / 0.08), transparent 70%)" }}
+        style={{ background: "radial-gradient(50% 40% at 50% 18%, var(--color-nacre), transparent 72%)" }}
       />
       <div className="w-full max-w-sm">
-        <img src="/brand/logo-horizontal-dark.svg" alt="Amir Parfume" width={185} height={68} className="mx-auto mb-8 h-16 w-auto" />
-        <form onSubmit={submit} className="admin border-ligne-noir grid gap-4 rounded-xs border p-6" noValidate>
+        <img src="/brand/logo-horizontal-light.svg" alt="Amir Parfume" width={185} height={68} className="mx-auto mb-8 h-16 w-auto" />
+        <form onSubmit={submit} className="admin bg-nacre border-trait grid gap-4 rounded-xs border p-6" noValidate>
           <h1 className="font-display opsz-24 text-2xl">{needsCode ? "Validation en deux étapes" : "Administration"}</h1>
           {error && <ErrorNote>{error}</ErrorNote>}
           {needsCode ? (

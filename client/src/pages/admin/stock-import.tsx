@@ -82,7 +82,7 @@ export default function StockImport({ loaderData }: Route.ComponentProps) {
                   setFile(e.target.files?.[0] ?? null);
                   setReport(null);
                 }}
-                className="file:border-trait-fort file:bg-blanc file:text-encre text-sm file:me-3 file:h-10 file:rounded-xs file:border file:px-4 file:font-semibold"
+                className="file:border-trait-fort file:bg-nacre file:text-encre text-sm file:me-3 file:h-10 file:rounded-xs file:border file:px-4 file:font-semibold"
               />
             </label>
             {error && <ErrorNote>{error}</ErrorNote>}
@@ -108,7 +108,7 @@ export default function StockImport({ loaderData }: Route.ComponentProps) {
             {report.committed && (
               <p className="mb-4 text-sm">
                 {report.created} produit(s) créé(s), stock initial enregistré comme réception.{" "}
-                <Link to="/admin/produits?sort=created" className="text-or-fonce font-semibold">Voir les produits</Link>
+                <Link to="/admin/produits?sort=created" className="text-accent font-semibold">Voir les produits</Link>
               </p>
             )}
             {report.errors.length > 0 && (
@@ -134,7 +134,7 @@ export default function StockImport({ loaderData }: Route.ComponentProps) {
                       <td className="py-2">{p.brand} <strong>{p.name}</strong>{p.newBrand && <span className="ms-2"><Badge tone="warning">Nouvelle marque</Badge></span>}</td>
                       <td className="num text-encre-2 py-2">{p.lines.join(", ")}</td>
                       <td className="num py-2 text-end">{p.variants}</td>
-                      <td className="py-2 text-end">{p.action === "create" ? <Badge tone={report.committed ? "success" : "dark"}>{report.committed ? "Créé" : "À créer"}</Badge> : <Badge>Déjà présent</Badge>}</td>
+                      <td className="py-2 text-end">{p.action === "create" ? <Badge tone={report.committed ? "success" : "info"}>{report.committed ? "Créé" : "À créer"}</Badge> : <Badge>Déjà présent</Badge>}</td>
                     </tr>
                   ))}
                 </tbody>

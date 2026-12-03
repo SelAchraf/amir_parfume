@@ -86,11 +86,11 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
               onDragStart={() => setDragId(img.id)}
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => onDropOn(img.id)}
-              className={cx("border-trait bg-blanc grid gap-2 rounded-xs border p-2", dragId === img.id && "opacity-50")}
+              className={cx("border-trait bg-nacre grid gap-2 rounded-xs border p-2", dragId === img.id && "opacity-50")}
             >
-              <div className="bg-noir relative aspect-[4/5] overflow-hidden rounded-xs">
+              <div className="bg-poudre relative aspect-[4/5] overflow-hidden rounded-xs">
                 <img src={img.url} alt={img.altFr ?? ""} className="size-full object-contain" loading="lazy" />
-                {i === 0 && <span className="bg-encre text-blanc absolute inset-s-1.5 top-1.5 rounded-xs px-1.5 py-0.5 text-micro font-semibold">Couverture</span>}
+                {i === 0 && <span className="bg-nacre text-encre border-trait absolute inset-s-1.5 top-1.5 border rounded-xs px-1.5 py-0.5 text-micro font-semibold">Couverture</span>}
               </div>
               <Input defaultValue={img.altFr ?? ""} onBlur={(e) => saveAlt(img, e.target.value.trim())} placeholder="Texte alternatif" aria-label={`Texte alternatif de l’image ${i + 1}`} className="h-8 text-xs" disabled={disabled} />
               {!disabled && (
@@ -111,7 +111,7 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
           onDragOver={(e) => { e.preventDefault(); setDropActive(true); }}
           onDragLeave={() => setDropActive(false)}
           onDrop={onZoneDrop}
-          className={cx("border-trait-fort grid justify-items-start gap-2 rounded-xs border border-dashed px-5 py-6 text-sm", dropActive && "border-encre bg-papier")}
+          className={cx("border-trait-fort grid justify-items-start gap-2 rounded-xs border border-dashed px-5 py-6 text-sm", dropActive && "border-accent bg-accent-fond")}
         >
           <p className="font-semibold">Déposez des photos ici</p>
           <p className="text-encre-2 text-xs">JPEG, PNG, WebP ou AVIF · 5 Mo max par image · 12 images max. La première image sert de couverture.</p>

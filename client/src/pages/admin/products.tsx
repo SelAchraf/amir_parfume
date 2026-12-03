@@ -3,7 +3,7 @@ import { Form, Link, useNavigation, useRevalidator, useSearchParams } from "reac
 import type { Route } from "./+types/products";
 import { catalog, toApiError } from "~/services/admin";
 import { formatDA } from "~/lib/format";
-import { Badge, Button, EmptyState, Input, PageHeader, Select, useToast, cx } from "~/components/admin/ui";
+import { Badge, Button, EmptyState, Input, PageHeader, Select, useToast, cx, buttonClass } from "~/components/admin/ui";
 import { GENDERS, STATUSES, formatDateTime } from "~/components/admin/labels";
 import type { ProductRow } from "~/types/admin";
 import { useCan } from "./layout";
@@ -88,7 +88,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
       <PageHeader
         title="Produits"
         description={<span className="num">{list.total} produit(s){filtered ? " correspondant aux filtres" : ""}</span>}
-        actions={writable && <Link to="/admin/produits/nouveau" className="bg-encre text-blanc inline-flex h-10 items-center rounded-xs px-4 text-sm font-semibold no-underline hover:bg-black">Nouveau produit</Link>}
+        actions={writable && <Link to="/admin/produits/nouveau" className={buttonClass("primary")}>Nouveau produit</Link>}
       />
 
       <Form role="search" className="mb-4 grid gap-2 sm:grid-cols-[minmax(220px,2fr)_repeat(5,minmax(0,1fr))]" onSubmit={(e) => { e.preventDefault(); setParam("q", String(new FormData(e.currentTarget).get("q") ?? "").trim()); }}>
@@ -117,29 +117,29 @@ export default function Products({ loaderData }: Route.ComponentProps) {
       </Form>
 
       {writable && selected.size > 0 && (
-        <div className="bg-encre text-blanc mb-3 flex flex-wrap items-center gap-3 rounded-xs px-4 py-2.5 text-sm" role="region" aria-label="Actions groupées">
+        <div className="bg-accent-fond border-accent/30 text-encre mb-3 flex flex-wrap items-center gap-3 rounded-xs border px-4 py-2.5 text-sm" role="region" aria-label="Actions groupées">
           <span className="num font-semibold">{selected.size} sélectionné(s)</span>
-          <select value={action} onChange={(e) => setAction(e.target.value)} className="text-encre h-8 rounded-xs bg-white px-2 text-sm" aria-label="Action">
+          <select value={action} onChange={(e) => setAction(e.target.value)} className="border-trait-fort bg-nacre text-encre h-8 rounded-xs border px-2 text-sm" aria-label="Action">
             <option value="">Choisir une action…</option>
             {BULK_ACTIONS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
           </select>
           <Button size="sm" variant="secondary" onClick={runBulk} busy={busy} disabled={!action}>Appliquer</Button>
-          <button type="button" className="ms-auto text-xs underline" onClick={() => setSelected(new Set())}>Annuler la sélection</button>
+          <button type="button" className="text-encre-2 hover:text-encre ms-auto min-h-8 text-xs underline" onClick={() => setSelected(new Set())}>Annuler la sélection</button>
         </div>
       )}
 
-      <div className={cx("border-trait bg-blanc overflow-x-auto rounded-xs border transition-opacity", loading && "opacity-60")}>
+      <div className={cx("border-trait bg-nacre overflow-x-auto rounded-xs border transition-opacity", loading && "opacity-60")}>
         {list.items.length === 0 ? (
           <EmptyState
             title={filtered ? "Aucun produit ne correspond à ces filtres" : "Aucun produit pour l’instant"}
             body={filtered ? "Élargissez la recherche ou retirez un filtre." : "Créez votre premier parfum : nom, marque, contenances et prix suffisent pour commencer."}
-            action={filtered ? <Button onClick={() => setParams(new URLSearchParams())}>Effacer les filtres</Button> : writable && <Link to="/admin/produits/nouveau" className="text-or-fonce font-semibold">Créer un produit</Link>}
+            action={filtered ? <Button onClick={() => setParams(new URLSearchParams())}>Effacer les filtres</Button> : writable && <Link to="/admin/produits/nouveau" className="text-accent font-semibold">Créer un produit</Link>}
           />
         ) : (
           <table className="w-full min-w-215 text-sm">
             <thead className="border-trait text-encre-2 border-b text-start text-xs">
               <tr>
-                {writable && <th className="w-10 px-3 py-2.5"><input type="checkbox" className="accent-encre size-4" checked={allOnPage} onChange={toggleAll} aria-label="Tout sélectionner" /></th>}
+                {writable && <th className="w-10 px-3 py-2.5"><input type="checkbox" className="accent-accent size-4" checked={allOnPage} onChange={toggleAll} aria-label="Tout sélectionner" /></th>}
                 <th className="px-3 py-2.5 text-start font-semibold">Produit</th>
                 <th className="px-3 py-2.5 text-start font-semibold">Catégorie</th>
                 <th className="px-3 py-2.5 text-start font-semibold">Contenances</th>
@@ -154,11 +154,11 @@ export default function Products({ loaderData }: Route.ComponentProps) {
                 const avail = p.variants.filter((v) => v.isActive).reduce((s, v) => s + v.stock - v.reserved, 0);
                 const low = p.variants.some((v) => v.isActive && v.stock - v.reserved <= v.lowStockThreshold);
                 return (
-                  <tr key={p.id} className={cx("hover:bg-papier", selected.has(p.id) && "bg-avis-fond/60")}>
-                    {writable && <td className="px-3 py-2"><input type="checkbox" className="accent-encre size-4" checked={selected.has(p.id)} onChange={() => toggle(p.id)} aria-label={`Sélectionner ${p.nameFr}`} /></td>}
+                  <tr key={p.id} className={cx("hover:bg-papier", selected.has(p.id) && "bg-accent-fond")}>
+                    {writable && <td className="px-3 py-2"><input type="checkbox" className="accent-accent size-4" checked={selected.has(p.id)} onChange={() => toggle(p.id)} aria-label={`Sélectionner ${p.nameFr}`} /></td>}
                     <td className="px-3 py-2">
                       <Link to={`/admin/produits/${p.id}`} className="flex items-center gap-3 no-underline">
-                        <span className="bg-noir size-11 shrink-0 overflow-hidden rounded-xs">
+                        <span className="bg-poudre size-11 shrink-0 overflow-hidden rounded-xs">
                           {p.images[0] && <img src={p.images[0].url} alt="" width={44} height={44} loading="lazy" className="size-full object-cover" />}
                         </span>
                         <span>
@@ -167,7 +167,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
                           <span className="ms-2 inline-flex gap-1 align-middle">
                             {p.isNew && <Badge>Nouveau</Badge>}
                             {p.isBestSeller && <Badge>Best-seller</Badge>}
-                            {p.isFeatured && <Badge tone="dark">Accueil</Badge>}
+                            {p.isFeatured && <Badge tone="info">Accueil</Badge>}
                           </span>
                         </span>
                       </Link>

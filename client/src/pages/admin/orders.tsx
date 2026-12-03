@@ -3,7 +3,7 @@ import type { Route } from "./+types/orders";
 import { delivery, orders } from "~/services/admin";
 import { formatDA } from "~/lib/format";
 import { formatAlgerianMobile } from "~/lib/phone";
-import { Badge, Button, EmptyState, Input, PageHeader, Select, cx } from "~/components/admin/ui";
+import { Badge, Button, EmptyState, Input, PageHeader, Select, cx, buttonClass } from "~/components/admin/ui";
 import { DELIVERY_MODES, ORDER_STATUSES, STATUS_TONE, formatShort } from "~/components/admin/labels";
 import type { OrderStatus } from "~/types/admin";
 import { useCan } from "./layout";
@@ -47,11 +47,11 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
         description={<span className="num">{list.total} commande(s){filtered || status ? " pour cette sélection" : ""}</span>}
         actions={
           <>
-            <Link to="/admin/commandes/a-confirmer" className="bg-encre text-blanc inline-flex h-10 items-center rounded-xs px-4 text-sm font-semibold no-underline hover:bg-black">
+            <Link to="/admin/commandes/a-confirmer" className={buttonClass("primary")}>
               File d’appels{list.statusCounts.NOUVELLE ? <span className="num ms-2 opacity-80">{list.statusCounts.NOUVELLE}</span> : null}
             </Link>
             {can("orders:write") && (
-              <a href={orders.exportUrl(exportParams)} download className="border-trait-fort bg-blanc text-encre hover:border-encre inline-flex h-10 items-center rounded-xs border px-4 text-sm font-semibold no-underline">
+              <a href={orders.exportUrl(exportParams)} download className={buttonClass("secondary")}>
                 Exporter (CSV)
               </a>
             )}
@@ -71,7 +71,7 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
               aria-current={active ? "page" : undefined}
               className={cx(
                 "-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors",
-                active ? "border-encre text-encre font-semibold" : "text-encre-2 hover:text-encre border-transparent",
+                active ? "border-accent text-encre font-semibold" : "text-encre-2 hover:text-encre border-transparent",
               )}
             >
               {s ? ORDER_STATUSES[s] : "Toutes"} <span className="num text-encre-2 text-xs">{n}</span>
@@ -99,14 +99,14 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
           {wilayas.map((w) => <option key={w.code} value={w.code}>{w.code} · {w.nameFr}</option>)}
         </Select>
         <label className="text-encre-2 flex items-center gap-2 text-sm">
-          <input type="checkbox" className="accent-encre size-4" checked={params.get("flagged") === "true"} onChange={(e) => setParam("flagged", e.target.checked ? "true" : "")} />
+          <input type="checkbox" className="accent-accent size-4" checked={params.get("flagged") === "true"} onChange={(e) => setParam("flagged", e.target.checked ? "true" : "")} />
           Doublons possibles
         </label>
         <Input type="date" aria-label="Du" value={params.get("from") ?? ""} onChange={(e) => setParam("from", e.target.value)} className="lg:w-38" />
         <Input type="date" aria-label="Au" value={params.get("to") ?? ""} onChange={(e) => setParam("to", e.target.value)} className="lg:w-38" />
       </Form>
 
-      <div className={cx("border-trait bg-blanc overflow-x-auto rounded-xs border transition-opacity", loading && "opacity-60")}>
+      <div className={cx("border-trait bg-nacre overflow-x-auto rounded-xs border transition-opacity", loading && "opacity-60")}>
         {list.items.length === 0 ? (
           <EmptyState
             title={filtered || status ? "Aucune commande pour cette sélection" : "Aucune commande pour l’instant"}

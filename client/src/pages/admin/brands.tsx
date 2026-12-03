@@ -70,7 +70,7 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
         description="Les logos de marque ne sont affichés que si vous disposez de leurs fichiers officiels."
         actions={writable && <Button variant="primary" onClick={() => { setError(null); setEditing(blank); }}>Nouvelle marque</Button>}
       />
-      <div className="border-trait bg-blanc overflow-x-auto rounded-xs border">
+      <div className="border-trait bg-nacre overflow-x-auto rounded-xs border">
         {loaderData.items.length === 0 ? (
           <EmptyState title="Aucune marque" body="Ajoutez les maisons que vous vendez : Lattafa, Ard Al Zaafaran…" />
         ) : (
