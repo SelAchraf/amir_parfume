@@ -244,3 +244,23 @@
   - Score: accessibility 4, performance 4, theming 4, responsive 4, integrity 3 (the kept findings) = 19/20.
 - `pnpm check`: green (client 33 tests, server 238 tests including the permissions / role matrix, lint, typecheck, `pnpm audit --prod`: no known vulnerabilities).
 - Not committed (AGENTS.md rule 11): the owner reviews and commits.
+
+## 2026-12-03 — Admin sidebar: icons and a collapsible icon rail (D-053)
+- **Icons:** new `client/src/components/admin/icons.tsx` (`AdminIcon`, `AdminIconName`), authored in the storefront format (24 px grid, 1.5 stroke, round caps and joins, `aria-hidden`, `currentColor`) but not shared with it. One icon per nav item (grid, phone + check, clipboard, barcode, flacon, tree, seal, sliders, leaf, boxes, truck, document, shop, phone + slash, users, clock), plus double chevrons, logout and sound on/off. `Item` now has `icon`.
+- **Expanded (`lg`+):** icon, 12 px gap, label; count badge at the row end; D-052 active style unchanged (nacre fill, accent text, bold, 1 px `trait` ring, no side bar); rows ≥ 40 px; group labels kept. Footer: initials avatar + name + identifier · role (link to « Mon compte »), then logout and sound as icon + text buttons.
+- **Rail (`lg`+):** a bordered 36 px toggle beside the logo (`aria-label` « Réduire le menu » / « Déplier le menu », `aria-expanded`, `aria-controls="admin-nav"`, `aria-keyshortcuts`). The grid column animates 236 → 72 px over 200 ms (`motion-safe`, plus the global reduced-motion rule). Labels and group names become `sr-only`; hairlines separate the groups; the wordmark becomes `logo-icon.svg`; the count sits on the icon's top-end corner with the same `aria-label`; footer = avatar, logout, sound as icon buttons. State in `localStorage` `admin.sidebar.collapsed`, read in a lazy `useState` initialiser (the admin is client-only). Ctrl/⌘ + B toggles, ignored while typing in an input, textarea, select or editable area.
+- **Tooltips:** one shared fixed-position nacre card (the nav scrolls, so an absolute tooltip would be clipped), positioned with `inset-inline-start` on the inline-end side, shown on mouse hover and on `:focus-visible`, hidden on leave, blur, nav scroll and Échap; `aria-hidden` because it repeats the accessible name. The toggle shows its tooltip in both states.
+- **Below `lg`:** unchanged « Menu / Fermer » disclosure, now with icons; the rail toggle is hidden and a stored rail state has no effect.
+- **Strings:** inline French literals, as everywhere else in the admin (French-only, D-019). The sound button no longer pairs a changing label with `aria-pressed`.
+- **Checks** (headless Chrome over CDP, dev server):
+  - The sandbox refused creating a QA account on the dev database. Instead, the browser's own `/auth/me`, `/auth/profile` and `/admin/orders/pulse` responses were stubbed in DevTools (super-admin, 3 orders to confirm); nothing was written to the database.
+  - Page used: `/admin/compte`.
+  - At 1280: expanded, then the toggle by keyboard (Enter) → `72px` column, label « Déplier le menu », `aria-expanded=false`; reload kept the rail; Ctrl + B toggled it back.
+  - Tab order: skip link → toggle → items. The focus ring is visible on the icon square, and the tooltip shows on focus and on hover.
+  - Forced `dir="rtl"` (the admin has no `/ar/admin`): the rail stays on the start side; chevrons and logout are mirrored; the tooltip and the badge go to the left.
+  - At 768 and 360: the menu disclosure opens and closes with icons and labels, there is no horizontal overflow, and the toggle is not displayed.
+  - No page errors.
+  - Contrast: idle icon `encre-2` on `poudre` 5.0:1, active icon `accent` on `nacre` 7.2:1 (≥ 3:1, WCAG 1.4.11).
+- **Impeccable audit:** the detector found nothing on the two source files. Its element rules need a signed-in live page, which the CDP pass above covered. Fixed during review: the rail badge used `text-[10px]`; it now uses the `text-micro` token. Known limit: the tooltip is `pointer-events: none`, so it cannot itself be hovered (WCAG 1.4.13 « hoverable »). It only repeats the visible-on-focus accessible name, sits 10 px from its icon and is dismissible with Échap.
+- `pnpm check`: green (client 33 tests, server 238 tests, lint, typecheck, `pnpm audit --prod`: no known vulnerabilities).
+- Not committed (AGENTS.md rule 11).

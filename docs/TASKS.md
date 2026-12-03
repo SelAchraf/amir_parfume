@@ -107,3 +107,9 @@
 - [x] design-taste-frontend pass and Impeccable audit (nested variant boxes and a long footnote fixed)
 - [x] Screenshots for each role at 1440 / 360, LTR and RTL, live contrast audit, print PDFs, bundle 156.4–158.6 KB; QA data removed
 - [ ] **Owner:** sign in to `/admin` and use it for a while (orders, a product, the POS); say whether the light sidebar and the rose accent work for a full day, or whether you want to see the deep-plum sidebar variant
+
+## Admin sidebar — icons and icon rail (D-053) ✅ (awaiting owner review)
+- [x] Authored admin icon set, one icon per nav item, toggle chevrons, logout, sound
+- [x] `lg`+ rail (236 → 72 px, persisted, Ctrl/⌘ + B), tooltips on hover and focus, corner badge, avatar footer; « Menu » below `lg` with icons
+- [x] Checked at 1280 (expanded, rail, reload, RTL), 768 and 360; keyboard and contrast; Impeccable audit; `pnpm check`
+- [ ] **Owner:** on `pnpm dev`, fold the sidebar with the double-chevron button beside the logo or Ctrl + B, reload, and say whether the icons read clearly (especially « À confirmer », « Vente boutique », « Numéros bloqués »)

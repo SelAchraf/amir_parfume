@@ -272,3 +272,10 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - **Status colours:** a confirmed order is blue (`info`), not ink; a cancelled order is neutral, red is kept for returns and errors, so the brand rose never stands for "error".
 - **Unchanged:** print views (A4 order, delivery note, thermal ticket) stay black on white; the 2FA QR code stays black on white.
 
+
+## D-053 — Admin sidebar: icons and a collapsible icon rail (2026-12-03)
+- **Extends D-052** (palette and active style unchanged). Requested by the owner: an icon on every nav item and a sidebar that folds to an icon-only rail, laid out like their reference screenshot but in Atelier Rosé colours (no navy, no gold side bar, no crown badge).
+- **Decision:** one authored admin icon set (`components/admin/icons.tsx`, 24 px grid, 1.5 stroke, `currentColor`), separate from the storefront set so neither bundle imports the other. From `lg` up a bordered toggle beside the logo folds the column from 236 to 72 px (200 ms grid transition, none under reduced motion); Ctrl/⌘ + B does the same except while typing. The choice is stored per device in `localStorage` (`admin.sidebar.collapsed`). Below `lg` nothing changes: the « Menu » disclosure, now with icons.
+- **Rail details:** labels and group names stay in the accessibility tree (`sr-only`); groups are separated by a hairline; the logo becomes the crown-and-flacon mark (`logo-icon.svg`); the « à confirmer » count moves to the icon's top-end corner; the footer shows an initials avatar (link to « Mon compte »), then logout and sound as icon buttons.
+- **Tooltips:** one shared fixed-position label, shown on mouse hover and keyboard focus (`:focus-visible`), hidden on leave, blur, nav scroll and Échap, placed on the inline-end side. Fixed positioning, because the nav scrolls and would clip an absolutely positioned tooltip. It repeats the accessible name, so it is `aria-hidden`.
+- **Small change:** the sound button now names its action (« Couper le son » / « Activer le son ») without `aria-pressed`, which had announced the state twice.
