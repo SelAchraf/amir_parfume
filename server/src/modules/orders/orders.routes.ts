@@ -17,10 +17,6 @@ ordersRouter.get("/pulse", requirePermission("orders:read"), async (_req, res) =
   res.set("Cache-Control", "no-store").json(await orders.pulse());
 });
 
-ordersRouter.get("/queue", requirePermission("orders:read"), async (_req, res) => {
-  res.set("Cache-Control", "no-store").json(await orders.queue());
-});
-
 // Customer data leaves the system here: admins only, and every export is audited.
 ordersRouter.get("/export.csv", requirePermission("orders:write"), validate({ query: exportQuery }), async (req, res) => {
   const csv = await orders.exportCsv(req.query as unknown as OrderFilters, actor(req), req.ip);

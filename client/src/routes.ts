@@ -35,7 +35,6 @@ export default [
     index("pages/admin/dashboard.tsx"),
     route("caisse", "pages/admin/pos.tsx"),
     route("commandes", "pages/admin/orders.tsx"),
-    route("commandes/a-confirmer", "pages/admin/order-queue.tsx"),
     route("commandes/:id", "pages/admin/order.tsx"),
     route("numeros-bloques", "pages/admin/blacklist.tsx"),
     route("stock", "pages/admin/stock.tsx"),

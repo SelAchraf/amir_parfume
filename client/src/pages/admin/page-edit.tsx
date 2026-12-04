@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useBlocker, useNavigate } from "react-router";
 import type { Route } from "./+types/page-edit";
 import { pages, toApiError } from "~/services/admin";
-import { Button, Check, Counter, ErrorNote, Field, Input, PageHeader, Panel, Textarea, useToast } from "~/components/admin/ui";
+import { Button, Check, Counter, ErrorNote, Field, Input, PageHeader, Panel, Textarea, useConfirm, useLeaveGuard, useToast } from "~/components/admin/ui";
 import { RichText } from "~/components/admin/rich-text";
 import type { CmsPage } from "~/types/admin";
 import { useDirty } from "~/components/admin/use-dirty";
@@ -21,6 +21,7 @@ export default function PageEdit({ loaderData }: Route.ComponentProps) {
   const { page } = loaderData;
   const navigate = useNavigate();
   const toast = useToast();
+  const confirm = useConfirm();
   const { t, pick } = useAdminI18n();
   const [saved, setSaved] = useState<Draft>(() => (page ? { ...blank, ...page } : blank));
   const [d, setD] = useState<Draft>(saved);
@@ -29,11 +30,7 @@ export default function PageEdit({ loaderData }: Route.ComponentProps) {
   const { dirty } = useDirty(saved, d);
 
   const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !busy && currentLocation.pathname !== nextLocation.pathname);
-  useEffect(() => {
-    if (blocker.state !== "blocked") return;
-    if (window.confirm(t("common.leaveUnsaved"))) blocker.proceed();
-    else blocker.reset();
-  }, [blocker, t]);
+  useLeaveGuard(blocker);
 
   const save = async () => {
     setBusy(true);
@@ -54,7 +51,7 @@ export default function PageEdit({ loaderData }: Route.ComponentProps) {
     }
   };
   const remove = async () => {
-    if (!page || !window.confirm(t("pageEdit.deleteConfirm", { name: pick(page.titleFr, page.titleAr) }))) return;
+    if (!page || !(await confirm({ title: t("pageEdit.deleteConfirm", { name: pick(page.titleFr, page.titleAr) }), danger: true, confirmLabel: t("common.delete") }))) return;
     try {
       await pages.remove(page.id);
       setSaved(d); // nothing left to protect

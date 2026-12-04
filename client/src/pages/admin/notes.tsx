@@ -4,7 +4,7 @@ import type { Route } from "./+types/notes";
 import { catalog, toApiError } from "~/services/admin";
 import type { Note } from "~/types/admin";
 import { imageUrl } from "~/lib/image";
-import { Button, EmptyState, ErrorNote, Field, Input, PageHeader, Sheet, cx, useToast } from "~/components/admin/ui";
+import { Button, EmptyState, ErrorNote, Field, Input, PageHeader, Sheet, cx, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
 import { ROW, ROW_OPEN, RowActions, TABLE, TH, Thumb } from "~/components/admin/catalog-table";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
@@ -24,6 +24,7 @@ const names = (d: Draft | null) => d && { nameFr: d.nameFr ?? "", nameAr: d.name
 export default function Notes({ loaderData }: Route.ComponentProps) {
   const writable = useCan()("catalog:write");
   const toast = useToast();
+  const confirm = useConfirm();
   const { t, pick } = useAdminI18n();
   const revalidator = useRevalidator();
   const [q, setQ] = useState("");
@@ -80,7 +81,7 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
     }
   };
   const remove = async (n: Draft & { id: string }) => {
-    if (!window.confirm(t("notes.deleteConfirm", { name: pick(n.nameFr ?? "", n.nameAr ?? "") }))) return;
+    if (!(await confirm({ title: t("notes.deleteConfirm", { name: pick(n.nameFr ?? "", n.nameAr ?? "") }), danger: true, confirmLabel: t("common.delete") }))) return;
     try {
       await catalog.deleteNote(n.id);
       toast("success", t("notes.deleted"));
@@ -139,11 +140,13 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
       <Sheet
         open={editing !== null}
         onClose={() => setEditing(null)}
+        dirty={dirty}
+        busy={busy}
         title={editing?.id ? t("notes.editTitle", { name: pick(opened?.nameFr ?? "", opened?.nameAr ?? "") }) : t("notes.new")}
         footer={writable && editing && (
           <>
             {editing.id && <Button variant="danger" className="me-auto" onClick={() => remove(editing as Draft & { id: string })}>{t("common.delete")}</Button>}
-            <Button onClick={() => setEditing(null)}>{editing.id ? t("common.close") : t("common.cancel")}</Button>
+            <SheetCancel>{editing.id ? t("common.close") : t("common.cancel")}</SheetCancel>
             <Button variant="primary" busy={busy} pristine={!dirty || !editing.nameFr?.trim() || !editing.nameAr?.trim()} onClick={save}>{t(editing.id ? "common.save" : "notes.addButton")}</Button>
           </>
         )}

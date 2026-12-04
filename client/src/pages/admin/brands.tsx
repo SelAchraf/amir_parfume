@@ -4,7 +4,7 @@ import type { Route } from "./+types/brands";
 import { catalog, toApiError } from "~/services/admin";
 import type { Brand } from "~/types/admin";
 import { imageUrl } from "~/lib/image";
-import { Badge, Button, Check, EmptyState, ErrorNote, Field, Input, Num, PageHeader, Sheet, Textarea, cx, useToast } from "~/components/admin/ui";
+import { Badge, Button, Check, EmptyState, ErrorNote, Field, Input, Num, PageHeader, Sheet, Textarea, cx, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
 import { ROW, ROW_OPEN, RowActions, TABLE, TH, Thumb } from "~/components/admin/catalog-table";
@@ -23,6 +23,7 @@ const n = (s: string) => (s.trim() === "" ? null : s);
 export default function Brands({ loaderData }: Route.ComponentProps) {
   const writable = useCan()("catalog:write");
   const toast = useToast();
+  const confirm = useConfirm();
   const { t } = useAdminI18n();
   const revalidator = useRevalidator();
   const [editing, setEditing] = useState<Draft | null>(null);
@@ -65,7 +66,7 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
     }
   };
   const remove = async (b: Brand) => {
-    if (!window.confirm(t("brands.deleteConfirm", { name: b.name }))) return;
+    if (!(await confirm({ title: t("brands.deleteConfirm", { name: b.name }), danger: true, confirmLabel: t("common.delete") }))) return;
     try {
       await catalog.deleteBrand(b.id);
       toast("success", t("brands.deleted"));
@@ -126,11 +127,13 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
       <Sheet
         open={editing !== null}
         onClose={() => setEditing(null)}
+        dirty={dirty}
+        busy={busy}
         title={editing?.id ? t("brands.editTitle", { name: editing.name }) : t("brands.new")}
         footer={writable && editing && (
           <>
             {editing.id && <Button variant="danger" className="me-auto" onClick={() => remove(editing as Brand)}>{t("common.delete")}</Button>}
-            <Button onClick={() => setEditing(null)}>{t("common.cancel")}</Button>
+            <SheetCancel />
             <Button variant="primary" busy={busy} pristine={!dirty} onClick={save}>{t("common.save")}</Button>
           </>
         )}

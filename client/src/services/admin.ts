@@ -1,7 +1,7 @@
 import axios, { AxiosError } from "axios";
 import type {
   AllSettings, Attribute, DashboardStats, AttributeValue, AuditEntry, BlacklistEntry, Brand, CallOutcome, Category, CmsPage, CmsPageRow, Commune, ImportReport, Me, Note,
-  OrderDetail, OrderList, OrderStatus, Paged, PosItem, ProductDetail, ProductImage, ProductInput, ProductRow, Pulse, QueueItem, ReceiptData, Role, SaleResult,
+  OrderDetail, OrderList, OrderStatus, Paged, PosItem, ProductDetail, ProductImage, ProductInput, ProductRow, Pulse, ReceiptData, Role, SaleDiscount, SaleResult,
   SalesDay, StaffUser, StockList, StockMovement, Wilaya,
 } from "~/types/admin";
 
@@ -98,7 +98,6 @@ type Params = Record<string, string | number | undefined>;
 
 export const orders = {
   list: (params: Params) => data<OrderList>(adminApi.get("/admin/orders", { params })),
-  queue: () => data<{ items: QueueItem[] }>(adminApi.get("/admin/orders/queue")).then((r) => r.items),
   pulse: () => data<Pulse>(adminApi.get("/admin/orders/pulse")),
   get: (id: string) => data<OrderDetail>(adminApi.get(`/admin/orders/${id}`)),
   setStatus: (id: string, body: { status: OrderStatus; note?: string; cancelReason?: string; carrierName?: string; trackingNumber?: string }) =>
@@ -161,7 +160,7 @@ export const pages = {
 export const pos = {
   lookup: (code: string) => data<PosItem>(adminApi.get("/admin/pos/lookup", { params: { code } })),
   search: (q: string) => data<{ items: PosItem[] }>(adminApi.get("/admin/pos/search", { params: { q } })).then((r) => r.items),
-  sell: (body: { items: { variantId: string; qty: number }[]; amountReceivedDa?: number; customerName?: string; phone?: string; note?: string }) =>
+  sell: (body: { items: { variantId: string; qty: number }[]; amountReceivedDa?: number; customerName?: string; phone?: string; note?: string; discount?: SaleDiscount }) =>
     data<SaleResult>(adminApi.post("/admin/pos/sales", body)),
   sales: (params: { day?: string; seller?: "me" | "all" }) => data<SalesDay>(adminApi.get("/admin/pos/sales", { params })),
   receipt: (id: string) => data<ReceiptData>(adminApi.get(`/admin/pos/sales/${id}/receipt`)),

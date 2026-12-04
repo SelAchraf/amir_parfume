@@ -49,7 +49,19 @@ export async function search(q: string) {
   return rows.filter((v) => fold(`${v.product.brand.name} ${v.product.nameFr} ${v.sku}`).includes(needle)).slice(0, 20).map(toItem);
 }
 
+/**
+ * The till discount in DA (D-058): a percentage is taken on the server's subtotal and rounded down
+ * to the dinar; an amount larger than the subtotal is refused rather than silently cut.
+ */
+export function discountOf(subtotalDa: number, d: SaleInput["discount"]): number {
+  if (!d || d.value === 0) return 0;
+  const amount = d.type === "PERCENT" ? Math.floor((subtotalDa * d.value) / 100) : d.value;
+  if (amount > subtotalDa) throw badRequest(`La remise (${amount} DA) dépasse le sous-total (${subtotalDa} DA).`);
+  return amount;
+}
+
 export async function sell(by: AuthUser, input: SaleInput, ip?: string) {
+  if (input.discount && input.discount.value > 0 && !can(by.role, "pos:discount")) throw forbidden();
   const sale = await prisma.$transaction(async (tx) => {
     const variants = await tx.variant.findMany({ where: { ...sellableWhere, id: { in: input.items.map((i) => i.variantId) } }, select: itemSelect });
     // Prices always come from the catalogue, never from the till (SECURITY.md).
@@ -58,7 +70,9 @@ export async function sell(by: AuthUser, input: SaleInput, ip?: string) {
       if (!v) throw badRequest("Un article du panier n’est plus en vente. Retirez-le et scannez à nouveau.");
       return { v, qty: i.qty, name: `${v.product.brand.name} ${v.product.nameFr}`, label: variantLabel(v), lineTotalDa: lineTotal(v.priceDa, i.qty) };
     });
-    const totalDa = sumDa(lines.map((l) => l.lineTotalDa));
+    const subtotalDa = sumDa(lines.map((l) => l.lineTotalDa));
+    const discountDa = discountOf(subtotalDa, input.discount);
+    const totalDa = subtotalDa - discountDa;
     const received = input.amountReceivedDa ?? totalDa;
     if (received < totalDa) throw badRequest(`Montant reçu insuffisant : il manque ${totalDa - received} DA.`);
 
@@ -74,9 +88,9 @@ export async function sell(by: AuthUser, input: SaleInput, ip?: string) {
         phoneNormalized: input.phone,
         deliveryMode: "PICKUP",
         note: input.note || null,
-        subtotalDa: totalDa,
+        subtotalDa,
         deliveryFeeDa: 0,
-        discountDa: 0,
+        discountDa,
         totalDa,
         paymentMethod: "CASH",
         amountReceivedDa: received,
@@ -90,10 +104,14 @@ export async function sell(by: AuthUser, input: SaleInput, ip?: string) {
         },
         statusEvents: { create: { toStatus: "LIVREE", userId: by.id, note: "Vente boutique" } },
       },
-      select: { id: true, number: true, totalDa: true, amountReceivedDa: true },
+      select: { id: true, number: true, subtotalDa: true, discountDa: true, totalDa: true, amountReceivedDa: true },
     });
     for (const l of lines) await sellDirect(tx, l.v.id, l.qty, `${l.name} ${l.label}`, { orderId: order.id, userId: by.id, note: order.number });
-    await audit(tx, { userId: by.id, action: "pos.sale", entity: "Order", entityId: order.id, diff: { number: order.number, totalDa, lines: lines.length }, ip });
+    await audit(tx, { userId: by.id, action: "pos.sale", entity: "Order", entityId: order.id, diff: {
+        number: order.number, subtotalDa, totalDa, lines: lines.length,
+        // Every discount is logged with what the seller typed and what it came to (D-058).
+        ...(discountDa > 0 && input.discount ? { discount: { type: input.discount.type, value: input.discount.value, amountDa: discountDa } } : {}),
+      }, ip });
     return { ...order, changeDa: received - totalDa };
   });
   invalidateCache(); // availability changed on the shop
@@ -110,7 +128,7 @@ export async function sales(by: AuthUser, q: { day?: string; seller: "me" | "all
     where: { source: "BOUTIQUE", createdAt: { gte: start, lt: end }, ...(mineOnly ? { sellerId: by.id } : {}) },
     orderBy: { createdAt: "desc" },
     select: {
-      id: true, number: true, createdAt: true, status: true, totalDa: true, amountReceivedDa: true, customerName: true,
+      id: true, number: true, createdAt: true, status: true, subtotalDa: true, discountDa: true, totalDa: true, amountReceivedDa: true, customerName: true,
       seller: { select: { name: true } }, items: { select: { qty: true, productNameSnapshot: true, variantLabelSnapshot: true } },
     },
   });
@@ -127,7 +145,7 @@ export async function receipt(by: AuthUser, id: string) {
   const o = await prisma.order.findUnique({
     where: { id },
     select: {
-      id: true, number: true, source: true, status: true, createdAt: true, customerName: true, totalDa: true, amountReceivedDa: true, sellerId: true,
+      id: true, number: true, source: true, status: true, createdAt: true, customerName: true, subtotalDa: true, discountDa: true, totalDa: true, amountReceivedDa: true, sellerId: true,
       seller: { select: { name: true } }, items: { orderBy: { id: "asc" }, select: { id: true, qty: true, unitPriceDa: true, lineTotalDa: true, productNameSnapshot: true, variantLabelSnapshot: true } },
     },
   });

@@ -178,6 +178,7 @@ const rowSelect = {
   commune: { select: { nameFr: true, nameAr: true } },
   items: { select: { qty: true } },
   _count: { select: { callAttempts: true } },
+  callAttempts: { orderBy: { createdAt: "desc" }, take: 1, select: { outcome: true, callbackAt: true } },
 } satisfies Prisma.OrderSelect;
 
 export async function list(q: OrderFilters & PageQuery) {
@@ -187,7 +188,11 @@ export async function list(q: OrderFilters & PageQuery) {
     prisma.order.count({ where }),
     prisma.order.groupBy({ by: ["status"], _count: { _all: true } }),
   ]);
-  const items = rows.map(({ items, _count, ...o }) => ({ ...o, itemCount: items.reduce((s, i) => s + i.qty, 0), calls: _count.callAttempts }));
+  const items = rows.map(({ items, _count, callAttempts, ...o }) => ({
+    ...o, itemCount: items.reduce((s, i) => s + i.qty, 0), calls: _count.callAttempts,
+    // « À rappeler » (D-009, D-057): shown on the row so a due callback stands out in « Nouvelle ».
+    nextCallAt: o.status === "NOUVELLE" && callAttempts[0]?.outcome === "RAPPELER" ? callAttempts[0].callbackAt : null,
+  }));
   return { ...paged(items, total, q), statusCounts: Object.fromEntries(counts.map((c) => [c.status, c._count._all])) };
 }
 
@@ -221,48 +226,6 @@ async function phoneHistory(phones: string[], excludeIds: string[]): Promise<Map
   return out;
 }
 
-/**
- * Orders waiting for a confirmation call, in the order an agent should dial them:
- * callbacks that are due, then never-called orders (oldest first), then orders already tried
- * (least recently first), then callbacks planned for later.
- */
-export async function queue() {
-  const rows = await prisma.order.findMany({
-    where: { status: "NOUVELLE" },
-    orderBy: { createdAt: "asc" },
-    take: 300,
-    select: {
-      id: true, number: true, createdAt: true, source: true, customerName: true, phone: true, phoneNormalized: true, deliveryMode: true,
-      address: true, note: true, totalDa: true, deliveryFeeDa: true, isFlaggedDuplicate: true,
-      wilaya: { select: { code: true, nameFr: true, nameAr: true } },
-      commune: { select: { nameFr: true, nameAr: true } },
-      items: { select: { productNameSnapshot: true, variantLabelSnapshot: true, qty: true } },
-      callAttempts: { orderBy: { createdAt: "desc" }, select: { outcome: true, note: true, createdAt: true, callbackAt: true, agent: { select: { name: true } } } },
-    },
-  });
-  const phones = [...new Set(rows.map((r) => r.phoneNormalized))];
-  const [history, blocked] = await Promise.all([
-    phoneHistory(phones, rows.map((r) => r.id)),
-    prisma.phoneBlacklist.findMany({ where: { phoneNormalized: { in: phones } }, select: { phoneNormalized: true } }),
-  ]);
-  const blockedSet = new Set(blocked.map((b) => b.phoneNormalized));
-  const now = Date.now();
-  const items = rows.map(({ phoneNormalized, callAttempts, ...o }) => {
-    const last = callAttempts[0] ?? null;
-    const nextCallAt = last?.outcome === "RAPPELER" ? last.callbackAt : null;
-    const group = nextCallAt ? (nextCallAt.getTime() <= now ? "due" : "later") : last ? "retry" : "new";
-    const key = nextCallAt?.getTime() ?? (last ? last.createdAt.getTime() : o.createdAt.getTime());
-    return {
-      ...o, attempts: callAttempts.length, lastAttempt: last, nextCallAt, group,
-      history: history.get(phoneNormalized) ?? { total: 0, delivered: 0, returned: 0, cancelled: 0 },
-      blacklisted: blockedSet.has(phoneNormalized), sortKey: key,
-    };
-  });
-  const rank = { due: 0, new: 1, retry: 2, later: 3 } as const;
-  items.sort((a, b) => rank[a.group as keyof typeof rank] - rank[b.group as keyof typeof rank] || a.sortKey - b.sortKey);
-  return { items: items.map(({ sortKey: _k, ...i }) => i) };
-}
-
 export async function detail(id: string) {
   const o = await prisma.order.findUnique({
     where: { id },
@@ -289,7 +252,7 @@ export async function detail(id: string) {
   if (!o) throw notFound("Commande introuvable");
   // Anonymous counter sales share an empty phone: never link them to each other.
   const hasPhone = o.phoneNormalized !== "";
-  const [others, blocked] = await Promise.all([
+  const [others, blocked, history] = await Promise.all([
     !hasPhone ? [] : prisma.order.findMany({
       where: { phoneNormalized: o.phoneNormalized, id: { not: o.id } },
       orderBy: { createdAt: "desc" },
@@ -297,9 +260,16 @@ export async function detail(id: string) {
       select: { id: true, number: true, status: true, createdAt: true, totalDa: true },
     }),
     !hasPhone ? null : prisma.phoneBlacklist.findUnique({ where: { phoneNormalized: o.phoneNormalized }, select: { reason: true, createdAt: true } }),
+    !hasPhone ? new Map<string, History>() : phoneHistory([o.phoneNormalized], [o.id]),
   ]);
+  // « À rappeler » (D-009): the latest call asked to call back, and the order still waits for its confirmation.
+  const last = o.callAttempts[0];
+  const nextCallAt = o.status === "NOUVELLE" && last?.outcome === "RAPPELER" ? last.callbackAt : null;
   const { ipHash: _ip, ...rest } = o;
-  return { ...rest, phoneDisplay: formatAlgerianMobile(o.phoneNormalized), next: FLOW[o.status as Status], otherOrders: others, blacklist: blocked };
+  return {
+    ...rest, phoneDisplay: formatAlgerianMobile(o.phoneNormalized), next: FLOW[o.status as Status], otherOrders: others, blacklist: blocked,
+    phoneHistory: history.get(o.phoneNormalized) ?? { total: 0, delivered: 0, returned: 0, cancelled: 0 }, nextCallAt,
+  };
 }
 
 // ───────────── Edits ─────────────
@@ -445,12 +415,12 @@ export async function exportCsv(f: OrderFilters, by: AuthUser, ip?: string) {
   // Exports contain customer data: who exported what is recorded (never the data itself).
   await audit(prisma, { userId: by.id, action: "order.export", entity: "Order", diff: { filters: f as Prisma.InputJsonValue, count: rows.length }, ip });
   return toCsv([
-    ["N° commande", "Date", "Source", "Statut", "Client", "Téléphone", "Wilaya", "Commune", "Adresse", "Livraison", "Articles", "Sous-total (DA)", "Livraison (DA)", "Total (DA)", "Transporteur", "N° de suivi", "Motif d’annulation"],
+    ["N° commande", "Date", "Source", "Statut", "Client", "Téléphone", "Wilaya", "Commune", "Adresse", "Livraison", "Articles", "Sous-total (DA)", "Remise (DA)", "Livraison (DA)", "Total (DA)", "Transporteur", "N° de suivi", "Motif d’annulation"],
     ...rows.map((o) => [
       o.number, dateFr.format(o.createdAt), o.source === "WEB" ? "Site" : "Boutique", STATUS_FR[o.status as Status], o.customerName, formatAlgerianMobile(o.phoneNormalized),
       o.wilaya ? `${o.wilayaCode} ${o.wilaya.nameFr}` : "", o.commune?.nameFr ?? "", o.address ?? "", MODE_FR[o.deliveryMode],
       o.items.map((i) => `${i.qty} × ${i.productNameSnapshot} ${i.variantLabelSnapshot}`).join(" | "),
-      o.subtotalDa, o.deliveryFeeDa, o.totalDa, o.carrierName ?? "", o.trackingNumber ?? "", o.cancelReason ?? "",
+      o.subtotalDa, o.discountDa, o.deliveryFeeDa, o.totalDa, o.carrierName ?? "", o.trackingNumber ?? "", o.cancelReason ?? "",
     ]),
   ]);
 }

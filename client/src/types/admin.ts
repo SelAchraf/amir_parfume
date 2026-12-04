@@ -1,6 +1,6 @@
 export type Role = "SUPER_ADMIN" | "ADMIN" | "VENDEUR";
 export type Permission =
-  | "dashboard:read" | "dashboard:read_own" | "pos:use" | "orders:read" | "orders:confirm" | "orders:write"
+  | "dashboard:read" | "dashboard:read_own" | "pos:use" | "pos:discount" | "orders:read" | "orders:confirm" | "orders:write"
   | "catalog:read" | "catalog:write" | "stock:read" | "stock:write" | "delivery:write" | "settings:write"
   | "pages:write" | "users:read" | "users:write" | "audit:read";
 
@@ -84,21 +84,12 @@ export type StockReason = "RECEPTION" | "CASSE" | "INVENTAIRE" | "RETOUR" | "VEN
 export type OrderRow = {
   id: string; number: string; createdAt: string; source: "WEB" | "BOUTIQUE"; status: OrderStatus; customerName: string; phone: string;
   deliveryMode: DeliveryMode; totalDa: number; isFlaggedDuplicate: boolean; wilaya: { code: number; nameFr: string; nameAr: string } | null;
-  commune: { nameFr: string; nameAr: string } | null; itemCount: number; calls: number;
+  commune: { nameFr: string; nameAr: string } | null; itemCount: number; calls: number; nextCallAt: string | null;
 };
 export type OrderList = Paged<OrderRow> & { statusCounts: Partial<Record<OrderStatus, number>> };
 
 export type CallAttempt = { id?: string; outcome: CallOutcome; note: string | null; createdAt: string; callbackAt: string | null; agent: { name: string } | null };
 export type PhoneHistory = { total: number; delivered: number; returned: number; cancelled: number };
-
-export type QueueItem = {
-  id: string; number: string; createdAt: string; source: "WEB" | "BOUTIQUE"; customerName: string; phone: string; deliveryMode: DeliveryMode;
-  address: string | null; note: string | null; totalDa: number; deliveryFeeDa: number; isFlaggedDuplicate: boolean;
-  wilaya: { code: number; nameFr: string; nameAr: string } | null; commune: { nameFr: string; nameAr: string } | null;
-  items: { productNameSnapshot: string; variantLabelSnapshot: string; qty: number }[];
-  attempts: number; lastAttempt: CallAttempt | null; nextCallAt: string | null; group: "due" | "new" | "retry" | "later";
-  history: PhoneHistory; blacklisted: boolean;
-};
 
 export type OrderItem = {
   id: string; variantId: string | null; productNameSnapshot: string; variantLabelSnapshot: string; unitPriceDa: number; qty: number; lineTotalDa: number;
@@ -119,6 +110,10 @@ export type OrderDetail = {
   next: OrderStatus[];
   otherOrders: { id: string; number: string; status: OrderStatus; createdAt: string; totalDa: number }[];
   blacklist: { reason: string | null; createdAt: string } | null;
+  /** The number's other orders by outcome (D-057). */
+  phoneHistory: PhoneHistory;
+  /** Set while a « Nouvelle » order waits for a planned callback. */
+  nextCallAt: string | null;
 };
 export type Pulse = { toConfirm: number; latest: { id: string; number: string; createdAt: string } | null };
 export type BlacklistEntry = { phoneNormalized: string; phoneDisplay: string; reason: string | null; createdAt: string; createdBy: { name: string } | null };
@@ -162,14 +157,15 @@ export type CmsPage = CmsPageRow & Seo & { bodyFr: string; bodyAr: string };
 
 // ───────────── Phase 6: POS ─────────────
 export type PosItem = { variantId: string; sku: string; label: string; name: string; priceDa: number; available: number; image: string | null; online: boolean; barcode: string | null };
-export type SaleResult = { id: string; number: string; totalDa: number; amountReceivedDa: number; changeDa: number };
+export type SaleDiscount = { type: "AMOUNT" | "PERCENT"; value: number };
+export type SaleResult = { id: string; number: string; subtotalDa: number; discountDa: number; totalDa: number; amountReceivedDa: number; changeDa: number };
 export type SalesDay = {
   day: string; scope: "me" | "all"; totals: { count: number; totalDa: number; units: number };
-  items: { id: string; number: string; createdAt: string; status: OrderStatus; totalDa: number; amountReceivedDa: number | null; customerName: string; seller: { name: string } | null; items: { qty: number; productNameSnapshot: string; variantLabelSnapshot: string }[] }[];
+  items: { id: string; number: string; createdAt: string; status: OrderStatus; subtotalDa: number; discountDa: number; totalDa: number; amountReceivedDa: number | null; customerName: string; seller: { name: string } | null; items: { qty: number; productNameSnapshot: string; variantLabelSnapshot: string }[] }[];
 };
 export type ReceiptData = {
   sale: {
-    id: string; number: string; source: "BOUTIQUE"; status: OrderStatus; createdAt: string; customerName: string; totalDa: number; amountReceivedDa: number | null; changeDa: number;
+    id: string; number: string; source: "BOUTIQUE"; status: OrderStatus; createdAt: string; customerName: string; subtotalDa: number; discountDa: number; totalDa: number; amountReceivedDa: number | null; changeDa: number;
     seller: { name: string } | null; items: { id: string; qty: number; unitPriceDa: number; lineTotalDa: number; productNameSnapshot: string; variantLabelSnapshot: string }[];
   };
   store: { name: string; nameAr: string | null; addressFr: string | null; phone: string | null; legal: { rc?: string | null; nif?: string | null; nis?: string | null; ai?: string | null } | null };

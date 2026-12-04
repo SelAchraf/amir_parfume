@@ -9,11 +9,16 @@ import type { StatsQuery } from "./dashboard.schema.js";
 /**
  * Sales statistics (D-044).
  * - "Encaissé" = orders delivered in the period (a counter sale is delivered when it is rung up),
- *   counted on the articles subtotal: delivery fees are collected for the carrier, not earned.
+ *   counted on the articles subtotal less any discount given at the till (D-058): delivery fees are
+ *   collected for the carrier, not earned. Best sellers stay at catalogue line amounts (a discount is
+ *   per sale, not per line).
  *   An order returned later drops out, so past figures can go down.
  * - The web funnel follows orders *received* in the period, whatever their status today.
  * - A vendeur only ever sees their own counter sales (D-015).
  */
+/** What the shop actually took for the articles: subtotal less the till discount (D-058). */
+const net = (o: { subtotalDa: number; discountDa: number }) => o.subtotalDa - o.discountDa;
+
 export async function stats(by: AuthUser, q: StatsQuery) {
   const to = q.to ?? algiersDay();
   const from = q.from ?? addDays(to, -29);
@@ -27,13 +32,13 @@ export async function stats(by: AuthUser, q: StatsQuery) {
     prisma.order.findMany({
       where: { ...scope, status: "LIVREE", deliveredAt: { gte: start, lt: end } },
       select: {
-        source: true, subtotalDa: true, deliveredAt: true, sellerId: true, seller: { select: { name: true } },
+        source: true, subtotalDa: true, discountDa: true, deliveredAt: true, sellerId: true, seller: { select: { name: true } },
         items: { select: { qty: true, lineTotalDa: true, productNameSnapshot: true, variant: { select: { productId: true } } } },
       },
     }),
-    prisma.order.aggregate({ where: { ...scope, status: "LIVREE", deliveredAt: { gte: prev.start, lt: prev.end } }, _sum: { subtotalDa: true }, _count: true }),
+    prisma.order.aggregate({ where: { ...scope, status: "LIVREE", deliveredAt: { gte: prev.start, lt: prev.end } }, _sum: { subtotalDa: true, discountDa: true }, _count: true }),
     full
-      ? prisma.order.findMany({ where: { source: "WEB", createdAt: { gte: start, lt: end } }, select: { status: true, subtotalDa: true, wilayaCode: true } })
+      ? prisma.order.findMany({ where: { source: "WEB", createdAt: { gte: start, lt: end } }, select: { status: true, subtotalDa: true, discountDa: true, wilayaCode: true } })
       : Promise.resolve(null),
     full
       ? prisma.order.aggregate({ where: { source: "WEB", status: { in: ["CONFIRMEE", "PREPAREE", "EXPEDIEE"] } }, _sum: { totalDa: true }, _count: true })
@@ -43,10 +48,10 @@ export async function stats(by: AuthUser, q: StatsQuery) {
   // ── Encaissé, by source and over time ──
   const bySource = (s: OrderSource) => {
     const rows = realised.filter((o) => o.source === s);
-    return { count: rows.length, amountDa: sumDa(rows.map((o) => o.subtotalDa)) };
+    return { count: rows.length, amountDa: sumDa(rows.map(net)) };
   };
   const units = realised.reduce((n, o) => n + o.items.reduce((m, i) => m + i.qty, 0), 0);
-  const total = sumDa(realised.map((o) => o.subtotalDa));
+  const total = sumDa(realised.map(net));
 
   const monthly = days > 62;
   const bucketOf = (d: Date) => (monthly ? algiersDay(d).slice(0, 7) : algiersDay(d));
@@ -59,8 +64,8 @@ export async function stats(by: AuthUser, q: StatsQuery) {
   for (const o of realised) {
     const b = o.deliveredAt && series.get(bucketOf(o.deliveredAt));
     if (!b) continue;
-    if (o.source === "WEB") b.webDa += o.subtotalDa;
-    else b.boutiqueDa += o.subtotalDa;
+    if (o.source === "WEB") b.webDa += net(o);
+    else b.boutiqueDa += net(o);
     b.count += 1;
   }
 
@@ -85,7 +90,7 @@ export async function stats(by: AuthUser, q: StatsQuery) {
       averageDa: realised.length ? Math.round(total / realised.length) : 0,
       web: full ? bySource("WEB") : null,
       boutique: bySource("BOUTIQUE"),
-      previousAmountDa: previous._sum.subtotalDa ?? 0,
+      previousAmountDa: (previous._sum.subtotalDa ?? 0) - (previous._sum.discountDa ?? 0),
       previousCount: previous._count,
     },
     series: [...series.values()],
@@ -99,7 +104,7 @@ export async function stats(by: AuthUser, q: StatsQuery) {
 const CONFIRMED: OrderStatus[] = ["CONFIRMEE", "PREPAREE", "EXPEDIEE", "LIVREE", "RETOURNEE"];
 
 /** Orders received on the site in the period: where they stand now, and by wilaya. */
-async function webFunnel(rows: { status: OrderStatus; subtotalDa: number; wilayaCode: number | null }[]) {
+async function webFunnel(rows: { status: OrderStatus; subtotalDa: number; discountDa: number; wilayaCode: number | null }[]) {
   const byStatus = Object.fromEntries(
     (["NOUVELLE", "CONFIRMEE", "PREPAREE", "EXPEDIEE", "LIVREE", "RETOURNEE", "ANNULEE"] as const).map((s) => [s, rows.filter((r) => r.status === s).length]),
   ) as Record<OrderStatus, number>;
@@ -120,7 +125,7 @@ async function webFunnel(rows: { status: OrderStatus; subtotalDa: number; wilaya
         code, name: names.get(code)?.nameFr ?? String(code), nameAr: names.get(code)?.nameAr ?? null, orders: rs.length,
         cancelled: rs.filter((r) => r.status === "ANNULEE").length,
         delivered: delivered.length, returned,
-        deliveredDa: sumDa(delivered.map((r) => r.subtotalDa)),
+        deliveredDa: sumDa(delivered.map(net)),
         returnRate: rate(returned, delivered.length + returned),
       };
     })
@@ -128,7 +133,7 @@ async function webFunnel(rows: { status: OrderStatus; subtotalDa: number; wilaya
 
   return {
     received: rows.length,
-    receivedDa: sumDa(rows.map((r) => r.subtotalDa)),
+    receivedDa: sumDa(rows.map(net)),
     byStatus,
     confirmationRate: rate(confirmed, decided),
     deliveryRate: rate(byStatus.LIVREE, settled),
@@ -136,7 +141,7 @@ async function webFunnel(rows: { status: OrderStatus; subtotalDa: number; wilaya
   };
 }
 
-function sellers(rows: { source: OrderSource; subtotalDa: number; sellerId: string | null; seller: { name: string } | null }[]) {
+function sellers(rows: { source: OrderSource; subtotalDa: number; discountDa: number; sellerId: string | null; seller: { name: string } | null }[]) {
   // name null = the seller's account was deleted; the admin words it in its own language.
   const out = new Map<string, { name: string | null; count: number; amountDa: number }>();
   for (const o of rows) {
@@ -144,7 +149,7 @@ function sellers(rows: { source: OrderSource; subtotalDa: number; sellerId: stri
     const key = o.sellerId ?? "";
     const s = out.get(key) ?? { name: o.seller?.name ?? null, count: 0, amountDa: 0 };
     s.count += 1;
-    s.amountDa += o.subtotalDa;
+    s.amountDa += net(o);
     out.set(key, s);
   }
   return [...out.values()].sort((a, b) => b.amountDa - a.amountDa);

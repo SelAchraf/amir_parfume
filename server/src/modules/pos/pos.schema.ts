@@ -27,6 +27,16 @@ export const saleSchema = z.object({
       return n ?? "";
     }),
   note: z.string().trim().max(300).optional().default(""),
+  /**
+   * A manual discount set by the seller (D-058): an amount in DA or a percentage of the subtotal.
+   * Never a total: the server recomputes the subtotal from the catalogue and the discount from it.
+   */
+  discount: z
+    .discriminatedUnion("type", [
+      z.object({ type: z.literal("AMOUNT"), value: z.number().int().min(0).max(10_000_000) }),
+      z.object({ type: z.literal("PERCENT"), value: z.number().int().min(0).max(100) }),
+    ])
+    .optional(),
 });
 export type SaleInput = z.infer<typeof saleSchema>;
 

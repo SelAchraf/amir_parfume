@@ -6,7 +6,7 @@ import type { Route } from "./+types/layout";
 import { auth, toApiError } from "~/services/admin";
 import type { Me, Permission } from "~/types/admin";
 import { AdminI18nProvider, adminInstance, adminT, adminTitle, loadAdminI18n, useAdminI18n, useStoredAdminLocale, useLabels, type AdminLocale } from "~/components/admin/i18n";
-import { Spinner, ToastProvider, buttonClass, cx } from "~/components/admin/ui";
+import { ConfirmProvider, Spinner, ToastProvider, buttonClass, cx } from "~/components/admin/ui";
 import { useOrderAlerts } from "~/components/admin/order-alerts";
 import { AdminIcon, type AdminIconName } from "~/components/admin/icons";
 
@@ -54,7 +54,7 @@ type Item = { to: string; label: string; icon: AdminIconName; perm: Permission; 
 const NAV: { group: string; items: Item[] }[] = [
   { group: "Activité", items: [
     { to: "/admin", label: "dashboard", icon: "dashboard", perm: "catalog:read", end: true },
-    // « Commandes » carries the count of orders to confirm; the call queue opens from the orders page, the dashboard and the new-order banner (D-055).
+    // « Commandes » carries the count of orders to confirm; the banner and the dashboard open the list on « Nouvelle » (D-055, D-057).
     { to: "/admin/commandes", label: "orders", icon: "orders", perm: "orders:read", badge: true },
     { to: "/admin/caisse", label: "pos", icon: "register", perm: "pos:use" },
   ]},
@@ -201,6 +201,7 @@ function Shell({ loaderData }: Route.ComponentProps) {
 
   return (
     <ToastProvider>
+      <ConfirmProvider>
       <div
         dir={locale === "ar" ? "rtl" : "ltr"}
         lang={locale === "ar" ? "ar-DZ" : "fr-DZ"}
@@ -364,8 +365,8 @@ function Shell({ loaderData }: Route.ComponentProps) {
               <span>
                 <Trans t={t} i18nKey="shell.fresh" values={{ number: alerts.fresh }} components={{ strong: <strong className="num" dir="ltr" /> }} />
               </span>
-              <NavLink to="/admin/commandes/a-confirmer" onClick={alerts.dismiss} className="text-accent font-semibold">
-                {t("shell.openQueue")}
+              <NavLink to="/admin/commandes?status=NOUVELLE" onClick={alerts.dismiss} className="text-accent font-semibold">
+                {t("shell.openNew")}
               </NavLink>
               <button type="button" onClick={alerts.dismiss} className="text-encre-2 hover:text-encre ms-auto text-xs underline">
                 {t("shell.hide")}
@@ -375,6 +376,7 @@ function Shell({ loaderData }: Route.ComponentProps) {
           <Outlet context={alerts} />
         </main>
       </div>
+      </ConfirmProvider>
     </ToastProvider>
   );
 }

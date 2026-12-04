@@ -11,7 +11,6 @@
     "pageOf": "Page {{page}} sur {{pages}}",
     "pagination": "Pagination",
     "noChanges": "Aucune modification à enregistrer",
-    "leaveUnsaved": "Des modifications ne sont pas enregistrées. Quitter quand même ?",
     "deleteConfirm": "Supprimer « {{name}} » ?",
     "visible": "Visible",
     "hiddenF": "Masquée",
@@ -57,7 +56,15 @@
     "loading": "Chargement…",
     "nothing": "—",
     "listSep": ", ",
-    "actions": "Actions"
+    "actions": "Actions",
+    "discard": {
+      "title": "Abandonner les modifications ?",
+      "body": "Ce que vous avez saisi et pas encore enregistré sera perdu.",
+      "confirm": "Abandonner",
+      "keep": "Continuer la saisie"
+    },
+    "errorsIn": "{{count}} erreur(s)",
+    "filled": "rempli"
   },
   "enum": {
     "gender": {
@@ -156,7 +163,6 @@
     "switchLabel": "Afficher l’administration en arabe",
     "toConfirm": "{{count}} à confirmer",
     "fresh": "Nouvelle commande <strong>{{number}}</strong> reçue sur le site.",
-    "openQueue": "Ouvrir la file d’appels",
     "hide": "Masquer",
     "forbiddenTitle": "Accès refusé",
     "forbiddenBody": "Votre rôle ne permet pas d’ouvrir cette page.",
@@ -178,7 +184,8 @@
       "blacklist": "Numéros bloqués",
       "users": "Utilisateurs",
       "activity": "Journal d’activité"
-    }
+    },
+    "openNew": "Voir les commandes à confirmer"
   },
   "periods": {
     "label": "Période",
@@ -380,7 +387,8 @@
     "addTo": "Ajouter à {{label}}",
     "removeNote": "Retirer {{name}}",
     "oneChoice": "un choix",
-    "manyChoices": "plusieurs choix"
+    "manyChoices": "plusieurs choix",
+    "sections": "Sections du produit"
   },
   "images": {
     "added": "{{count}} image(s) ajoutée(s).",
@@ -710,7 +718,7 @@
   },
   "delivery": {
     "title": "Frais de livraison",
-    "leave": "Des frais modifiés ne sont pas enregistrés. Quitter quand même ?",
+    "leave": "Les frais modifiés et pas encore enregistrés seront perdus.",
     "badDelay": "{{name}} : le délai minimum dépasse le maximum.",
     "saved": "{{count}} wilaya(s) enregistrée(s).",
     "bulkDone": "{{count}} wilaya(s) mises à jour.",
@@ -861,7 +869,8 @@
       "mode": "Mode de livraison",
       "address": "Adresse",
       "fee": "Frais de livraison (DA)",
-      "feeHint": "Pré-rempli avec le tarif de la wilaya ; modifiable (geste commercial, tarif négocié)."
+      "feeHint": "Pré-rempli avec le tarif de la wilaya ; modifiable (geste commercial, tarif négocié).",
+      "note": "Note du client"
     },
     "ship": {
       "saved": "Suivi enregistré.",
@@ -885,7 +894,12 @@
       "reasonPlaceholder": "Ex. : colis refusés à répétition",
       "unblock": "Débloquer ce numéro",
       "block": "Bloquer ce numéro",
-      "blockAsk": "Bloquer ce numéro…"
+      "blockAsk": "Bloquer ce numéro…",
+      "firstOrder": "Premier achat avec ce numéro.",
+      "histOrders": "{{count}} autre(s) commande(s)",
+      "histDelivered": "{{count}} livrée(s)",
+      "histReturned": "{{count}} retournée(s)",
+      "histCancelled": "{{count}} annulée(s)"
     },
     "timeline": {
       "title": "Historique",
@@ -893,13 +907,17 @@
       "auto": "Automatique",
       "call": "Appel : {{outcome}}",
       "callBack": "Appel : {{outcome}} (rappel {{at}})"
+    },
+    "callNow": "Appeler",
+    "callback": {
+      "due": "Rappel à faire · {{at}}",
+      "later": "Rappel prévu · {{at}}"
     }
   },
   "orders": {
     "title": "Commandes",
     "count": "{{count}} commande(s)",
     "countFiltered": "{{count}} commande(s) pour cette sélection",
-    "queue": "File d’appels",
     "export": "Exporter (CSV)",
     "status": "Statut",
     "allStatuses": "Toutes",
@@ -1009,31 +1027,18 @@
       "noneMine": "Aucune vente aujourd’hui à votre nom.",
       "ticket": "Ticket",
       "detail": "Détail"
-    }
-  },
-  "queue": {
-    "title": "À confirmer",
-    "summary": "{{count}} commande(s) en attente · {{due}} à appeler maintenant",
-    "allOrders": "Toutes les commandes",
-    "empty": "Tout est confirmé",
-    "emptyBody": "Aucune commande n’attend d’appel. Les nouvelles commandes du site arrivent ici automatiquement, avec une alerte sonore.",
-    "group": {
-      "due": "Rappel à faire",
-      "new": "Jamais appelée",
-      "retry": "Déjà essayée",
-      "later": "Rappel prévu"
     },
-    "blocked": "Numéro bloqué",
-    "call": "Appeler",
-    "history": "Historique de ce numéro",
-    "firstOrder": "Premier achat",
-    "histOrders": "{{count}} commande(s)",
-    "histDelivered": "{{count}} livrée(s)",
-    "histReturned": "{{count}} retournée(s)",
-    "histCancelled": "{{count}} annulée(s)",
-    "customerNote": "Note du client",
-    "lastCall": "Dernier appel",
-    "detail": "Détail de la commande"
+    "total": "Total",
+    "discount": {
+      "label": "Remise",
+      "unit": "Remise en dinars ou en pourcentage",
+      "da": "DA",
+      "hint": "En dinars, ou en % du sous-total (arrondi au dinar inférieur).",
+      "errInt": "Un nombre entier, sans virgule.",
+      "errNegative": "La remise ne peut pas être négative.",
+      "errPercent": "100 % au plus.",
+      "errOver": "Pas plus que le sous-total ({{amount}})."
+    }
   },
   "call": {
     "confirmed": "Commande {{number}} confirmée.",
@@ -1234,7 +1239,7 @@
     "created": "Compte « {{username}} » créé. Communiquez le mot de passe en main propre.",
     "updated": "Compte mis à jour.",
     "resetConfirm": "Réinitialiser le mot de passe de {{name}} ? Ses sessions seront fermées.",
-    "totpConfirm": "Désactiver la validation en deux étapes de {{name}} ? À faire si son téléphone est perdu ; la personne pourra la réactiver dans « Mon compte ».",
+    "totpConfirm": "Désactiver la validation en deux étapes de {{name}} ?",
     "totpDone": "Validation en deux étapes désactivée.",
     "intro": "Comptes de l’équipe. Chacun se connecte avec son identifiant ; l’email et le téléphone servent seulement à le joindre.",
     "new": "Nouveau compte",
@@ -1272,6 +1277,7 @@
     "usernameHint": "Sert à se connecter. 3 à 32 caractères : lettres, chiffres, point, tiret. Ex. karim.b",
     "phoneHint": "Mobile : 05, 06 ou 07. Optionnel.",
     "email": "Email",
-    "emailHint": "Optionnel, pour information."
+    "emailHint": "Optionnel, pour information.",
+    "totpBody": "À faire si son téléphone est perdu ; la personne pourra la réactiver dans « Mon compte »."
   }
 }

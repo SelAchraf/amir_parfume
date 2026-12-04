@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { orders, toApiError } from "~/services/admin";
 import type { CallOutcome, OrderDetail } from "~/types/admin";
-import { Button, Field, Input, Textarea, cx, useToast } from "./ui";
+import { Badge, Button, Field, Input, Textarea, cx, useToast } from "./ui";
 import { useAdminI18n } from "./i18n";
 
 /** Quick callback slots, in Algiers time (the shop's clock). */
@@ -95,4 +95,12 @@ export function CallForm({ orderId, onDone, compact }: { orderId: string; onDone
       </Field>
     </div>
   );
+}
+
+/** « À rappeler » (D-009): red once the time has come, amber while it is still ahead. */
+export function CallbackBadge({ at }: { at: string }) {
+  const { t, fmt } = useAdminI18n();
+  const [now] = useState(() => Date.now());
+  const due = new Date(at).getTime() <= now;
+  return <Badge tone={due ? "danger" : "warning"}>{t(due ? "order.callback.due" : "order.callback.later", { at: fmt.short(at) })}</Badge>;
 }

@@ -6,7 +6,7 @@ import { isAlgerianMobile } from "~/lib/phone";
 import { Badge, Button, Check, ErrorNote, Field, Input, Num, PageHeader, Sheet, cx } from "~/components/admin/ui";
 import { PrintableReceipt, printReceipt } from "~/components/admin/receipt";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
-import type { PosItem, ReceiptData, SaleResult, SalesDay } from "~/types/admin";
+import type { PosItem, ReceiptData, SaleDiscount, SaleResult, SalesDay } from "~/types/admin";
 import { useCan } from "./layout";
 
 export const meta: Route.MetaFunction = () => adminTitle("pos.title");
@@ -65,10 +65,30 @@ export default function Pos() {
   const [autoPrint, setAutoPrint] = useState(() => (typeof window === "undefined" ? false : load<boolean>(AUTO_KEY, false)));
   const [a4, setA4] = useState(false);
   const [salesOpen, setSalesOpen] = useState(false);
+  // Manual discount for this sale (D-058): an amount in DA or a percentage of the subtotal.
+  const [disc, setDisc] = useState<{ type: SaleDiscount["type"]; value: string }>({ type: "AMOUNT", value: "" });
 
   useEffect(() => save(CART_KEY, cart), [cart]);
 
-  const total = cart.reduce((s, l) => s + l.item.priceDa * l.qty, 0);
+  const subtotal = cart.reduce((s, l) => s + l.item.priceDa * l.qty, 0);
+  // The server recomputes all of this from the catalogue (D-058); the till only previews it.
+  const canDiscount = can("pos:discount");
+  const discText = disc.value.trim();
+  const discValue = discText === "" ? 0 : Number(discText);
+  const discError =
+    !canDiscount || discText === ""
+      ? null
+      : !Number.isInteger(discValue)
+        ? t("pos.discount.errInt")
+        : discValue < 0
+          ? t("pos.discount.errNegative")
+          : disc.type === "PERCENT" && discValue > 100
+            ? t("pos.discount.errPercent")
+            : disc.type === "AMOUNT" && discValue > subtotal
+              ? t("pos.discount.errOver", { amount: `\u2066${fmt.money(subtotal)}\u2069` }) // an LTR run inside Arabic text
+              : null;
+  const discountDa = !canDiscount || discError ? 0 : disc.type === "PERCENT" ? Math.floor((subtotal * discValue) / 100) : discValue;
+  const total = subtotal - discountDa;
   const units = cart.reduce((s, l) => s + l.qty, 0);
   const receivedDa = received === "" ? null : Math.trunc(Number(received));
   const short = receivedDa !== null && receivedDa < total;
@@ -128,6 +148,7 @@ export default function Pos() {
     setCart([]);
     setReceived("");
     setCustomer({ open: false, name: "", phone: "" });
+    setDisc({ type: "AMOUNT", value: "" });
     setDone(null);
     setError(null);
     setFlash(null);
@@ -136,7 +157,7 @@ export default function Pos() {
   };
 
   const checkout = async () => {
-    if (!cart.length || busy || short || phoneInvalid) return;
+    if (!cart.length || busy || short || phoneInvalid || discError) return;
     setBusy(true);
     setError(null);
     try {
@@ -145,7 +166,9 @@ export default function Pos() {
         ...(receivedDa !== null ? { amountReceivedDa: receivedDa } : {}),
         ...(customer.name.trim() ? { customerName: customer.name.trim() } : {}),
         ...(customer.phone.trim() ? { phone: customer.phone.trim() } : {}),
+        ...(discountDa > 0 ? { discount: { type: disc.type, value: discValue } } : {}),
       });
+      setDisc({ type: "AMOUNT", value: "" });
       setCart([]);
       const receipt = await pos.receipt(sale.id).catch(() => null);
       setDone({ sale, receipt });
@@ -208,6 +231,7 @@ export default function Pos() {
         <section data-pos-done className="border-trait bg-nacre mx-auto grid max-w-xl justify-items-center gap-5 rounded-xs border px-6 py-10 text-center">
           <p className="text-encre-2 text-sm">
             {t("pos.done.sale")} <span className="num font-semibold">{done.sale.number}</span> · <Num>{fmt.money(done.sale.totalDa)}</Num>
+            {done.sale.discountDa > 0 && <> · {t("order.sum.discount")} <Num>−{fmt.money(done.sale.discountDa)}</Num></>}
           </p>
           <div>
             <p className="text-encre-2 text-sm">{t("pos.done.change")}</p>
@@ -307,16 +331,74 @@ export default function Pos() {
             </div>
             {cart.length > 0 && (
               <div>
-                <Button variant="ghost" size="sm" onClick={() => { setCart([]); focusScan(); }}>{t("pos.clear")}</Button>
+                <Button variant="ghost" size="sm" onClick={() => { setCart([]); setDisc({ type: "AMOUNT", value: "" }); focusScan(); }}>{t("pos.clear")}</Button>
               </div>
             )}
           </section>
 
           <aside className="border-trait bg-nacre grid gap-4 rounded-xs border p-5 lg:sticky lg:top-6">
-            <div className="flex items-baseline justify-between">
-              <span className="text-encre-2 text-sm num">{t("pos.units", { count: units })}</span>
-              <span className="font-sans text-[2.25rem] leading-none font-bold tracking-tight"><Num>{fmt.money(total)}</Num></span>
-            </div>
+            <dl className="grid gap-3">
+              <div className="flex items-baseline justify-between gap-3 text-sm">
+                <dt className="text-encre-2">{t("order.sum.subtotal")} · <span className="num">{t("pos.units", { count: units })}</span></dt>
+                <dd className="font-semibold"><Num>{fmt.money(subtotal)}</Num></dd>
+              </div>
+              {canDiscount && cart.length > 0 && (
+                <div>
+                  <dt className="sr-only">{t("pos.discount.label")}</dt>
+                  <dd>
+                    <Field label={t("pos.discount.label")} hint={t("pos.discount.hint")} error={discError ?? undefined}>
+                      {(id, d) => (
+                        <div className="flex gap-2">
+                          <Input
+                            id={id}
+                            aria-describedby={d}
+                            aria-invalid={discError ? true : undefined}
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            max={disc.type === "PERCENT" ? 100 : subtotal}
+                            step={1}
+                            dir="ltr"
+                            className="num flex-1 text-end"
+                            placeholder="0"
+                            value={disc.value}
+                            onChange={(e) => setDisc({ ...disc, value: e.target.value })}
+                          />
+                          <div role="group" aria-label={t("pos.discount.unit")} className="border-trait-fort flex shrink-0 overflow-hidden rounded-xs border">
+                            {(["AMOUNT", "PERCENT"] as const).map((u) => (
+                              <button
+                                key={u}
+                                type="button"
+                                aria-pressed={disc.type === u}
+                                onClick={() => setDisc({ ...disc, type: u })}
+                                className={cx(
+                                  "num min-w-12 px-3 text-sm font-semibold transition-colors duration-150 ease-expo",
+                                  disc.type === u ? "bg-encre text-nacre" : "bg-nacre text-encre-2 hover:bg-poudre hover:text-encre",
+                                )}
+                              >
+                                {u === "AMOUNT" ? t("pos.discount.da") : "%"}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </Field>
+                  </dd>
+                </div>
+              )}
+              {discountDa > 0 && (
+                <div className="flex items-baseline justify-between gap-3 text-sm">
+                  <dt className="text-encre-2">
+                    {disc.type === "PERCENT" ? <>{t("order.sum.discount")} <Num>({discValue} %)</Num></> : t("order.sum.discount")}
+                  </dt>
+                  <dd className="text-accent font-semibold"><Num>−{fmt.money(discountDa)}</Num></dd>
+                </div>
+              )}
+              <div className="border-trait flex items-baseline justify-between gap-3 border-t pt-3">
+                <dt className="text-sm font-semibold">{t("pos.total")}</dt>
+                <dd className="font-sans text-[2.25rem] leading-none font-bold tracking-tight"><Num>{fmt.money(total)}</Num></dd>
+              </div>
+            </dl>
 
             <Field label={t("pos.received")} hint={received === "" ? t("pos.receivedHint") : undefined} error={short ? t("pos.missing", { amount: fmt.money(total - (receivedDa ?? 0)) }) : undefined}>
               {(id, d) => (
@@ -350,7 +432,7 @@ export default function Pos() {
             )}
 
             {error && <ErrorNote>{error}</ErrorNote>}
-            <Button variant="primary" className="h-14 text-lg" busy={busy} disabled={!cart.length || short || phoneInvalid} onClick={checkout}>
+            <Button variant="primary" className="h-14 text-lg" busy={busy} disabled={!cart.length || short || phoneInvalid || !!discError} onClick={checkout}>
               {t("pos.checkout")} {cart.length > 0 && <Num>{fmt.money(total)}</Num>}
             </Button>
           </aside>
@@ -411,6 +493,7 @@ function SalesSheet({ canSeeAll, canOpenOrders, onClose }: { canSeeAll: boolean;
                     </span>
                     <span className="grid justify-items-end gap-1">
                       <Num className="font-semibold">{fmt.money(s.totalDa)}</Num>
+                      {s.discountDa > 0 && <span className="text-encre-2 text-xs">{t("order.sum.discount")} <Num>−{fmt.money(s.discountDa)}</Num></span>}
                       <span className="flex gap-3 text-xs">
                         <a href={`/admin/caisse/ticket/${s.id}`} target="_blank" rel="noopener" className="text-accent font-semibold">{t("pos.sales.ticket")}</a>
                         {canOpenOrders && <Link to={`/admin/commandes/${s.id}`} className="text-accent font-semibold">{t("pos.sales.detail")}</Link>}

@@ -1,12 +1,13 @@
 import { useRef, useState, type DragEvent } from "react";
 import { catalog, toApiError } from "~/services/admin";
 import type { ProductImage } from "~/types/admin";
-import { Button, Input, cx, useToast } from "./ui";
+import { Button, Input, cx, useConfirm, useToast } from "./ui";
 import { useAdminI18n } from "./i18n";
 
 /** Upload (multi-file, drag & drop), reorder (drag or arrow buttons), alt text, delete. First image = cover. */
 export function ImageManager({ productId, images, onChange, disabled }: { productId: string; images: ProductImage[]; onChange: (imgs: ProductImage[]) => void; disabled?: boolean }) {
   const toast = useToast();
+  const confirm = useConfirm();
   const { t } = useAdminI18n();
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -53,7 +54,7 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
     void reorder(ids);
   };
   const remove = async (img: ProductImage) => {
-    if (!window.confirm(t("images.deleteConfirm"))) return;
+    if (!(await confirm({ title: t("images.deleteConfirm"), danger: true, confirmLabel: t("common.delete") }))) return;
     try {
       await catalog.deleteImage(img.id);
       onChange(images.filter((i) => i.id !== img.id));

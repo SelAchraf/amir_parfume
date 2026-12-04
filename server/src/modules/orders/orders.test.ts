@@ -43,9 +43,8 @@ describe("status flow and stock", () => {
     const id = await place();
     expect(await variant(kh100)).toEqual({ stock: 5, reserved: 2 });
 
-    const queue = await vendeur.get(`${A}/queue`).expect(200);
-    expect(queue.body.items).toHaveLength(1);
-    expect(queue.body.items[0]).toMatchObject({ group: "new", attempts: 0, blacklisted: false });
+    const fresh = await vendeur.get(`${A}/${id}`).expect(200);
+    expect(fresh.body).toMatchObject({ status: "NOUVELLE", nextCallAt: null, phoneHistory: { total: 0, delivered: 0, returned: 0, cancelled: 0 }, blacklist: null });
     expect((await vendeur.get(`${A}/pulse`).expect(200)).body.toConfirm).toBe(1);
 
     const confirmed = await vendeur.post(`${A}/${id}/calls`, { outcome: "CONFIRMEE", note: "OK pour demain" }).expect(201);
@@ -79,17 +78,29 @@ describe("status flow and stock", () => {
     await admin.post(`${A}/${id}/status`, { status: "CONFIRMEE" }).expect(409);
   });
 
-  it("a wrong number cancels from the call log; a callback goes to the top of the queue when due", async () => {
-    const a = await place();
+  it("a wrong number cancels from the call log; the order page shows the callback and the number's history", async () => {
+    const phone = "0771234590";
+    const a = await place(undefined, phone);
     const b = await place([{ variantId: asad, qty: 1 }]);
     await vendeur.post(`${A}/${a}/calls`, { outcome: "RAPPELER" }).expect(400); // when to call back is required
-    await vendeur.post(`${A}/${a}/calls`, { outcome: "RAPPELER", callbackAt: new Date(Date.now() - 60_000).toISOString() }).expect(201);
-    const q = await vendeur.get(`${A}/queue`).expect(200);
-    expect(q.body.items.map((i: { id: string; group: string }) => [i.id, i.group])).toEqual([[a, "due"], [b, "new"]]);
+    const at = new Date(Date.now() - 60_000).toISOString();
+    await vendeur.post(`${A}/${a}/calls`, { outcome: "RAPPELER", callbackAt: at }).expect(201);
+    expect((await vendeur.get(`${A}/${a}`).expect(200)).body.nextCallAt).toBe(at);
+    expect((await vendeur.get(`${A}/${b}`).expect(200)).body.nextCallAt).toBeNull();
+    const rows = (await vendeur.get(`${A}?status=NOUVELLE`).expect(200)).body.items as { id: string; nextCallAt: string | null }[];
+    expect(rows.find((r) => r.id === a)?.nextCallAt).toBe(at);
+    expect(rows.find((r) => r.id === b)?.nextCallAt).toBeNull();
+
+    // A second order from the same number counts the first one in its history; confirming clears the callback.
+    const again = await place([{ variantId: asad, qty: 1 }], phone);
+    expect((await vendeur.get(`${A}/${again}`).expect(200)).body.phoneHistory).toEqual({ total: 1, delivered: 0, returned: 0, cancelled: 0 });
+    const done = await vendeur.post(`${A}/${a}/calls`, { outcome: "CONFIRMEE" }).expect(201);
+    expect(done.body.status).toBe("CONFIRMEE");
+    expect((await vendeur.get(`${A}/${a}`).expect(200)).body.nextCallAt).toBeNull();
 
     const wrong = await vendeur.post(`${A}/${b}/calls`, { outcome: "FAUX_NUMERO" }).expect(201);
     expect(wrong.body).toMatchObject({ status: "ANNULEE", cancelReason: "Faux numéro" });
-    expect(await variant(asad)).toEqual({ stock: 3, reserved: 0 });
+    expect(await variant(asad)).toEqual({ stock: 3, reserved: 1 }); // only `again` still holds its unit
   });
 
   it("auto-releases web orders left unconfirmed past the configured delay", async () => {

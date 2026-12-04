@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Form, Link, useNavigation, useRevalidator, useSearchParams } from "react-router";
 import type { Route } from "./+types/stock";
 import { catalog, stock, toApiError } from "~/services/admin";
-import { Badge, Button, EmptyState, ErrorNote, Field, Input, Num, PageHeader, Select, Sheet, cx, useToast, buttonClass } from "~/components/admin/ui";
+import { Badge, Button, EmptyState, ErrorNote, Field, Input, Num, PageHeader, Select, Sheet, cx, useToast, buttonClass, SheetCancel } from "~/components/admin/ui";
 import { adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import type { StockMovement, StockReason, StockRow } from "~/types/admin";
 import { useCan } from "./layout";
@@ -206,10 +206,12 @@ function AdjustSheet({ row, onClose }: { row: StockRow; onClose: () => void }) {
     <Sheet
       open
       onClose={onClose}
+      dirty={qty !== "" || note.trim() !== "" || reason !== "RECEPTION" || Number(threshold) !== row.lowStockThreshold}
+      busy={busy}
       title={t("stock.adj.title", { name: `${row.product.brand.name} ${pick(row.product.nameFr, row.product.nameAr)} ${row.label}` })}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
+          <SheetCancel variant="ghost" />
           <Button variant="primary" busy={busy} disabled={belowReserved} pristine={!valid && Number(threshold) === row.lowStockThreshold} onClick={save}>{t("common.save")}</Button>
         </>
       }

@@ -4,7 +4,7 @@ import type { Route } from "./+types/categories";
 import { catalog, toApiError } from "~/services/admin";
 import type { Category } from "~/types/admin";
 import { imageUrl } from "~/lib/image";
-import { Badge, Button, Check, Counter, EmptyState, ErrorNote, Field, Input, Num, PageHeader, Sheet, Textarea, cx, useToast } from "~/components/admin/ui";
+import { Badge, Button, Check, Counter, EmptyState, ErrorNote, Field, Input, Num, PageHeader, Sheet, Textarea, cx, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
 import { ROW, ROW_OPEN, RowActions, TABLE, TH, Thumb } from "~/components/admin/catalog-table";
@@ -23,6 +23,7 @@ const n = (s: string) => (s.trim() === "" ? null : s);
 export default function Categories({ loaderData }: Route.ComponentProps) {
   const writable = useCan()("catalog:write");
   const toast = useToast();
+  const confirm = useConfirm();
   const { t, pick } = useAdminI18n();
   const revalidator = useRevalidator();
   const [editing, setEditing] = useState<Draft | null>(null);
@@ -65,7 +66,7 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
     }
   };
   const remove = async (c: Category) => {
-    if (!window.confirm(t("categories.deleteConfirm", { name: pick(c.nameFr, c.nameAr) }))) return;
+    if (!(await confirm({ title: t("categories.deleteConfirm", { name: pick(c.nameFr, c.nameAr) }), danger: true, confirmLabel: t("common.delete") }))) return;
     try {
       await catalog.deleteCategory(c.id);
       toast("success", t("categories.deleted"));
@@ -129,11 +130,13 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
       <Sheet
         open={editing !== null}
         onClose={() => setEditing(null)}
+        dirty={dirty}
+        busy={busy}
         title={editing?.id ? t("categories.editTitle", { name: pick(editing.nameFr, editing.nameAr) }) : t("categories.new")}
         footer={writable && editing && (
           <>
             {editing.id && <Button variant="danger" className="me-auto" onClick={() => remove(editing as Category)}>{t("common.delete")}</Button>}
-            <Button onClick={() => setEditing(null)}>{t("common.cancel")}</Button>
+            <SheetCancel />
             <Button variant="primary" busy={busy} pristine={!dirty} onClick={save}>{t("common.save")}</Button>
           </>
         )}

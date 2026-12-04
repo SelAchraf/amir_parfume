@@ -3,7 +3,7 @@ import { Link, useRevalidator } from "react-router";
 import type { Route } from "./+types/users";
 import { toApiError, users } from "~/services/admin";
 import type { Role, StaffUser } from "~/types/admin";
-import { Badge, Button, ErrorNote, Field, Input, PageHeader, Select, Sheet, useToast } from "~/components/admin/ui";
+import { Badge, Button, ErrorNote, Field, Input, PageHeader, Select, Sheet, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
 import { adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import { useCan, useMe } from "./layout";
 import { Trans } from "react-i18next";
@@ -36,6 +36,7 @@ export default function Users({ loaderData }: Route.ComponentProps) {
   const me = useMe();
   const writable = useCan()("users:write");
   const toast = useToast();
+  const confirm = useConfirm();
   const { t, fmt } = useAdminI18n();
   const labels = useLabels();
   const revalidator = useRevalidator();
@@ -99,7 +100,7 @@ export default function Users({ loaderData }: Route.ComponentProps) {
     }
   };
   const reset = async (u: StaffUser) => {
-    if (!window.confirm(t("users.resetConfirm", { name: u.name }))) return;
+    if (!(await confirm({ title: t("users.resetConfirm", { name: u.name }), danger: true, confirmLabel: t("users.newPassword") }))) return;
     try {
       const { temporaryPassword } = await users.resetPassword(u.id);
       setTemp({ name: u.name, username: u.username, password: temporaryPassword });
@@ -110,7 +111,7 @@ export default function Users({ loaderData }: Route.ComponentProps) {
   };
 
   const resetTotp = async (u: StaffUser) => {
-    if (!window.confirm(t("users.totpConfirm", { name: u.name }))) return;
+    if (!(await confirm({ title: t("users.totpConfirm", { name: u.name }), body: t("users.totpBody"), danger: true, confirmLabel: t("users.remove2fa") }))) return;
     try {
       await users.resetTotp(u.id);
       toast("success", t("users.totpDone"));
@@ -219,8 +220,10 @@ export default function Users({ loaderData }: Route.ComponentProps) {
       <Sheet
         open={creating}
         onClose={() => setCreating(false)}
+        dirty={createDirty}
+        busy={busy}
         title={t("users.new")}
-        footer={<><Button onClick={() => setCreating(false)}>{t("common.cancel")}</Button><Button variant="primary" busy={busy} pristine={!createDirty} onClick={create}>{t("users.create")}</Button></>}
+        footer={<><SheetCancel /><Button variant="primary" busy={busy} pristine={!createDirty} onClick={create}>{t("users.create")}</Button></>}
       >
         <div className="grid gap-4">
           {error && <ErrorNote>{error}</ErrorNote>}
@@ -235,8 +238,10 @@ export default function Users({ loaderData }: Route.ComponentProps) {
       <Sheet
         open={details !== null}
         onClose={() => setDetails(null)}
+        dirty={detailsDirty}
+        busy={busy}
         title={details ? t("users.editTitle", { name: details.name }) : ""}
-        footer={<><Button onClick={() => setDetails(null)}>{t("common.cancel")}</Button><Button variant="primary" busy={busy} pristine={!detailsDirty} onClick={saveDetails}>{t("common.save")}</Button></>}
+        footer={<><SheetCancel /><Button variant="primary" busy={busy} pristine={!detailsDirty} onClick={saveDetails}>{t("common.save")}</Button></>}
       >
         {details && (
           <div className="grid gap-4">

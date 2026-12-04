@@ -3,11 +3,12 @@ import { Form, Link, useNavigation, useSearchParams } from "react-router";
 import type { Route } from "./+types/orders";
 import { delivery, orders } from "~/services/admin";
 import { formatAlgerianMobile } from "~/lib/phone";
-import { Badge, Button, EmptyState, Input, Num, PageHeader, Select, cx, buttonClass } from "~/components/admin/ui";
+import { Badge, Button, EmptyState, Input, Num, PageHeader, Select, cx, buttonClass, tabBarClass, tabClass, useActiveInView } from "~/components/admin/ui";
 import { IN_FLIGHT, STATUS_TONE } from "~/components/admin/labels";
 import { adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import type { OrderStatus } from "~/types/admin";
 import { useCan } from "./layout";
+import { CallbackBadge } from "~/components/admin/call-form";
 
 export const meta: Route.MetaFunction = () => adminTitle("orders.title");
 
@@ -38,6 +39,7 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
       ? t("orders.inFlight")
       : group.map((s) => labels.orderStatus(s)).join(t("common.listSep"))
     : "";
+  const statusBarRef = useActiveInView<HTMLElement>(status);
   const all = Object.values(list.statusCounts).reduce((a, b) => a + (b ?? 0), 0);
   const filtered = FILTERS.some((k) => k !== "page" && k !== "status" && params.get(k));
 
@@ -57,9 +59,6 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
         description={<span className="num">{t(filtered || status ? "orders.countFiltered" : "orders.count", { count: list.total })}</span>}
         actions={
           <>
-            <Link to="/admin/commandes/a-confirmer" className={buttonClass("primary")}>
-              {t("orders.queue")}{list.statusCounts.NOUVELLE ? <span className="num ms-2 opacity-80">{list.statusCounts.NOUVELLE}</span> : null}
-            </Link>
             {can("orders:write") && (
               <a href={orders.exportUrl(exportParams)} download className={buttonClass("secondary")}>
                 {t("orders.export")}
@@ -69,7 +68,7 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
         }
       />
 
-      <nav aria-label={t("orders.status")} className="border-trait mb-4 flex gap-1 overflow-x-auto border-b">
+      <nav ref={statusBarRef} aria-label={t("orders.status")} className={cx(tabBarClass, "mb-4")}>
         {TABS.map((s) => {
           const n = s ? (list.statusCounts[s] ?? 0) : all;
           const active = status === s;
@@ -79,16 +78,14 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
               type="button"
               onClick={() => setParam("status", s)}
               aria-current={active ? "page" : undefined}
-              className={cx(
-                "-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors",
-                active ? "border-accent text-encre font-semibold" : "text-encre-2 hover:text-encre border-transparent",
-              )}
+              data-active={active && !group}
+              className={tabClass(active)}
             >
               {s ? labels.orderStatus(s) : t("orders.allStatuses")} <span className="num text-encre-2 text-xs">{n}</span>
             </button>
             {/* The group sits right after « Tous », so it is in view on a phone. */}
             {!s && group && (
-              <span aria-current="page" className="border-accent text-encre -mb-px border-b-2 px-3 py-2 text-sm font-semibold whitespace-nowrap">
+              <span aria-current="page" data-active className={tabClass(true)}>
                 {groupLabel} <span className="num text-encre-2 text-xs">{group.reduce((sum, x) => sum + (list.statusCounts[x] ?? 0), 0)}</span>
               </span>
             )}
@@ -165,6 +162,7 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
                     <span className="inline-flex flex-wrap items-center gap-1">
                       <Badge tone={STATUS_TONE[o.status]}>{labels.orderStatus(o.status)}</Badge>
                       {o.isFlaggedDuplicate && <Badge tone="danger">{t("orders.duplicate")}</Badge>}
+                      {o.nextCallAt && <CallbackBadge at={o.nextCallAt} />}
                       {o.status === "NOUVELLE" && o.calls > 0 && <span className="num text-encre-2 text-xs">{t("orders.calls", { count: o.calls })}</span>}
                     </span>
                   </td>

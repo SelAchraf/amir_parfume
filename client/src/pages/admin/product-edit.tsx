@@ -1,11 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useBlocker, useNavigate } from "react-router";
+import { Link, useBlocker, useLocation, useNavigate, useSearchParams, type ShouldRevalidateFunctionArgs } from "react-router";
 import { Trans } from "react-i18next";
 import type { Route } from "./+types/product-edit";
 import { catalog, toApiError, type ApiError } from "~/services/admin";
 import type { Attribute, Note, NoteLayer, ProductDetail, ProductImage, ProductInput, VariantInput } from "~/types/admin";
 import { discountPercent } from "~/lib/format";
-import { Badge, Button, Check, Counter, ErrorNote, Field, Input, Num, PageHeader, Panel, Select, Textarea, cx, useToast } from "~/components/admin/ui";
+import { Badge, Button, Check, Counter, ErrorNote, Field, Input, Num, PageHeader, Panel, Select, Textarea, cx, sectionPanelProps, SectionTabs, useConfirm, useLeaveGuard, useToast, type SectionTab } from "~/components/admin/ui";
 import { CONCENTRATION_KEYS, GENDER_KEYS, LAYER_KEYS, PRODUCT_STATUS_KEYS, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import { BarcodeInput } from "~/components/admin/barcode-input";
 import { ImageManager } from "~/components/admin/image-manager";
@@ -21,6 +21,34 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
     params.id ? catalog.product(params.id) : Promise.resolve(null),
   ]);
   return { categories, brands, attributes, notes, product };
+}
+
+/** The editor's sections, in the bar's order, with their `?section=` value (D-057 brief, Phase 6). */
+const SECTIONS = ["informations", "contenances", "pyramide", "attributs", "photos"] as const;
+type Section = (typeof SECTIONS)[number];
+const isSection = (v: string | null): v is Section => SECTIONS.includes(v as Section);
+
+/** Which section a server error belongs to: from the field path when there is one, else from the message. */
+function sectionOfError(path: string | null, message: string): Section | null {
+  const p = (path ?? "").replace(/^body\./, "");
+  if (/^variants/.test(p) || (!p && /code-barres|SKU|Contenance/i.test(message))) return "contenances";
+  if (/^notes/.test(p) || (!p && /Note inconnue/i.test(message))) return "pyramide";
+  if (/^attributeValueIds/.test(p) || (!p && /attribut|Une seule valeur/i.test(message))) return "attributs";
+  if (/^(nameFr|nameAr|brandId|categoryId|gender|inspired|description)/.test(p) || (!p && /Catégorie|Marque|inspirer|Produit d’origine/i.test(message))) return "informations";
+  return null; // slug, status, SEO: the side column, always in view
+}
+
+/** Switching sections only changes `?section=`: no need to reload the product and the catalogue lists. */
+export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  if (currentUrl.pathname === nextUrl.pathname && currentUrl.search !== nextUrl.search) {
+    const strip = (u: URL) => {
+      const q = new URLSearchParams(u.search);
+      q.delete("section");
+      return q.toString();
+    };
+    if (strip(currentUrl) === strip(nextUrl)) return false;
+  }
+  return defaultShouldRevalidate;
 }
 
 const emptyVariant = (): VariantInput => ({
@@ -65,6 +93,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
   const can = useCan();
   const readOnly = !can("catalog:write");
   const toast = useToast();
+  const confirm = useConfirm();
   const navigate = useNavigate();
   const { t, fmt, pick } = useAdminI18n();
   const labels = useLabels();
@@ -77,12 +106,24 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
   const [busy, setBusy] = useState(false);
 
   const { dirty } = useDirty(saved, form);
+
+  // One form, one Save; the bar only chooses which part is shown (kept in the URL).
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const section: Section = isSection(params.get("section")) ? (params.get("section") as Section) : "informations";
+  const goTo = (next: Section) => {
+    const q = new URLSearchParams(params);
+    if (next === "informations") q.delete("section");
+    else q.set("section", next);
+    setParams(q, { replace: true, preventScrollReset: true });
+  };
+  const errorsBySection = new Map<Section, number>();
+  if (error) {
+    const found = error.details?.length ? error.details.map((d) => sectionOfError(d.path, d.message)) : [sectionOfError(null, error.message)];
+    for (const sec of found) if (sec) errorsBySection.set(sec, (errorsBySection.get(sec) ?? 0) + 1);
+  }
   const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !busy && currentLocation.pathname !== nextLocation.pathname);
-  useEffect(() => {
-    if (blocker.state !== "blocked") return;
-    if (window.confirm(t("common.leaveUnsaved"))) blocker.proceed();
-    else blocker.reset();
-  }, [blocker, t]);
+  useLeaveGuard(blocker);
   useEffect(() => {
     const onUnload = (e: BeforeUnloadEvent) => { if (dirty) e.preventDefault(); };
     window.addEventListener("beforeunload", onUnload);
@@ -103,17 +144,21 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
       setForm(next);
       setSaved(next);
       toast("success", t(product ? "productEdit.saved" : "productEdit.created"));
-      if (!product) navigate(`/admin/produits/${result.id}`, { replace: true });
+      if (!product) navigate(`/admin/produits/${result.id}${location.search}`, { replace: true });
     } catch (err) {
-      setError(toApiError(err));
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      const e = toApiError(err);
+      setError(e);
+      // Show the first section that has a problem.
+      const first = SECTIONS.find((sec) => (e.details?.length ? e.details.some((d) => sectionOfError(d.path, d.message) === sec) : sectionOfError(null, e.message) === sec));
+      if (first) goTo(first);
+      window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     } finally {
       setBusy(false);
     }
   };
 
   const remove = async () => {
-    if (!product || !window.confirm(t("productEdit.deleteConfirm", { name: pick(product.nameFr, product.nameAr) }))) return;
+    if (!product || !(await confirm({ title: t("productEdit.deleteConfirm", { name: pick(product.nameFr, product.nameAr) }), danger: true, confirmLabel: t("common.delete") }))) return;
     try {
       await catalog.deleteProduct(product.id);
       setSaved(form);
@@ -126,6 +171,15 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
 
   const brandName = brands.find((b) => b.id === form.brandId)?.name ?? "";
   const seoTitleFallback = `${form.nameFr} – ${brandName} | Amir Parfume`;
+  // « Rempli » only says that the section has its content, never a progress score.
+  const tabs: SectionTab<Section>[] = [
+    { id: "informations", label: t("productEdit.info"), done: !!(form.nameFr.trim() && form.nameAr?.trim() && form.descriptionFr?.trim() && form.descriptionAr?.trim()) },
+    { id: "contenances", label: t("productEdit.variants"), done: form.variants.length > 0 && form.variants.every((v) => v.priceDa > 0) },
+    { id: "pyramide", label: t("productEdit.pyramid"), done: LAYER_KEYS.some((l) => form.notes[l].length > 0) },
+    { id: "attributs", label: t("productEdit.attributes"), done: form.attributeValueIds.length > 0 },
+    { id: "photos", label: t("productEdit.photos"), done: images.length > 0 },
+  ].map((x) => ({ ...x, errors: errorsBySection.get(x.id as Section) }) as SectionTab<Section>);
+  const panel = (id: Section) => sectionPanelProps("product", id, section);
 
   return (
     <form onSubmit={save} className="pb-24" noValidate>
@@ -156,7 +210,9 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
       {readOnly && <p className="bg-avis-fond text-avis mb-4 rounded-xs px-4 py-2.5 text-sm">{t("common.readOnly")}</p>}
 
       <fieldset disabled={readOnly} className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="grid min-w-0 gap-6">
+        <div className="grid min-w-0 content-start gap-5">
+          <SectionTabs idBase="product" label={t("productEdit.sections")} tabs={tabs} active={section} onSelect={goTo} />
+          <div {...panel("informations")}>
           <Panel title={t("productEdit.info")}>
             <div className="grid gap-4 md:grid-cols-2">
               <Field label={t("common.nameFr")} required>{(id) => <Input id={id} dir="ltr" lang="fr" value={form.nameFr} onChange={(e) => set("nameFr", e.target.value)} />}</Field>
@@ -183,7 +239,9 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
               </Field>
             </div>
           </Panel>
+          </div>
 
+          <div {...panel("contenances")}>
           <Panel
             title={t("productEdit.variants")}
             description={t("productEdit.variantsHint")}
@@ -247,7 +305,9 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
               })}
             </div>
           </Panel>
+          </div>
 
+          <div {...panel("pyramide")}>
           <Panel title={t("productEdit.pyramid")} description={<Trans t={t} i18nKey="productEdit.pyramidHint" components={[<Link key="l" to="/admin/notes" />]} />}>
             <div className="grid gap-4 md:grid-cols-3">
               {LAYER_KEYS.map((layer) => (
@@ -255,7 +315,9 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
               ))}
             </div>
           </Panel>
+          </div>
 
+          <div {...panel("attributs")}>
           <Panel title={t("productEdit.attributes")} description={t("productEdit.attributesHint")}>
             <div className="grid gap-5">
               {attributes.map((a) => (
@@ -263,7 +325,9 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
               ))}
             </div>
           </Panel>
+          </div>
 
+          <div {...panel("photos")}>
           <Panel title={t("productEdit.photos")}>
             {product ? (
               <ImageManager productId={product.id} images={images} onChange={setImages} disabled={readOnly} />
@@ -271,6 +335,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
               <p className="text-encre-2 text-sm">{t("productEdit.photosFirst")}</p>
             )}
           </Panel>
+          </div>
         </div>
 
         <div className="grid content-start gap-6">

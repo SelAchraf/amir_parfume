@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useBlocker, useRevalidator } from "react-router";
 import type { Route } from "./+types/delivery";
 import { delivery, toApiError } from "~/services/admin";
-import { Button, Input, PageHeader, Select, cx, useToast } from "~/components/admin/ui";
+import { Button, Input, PageHeader, Select, cx, useLeaveGuard, useToast } from "~/components/admin/ui";
 import type { Wilaya } from "~/types/admin";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 
@@ -41,11 +41,7 @@ export default function Delivery({ loaderData }: Route.ComponentProps) {
 
   // Leaving with unsaved fees asks first.
   const blocker = useBlocker(({ currentLocation, nextLocation }) => dirtyCodes.length > 0 && currentLocation.pathname !== nextLocation.pathname);
-  useEffect(() => {
-    if (blocker.state !== "blocked") return;
-    if (window.confirm(t("delivery.leave"))) blocker.proceed();
-    else blocker.reset();
-  }, [blocker, t]);
+  useLeaveGuard(blocker, t("delivery.leave"));
 
   const saveAll = async () => {
     setBusy(true);

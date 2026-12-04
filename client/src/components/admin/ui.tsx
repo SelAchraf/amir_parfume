@@ -1,5 +1,7 @@
-import { createContext, useCallback, useContext, useId, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
+import type { Blocker } from "react-router";
 import { useAdminI18n } from "./i18n";
+import { useModalLayer } from "./use-modal-layer";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -216,6 +218,96 @@ export function Panel({ title, description, children, className, actions }: { ti
   );
 }
 
+// ─────────── Tab bar: the orders status bar and the product editor's sections share one look ───────────
+/**
+ * A row of tabs on a hairline: the active one is underlined in the accent. On a phone the row scrolls
+ * sideways with snap points; in RTL it starts at the right (logical flex order).
+ */
+export const tabBarClass =
+  "border-trait flex snap-x snap-proximity gap-1 overflow-x-auto overscroll-x-contain border-b [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+export const tabClass = (active: boolean) =>
+  cx(
+    "-mb-px inline-flex h-11 shrink-0 snap-center items-center gap-1.5 border-b-2 px-3 text-sm whitespace-nowrap transition-colors duration-150 ease-expo focus-visible:outline-offset-[-4px]",
+    active ? "border-accent text-encre font-semibold" : "text-encre-2 hover:text-encre hover:border-trait-fort border-transparent",
+  );
+
+/** Keeps the active tab in view inside a sideways-scrolling bar (on load and on every change). */
+export function useActiveInView<T extends HTMLElement>(active: string) {
+  const barRef = useRef<T>(null);
+  useEffect(() => {
+    const bar = barRef.current;
+    const el = bar?.querySelector<HTMLElement>("[data-active=true]");
+    if (!bar || !el || bar.scrollWidth <= bar.clientWidth) return;
+    // Centre it (the snap points are centres too, so snapping does not pull it back out of view).
+    const b = bar.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    bar.scrollBy({ left: r.left + r.width / 2 - (b.left + b.width / 2), behavior: "instant" });
+  }, [active]);
+  return barRef;
+}
+
+export type SectionTab<K extends string> = { id: K; label: string; errors?: number; done?: boolean };
+
+/**
+ * Tabs that switch between parts of one page (WAI-ARIA tablist): one tab stop, arrows move and
+ * select (mirrored in RTL), Home and End go to the ends. Panels use `sectionPanelProps`.
+ */
+export function SectionTabs<K extends string>({ idBase, label, tabs, active, onSelect }: { idBase: string; label: string; tabs: SectionTab<K>[]; active: K; onSelect: (id: K) => void }) {
+  const { t } = useAdminI18n();
+  const barRef = useActiveInView<HTMLDivElement>(active);
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const i = tabs.findIndex((x) => x.id === active);
+    const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
+    const next = rtl ? "ArrowLeft" : "ArrowRight";
+    const prev = rtl ? "ArrowRight" : "ArrowLeft";
+    const j = e.key === next ? (i + 1) % tabs.length : e.key === prev ? (i - 1 + tabs.length) % tabs.length : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
+    const to = tabs[j];
+    if (!to) return;
+    e.preventDefault();
+    onSelect(to.id);
+    document.getElementById(`${idBase}-tab-${to.id}`)?.focus();
+  };
+  return (
+    <div ref={barRef} role="tablist" aria-label={label} className={tabBarClass} onKeyDown={onKeyDown}>
+      {tabs.map((x) => {
+        const on = x.id === active;
+        return (
+          <button
+            key={x.id}
+            id={`${idBase}-tab-${x.id}`}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            aria-controls={`${idBase}-panel-${x.id}`}
+            tabIndex={on ? 0 : -1}
+            data-active={on}
+            onClick={() => onSelect(x.id)}
+            className={tabClass(on)}
+          >
+            {x.label}
+            {x.errors ? (
+              <span className="bg-alerte text-nacre num inline-grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[11px] leading-none font-bold">
+                {x.errors}
+                <span className="sr-only">{t("common.errorsIn", { count: x.errors })}</span>
+              </span>
+            ) : x.done ? (
+              <svg viewBox="0 0 16 16" className="text-succes size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label={t("common.filled")}>
+                <path d="m3.5 8.5 3 3 6-7" />
+              </svg>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+export const sectionPanelProps = (idBase: string, id: string, active: string) => ({
+  id: `${idBase}-panel-${id}`,
+  role: "tabpanel" as const,
+  "aria-labelledby": `${idBase}-tab-${id}`,
+  hidden: id !== active,
+});
+
 // Status tones (D-052): each one its own hue, none of them the rose accent, so "error" never reads as "brand".
 const BADGE = {
   neutral: "bg-papier text-encre-2 border-trait",
@@ -246,35 +338,161 @@ export function ErrorNote({ children }: { children: ReactNode }) {
   );
 }
 
-// ─────────── Side sheet (native <dialog>, focus trapped by the browser) ───────────
-export function Sheet({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
+// ─────────── Modal layers: side sheet and confirm dialog (native <dialog>, see use-modal-layer) ───────────
+const SheetCtx = createContext<() => void>(() => undefined);
+/** Inside a sheet: closes it the same way as « Fermer » (asks first when the form has changes). */
+export const useSheetClose = () => useContext(SheetCtx);
+
+type SheetProps = {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+  footer?: ReactNode;
+  /** The form has unsaved input: closing asks « Abandonner les modifications ? » first. */
+  dirty?: boolean;
+  /** A save is running: the sheet stays open. */
+  busy?: boolean;
+};
+
+export function Sheet(props: SheetProps) {
+  return props.open ? <SheetPanel {...props} /> : null;
+}
+
+function SheetPanel({ onClose, title, children, footer, dirty, busy }: SheetProps) {
   const { t } = useAdminI18n();
+  const confirm = useConfirm();
   const ref = useRef<HTMLDialogElement>(null);
-  const setRef = useCallback(
-    (el: HTMLDialogElement | null) => {
-      ref.current = el;
-      if (el && open && !el.open) el.showModal();
-      if (el && !open && el.open) el.close();
-    },
-    [open],
-  );
-  if (!open) return null;
+  const asking = useRef(false);
+  const requestClose = useCallback(async () => {
+    if (busy || asking.current) return;
+    if (dirty) {
+      asking.current = true;
+      const ok = await confirm(DISCARD(t));
+      asking.current = false;
+      if (!ok) return;
+    }
+    onClose();
+  }, [busy, dirty, confirm, onClose, t]);
+  useModalLayer(ref, () => void requestClose());
+  const titleId = useId();
   return (
     <dialog
-      ref={setRef}
-      onClose={onClose}
-      aria-label={title}
+      ref={ref}
+      aria-labelledby={titleId}
       className="admin bg-nacre text-encre fixed inset-y-0 inset-e-0 inset-s-auto m-0 h-dvh max-h-none w-[min(560px,100vw)] max-w-none p-0 shadow-[0_0_40px_color-mix(in_oklab,var(--color-prune)_16%,transparent)] backdrop:bg-prune/40"
     >
-      <div className="flex h-full flex-col">
-        <header className="border-trait flex items-center justify-between border-b px-6 py-4">
-          <h2 className="text-lg font-bold">{title}</h2>
-          <Button variant="ghost" size="sm" onClick={onClose}>
-            {t("common.close")}
-          </Button>
-        </header>
-        <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
-        {footer && <footer className="border-trait flex justify-end gap-2 border-t px-6 py-4">{footer}</footer>}
+      <SheetCtx.Provider value={() => void requestClose()}>
+        <div className="flex h-full flex-col">
+          <header className="border-trait flex items-center justify-between gap-4 border-b px-6 py-4">
+            <h2 id={titleId} className="text-lg font-bold">{title}</h2>
+            <Button variant="ghost" size="sm" disabled={busy} onClick={() => void requestClose()}>
+              {t("common.close")}
+            </Button>
+          </header>
+          <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+          {footer && <footer className="border-trait flex justify-end gap-2 border-t px-6 py-4">{footer}</footer>}
+        </div>
+      </SheetCtx.Provider>
+    </dialog>
+  );
+}
+
+/** A footer « Annuler » for a sheet: same path as « Fermer », so unsaved input is never dropped silently. */
+export function SheetCancel({ children, variant }: { children?: ReactNode; variant?: Variant }) {
+  const { t } = useAdminI18n();
+  const close = useSheetClose();
+  return (
+    <Button variant={variant} onClick={close}>
+      {children ?? t("common.cancel")}
+    </Button>
+  );
+}
+
+export type ConfirmOptions = {
+  title: string;
+  body?: ReactNode;
+  /** Label of the confirming button (default « Confirmer »). */
+  confirmLabel?: string;
+  /** Label of the button that keeps things as they are (default « Annuler »). */
+  cancelLabel?: string;
+  /** Destructive action: the confirming button uses the danger style. */
+  danger?: boolean;
+};
+type Ask = (o: ConfirmOptions) => Promise<boolean>;
+const ConfirmCtx = createContext<Ask>(async (o) => window.confirm(o.title));
+/** `await confirm({ title })`: true when confirmed; Escape, an outside click and « Annuler » give false. */
+export const useConfirm = () => useContext(ConfirmCtx);
+
+const DISCARD = (t: ReturnType<typeof useAdminI18n>["t"]): ConfirmOptions => ({
+  title: t("common.discard.title"),
+  body: t("common.discard.body"),
+  confirmLabel: t("common.discard.confirm"),
+  cancelLabel: t("common.discard.keep"),
+  danger: true,
+});
+/** The question asked before unsaved input is dropped (sheets, leaving a page). */
+export function useConfirmDiscard() {
+  const { t } = useAdminI18n();
+  const confirm = useConfirm();
+  return useCallback((body?: string) => confirm({ ...DISCARD(t), ...(body ? { body } : {}) }), [confirm, t]);
+}
+
+/** Leaving a page with unsaved input (`useBlocker`) asks the same question, in the same dialog. */
+export function useLeaveGuard(blocker: Blocker, body?: string) {
+  const ask = useConfirmDiscard();
+  const asking = useRef(false);
+  useEffect(() => {
+    if (blocker.state !== "blocked" || asking.current) return;
+    asking.current = true;
+    void ask(body).then((ok) => {
+      asking.current = false;
+      if (ok) blocker.proceed();
+      else blocker.reset();
+    });
+  }, [blocker, ask, body]);
+}
+
+export function ConfirmProvider({ children }: { children: ReactNode }) {
+  const [req, setReq] = useState<{ o: ConfirmOptions; resolve: (ok: boolean) => void; id: number } | null>(null);
+  const ask = useCallback<Ask>((o) => new Promise((resolve) => setReq((prev) => {
+    prev?.resolve(false);
+    return { o, resolve, id: Date.now() };
+  })), []);
+  const finish = (ok: boolean) => {
+    if (!req) return;
+    req.resolve(ok);
+    setReq(null);
+  };
+  return (
+    <ConfirmCtx.Provider value={ask}>
+      {children}
+      {req && <ConfirmDialog key={req.id} {...req.o} onDone={finish} />}
+    </ConfirmCtx.Provider>
+  );
+}
+
+function ConfirmDialog({ title, body, confirmLabel, cancelLabel, danger, onDone }: ConfirmOptions & { onDone: (ok: boolean) => void }) {
+  const { t } = useAdminI18n();
+  const ref = useRef<HTMLDialogElement>(null);
+  useModalLayer(ref, () => onDone(false));
+  const id = useId();
+  return (
+    <dialog
+      ref={ref}
+      role="alertdialog"
+      aria-labelledby={`${id}-t`}
+      aria-describedby={body ? `${id}-b` : undefined}
+      className="admin bg-nacre text-encre border-trait m-auto w-[min(440px,calc(100vw-2rem))] max-w-none rounded-xs border p-0 shadow-[0_16px_48px_color-mix(in_oklab,var(--color-prune)_22%,transparent)] backdrop:bg-prune/40"
+    >
+      <div className="grid gap-2 px-6 pt-5 pb-4">
+        <h2 id={`${id}-t`} className="text-[17px] leading-snug font-bold text-pretty">{title}</h2>
+        {body && <p id={`${id}-b`} className="text-encre-2 text-sm text-pretty">{body}</p>}
+      </div>
+      {/* « Annuler » first, so the browser focuses the safe choice when the dialog opens. */}
+      <div className="border-trait flex flex-wrap justify-end gap-2 border-t px-6 py-4">
+        <Button onClick={() => onDone(false)}>{cancelLabel ?? t("common.cancel")}</Button>
+        <Button variant={danger ? "danger" : "primary"} onClick={() => onDone(true)}>{confirmLabel ?? t("common.confirm")}</Button>
       </div>
     </dialog>
   );

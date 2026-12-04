@@ -42,6 +42,12 @@ export function Receipt({ data, a4 = false }: { data: ReceiptData; a4?: boolean 
         ))}
       </ul>
       <hr className="my-[1.5mm] border-t border-black" />
+      {sale.discountDa > 0 && (
+        <>
+          <p className="num flex justify-between"><span>Sous-total</span><span>{formatDA(sale.subtotalDa)}</span></p>
+          <p className="num flex justify-between"><span>Remise</span><span>−{formatDA(sale.discountDa)}</span></p>
+        </>
+      )}
       <p className="num flex justify-between text-[1.35em] font-bold"><span>TOTAL</span><span>{formatDA(sale.totalDa)}</span></p>
       <p className="num flex justify-between"><span>Espèces reçues</span><span>{formatDA(sale.amountReceivedDa ?? sale.totalDa)}</span></p>
       <p className="num flex justify-between font-semibold"><span>Rendu</span><span>{formatDA(sale.changeDa)}</span></p>

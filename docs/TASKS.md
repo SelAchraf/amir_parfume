@@ -46,7 +46,7 @@
 - [x] Phone blacklist (page and per-order button)
 - [x] Stock: list with low / out / reserved filters, adjustments (reception, return, breakage, count) that can never drop below reserved units, movement history, low-stock thresholds; CSV product import with dry run (D-041)
 - [x] Delivery fees editor (69 wilayas, inline + bulk set / ± DA / enable / delays), store settings (store info + legal ids, hours incl. closed days, socials, announcement, order rules, receipt width), CMS editor (sanitize on write, fixed system pages)
-- [ ] **Owner:** review on `pnpm dev` → `/admin/commandes/a-confirmer` (place a test order on the shop first), `/admin/stock`, `/admin/livraison`, `/admin/reglages`, `/admin/pages`; fill in RC / NIF / NIS / AI if invoices are needed; relire the six seeded pages
+- [ ] **Owner:** review on `pnpm dev` → `/admin/commandes?status=NOUVELLE` (the call queue page was removed by D-057; place a test order on the shop first), `/admin/stock`, `/admin/livraison`, `/admin/reglages`, `/admin/pages`; fill in RC / NIF / NIS / AI if invoices are needed; relire the six seeded pages
 - Users were already done in Phase 3. Next: Phase 6 (POS).
 
 ## Phase 6 — POS « Vente boutique » ✅ (awaiting owner review)
@@ -125,7 +125,9 @@
 - [x] **Phase 3:** dashboard KPI cards are full-card links to filtered lists (orders `?status=` takes several statuses), custom dates inline at 40 px, « Voir tous les stocks bas »
 - [ ] **Owner:** review Phase 3 on `pnpm dev`: click each of the four cards on the dashboard, « Dates… » (desktop and phone width), and the link under « Stock bas »
 - [x] **Phase 4:** « À confirmer » leaves the sidebar (the call queue page stays); the count badge sits on « Commandes », which stays active on every orders page; title count, chime and banner unchanged (D-055)
-- [ ] **Owner:** review Phase 4 on `pnpm dev`: the sidebar (expanded and folded), the badge on « Commandes », a new order arriving (chime, tab title, banner), and the « File d’appels » button on the orders page
+- [ ] **Owner:** review Phase 4 on `pnpm dev`: the sidebar (expanded and folded), the badge on « Commandes », a new order arriving (chime, tab title, banner), and the « File d’appels » button on the orders page *(button and page removed in Phase 6, D-057)*
 - [x] **Phase 5:** catalogue tables share one row model (whole row opens the sheet, keyboard-ready); brand logos; attributes table with value chips and product counts; notes table with images (migration `note_image`, upload + remove endpoints, D-056); phone header no longer stretches on short pages
 - [ ] **Owner:** review Phase 5 on `pnpm dev`: categories, brands, attributes (the « … » chip, « Supprimer » on an attribute in use), notes (create one, then add and remove its image). Run `pnpm --filter server db:migrate` first if the dev database predates this phase
+- [x] **Phase 6:** modals close on an outside click and Escape (top layer only, focus back to the opener), with « Abandonner les modifications ? » for unsaved input and no close while saving; every `window.confirm` replaced by the same dialog. Call queue page removed, its call bar, WhatsApp, callback badge and number history moved to the order page (D-057). Manual discount at the till, DA or %, new `pos:discount` (D-058). Product edit in five section tabs synced with `?section=`. Products list prices and stock aligned at the end
+- [ ] **Owner:** review Phase 6 on `pnpm dev` (restart `pnpm dev` first, see PROGRESS): open and close a few sheets (click outside, Escape, change a field then close); an order « Nouvelle » (call button, WhatsApp, « À rappeler »); the banner link; a till sale with « Remise » in DA then in %, its ticket and « Ventes du jour »; a product's sections (break a size price, save); the products list in FR and AR. Decide whether vendeurs keep `pos:discount` or get a cap (D-058)
 

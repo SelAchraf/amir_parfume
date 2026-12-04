@@ -44,7 +44,7 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 
 ## D-009 — Order confirmation workflow
 - Statuses: `NOUVELLE → CONFIRMEE → PREPAREE → EXPEDIEE → LIVREE | RETOURNEE | ANNULEE`.
-- Call attempts are logged with an outcome (`PAS_DE_REPONSE`, `RAPPELER`, `CONFIRMEE`, `ANNULEE`, `FAUX_NUMERO`), a note, the agent and a time. The admin has a "To confirm" queue sorted by the next callback.
+- Call attempts are logged with an outcome (`PAS_DE_REPONSE`, `RAPPELER`, `CONFIRMEE`, `ANNULEE`, `FAUX_NUMERO`), a note, the agent and a time. The admin has a "To confirm" queue sorted by the next callback. *Changed by D-057: the queue page is gone; the order page carries the call workflow and the orders list filtered on « Nouvelle » shows each order's callback.*
 - Stock is reserved when the order is placed, released on Annulée or Retournée, and released automatically if the order is not confirmed after N days (configurable).
 
 ## D-010 — Returns
@@ -204,7 +204,7 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 
 ## D-043 — Counter sales (POS, Phase 6)
 - **What can be sold:** any active size of a product that is not deleted, online or not (a draft can already be on the shelf). Only unreserved units: `stock − reserved`. Units held by web orders are never sold at the counter. This is enforced by a guarded UPDATE, and two tills racing for the last unit are tested.
-- **The sale:** prices come from the catalogue, never from the till. It is recorded as an `Order` with `source BOUTIQUE`, `status LIVREE`, `paymentMethod CASH`, `deliveryMode PICKUP`, the seller, cash received and a `VENTE_BOUTIQUE` movement per line, in one transaction. Cash received must cover the total; an empty field means the exact amount. No discount at the till (D-008).
+- **The sale:** prices come from the catalogue, never from the till. It is recorded as an `Order` with `source BOUTIQUE`, `status LIVREE`, `paymentMethod CASH`, `deliveryMode PICKUP`, the seller, cash received and a `VENTE_BOUTIQUE` movement per line, in one transaction. Cash received must cover the total; an empty field means the exact amount. No discount at the till (D-008). *Amended by D-058: a manual discount per sale.*
 - **Walk-in customers are anonymous:** name and phone are optional. Anonymous sales store an empty phone, and the order page never links them to each other. Duplicate detection on web orders now only compares web orders.
 - **Returns:** an admin records « Retournée » on the sale, which puts the units back (D-038). A vendeur cannot.
 - **Visibility (D-015):** « Ventes du jour » shows a vendeur only their own sales; admins can switch to the whole shop. A vendeur can reprint only their own tickets.
@@ -294,6 +294,7 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - **Activity log:** action names, field names, status and role values are translated; the wording « من ← إلى » keeps the arrow pointing in the reading direction.
 
 ## D-055 — « À confirmer » leaves the sidebar; « Commandes » carries the count (2026-12-03)
+*Replaced by D-057: the call queue page is gone; the sidebar badge stays.*
 - **Updates D-016 and D-053.** Requested by the owner: one orders entry in the sidebar instead of two.
 - **Checked first:** `/admin/commandes/a-confirmer` is not just the orders list filtered on « Nouvelle ». It is the call workflow of D-009: one card per order with the call button, WhatsApp, the number's history, the call outcomes (`call-form.tsx`) that move the status, and « À rappeler » ordering. So the page stays; only its sidebar item goes (owner's choice).
 - **Decision:** the sidebar has « Commandes » only. It carries the count of orders to confirm, as a badge in the expanded sidebar and on the icon's corner in the rail. « Commandes » stays highlighted on every orders page (list, call queue, order detail). The count in the tab title, the new-order chime (mute switch in « Mon compte ») and the banner keep working as before, because they come from the admin layout (`useOrderAlerts`), not from the item.
@@ -306,3 +307,20 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - **Admin-only:** the shop's queries pick note fields explicitly (`slug`, `nameFr`, `nameAr`), so the picture never reaches the storefront. A test checks the public product response. Showing notes with pictures on product pages would be a separate decision (design, weight, licence of each picture).
 - **No scraping (D-014):** pictures come only from a manual upload by staff; nothing is fetched from another site.
 - **Attributes api:** the admin list now returns `productCount`, the number of distinct products using any value of the attribute (one SQL `COUNT(DISTINCT)`), used by the attributes table and by the delete guard.
+
+## D-057 — The call queue page is removed; the order page carries the call workflow (2026-12-04)
+- **Replaces D-055** (its sidebar part stays: one « Commandes » entry with the count badge). Requested by the owner: one place to confirm an order, not a list beside a queue.
+- **Removed:** the page `/admin/commandes/a-confirmer` (`order-queue.tsx`), its route, the « File d’appels » button on the orders page, `GET /admin/orders/queue` with `orders.queue()`, their tests and role-matrix case, and the `queue` translations.
+- **Moved to the order page** (`order.tsx`), because it only existed on the queue: the large « Appeler 0661 … » button (48 px, `tel:`), the WhatsApp button with the order number in the message, the « À rappeler » badge (red when the time has come, amber before) in the header and above the call outcomes, and the number's history line (first order, or other orders · delivered · returned in red · cancelled). The api's order detail now returns `phoneHistory` and `nextCallAt` (the latest « À rappeler » slot while the order is « Nouvelle »).
+- **Already on the order page:** the call outcomes that move the status (`call-form.tsx`: confirmed, no answer, call back with the slot picker, cancelled with a reason, wrong number), the plain `tel:` and WhatsApp links in the customer block, the call history in the timeline, the list of other orders with the same number, the customer note.
+- **On the orders list:** rows of « Nouvelle » orders show the same « À rappeler » badge (`nextCallAt` on each row), so the list filtered on « Nouvelle » is the new queue. The order of D-009 (callbacks due first) is no longer a separate view: the list stays sorted by date.
+- **Links that opened the queue** now open `/admin/commandes?status=NOUVELLE`: the new-order banner (« Voir les commandes à confirmer ») and the dashboard card. The badge, the count in the tab title and the chime are unchanged.
+
+## D-058 — Manual discount at the till (2026-12-04)
+- **Amends D-043** (« no discount at the till »). **D-008 stays deferred:** no promotions, codes or automatic rules, and web orders keep `discountDa = 0`.
+- **What it is:** one discount per counter sale, typed by the seller: an amount in DA or a percentage of the subtotal (« Remise », with a DA / % switch). The till shows subtotal → remise → total live and checks the field inline (whole number, not negative, 100 % at most, not more than the subtotal). Cash received and change use the discounted total.
+- **Server:** the sale body takes `discount: { type: "AMOUNT" | "PERCENT", value: int }` (Zod: 0 to 10 000 000 DA or 0 to 100 %). The server recomputes the subtotal from the catalogue, then the discount: a percentage is rounded down to the dinar; an amount above the subtotal is refused (400), never silently capped. It stores `Order.discountDa`, and `totalDa = subtotal − discount`. No total sent by the till is read. The audit entry `pos.sale` carries `subtotalDa`, `totalDa` and `discount { type, value, amountDa }`.
+- **Permission:** a new `pos:discount`. Default: every role that can sell has it (super admin, admin, vendeur), with no cap, and every discount is in the activity log. Proposal for the owner: if vendeurs should not discount, or only up to a limit (say 10 %), remove `pos:discount` from VENDEUR in `roles.ts` (the field then disappears from their till and the server answers 403), or ask for a cap per role, which would be a small follow-up.
+- **Shown on:** the ticket (Sous-total, Remise, Total), the till's done screen, « Ventes du jour », the order page, the invoice print, and the orders CSV (new « Remise (DA) » column).
+- **Dashboard:** takings, the series, by source, by seller, the web funnel and the comparison with the previous period use the net amount (subtotal − discount). Best sellers stay counted at catalogue price (units and gross sales per product).
+

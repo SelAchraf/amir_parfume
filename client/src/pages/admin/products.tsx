@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Form, Link, useNavigation, useRevalidator, useSearchParams } from "react-router";
 import type { Route } from "./+types/products";
 import { catalog, toApiError } from "~/services/admin";
@@ -18,12 +18,16 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   return { list, categories, brands };
 }
 
-const priceRange = (p: ProductRow, money: (n: number) => string) => {
+/**
+ * « 1 200 DA – 3 600 DA »: each figure is its own LTR run. One run around the whole range let the
+ * Arabic unit (دج) reorder the second figure and drop its digit grouping in RTL.
+ */
+const PriceRange = ({ p, money }: { p: ProductRow; money: (n: number) => string }) => {
   const prices = p.variants.filter((v) => v.isActive).map((v) => v.priceDa);
-  if (!prices.length) return "—";
+  if (!prices.length) return <>—</>;
   const min = Math.min(...prices);
   const max = Math.max(...prices);
-  return min === max ? money(min) : `${money(min)} – ${money(max)}`;
+  return min === max ? <Num>{money(min)}</Num> : <><Num>{money(min)}</Num> – <Num>{money(max)}</Num></>;
 };
 
 /** Each one is also its label key under `products.bulk`. */
@@ -137,8 +141,8 @@ export default function Products({ loaderData }: Route.ComponentProps) {
                 <th className="px-3 py-2.5 text-start font-semibold">{t("products.product")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("products.category")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("products.sizes")}</th>
-                <th className="px-3 py-2.5 text-end font-semibold">{t("products.price")}</th>
-                <th className="px-3 py-2.5 text-end font-semibold">{t("products.available")}</th>
+                <th className="px-3 py-2.5 text-end font-semibold whitespace-nowrap">{t("products.price")}</th>
+                <th className="px-3 py-2.5 text-end font-semibold whitespace-nowrap">{t("products.available")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("products.status")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("products.modified")}</th>
               </tr>
@@ -167,9 +171,12 @@ export default function Products({ loaderData }: Route.ComponentProps) {
                       </Link>
                     </td>
                     <td className="text-encre-2 px-3 py-2">{pick(p.category.nameFr, p.category.nameAr)} · {labels.gender(p.gender)}</td>
-                    <td className="text-encre-2 px-3 py-2"><Num>{p.variants.filter((v) => v.isActive).map((v) => fmt.size(v.size, v.sizeUnit)).join(" · ") || "—"}</Num></td>
-                    <td className="px-3 py-2 text-end whitespace-nowrap"><Num>{priceRange(p, fmt.money)}</Num></td>
-                    <td className={cx("num px-3 py-2 text-end font-semibold", low && "text-alerte")}>{avail}</td>
+                    <td className="text-encre-2 px-3 py-2">
+                      {p.variants.filter((v) => v.isActive).map((v, i) => <Fragment key={v.id}>{i > 0 && " · "}<Num className="whitespace-nowrap">{fmt.size(v.size, v.sizeUnit)}</Num></Fragment>)}
+                      {!p.variants.some((v) => v.isActive) && "—"}
+                    </td>
+                    <td className="num px-3 py-2 text-end whitespace-nowrap"><PriceRange p={p} money={fmt.money} /></td>
+                    <td className={cx("num px-3 py-2 text-end font-semibold whitespace-nowrap", low && "text-alerte")}>{avail}</td>
                     <td className="px-3 py-2"><Badge tone={p.status === "ACTIVE" ? "success" : p.status === "DRAFT" ? "warning" : "neutral"}>{labels.productStatus(p.status)}</Badge></td>
                     <td className="text-encre-2 px-3 py-2 text-xs whitespace-nowrap">{fmt.dateTime(p.updatedAt)}</td>
                   </tr>

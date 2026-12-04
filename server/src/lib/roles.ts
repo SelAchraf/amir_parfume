@@ -9,6 +9,8 @@ export const PERMISSIONS = [
   "dashboard:read",
   "dashboard:read_own",
   "pos:use",
+  /** A manual discount on a counter sale (D-058). */
+  "pos:discount",
   "orders:read",
   "orders:confirm",
   "orders:write",
@@ -30,7 +32,7 @@ const ADMIN_ALL = PERMISSIONS.filter((p) => p !== "dashboard:read_own");
 export const ROLE_PERMISSIONS: Record<Role, ReadonlySet<Permission>> = {
   SUPER_ADMIN: new Set(ADMIN_ALL),
   ADMIN: new Set(ADMIN_ALL),
-  VENDEUR: new Set<Permission>(["dashboard:read_own", "pos:use", "orders:read", "orders:confirm", "catalog:read", "stock:read"]),
+  VENDEUR: new Set<Permission>(["dashboard:read_own", "pos:use", "pos:discount", "orders:read", "orders:confirm", "catalog:read", "stock:read"]),
 };
 
 export const can = (role: Role, permission: Permission) => ROLE_PERMISSIONS[role].has(permission);

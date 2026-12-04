@@ -3,7 +3,7 @@ import { useRevalidator } from "react-router";
 import type { Route } from "./+types/attributes";
 import { catalog, toApiError } from "~/services/admin";
 import type { Attribute, AttributeValue } from "~/types/admin";
-import { Badge, Button, Check, EmptyState, ErrorNote, Field, Input, PageHeader, Select, Sheet, cx, useToast } from "~/components/admin/ui";
+import { Badge, Button, Check, EmptyState, ErrorNote, Field, Input, PageHeader, Select, Sheet, cx, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
 import { ABOVE, ROW, ROW_OPEN, RowActions, TABLE, TH } from "~/components/admin/catalog-table";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
@@ -21,6 +21,7 @@ type ValueDraft = Partial<AttributeValue> & { attributeId: string };
 export default function Attributes({ loaderData }: Route.ComponentProps) {
   const writable = useCan()("catalog:write");
   const toast = useToast();
+  const confirm = useConfirm();
   const { t, pick } = useAdminI18n();
   const revalidator = useRevalidator();
   const [attr, setAttr] = useState<AttrDraft | null>(null);
@@ -54,7 +55,7 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
     }
   };
   const del = async (label: string, fn: () => Promise<unknown>, close: () => void) => {
-    if (!window.confirm(t("common.deleteConfirm", { name: label }))) return;
+    if (!(await confirm({ title: t("common.deleteConfirm", { name: label }), danger: true, confirmLabel: t("common.delete") }))) return;
     try {
       await fn();
       close();
@@ -159,11 +160,13 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
       <Sheet
         open={attr !== null}
         onClose={() => setAttr(null)}
+        dirty={attrDirty}
+        busy={busy}
         title={attr?.id ? t("attributes.editTitle", { name: pick(attr.nameFr, attr.nameAr) }) : t("attributes.new")}
         footer={attr && (
           <>
             {attr.id && <Button variant="danger" className="me-auto" onClick={() => del(pick(attr.nameFr, attr.nameAr), () => catalog.deleteAttribute(attr.id as string), () => setAttr(null))}>{t("common.delete")}</Button>}
-            <Button onClick={() => setAttr(null)}>{t("common.cancel")}</Button>
+            <SheetCancel />
             <Button
               variant="primary"
               busy={busy}
@@ -194,11 +197,13 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
       <Sheet
         open={value !== null}
         onClose={() => setValue(null)}
+        dirty={valueDirty}
+        busy={busy}
         title={value?.id ? t("attributes.editTitle", { name: pick(value.labelFr, value.labelAr) }) : t("attributes.newValue")}
         footer={value && (
           <>
             {value.id && <Button variant="danger" className="me-auto" onClick={() => del(pick(value.labelFr, value.labelAr), () => catalog.deleteValue(value.id as string), () => setValue(null))}>{t("common.delete")}</Button>}
-            <Button onClick={() => setValue(null)}>{t("common.cancel")}</Button>
+            <SheetCancel />
             <Button
               variant="primary"
               busy={busy}

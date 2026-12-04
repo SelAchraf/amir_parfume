@@ -3,8 +3,8 @@ import { Link, useRevalidator } from "react-router";
 import type { Route } from "./+types/order";
 import { blacklist, catalog, delivery, orders, toApiError } from "~/services/admin";
 import { whatsappLink } from "~/lib/phone";
-import { Badge, Button, ErrorNote, Field, Input, Num, PageHeader, Panel, Select, Sheet, Textarea, cx, useToast, buttonClass } from "~/components/admin/ui";
-import { CallForm } from "~/components/admin/call-form";
+import { Badge, Button, ErrorNote, Field, Input, Num, PageHeader, Panel, Select, Sheet, Textarea, cx, useToast, buttonClass, SheetCancel } from "~/components/admin/ui";
+import { CallForm, CallbackBadge } from "~/components/admin/call-form";
 import { STATUS_TONE } from "~/components/admin/labels";
 import { adminT, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import type { Commune, OrderDetail, OrderStatus, ProductRow, Wilaya } from "~/types/admin";
@@ -42,6 +42,7 @@ export default function Order({ loaderData }: Route.ComponentProps) {
           <span className="flex flex-wrap items-center gap-2">
             <Badge tone={STATUS_TONE[o.status]}>{labels.orderStatus(o.status)}</Badge>
             {o.isFlaggedDuplicate && <Badge tone="danger">{t("order.duplicate")}</Badge>}
+            {o.nextCallAt && <CallbackBadge at={o.nextCallAt} />}
             <span className="num">{fmt.dateTime(o.createdAt)}</span> · {o.source === "WEB" ? t("order.fromWeb") : o.seller ? t("order.fromShopBy", { name: o.seller.name }) : t("order.fromShop")}
           </span>
         }
@@ -74,7 +75,21 @@ export default function Order({ loaderData }: Route.ComponentProps) {
           <Items order={o} editable={editableLines} onSaved={update} />
           {CALLABLE.includes(o.status) && can("orders:confirm") && (
             <Panel title={t("order.callTitle")} description={t("order.callHint")}>
-              <CallForm orderId={o.id} onDone={update} />
+              <div className="grid gap-4">
+                {o.phoneNormalized && (
+                  // The call itself (D-009, D-057): tap-to-call on a phone, WhatsApp with the order number.
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a href={`tel:${o.phoneNormalized}`} className={cx(buttonClass("primary", "lg"), "flex-1 sm:flex-none")}>
+                      {t("order.callNow")} <span className="num whitespace-nowrap" dir="ltr">{o.phoneDisplay}</span>
+                    </a>
+                    <a href={whatsappLink(o.phoneNormalized, t("order.customer.whatsapp", { number: o.number }))} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "lg")}>
+                      WhatsApp
+                    </a>
+                    {o.nextCallAt && <CallbackBadge at={o.nextCallAt} />}
+                  </div>
+                )}
+                <CallForm orderId={o.id} onDone={update} />
+              </div>
             </Panel>
           )}
           <Timeline order={o} />
@@ -435,7 +450,7 @@ function Customer({ order: o, editable, onSaved }: { order: OrderDetail; editabl
         </div>
         {o.note && (
           <div>
-            <dt className="text-encre-2 text-xs">{t("queue.customerNote")}</dt>
+            <dt className="text-encre-2 text-xs">{t("order.customer.note")}</dt>
             <dd className="bg-avis-fond rounded-xs px-3 py-2">{o.note}</dd>
           </div>
         )}
@@ -443,10 +458,12 @@ function Customer({ order: o, editable, onSaved }: { order: OrderDetail; editabl
       <Sheet
         open={open}
         onClose={() => setOpen(false)}
+        dirty={dirty}
+        busy={busy}
         title={t("order.customer.sheet")}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setOpen(false)}>{t("common.cancel")}</Button>
+            <SheetCancel variant="ghost" />
             <Button variant="primary" busy={busy} pristine={!dirty} onClick={save} disabled={!draft.communeId}>{t("common.save")}</Button>
           </>
         }
@@ -491,7 +508,7 @@ function Customer({ order: o, editable, onSaved }: { order: OrderDetail; editabl
           <Field label={t("order.customer.fee")} hint={t("order.customer.feeHint")}>
             {(id, d) => <Input id={id} aria-describedby={d} type="number" min={0} className="num" value={draft.fee} onChange={(e) => setDraft({ ...draft, fee: e.target.value })} />}
           </Field>
-          <Field label={t("queue.customerNote")}>{(id) => <Textarea id={id} rows={2} className="min-h-0" value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} />}</Field>
+          <Field label={t("order.customer.note")}>{(id) => <Textarea id={id} rows={2} className="min-h-0" value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} />}</Field>
         </div>
       </Sheet>
     </Panel>
@@ -534,6 +551,22 @@ function Shipment({ order: o, editable, onSaved }: { order: OrderDetail; editabl
   );
 }
 
+// ───────────── Calls: callback and the number's history ─────────────
+
+/** What this number did before: orders, delivered, returned (in red: the agent should know), cancelled. */
+function PhoneHistoryLine({ history: h }: { history: OrderDetail["phoneHistory"] }) {
+  const { t } = useAdminI18n();
+  if (h.total === 0) return <p className="mb-3 text-sm font-semibold">{t("order.phone.firstOrder")}</p>;
+  return (
+    <p className="mb-3 text-sm">
+      <span className="num font-semibold">{t("order.phone.histOrders", { count: h.total })}</span>
+      <span className="num"> · {t("order.phone.histDelivered", { count: h.delivered })}</span>
+      {h.returned > 0 && <strong className="text-alerte num"> · {t("order.phone.histReturned", { count: h.returned })}</strong>}
+      {h.cancelled > 0 && <span className="num"> · {t("order.phone.histCancelled", { count: h.cancelled })}</span>}
+    </p>
+  );
+}
+
 // ───────────── Same phone & blacklist ─────────────
 
 function SamePhone({ order: o, canBlock }: { order: OrderDetail; canBlock: boolean }) {
@@ -565,6 +598,7 @@ function SamePhone({ order: o, canBlock }: { order: OrderDetail; canBlock: boole
           {t("order.phone.blockedSince")} <span className="num">{fmt.short(o.blacklist.createdAt)}</span>{o.blacklist.reason ? `${t("order.phone.colon")}${o.blacklist.reason}` : ""}
         </p>
       )}
+      <PhoneHistoryLine history={o.phoneHistory} />
       {o.otherOrders.length === 0 ? (
         <p className="text-encre-2 text-sm">{t("order.phone.noOther")}</p>
       ) : (

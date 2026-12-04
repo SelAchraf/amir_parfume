@@ -130,7 +130,7 @@ erDiagram
     enum deliveryMode "HOME|DESK|PICKUP"
     int subtotalDa
     int deliveryFeeDa
-    int discountDa "0 until promotions, D-008"
+    int discountDa "web 0 until promotions D-008; POS manual D-058"
     int totalDa
     enum paymentMethod "COD|CASH"
     int amountReceivedDa "POS only"
