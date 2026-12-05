@@ -4,7 +4,7 @@ import type { Route } from "./+types/brands";
 import { catalog, toApiError } from "~/services/admin";
 import type { Brand } from "~/types/admin";
 import { imageUrl } from "~/lib/image";
-import { Badge, Button, Check, EmptyState, ErrorNote, Field, Input, Num, PageHeader, Sheet, Textarea, cx, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
+import { Badge, Button, Check, EmptyState, ErrorNote, Field, Input, PageHeader, Sheet, Textarea, cx, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
 import { ROW, ROW_OPEN, RowActions, TABLE, TH, Thumb } from "~/components/admin/catalog-table";
@@ -93,8 +93,7 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
               <tr>
                 <th className={TH}>{t("brands.brand")}</th>
                 <th className={TH}>{t("brands.country")}</th>
-                <th className={TH}>{t("common.slug")}</th>
-                <th className={cx(TH, "text-end")}>{t("common.products")}</th>
+                <th className={TH}>{t("common.products")}</th>
                 <th className={TH}>{t("common.state")}</th>
                 {writable && <th className={TH}><span className="sr-only">{t("common.actions")}</span></th>}
               </tr>
@@ -109,8 +108,7 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
                     </span>
                   </td>
                   <td className="text-encre-2 px-3 py-2">{b.country ?? "—"}</td>
-                  <td className="text-encre-2 px-3 py-2 whitespace-nowrap"><Num>/marques/{b.slug}</Num></td>
-                  <td className="num px-3 py-2 text-end">{b._count?.products ?? 0}</td>
+                  <td className="num px-3 py-2">{b._count?.products ?? 0}</td>
                   <td className="px-3 py-2">{b.isActive ? <Badge tone="success">{t("common.visible")}</Badge> : <Badge>{t("common.hiddenF")}</Badge>}</td>
                   {writable && (
                     <td className="px-3 py-2 text-end">

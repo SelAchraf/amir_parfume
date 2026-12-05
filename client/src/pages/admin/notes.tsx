@@ -109,7 +109,7 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
               <tr>
                 <th className={cx(TH, "w-16")}>{t("notes.image")}</th>
                 <th className={TH}>{t("notes.note")}</th>
-                <th className={cx(TH, "text-end")}>{t("common.products")}</th>
+                <th className={TH}>{t("common.products")}</th>
                 {writable && <th className={TH}><span className="sr-only">{t("common.actions")}</span></th>}
               </tr>
             </thead>
@@ -123,7 +123,7 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
                     <td className="px-3 py-2">
                       <button type="button" className={ROW_OPEN} onClick={() => open(n)}>{name}</button>
                     </td>
-                    <td className="num px-3 py-2 text-end">{used}</td>
+                    <td className="num px-3 py-2">{used}</td>
                     {writable && (
                       <td className="px-3 py-2 text-end">
                         <RowActions label={name} used={used} blockedMessage={t("notes.inUse", { count: used })} onEdit={() => open(n)} onDelete={() => remove(n)} />

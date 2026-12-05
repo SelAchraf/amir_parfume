@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useRevalidator } from "react-router";
+import { useRevalidator } from "react-router";
 import type { Route } from "./+types/users";
 import { toApiError, users } from "~/services/admin";
 import type { Role, StaffUser } from "~/types/admin";
@@ -14,8 +14,7 @@ export const meta: Route.MetaFunction = () => adminTitle("users.title");
 const ROLE_KEYS: Role[] = ["SUPER_ADMIN", "ADMIN", "VENDEUR"];
 
 export async function clientLoader() {
-  const [items, audit] = await Promise.all([users.list(), users.audit({ entity: "User", pageSize: 15 })]);
-  return { items, audit: audit.items };
+  return { items: await users.list() };
 }
 
 const manageable = (actor: Role, target: Role) => actor === "SUPER_ADMIN" || (actor === "ADMIN" && target !== "SUPER_ADMIN");
@@ -138,7 +137,7 @@ export default function Users({ loaderData }: Route.ComponentProps) {
         </div>
       )}
 
-      <div className="border-trait bg-nacre relative mb-8 overflow-x-auto rounded-xs border">
+      <div className="border-trait bg-nacre relative overflow-x-auto rounded-xs border">
         <table className="w-full min-w-225 text-sm">
           <thead className="border-trait text-encre-2 border-b text-xs">
             <tr>
@@ -202,20 +201,6 @@ export default function Users({ loaderData }: Route.ComponentProps) {
           </tbody>
         </table>
       </div>
-
-      <div className="mb-3 flex items-baseline justify-between gap-4">
-        <h2 className="text-[15px] font-bold">{t("users.recent")}</h2>
-        <Link to="/admin/activite" className="text-accent text-sm font-semibold">{t("users.allActivity")}</Link>
-      </div>
-      <ul className="border-trait bg-nacre divide-trait divide-y rounded-xs border text-sm">
-        {loaderData.audit.length === 0 && <li className="text-encre-2 px-4 py-4">{t("activity.none")}</li>}
-        {loaderData.audit.map((a) => (
-          <li key={a.id} className="flex flex-wrap justify-between gap-2 px-4 py-2.5">
-            <span><strong>{a.user?.name ?? t("activity.system")}</strong> {labels.auditAction(a.action)}</span>
-            <span className="text-encre-2 num text-xs">{fmt.dateTime(a.createdAt)}</span>
-          </li>
-        ))}
-      </ul>
 
       <Sheet
         open={creating}

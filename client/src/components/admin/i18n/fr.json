@@ -180,7 +180,7 @@
       "stock": "Stock",
       "delivery": "Frais de livraison",
       "pages": "Pages",
-      "settings": "Informations",
+      "settings": "Boutique",
       "blacklist": "Numéros bloqués",
       "users": "Utilisateurs",
       "activity": "Journal d’activité"
@@ -755,8 +755,7 @@
     "homeFee": "Tarif domicile {{name}}",
     "deskFee": "Tarif stop-desk {{name}}",
     "minOf": "Délai minimum {{name}}",
-    "maxOf": "Délai maximum {{name}}",
-    "footnote": "Décocher une case retire ce mode de livraison pour la wilaya : le client ne peut plus le choisir. Les wilayas 59 à 69 n’existent pour les transporteurs qu’à partir du 1er janvier 2027 (D-023)."
+    "maxOf": "Délai maximum {{name}}"
   },
   "import": {
     "title": "Importer des produits",
@@ -1266,8 +1265,6 @@
     "reactivated": "Compte réactivé.",
     "deactivate": "Désactiver",
     "reactivate": "Réactiver",
-    "recent": "Activité récente sur les comptes",
-    "allActivity": "Tout le journal d’activité",
     "create": "Créer le compte",
     "initialPassword": "Mot de passe initial",
     "initialPasswordHint": "12 caractères minimum, lettres et chiffres. La personne pourra le changer.",

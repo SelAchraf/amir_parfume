@@ -4,7 +4,7 @@ import type { Route } from "./+types/categories";
 import { catalog, toApiError } from "~/services/admin";
 import type { Category } from "~/types/admin";
 import { imageUrl } from "~/lib/image";
-import { Badge, Button, Check, Counter, EmptyState, ErrorNote, Field, Input, Num, PageHeader, Sheet, Textarea, cx, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
+import { Badge, Button, Check, Counter, EmptyState, ErrorNote, Field, Input, PageHeader, Sheet, Textarea, cx, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
 import { ROW, ROW_OPEN, RowActions, TABLE, TH, Thumb } from "~/components/admin/catalog-table";
@@ -92,9 +92,8 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
             <thead className="border-trait text-encre-2 border-b text-xs">
               <tr>
                 <th className={TH}>{t("categories.category")}</th>
-                <th className={TH}>{t("common.slug")}</th>
-                <th className={cx(TH, "text-end")}>{t("common.products")}</th>
-                <th className={cx(TH, "text-end")}>{t("common.order")}</th>
+                <th className={TH}>{t("common.products")}</th>
+                <th className={TH}>{t("common.order")}</th>
                 <th className={TH}>{t("common.state")}</th>
                 {writable && <th className={TH}><span className="sr-only">{t("common.actions")}</span></th>}
               </tr>
@@ -110,9 +109,8 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
                         <button type="button" className={ROW_OPEN} onClick={() => open(c)}>{name}</button>
                       </span>
                     </td>
-                    <td className="text-encre-2 px-3 py-2 whitespace-nowrap"><Num>/rayon/{c.slug}</Num></td>
-                    <td className="num px-3 py-2 text-end">{c._count?.products ?? 0}</td>
-                    <td className="num px-3 py-2 text-end">{c.sort}</td>
+                    <td className="num px-3 py-2">{c._count?.products ?? 0}</td>
+                    <td className="num px-3 py-2">{c.sort}</td>
                     <td className="px-3 py-2">{c.isActive ? <Badge tone="success">{t("common.visible")}</Badge> : <Badge>{t("common.hiddenF")}</Badge>}</td>
                     {writable && (
                       <td className="px-3 py-2 text-end">

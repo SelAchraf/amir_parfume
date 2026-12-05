@@ -92,9 +92,9 @@ const initials = (name: string) =>
 const isTyping = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || t.closest("input, textarea, select") !== null);
 const tipTarget = (t: EventTarget | null) => (t instanceof Element ? t.closest<HTMLElement>("[data-tip]") : null);
 
-/** One row: 40 px tall; in the rail a centred 40 px square. */
-const rowClass = (rail: boolean) =>
-  cx("flex min-h-10 items-center gap-3 rounded-xs px-2.5 text-sm no-underline transition-colors duration-150", rail && "lg:justify-center lg:px-0");
+/** One row: 40 px tall; in the rail a centred 40 px square. `tight` for two buttons sharing a row. */
+const rowClass = (rail: boolean, tight = false) =>
+  cx("flex min-h-10 items-center rounded-xs text-sm no-underline transition-colors duration-150", tight ? "gap-1.5 px-1.5" : "gap-3 px-2.5", rail && "lg:justify-center lg:px-0");
 const idleRow = "text-encre-2 hover:text-encre hover:bg-nacre/60";
 
 type Tip = { text: string; top: number; start: number };
@@ -251,7 +251,7 @@ function Shell({ loaderData }: Route.ComponentProps) {
               className={cx(
                 "px-3 pb-3 lg:block lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain",
                 // A thin token-coloured scrollbar; the gutter is reserved on both edges so rail icons stay centred when it appears.
-                "lg:[scrollbar-color:var(--color-trait-fort)_var(--color-poudre)] lg:[scrollbar-gutter:stable_both-edges] lg:[scrollbar-width:thin]",
+                "lg:[scrollbar-color:var(--color-trait-fort)_var(--color-poudre)] lg:scrollbar-gutter-both lg:scrollbar-thin",
                 rail && "lg:px-0",
                 menuOpen ? "block" : "hidden",
               )}
@@ -290,7 +290,7 @@ function Shell({ loaderData }: Route.ComponentProps) {
                                 <AdminIcon name={i.icon} className="size-5" />
                                 {i.badge && count && rail ? (
                                   <span
-                                    className="bg-accent text-on-accent num ring-poudre absolute -top-2 -end-2.5 hidden h-4 min-w-4 rounded-full px-1 text-center text-micro leading-4 font-bold ring-2 lg:block"
+                                    className="bg-accent text-on-accent num ring-poudre absolute -top-2 -inset-e-2.5 hidden h-4 min-w-4 rounded-full px-1 text-center text-micro leading-4 font-bold ring-2 lg:block"
                                     aria-label={t("shell.toConfirm", { count })}
                                   >
                                     {count}
@@ -320,33 +320,35 @@ function Shell({ loaderData }: Route.ComponentProps) {
                 data-tip={t("shell.account", { name: user.name })}
                 className={({ isActive }) => cx(rowClass(rail), "py-1.5", isActive ? "bg-nacre shadow-[0_0_0_1px_var(--color-trait)]" : "hover:bg-nacre/60")}
               >
-                <span aria-hidden className="bg-nacre text-accent ring-trait-fort grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold ring-1">
+                <span aria-hidden className="bg-encre text-nacre ring-cuivre ring-offset-poudre grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold ring-1 ring-offset-2">
                   {initials(user.name)}
                 </span>
                 <span className={cx("min-w-0 flex-1", rail && "lg:sr-only")}>
                   <span className="text-encre block truncate font-semibold">{user.name}</span>
-                  <span className="text-encre-2 block truncate text-xs">
-                    {user.username} · {labels.role(user.role)}
-                  </span>
+                  <span className="text-encre-2 block truncate text-xs">{labels.role(user.role)}</span>
                 </span>
+                <AdminIcon name="chevron-end" className={cx("text-encre-2 size-4 shrink-0 rtl:-scale-x-100", rail && "lg:hidden")} />
               </NavLink>
               {/* The new-order sound is set in « Mon compte », not here. */}
               {/* Language (D-054): the label is the other language, written in that language. */}
-              <button
-                type="button"
-                onClick={switchLanguage}
-                disabled={switching}
-                aria-label={t("shell.switchLabel")}
-                data-tip={t("shell.switchTo")}
-                className={cx(rowClass(rail), idleRow, "mt-1 w-full text-xs disabled:opacity-60")}
-              >
-                <AdminIcon name="translate" className="size-5 shrink-0" />
-                <span lang={t("shell.switchToLang")} className={cx(rail && "lg:sr-only")}>{t("shell.switchTo")}</span>
-              </button>
-              <button type="button" onClick={logout} data-tip={t("shell.logout")} className={cx(rowClass(rail), idleRow, "w-full text-xs")}>
-                <AdminIcon name="logout" className="size-5 shrink-0 rtl:-scale-x-100" />
-                <span className={cx(rail && "lg:sr-only")}>{t("shell.logout")}</span>
-              </button>
+              {/* Side by side, at either end; stacked in the rail, which is one icon wide. */}
+              <div className={cx("mt-1 flex justify-between gap-2", rail && "lg:flex-col lg:gap-0")}>
+                <button
+                  type="button"
+                  onClick={switchLanguage}
+                  disabled={switching}
+                  aria-label={t("shell.switchLabel")}
+                  data-tip={t("shell.switchTo")}
+                  className={cx(rowClass(rail, true), idleRow, "shrink-0 text-xs disabled:opacity-60")}
+                >
+                  <AdminIcon name="translate" className="size-5 shrink-0" />
+                  <span lang={t("shell.switchToLang")} className={cx(rail && "lg:sr-only")}>{t("shell.switchTo")}</span>
+                </button>
+                <button type="button" onClick={logout} data-tip={t("shell.logout")} className={cx(rowClass(rail, true), idleRow, "min-w-0 text-xs")}>
+                  <AdminIcon name="logout" className="size-5 shrink-0 rtl:-scale-x-100" />
+                  <span className={cx("truncate", rail && "lg:sr-only")}>{t("shell.logout")}</span>
+                </button>
+              </div>
             </div>
           </aside>
           {tip && (

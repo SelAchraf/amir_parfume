@@ -82,7 +82,7 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
                 <th className={TH}>{t("attributes.attribute")}</th>
                 <th className={TH}>{t("attributes.values")}</th>
                 <th className={TH}>{t("attributes.type")}</th>
-                <th className={cx(TH, "text-end")}>{t("common.products")}</th>
+                <th className={TH}>{t("common.products")}</th>
                 {writable && <th className={TH}><span className="sr-only">{t("common.actions")}</span></th>}
               </tr>
             </thead>
@@ -124,7 +124,7 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
                         </span>
                       </td>
                       <td className="text-encre-2 px-3 py-2.5 whitespace-nowrap">{t(a.type === "SINGLE" ? "attributes.choiceSingle" : "attributes.choiceMulti")}</td>
-                      <td className="num px-3 py-2.5 text-end">{a.productCount ?? 0}</td>
+                      <td className="num px-3 py-2.5">{a.productCount ?? 0}</td>
                       {writable && (
                         <td className="px-3 py-2.5 text-end">
                           <RowActions

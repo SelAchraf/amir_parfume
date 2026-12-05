@@ -141,8 +141,8 @@ export default function Products({ loaderData }: Route.ComponentProps) {
                 <th className="px-3 py-2.5 text-start font-semibold">{t("products.product")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("products.category")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("products.sizes")}</th>
-                <th className="px-3 py-2.5 text-end font-semibold whitespace-nowrap">{t("products.price")}</th>
-                <th className="px-3 py-2.5 text-end font-semibold whitespace-nowrap">{t("products.available")}</th>
+                <th className="px-3 py-2.5 text-start font-semibold whitespace-nowrap">{t("products.price")}</th>
+                <th className="px-3 py-2.5 text-start font-semibold whitespace-nowrap">{t("products.available")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("products.status")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("products.modified")}</th>
               </tr>
@@ -175,8 +175,8 @@ export default function Products({ loaderData }: Route.ComponentProps) {
                       {p.variants.filter((v) => v.isActive).map((v, i) => <Fragment key={v.id}>{i > 0 && " · "}<Num className="whitespace-nowrap">{fmt.size(v.size, v.sizeUnit)}</Num></Fragment>)}
                       {!p.variants.some((v) => v.isActive) && "—"}
                     </td>
-                    <td className="num px-3 py-2 text-end whitespace-nowrap"><PriceRange p={p} money={fmt.money} /></td>
-                    <td className={cx("num px-3 py-2 text-end font-semibold whitespace-nowrap", low && "text-alerte")}>{avail}</td>
+                    <td className="num px-3 py-2 text-start whitespace-nowrap"><PriceRange p={p} money={fmt.money} /></td>
+                    <td className={cx("num px-3 py-2 text-start font-semibold whitespace-nowrap", low && "text-alerte")}>{avail}</td>
                     <td className="px-3 py-2"><Badge tone={p.status === "ACTIVE" ? "success" : p.status === "DRAFT" ? "warning" : "neutral"}>{labels.productStatus(p.status)}</Badge></td>
                     <td className="text-encre-2 px-3 py-2 text-xs whitespace-nowrap">{fmt.dateTime(p.updatedAt)}</td>
                   </tr>

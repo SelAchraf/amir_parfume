@@ -14,7 +14,7 @@ export const TABLE = "w-full text-sm";
 export const TH = "px-3 py-2.5 text-start font-semibold";
 export const ROW = "hover:bg-papier relative cursor-pointer transition-colors";
 export const ROW_OPEN =
-  "text-start font-semibold after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-solid focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent";
+  "cursor-pointer text-start font-semibold after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-solid focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent";
 export const ABOVE = "relative z-10";
 
 /** Edit + delete at the end of a row. Delete is refused with the reason while products use the item. */
