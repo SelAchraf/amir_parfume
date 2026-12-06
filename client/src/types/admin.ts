@@ -48,6 +48,8 @@ export type ProductRow = {
   variants: Pick<Variant, "id" | "size" | "sizeUnit" | "concentration" | "priceDa" | "compareAtDa" | "stock" | "reserved" | "lowStockThreshold" | "isActive">[];
 };
 export type Paged<T> = { items: T[]; page: number; pageSize: number; total: number; pages: number };
+/** One page of an admin table: optional search, page number, page size. */
+export type ListQuery = { q?: string; page: number; pageSize: number };
 
 export type StaffUser = { id: string; username: string; name: string; email: string | null; phone: string | null; role: Role; isActive: boolean; lastLoginAt: string | null; lockedUntil: string | null; totpEnabledAt: string | null; createdAt: string };
 export type AuditEntry = { id: string; action: string; entity: string; entityId: string | null; diff: unknown; createdAt: string; user: { name: string; username: string } | null };

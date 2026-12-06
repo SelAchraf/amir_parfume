@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useRevalidator } from "react-router";
 import type { Route } from "./+types/notes";
 import { catalog, toApiError } from "~/services/admin";
 import type { Note } from "~/types/admin";
 import { imageUrl } from "~/lib/image";
-import { Button, EmptyState, ErrorNote, Field, Input, PageHeader, Sheet, cx, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
+import { Button, EmptyState, ErrorNote, Field, Input, ListSearch, PageHeader, Pager, Sheet, cx, useListParams, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
+import { listQuery, pastLastPage } from "~/components/admin/list-page";
 import { ROW, RowActions, TABLE, TD_NUM, TH, TH_NUM, Thumb } from "~/components/admin/catalog-table";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
@@ -14,8 +15,12 @@ import { useCan } from "./layout";
 
 export const meta: Route.MetaFunction = () => adminTitle("notes.title");
 
-export async function clientLoader() {
-  return { items: await catalog.notes() };
+export async function clientLoader({ request }: Route.ClientLoaderArgs) {
+  const query = listQuery(request);
+  const list = await catalog.notesPage(query);
+  const back = pastLastPage(request, list);
+  if (back) throw back;
+  return { list, q: query.q ?? "" };
 }
 
 type Draft = Partial<Note>;
@@ -30,7 +35,8 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
   const confirm = useConfirm();
   const { t, pick } = useAdminI18n();
   const revalidator = useRevalidator();
-  const [q, setQ] = useState("");
+  const { list, q } = loaderData;
+  const { setParams, setParam } = useListParams();
   const [editing, setEditing] = useState<Draft | null>(null);
   // What the sheet opened with: Save stays off until the draft differs from it.
   const [opened, setOpened] = useState<Draft | null>(null);
@@ -42,11 +48,6 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
   const close = () => { pendingImage.discard(); setEditing(null); };
   const open = (d: Draft) => { setError(null); setOpened(d); setEditing(d); };
   const set = (patch: Draft) => setEditing((d) => ({ ...d, ...patch }));
-
-  const shown = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    return s ? loaderData.items.filter((n) => n.nameFr.toLowerCase().includes(s) || n.nameAr.includes(q.trim())) : loaderData.items;
-  }, [q, loaderData.items]);
 
   const save = async () => {
     if (!editing) return;
@@ -123,13 +124,17 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
     <div>
       <PageHeader
         title={t("notes.title")}
-        description={<span className="num">{t("notes.description", { count: loaderData.items.length })}</span>}
+        description={<span className="num">{t(q ? "notes.countFiltered" : "notes.description", { count: list.total })}</span>}
         actions={writable && <Button variant="primary" onClick={() => open(blank)}>{t("notes.new")}</Button>}
       />
-      <Input type="search" placeholder={t("notes.search")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("notes.search")} className="mb-3 max-w-sm" />
+      <ListSearch placeholder={t("notes.search")} />
       <div className="border-trait bg-nacre relative overflow-x-auto rounded-xs border">
-        {shown.length === 0 ? (
-          <EmptyState title={t(loaderData.items.length ? "notes.noMatch" : "notes.empty")} body={loaderData.items.length ? undefined : t("notes.emptyBody")} />
+        {list.items.length === 0 ? (
+          q ? (
+            <EmptyState title={t("notes.noMatch", { q })} action={<Button onClick={() => setParams(new URLSearchParams())}>{t("common.clearSearch")}</Button>} />
+          ) : (
+            <EmptyState title={t("notes.empty")} body={t("notes.emptyBody")} />
+          )
         ) : (
           <table className={cx(TABLE, "min-w-120")}>
             <thead className="border-trait text-encre-2 border-b text-xs">
@@ -141,7 +146,7 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
               </tr>
             </thead>
             <tbody className="divide-trait divide-y">
-              {shown.map((n) => {
+              {list.items.map((n) => {
                 const name = pick(n.nameFr, n.nameAr);
                 const used = n._count?.products ?? 0;
                 return (
@@ -161,6 +166,7 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
           </table>
         )}
       </div>
+      <Pager page={list.page} pages={list.pages} total={list.total} pageSize={list.pageSize} onPage={(p) => setParam("page", String(p))} />
 
       <Sheet
         open={editing !== null}

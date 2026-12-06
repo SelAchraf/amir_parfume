@@ -2,7 +2,8 @@ import { Fragment, useState } from "react";
 import { Form, Link, useNavigate, useNavigation, useRevalidator, useSearchParams } from "react-router";
 import type { Route } from "./+types/products";
 import { catalog, toApiError } from "~/services/admin";
-import { Badge, Button, EmptyState, Input, Num, PageHeader, Select, useConfirm, useToast, cx, buttonClass } from "~/components/admin/ui";
+import { Badge, Button, EmptyState, Input, Num, PageHeader, Select, useConfirm, useToast, cx, buttonClass, Pager } from "~/components/admin/ui";
+import { ADMIN_PAGE_SIZE } from "~/components/admin/list-page";
 import { ROW, RowActions, TD_NUM, TH_NUM } from "~/components/admin/catalog-table";
 import { GENDER_KEYS, PRODUCT_STATUS_KEYS, adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import type { ProductRow } from "~/types/admin";
@@ -15,7 +16,7 @@ const FILTERS = ["q", "status", "categoryId", "brandId", "gender", "lowStock", "
 export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   const url = new URL(request.url);
   const params = Object.fromEntries(FILTERS.map((k) => [k, url.searchParams.get(k) || undefined]));
-  const [list, categories, brands] = await Promise.all([catalog.products({ ...params, pageSize: 25 }), catalog.categories(), catalog.brands()]);
+  const [list, categories, brands] = await Promise.all([catalog.products({ ...params, pageSize: ADMIN_PAGE_SIZE }), catalog.categories(), catalog.brands()]);
   return { list, categories, brands };
 }
 
@@ -204,15 +205,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
         )}
       </div>
 
-      {list.pages > 1 && (
-        <nav aria-label={t("common.pagination")} className="mt-4 flex items-center justify-between text-sm">
-          <span className="num text-encre-2">{t("common.pageOf", { page: list.page, pages: list.pages })}</span>
-          <div className="flex gap-2">
-            <Button size="sm" disabled={list.page <= 1} onClick={() => setParam("page", String(list.page - 1))}>{t("common.previous")}</Button>
-            <Button size="sm" disabled={list.page >= list.pages} onClick={() => setParam("page", String(list.page + 1))}>{t("common.next")}</Button>
-          </div>
-        </nav>
-      )}
+      <Pager page={list.page} pages={list.pages} total={list.total} pageSize={list.pageSize} onPage={(p) => setParam("page", String(p))} />
     </div>
   );
 }

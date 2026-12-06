@@ -146,3 +146,8 @@
 - [x] Photos in the create form of products, categories, brands and notes (pending uploads attached on the first save, orphans swept after 24 h; migration `pending_images`)
 - [x] Catalogue rows no longer open the editor; « Modifier » only (« Voir » for read-only accounts)
 - [ ] **Owner:** restart `pnpm dev` if the API did not reload, then on `pnpm dev`: create a product with photos (reorder them, type an alt text) and save; create a category, a brand and a note with a picture; check that clicking a row does nothing, and the figures in « Produits », « Commandes » and « Stock », also in « العربية »
+
+## Admin: pages and search for brands, notes and blocked numbers ✅ (awaiting owner review)
+- [x] Server paging + `q` on brands and notes (full list kept without `page` for the product form) and on the blacklist (number in any spelling, or reason)
+- [x] Search box, shared `Pager` (also used by orders, products, stock), « no result » state, page kept after save/delete, back one page when a page empties
+- [ ] **Owner:** on `pnpm dev`, search « Marques », « Notes olfactives » and « Numéros bloqués » (try a number as `0555 12 34 56` and as `+213555123456`), also in « العربية »; with more than 50 rows, go to page 2 and delete one. Say whether brands should sort by name only instead of display order

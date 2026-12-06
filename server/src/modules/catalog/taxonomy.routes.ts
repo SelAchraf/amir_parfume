@@ -2,6 +2,7 @@ import { Router } from "express";
 import type { RedirectEntity } from "../../generated/prisma/client.js";
 import { audit, diffOf } from "../../lib/audit.js";
 import { conflict, notFound } from "../../lib/errors.js";
+import { paged, skipTake } from "../../lib/pagination.js";
 import { prisma } from "../../lib/prisma.js";
 import { slugify } from "../../lib/slug.js";
 import { storeImage, deleteImage } from "../../lib/cloudinary.js";
@@ -18,7 +19,8 @@ import {
   idParam,
   noteCreateSchema,
   noteSchema,
-  searchQuery,
+  taxonomyListQuery,
+  type TaxonomyListQuery,
 } from "./catalog.schema.js";
 import { consumePending } from "./pending-images.js";
 import { uniqueSlug } from "./slugs.js";
@@ -96,10 +98,19 @@ categoriesRouter.post("/:id/image", write, validate({ params: idParam }), imageU
 // ─────────── Brands ───────────
 export const brandsRouter = Router();
 
-brandsRouter.get("/", read, async (_req, res) => {
-  res.json({
-    items: await prisma.brand.findMany({ orderBy: [{ sort: "asc" }, { name: "asc" }], include: { _count: { select: { products: true } } } }),
-  });
+/** No `page`: every brand (product form dropdowns). With `page`: one page of the brands table. */
+brandsRouter.get("/", read, validate({ query: taxonomyListQuery }), async (req, res) => {
+  const q = req.query as unknown as TaxonomyListQuery;
+  const where = q.q ? { name: { contains: q.q, mode: "insensitive" as const } } : undefined;
+  const find = (range?: { skip: number; take: number }) =>
+    prisma.brand.findMany({ where, orderBy: [{ sort: "asc" }, { name: "asc" }, { id: "asc" }], include: { _count: { select: { products: true } } }, ...range });
+  if (!q.page) {
+    res.json({ items: await find() });
+    return;
+  }
+  const page = { page: q.page, pageSize: q.pageSize };
+  const [items, total] = await Promise.all([find(skipTake(page)), prisma.brand.count({ where })]);
+  res.json(paged(items, total, page));
 });
 
 /** The create form may send a logo uploaded before this first save (`imageId`, D-059). */
@@ -229,15 +240,19 @@ attributesRouter.delete("/values/:id", write, validate({ params: idParam }), asy
 // ─────────── Notes library ───────────
 export const notesRouter = Router();
 
-notesRouter.get("/", read, validate({ query: searchQuery }), async (req, res) => {
-  const q = (req.query as { q?: string }).q;
-  res.json({
-    items: await prisma.note.findMany({
-      where: q ? { OR: [{ nameFr: { contains: q, mode: "insensitive" } }, { nameAr: { contains: q } }] } : undefined,
-      orderBy: { nameFr: "asc" },
-      include: { _count: { select: { products: true } } },
-    }),
-  });
+/** No `page`: every note (product form pyramid). With `page`: one page of the notes table. */
+notesRouter.get("/", read, validate({ query: taxonomyListQuery }), async (req, res) => {
+  const q = req.query as unknown as TaxonomyListQuery;
+  const where = q.q ? { OR: [{ nameFr: { contains: q.q, mode: "insensitive" as const } }, { nameAr: { contains: q.q } }] } : undefined;
+  const find = (range?: { skip: number; take: number }) =>
+    prisma.note.findMany({ where, orderBy: [{ nameFr: "asc" }, { id: "asc" }], include: { _count: { select: { products: true } } }, ...range });
+  if (!q.page) {
+    res.json({ items: await find() });
+    return;
+  }
+  const page = { page: q.page, pageSize: q.pageSize };
+  const [items, total] = await Promise.all([find(skipTake(page)), prisma.note.count({ where })]);
+  res.json(paged(items, total, page));
 });
 
 /** The create form may send a picture uploaded before this first save (`imageId`, D-059). */

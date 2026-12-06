@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
-import type { Blocker } from "react-router";
+import { Form, useSearchParams, type Blocker } from "react-router";
 import { useAdminI18n } from "./i18n";
 import { useModalLayer } from "./use-modal-layer";
+import { AdminIcon } from "./icons";
+import { pageItems } from "./list-page";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -337,6 +339,103 @@ export function EmptyState({ title, body, action }: { title: string; body?: Reac
       {body && <p className="text-encre-2 max-w-[52ch] text-sm">{body}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
+  );
+}
+
+// ─────────── Lists: URL params, search, pager ───────────
+/** List filters live in the URL. Changing anything but `page` goes back to page 1. */
+export function useListParams() {
+  const [params, setParams] = useSearchParams();
+  const setParam = useCallback(
+    (k: string, v: string) => {
+      const next = new URLSearchParams(params);
+      if (v) next.set(k, v);
+      else next.delete(k);
+      if (k !== "page") next.delete("page");
+      setParams(next, { preventScrollReset: true });
+    },
+    [params, setParams],
+  );
+  return { params, setParams, setParam };
+}
+
+/** Search box for a list: submits `q` to the URL (Enter), clearing it shows the whole list again. */
+export function ListSearch({ placeholder, className }: { placeholder: string; className?: string }) {
+  const { params, setParam } = useListParams();
+  const q = params.get("q") ?? "";
+  return (
+    <Form
+      role="search"
+      className={cx("mb-3 max-w-sm", className)}
+      onSubmit={(e) => {
+        e.preventDefault();
+        setParam("q", String(new FormData(e.currentTarget).get("q") ?? "").trim());
+      }}
+    >
+      <Input
+        key={q}
+        name="q"
+        type="search"
+        defaultValue={q}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        onChange={(e) => {
+          if (e.target.value === "" && q) setParam("q", "");
+        }}
+      />
+    </Form>
+  );
+}
+
+/**
+ * « Affichage de 21–40 sur 93 », then Précédent, the page numbers (… for skipped pages) and Suivant.
+ * Phones get fewer numbers and icon-only Précédent / Suivant. Renders nothing for a single page.
+ */
+export function Pager({ page, pages, total, pageSize, onPage }: { page: number; pages: number; total: number; pageSize: number; onPage: (page: number) => void }) {
+  const { t } = useAdminI18n();
+  if (pages <= 1) return null;
+  const from = (page - 1) * pageSize + 1;
+  const to = Math.min(total, page * pageSize);
+  // One LTR isolate, so « 1–20 » does not turn into « 20–1 » in Arabic.
+  const range = `\u2066${from === to ? from : `${from}–${to}`}\u2069`;
+  const step = "disabled:border-trait disabled:bg-papier";
+  const numbers = (siblings: number, className: string) => (
+    <ul className={cx("items-center gap-1", className)}>
+      {pageItems(page, pages, siblings).map((p, i) => (
+        <li key={p === "gap" ? `gap${i}` : p}>
+          {p === "gap" ? (
+            <span aria-hidden="true" className="text-encre-2 grid h-10 w-6 place-items-center">…</span>
+          ) : (
+            <Button
+              variant={p === page ? "primary" : "secondary"}
+              className="num min-w-10 px-2"
+              aria-current={p === page ? "page" : undefined}
+              aria-label={t("common.pageN", { page: p })}
+              onClick={() => p !== page && onPage(p)}
+            >
+              {p}
+            </Button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <nav aria-label={t("common.pagination")} className="mt-4 flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+      <p className="num text-encre-2">{t("common.showing", { range, total })}</p>
+      <div className="flex items-center gap-1">
+        <Button className={cx("px-2.5 sm:px-3.5", step)} disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label={t("common.previous")}>
+          <AdminIcon name="chevron-start" className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+          <span className="max-sm:sr-only">{t("common.previous")}</span>
+        </Button>
+        {numbers(1, "hidden sm:flex")}
+        {numbers(0, "flex sm:hidden")}
+        <Button className={cx("px-2.5 sm:px-3.5", step)} disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label={t("common.next")}>
+          <span className="max-sm:sr-only">{t("common.next")}</span>
+          <AdminIcon name="chevron-end" className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+        </Button>
+      </div>
+    </nav>
   );
 }
 

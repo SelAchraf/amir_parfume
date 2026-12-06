@@ -6,7 +6,7 @@ import { AppError, badRequest, conflict, forbidden, notFound } from "../../lib/e
 import { logger } from "../../lib/logger.js";
 import { lineTotal, sumDa } from "../../lib/money.js";
 import { paged, skipTake, type PageQuery } from "../../lib/pagination.js";
-import { formatAlgerianMobile } from "../../lib/phone.js";
+import { formatAlgerianMobile, phoneSearch } from "../../lib/phone.js";
 import { prisma } from "../../lib/prisma.js";
 import { can } from "../../lib/roles.js";
 import { adjust, release, reserve, sellReserved } from "../../lib/stock.js";
@@ -463,10 +463,18 @@ export async function autoReleaseUnconfirmed(now = new Date()) {
 const maskPhone = (e164: string) => `${e164.slice(0, 5)}****${e164.slice(-3)}`;
 
 export const blacklist = {
-  list: () =>
-    prisma.phoneBlacklist.findMany({ orderBy: { createdAt: "desc" }, include: { createdBy: { select: { name: true } } } }).then((rows) =>
-      rows.map((r) => ({ ...r, phoneDisplay: formatAlgerianMobile(r.phoneNormalized) })),
-    ),
+  /** Newest first. `q` matches the number however it is typed (0…, +213…, digits) or the reason. */
+  async list(q: { q?: string } & PageQuery) {
+    const phone = q.q ? phoneSearch(q.q) : null;
+    const where: Prisma.PhoneBlacklistWhereInput | undefined = q.q
+      ? { OR: [...(phone ? [{ phoneNormalized: phone }] : []), { reason: { contains: q.q, mode: "insensitive" } }] }
+      : undefined;
+    const [rows, total] = await Promise.all([
+      prisma.phoneBlacklist.findMany({ where, orderBy: [{ createdAt: "desc" }, { phoneNormalized: "asc" }], include: { createdBy: { select: { name: true } } }, ...skipTake(q) }),
+      prisma.phoneBlacklist.count({ where }),
+    ]);
+    return paged(rows.map((r) => ({ ...r, phoneDisplay: formatAlgerianMobile(r.phoneNormalized) })), total, q);
+  },
   async add(by: AuthUser, phone: string, reason: string | null | undefined, ip?: string) {
     return prisma.$transaction(async (tx) => {
       const row = await tx.phoneBlacklist.upsert({

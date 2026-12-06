@@ -1,6 +1,6 @@
 import axios, { AxiosError } from "axios";
 import type {
-  AllSettings, Attribute, DashboardStats, AttributeValue, AuditEntry, BlacklistEntry, Brand, CallOutcome, Category, CmsPage, CmsPageRow, Commune, ImportReport, Me, Note,
+  AllSettings, Attribute, ListQuery, DashboardStats, AttributeValue, AuditEntry, BlacklistEntry, Brand, CallOutcome, Category, CmsPage, CmsPageRow, Commune, ImportReport, Me, Note,
   OrderDetail, OrderList, OrderStatus, Paged, PosItem, ProductDetail, ProductImage, ProductInput, StagedImage, StagedImageKind, ProductRow, Pulse, ReceiptData, Role, SaleDiscount, SaleResult,
   SalesDay, StaffUser, StockList, StockMovement, Wilaya,
 } from "~/types/admin";
@@ -59,7 +59,9 @@ export const catalog = {
   deleteCategory: (id: string) => adminApi.delete(`${C}/categories/${id}`),
   uploadCategoryImage: (id: string, file: File) => data<Category>(adminApi.post(`${C}/categories/${id}/image`, form([file]))),
 
+  /** Every brand, for dropdowns. The brands table uses `brandsPage`. */
   brands: () => data<{ items: Brand[] }>(adminApi.get(`${C}/brands`)).then((r) => r.items),
+  brandsPage: (params: ListQuery) => data<Paged<Brand>>(adminApi.get(`${C}/brands`, { params })),
   saveBrand: (body: Partial<Brand> & { imageId?: string }, id?: string) => data<Brand>(id ? adminApi.patch(`${C}/brands/${id}`, body) : adminApi.post(`${C}/brands`, body)),
   deleteBrand: (id: string) => adminApi.delete(`${C}/brands/${id}`),
   uploadBrandLogo: (id: string, file: File) => data<Brand>(adminApi.post(`${C}/brands/${id}/logo`, form([file]))),
@@ -72,7 +74,9 @@ export const catalog = {
     data<AttributeValue>(id ? adminApi.patch(`${C}/attributes/values/${id}`, body) : adminApi.post(`${C}/attributes/${attributeId}/values`, body)),
   deleteValue: (id: string) => adminApi.delete(`${C}/attributes/values/${id}`),
 
+  /** Every note, for the product pyramid. The notes table uses `notesPage`. */
   notes: () => data<{ items: Note[] }>(adminApi.get(`${C}/notes`)).then((r) => r.items),
+  notesPage: (params: ListQuery) => data<Paged<Note>>(adminApi.get(`${C}/notes`, { params })),
   saveNote: (body: Partial<Note> & { imageId?: string }, id?: string) => data<Note>(id ? adminApi.patch(`${C}/notes/${id}`, body) : adminApi.post(`${C}/notes`, body)),
   deleteNote: (id: string) => adminApi.delete(`${C}/notes/${id}`),
   uploadNoteImage: (id: string, file: File) => data<Note>(adminApi.post(`${C}/notes/${id}/image`, form([file]))),
@@ -118,7 +122,7 @@ export const orders = {
 };
 
 export const blacklist = {
-  list: () => data<{ items: BlacklistEntry[] }>(adminApi.get("/admin/blacklist")).then((r) => r.items),
+  list: (params: ListQuery) => data<Paged<BlacklistEntry>>(adminApi.get("/admin/blacklist", { params })),
   add: (phone: string, reason: string) => data<BlacklistEntry>(adminApi.post("/admin/blacklist", { phone, reason })),
   remove: (phone: string) => adminApi.delete(`/admin/blacklist/${encodeURIComponent(phone)}`),
 };

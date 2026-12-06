@@ -2,7 +2,7 @@ import { Router } from "express";
 import { actor, requirePermission } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import {
-  blacklistParam, blacklistSchema, callSchema, detailsSchema, exportQuery, idParam, itemsSchema, orderListQuery, statusSchema,
+  blacklistListQuery, blacklistParam, blacklistSchema, callSchema, detailsSchema, exportQuery, idParam, itemsSchema, orderListQuery, statusSchema,
   type OrderFilters,
 } from "./orders.schema.js";
 import * as orders from "./orders.service.js";
@@ -51,8 +51,8 @@ ordersRouter.put("/:id/items", requirePermission("orders:write"), validate({ par
 
 export const blacklistRouter = Router();
 
-blacklistRouter.get("/", requirePermission("orders:write"), async (_req, res) => {
-  res.set("Cache-Control", "no-store").json({ items: await orders.blacklist.list() });
+blacklistRouter.get("/", requirePermission("orders:write"), validate({ query: blacklistListQuery }), async (req, res) => {
+  res.set("Cache-Control", "no-store").json(await orders.blacklist.list(req.query as never));
 });
 
 blacklistRouter.post("/", requirePermission("orders:write"), validate({ body: blacklistSchema }), async (req, res) => {

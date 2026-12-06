@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { pageQuery } from "../../lib/pagination.js";
+import { optionalPageQuery, pageQuery } from "../../lib/pagination.js";
 
 const text = (max: number) => z.string().trim().max(max);
 const optText = (max: number) => text(max).transform((s) => (s === "" ? null : s)).nullable().optional();
@@ -71,6 +71,9 @@ export const categoryCreateSchema = categorySchema.extend({ imageId: pendingImag
 export const brandCreateSchema = brandSchema.extend({ imageId: pendingImageId.optional() });
 export const noteCreateSchema = noteSchema.extend({ imageId: pendingImageId.optional() });
 export const searchQuery = z.object({ q: text(80).optional() });
+/** Brands and notes: optional search, optional page (no page → the full list for dropdowns). */
+export const taxonomyListQuery = searchQuery.extend(optionalPageQuery.shape);
+export type TaxonomyListQuery = z.infer<typeof taxonomyListQuery>;
 
 export const barcodeSchema = z.string().trim().regex(/^[0-9A-Za-z-]{4,32}$/, "Code-barres invalide");
 

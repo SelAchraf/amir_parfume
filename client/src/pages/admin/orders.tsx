@@ -3,7 +3,8 @@ import { Form, Link, useNavigation, useSearchParams } from "react-router";
 import type { Route } from "./+types/orders";
 import { delivery, orders } from "~/services/admin";
 import { formatAlgerianMobile } from "~/lib/phone";
-import { Badge, Button, EmptyState, Input, Num, PageHeader, Select, cx, buttonClass, tabBarClass, tabClass, useActiveInView, NUM_COL } from "~/components/admin/ui";
+import { Badge, Button, EmptyState, Input, Num, PageHeader, Select, cx, buttonClass, tabBarClass, tabClass, useActiveInView, NUM_COL, Pager } from "~/components/admin/ui";
+import { ADMIN_PAGE_SIZE } from "~/components/admin/list-page";
 import { IN_FLIGHT, STATUS_TONE } from "~/components/admin/labels";
 import { adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import type { OrderStatus } from "~/types/admin";
@@ -17,7 +18,7 @@ const FILTERS = ["q", "status", "source", "wilayaCode", "from", "to", "flagged",
 export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   const url = new URL(request.url);
   const params = Object.fromEntries(FILTERS.map((k) => [k, url.searchParams.get(k) || undefined]));
-  const [list, wilayas] = await Promise.all([orders.list({ ...params, pageSize: 30 }), delivery.rates()]);
+  const [list, wilayas] = await Promise.all([orders.list({ ...params, pageSize: ADMIN_PAGE_SIZE }), delivery.rates()]);
   return { list, wilayas, params };
 }
 
@@ -173,15 +174,7 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
         )}
       </div>
 
-      {list.pages > 1 && (
-        <nav aria-label={t("common.pagination")} className="mt-4 flex items-center justify-between text-sm">
-          <span className="num text-encre-2">{t("common.pageOf", { page: list.page, pages: list.pages })}</span>
-          <div className="flex gap-2">
-            <Button size="sm" disabled={list.page <= 1} onClick={() => setParam("page", String(list.page - 1))}>{t("common.previous")}</Button>
-            <Button size="sm" disabled={list.page >= list.pages} onClick={() => setParam("page", String(list.page + 1))}>{t("common.next")}</Button>
-          </div>
-        </nav>
-      )}
+      <Pager page={list.page} pages={list.pages} total={list.total} pageSize={list.pageSize} onPage={(p) => setParam("page", String(p))} />
     </div>
   );
 }

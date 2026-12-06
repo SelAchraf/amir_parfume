@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAlgerianMobile, normalizeAlgerianMobile } from "./phone.js";
+import { formatAlgerianMobile, normalizeAlgerianMobile, phoneSearch } from "./phone.js";
 
 describe("normalizeAlgerianMobile", () => {
   it.each([
@@ -23,4 +23,17 @@ describe("formatAlgerianMobile", () => {
 
 describe("formatAlgerianMobile (anonymous sale)", () => {
   it("leaves an empty phone empty", () => expect(formatAlgerianMobile("")).toBe(""));
+});
+
+describe("phoneSearch", () => {
+  it.each([
+    ["0555 12 34 56", { startsWith: "+213555123456" }],
+    ["+213 555 12 34 56", { startsWith: "+213555123456" }],
+    ["00213555123456", { startsWith: "+213555123456" }],
+    ["0555", { startsWith: "+213555" }],
+    ["12 34 56", { contains: "123456" }],
+    ["213555", { contains: "213555" }],
+  ])("reads %s", (input, expected) => expect(phoneSearch(input)).toEqual(expected));
+
+  it.each(["refus", "12", "05a", ""])("ignores %s", (input) => expect(phoneSearch(input)).toBeNull());
 });

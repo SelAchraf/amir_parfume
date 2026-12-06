@@ -2,7 +2,8 @@ import { Fragment, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/activity";
 import { users } from "~/services/admin";
-import { Button, EmptyState, Input, PageHeader, Select, cx } from "~/components/admin/ui";
+import { Button, EmptyState, Input, PageHeader, Select, cx, Pager } from "~/components/admin/ui";
+import { ADMIN_PAGE_SIZE } from "~/components/admin/list-page";
 import { AUDIT_FAMILY_KEYS, adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import { STATUS_TONE } from "~/components/admin/labels";
 import type { AuditEntry, OrderStatus, ProductStatus, Role } from "~/types/admin";
@@ -15,7 +16,7 @@ const FILTERS = ["userId", "action", "from", "to", "page"] as const;
 export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   const url = new URL(request.url);
   const params = Object.fromEntries(FILTERS.map((k) => [k, url.searchParams.get(k) || undefined]));
-  const [log, staff] = await Promise.all([users.audit({ ...params, pageSize: 50 }), users.list()]);
+  const [log, staff] = await Promise.all([users.audit({ ...params, pageSize: ADMIN_PAGE_SIZE }), users.list()]);
   return { log, staff };
 }
 
@@ -110,7 +111,6 @@ export default function Activity({ loaderData }: Route.ComponentProps) {
     setParams(next, { preventScrollReset: true });
   };
   const filtered = FILTERS.some((k) => k !== "page" && params.get(k));
-  const page = log.page;
 
   return (
     <div>
@@ -172,13 +172,7 @@ export default function Activity({ loaderData }: Route.ComponentProps) {
         )}
       </div>
 
-      {log.pages > 1 && (
-        <nav aria-label={t("common.pagination")} className="mt-4 flex items-center justify-between gap-4 text-sm">
-          <Button size="sm" disabled={page <= 1} onClick={() => setParam("page", String(page - 1))}>{t("activity.newer")}</Button>
-          <span className="text-encre-2 num">{t("common.pageOf", { page, pages: log.pages })} · {t("activity.total", { count: log.total })}</span>
-          <Button size="sm" disabled={page >= log.pages} onClick={() => setParam("page", String(page + 1))}>{t("activity.older")}</Button>
-        </nav>
-      )}
+      <Pager page={log.page} pages={log.pages} total={log.total} pageSize={log.pageSize} onPage={(p) => setParam("page", String(p))} />
     </div>
   );
 }

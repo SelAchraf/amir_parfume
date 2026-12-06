@@ -85,4 +85,5 @@ export const itemsSchema = z.object({
 });
 
 export const blacklistSchema = z.object({ phone: phoneSchema, reason: optText(200) });
+export const blacklistListQuery = pageQuery.extend({ q: text(80).optional() });
 export const blacklistParam = z.object({ phone: z.string().regex(/^\+213[567]\d{8}$/) });

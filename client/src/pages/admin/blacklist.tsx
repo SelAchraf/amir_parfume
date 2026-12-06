@@ -2,18 +2,24 @@ import { useState } from "react";
 import { useRevalidator } from "react-router";
 import type { Route } from "./+types/blacklist";
 import { blacklist, toApiError } from "~/services/admin";
-import { Button, EmptyState, ErrorNote, Field, Input, PageHeader, Panel, useToast } from "~/components/admin/ui";
+import { Button, EmptyState, ErrorNote, Field, Input, ListSearch, PageHeader, Pager, Panel, useListParams, useToast } from "~/components/admin/ui";
+import { listQuery, pastLastPage } from "~/components/admin/list-page";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { isAlgerianMobile } from "~/lib/phone";
 
 export const meta: Route.MetaFunction = () => adminTitle("blacklist.title");
 
-export async function clientLoader() {
-  return { items: await blacklist.list() };
+export async function clientLoader({ request }: Route.ClientLoaderArgs) {
+  const query = listQuery(request);
+  const list = await blacklist.list(query);
+  const back = pastLastPage(request, list);
+  if (back) throw back;
+  return { list, q: query.q ?? "" };
 }
 
 export default function Blacklist({ loaderData }: Route.ComponentProps) {
-  const { items } = loaderData;
+  const { list, q } = loaderData;
+  const { setParams, setParam } = useListParams();
   const toast = useToast();
   const { t, fmt } = useAdminI18n();
   const revalidator = useRevalidator();
@@ -69,12 +75,18 @@ export default function Blacklist({ loaderData }: Route.ComponentProps) {
             <Button type="submit" variant="danger" busy={busy === "add"} disabled={!isAlgerianMobile(phone)}>{t("blacklist.block")}</Button>
           </form>
         </Panel>
+        <div>
+        <ListSearch placeholder={t("blacklist.search")} />
         <div className="border-trait bg-nacre rounded-xs border">
-          {items.length === 0 ? (
-            <EmptyState title={t("blacklist.empty")} body={t("blacklist.emptyBody")} />
+          {list.items.length === 0 ? (
+            q ? (
+              <EmptyState title={t("blacklist.noMatch", { q })} action={<Button onClick={() => setParams(new URLSearchParams())}>{t("common.clearSearch")}</Button>} />
+            ) : (
+              <EmptyState title={t("blacklist.empty")} body={t("blacklist.emptyBody")} />
+            )
           ) : (
             <ul className="divide-trait divide-y">
-              {items.map((b) => (
+              {list.items.map((b) => (
                 <li key={b.phoneNormalized} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
                   <span>
                     <span className="num font-semibold" dir="ltr">{b.phoneDisplay}</span>
@@ -89,6 +101,8 @@ export default function Blacklist({ loaderData }: Route.ComponentProps) {
               ))}
             </ul>
           )}
+        </div>
+        <Pager page={list.page} pages={list.pages} total={list.total} pageSize={list.pageSize} onPage={(p) => setParam("page", String(p))} />
         </div>
       </div>
     </div>

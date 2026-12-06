@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Form, Link, useNavigation, useRevalidator, useSearchParams } from "react-router";
 import type { Route } from "./+types/stock";
 import { catalog, stock, toApiError } from "~/services/admin";
-import { Badge, Button, EmptyState, ErrorNote, Field, Input, Num, PageHeader, Select, Sheet, cx, useToast, buttonClass, SheetCancel, NUM_COL, tabBarClass, tabClass } from "~/components/admin/ui";
+import { Badge, Button, EmptyState, ErrorNote, Field, Input, Num, PageHeader, Select, Sheet, cx, useToast, buttonClass, SheetCancel, NUM_COL, tabBarClass, tabClass, Pager } from "~/components/admin/ui";
+import { ADMIN_PAGE_SIZE } from "~/components/admin/list-page";
 import { adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import type { StockMovement, StockReason, StockRow } from "~/types/admin";
 import { useCan } from "./layout";
@@ -14,7 +15,7 @@ const FILTERS = ["q", "filter", "categoryId", "sort", "page"] as const;
 export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   const url = new URL(request.url);
   const params = Object.fromEntries(FILTERS.map((k) => [k, url.searchParams.get(k) || undefined]));
-  const [list, categories] = await Promise.all([stock.list({ ...params, pageSize: 50 }), catalog.categories()]);
+  const [list, categories] = await Promise.all([stock.list({ ...params, pageSize: ADMIN_PAGE_SIZE }), catalog.categories()]);
   return { list, categories };
 }
 
@@ -146,15 +147,7 @@ export default function Stock({ loaderData }: Route.ComponentProps) {
         )}
       </div>
 
-      {list.pages > 1 && (
-        <nav aria-label={t("common.pagination")} className="mt-4 flex items-center justify-between text-sm">
-          <span className="num text-encre-2">{t("common.pageOf", { page: list.page, pages: list.pages })}</span>
-          <div className="flex gap-2">
-            <Button size="sm" disabled={list.page <= 1} onClick={() => setParam("page", String(list.page - 1))}>{t("common.previous")}</Button>
-            <Button size="sm" disabled={list.page >= list.pages} onClick={() => setParam("page", String(list.page + 1))}>{t("common.next")}</Button>
-          </div>
-        </nav>
-      )}
+      <Pager page={list.page} pages={list.pages} total={list.total} pageSize={list.pageSize} onPage={(p) => setParam("page", String(p))} />
 
       {adjusting && <AdjustSheet key={adjusting.id} row={adjusting} onClose={() => setAdjusting(null)} />}
       {history && <HistorySheet key={history.row?.id ?? "all"} row={history.row} onClose={() => setHistory(null)} />}

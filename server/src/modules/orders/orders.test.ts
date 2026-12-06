@@ -185,4 +185,30 @@ describe("list, export, blacklist", () => {
     const log = await prisma.auditLog.findFirstOrThrow({ where: { action: "blacklist.add" } });
     expect(JSON.stringify(log.diff)).not.toContain("661000001");
   });
+
+  it("pages the blacklist newest first and searches it by number (any spelling) or reason", async () => {
+    const B = "/api/v1/admin/blacklist";
+    const rows = [
+      ["+213555123456", "Trois colis refusés", 1],
+      ["+213661000002", null, 2],
+      ["+213770000003", "Faux numéro", 3],
+    ] as const;
+    for (const [phoneNormalized, reason, h] of rows)
+      await prisma.phoneBlacklist.create({ data: { phoneNormalized, reason, createdAt: new Date(Date.UTC(2026, 11, 1, h)) } });
+
+    const p1 = (await admin.get(`${B}?page=1&pageSize=2`).expect(200)).body;
+    expect(p1).toMatchObject({ page: 1, pageSize: 2, total: 3, pages: 2 });
+    expect(p1.items.map((b: { phoneNormalized: string }) => b.phoneNormalized)).toEqual(["+213770000003", "+213661000002"]);
+    const p2 = (await admin.get(`${B}?page=2&pageSize=2`).expect(200)).body;
+    expect(p2.items).toEqual([expect.objectContaining({ phoneNormalized: "+213555123456", phoneDisplay: "0555 12 34 56" })]);
+
+    const hits = async (q: string) =>
+      (await admin.get(`${B}?q=${encodeURIComponent(q)}`).expect(200)).body.items.map((b: { phoneNormalized: string }) => b.phoneNormalized);
+    for (const q of ["0555 12 34 56", "+213555123456", "00213 555 12 34 56", "0555", "12 34 56", "COLIS"]) expect(await hits(q)).toEqual(["+213555123456"]);
+    expect(await hits("06")).toEqual(["+213661000002"]);
+    expect(await hits("0999")).toEqual([]);
+
+    await admin.get(`${B}?pageSize=101`).expect(400);
+    await vendeur.get(B).expect(403);
+  });
 });

@@ -63,6 +63,55 @@ describe("categories & brands", () => {
   });
 });
 
+describe("brands and notes lists (admin tables)", () => {
+  const B = "/api/v1/admin/catalog/brands";
+  const N = "/api/v1/admin/catalog/notes";
+
+  it("pages brands, searches them, and keeps the full list without `page`", async () => {
+    // Lattafa exists; add 4 more, sorted by name: Afnan, Armaf, Lattafa, Rasasi, Zimaya.
+    for (const name of ["Rasasi", "Afnan", "Zimaya", "Armaf"]) await s.post(B, { name }).expect(201);
+    const p2 = (await s.get(`${B}?page=2&pageSize=2`).expect(200)).body;
+    expect(p2).toMatchObject({ page: 2, pageSize: 2, total: 5, pages: 3 });
+    expect(p2.items.map((b: { name: string }) => b.name)).toEqual(["Lattafa", "Rasasi"]);
+    expect(p2.items[0]._count).toEqual({ products: 0 });
+    const last = (await s.get(`${B}?page=3&pageSize=2`).expect(200)).body;
+    expect(last.items.map((b: { name: string }) => b.name)).toEqual(["Zimaya"]);
+
+    const found = (await s.get(`${B}?page=1&q=ar`).expect(200)).body;
+    expect(found.items.map((b: { name: string }) => b.name)).toEqual(["Armaf"]);
+    expect(found).toMatchObject({ total: 1, pages: 1 });
+    expect((await s.get(`${B}?page=1&q=zzz`).expect(200)).body).toMatchObject({ items: [], total: 0, pages: 1 });
+
+    // The product form's dropdown: no `page`, every brand, old shape.
+    const all = (await s.get(B).expect(200)).body;
+    expect(Object.keys(all)).toEqual(["items"]);
+    expect(all.items).toHaveLength(5);
+  });
+
+  it("pages notes, searches French and Arabic names, and keeps the full list without `page`", async () => {
+    for (const [nameFr, nameAr] of [["Musc", "مسك"], ["Rose", "ورد"], ["Vanille", "فانيليا"]]) await s.post(N, { nameFr, nameAr }).expect(201);
+    // Ambre, Musc, Oud, Rose, Vanille.
+    const p2 = (await s.get(`${N}?page=2&pageSize=2`).expect(200)).body;
+    expect(p2).toMatchObject({ page: 2, total: 5, pages: 3 });
+    expect(p2.items.map((n: { nameFr: string }) => n.nameFr)).toEqual(["Oud", "Rose"]);
+    expect((await s.get(`${N}?page=1&q=ROSE`).expect(200)).body.items.map((n: { nameFr: string }) => n.nameFr)).toEqual(["Rose"]);
+    expect((await s.get(`${N}?page=1&q=${encodeURIComponent("عود")}`).expect(200)).body.items.map((n: { nameFr: string }) => n.nameFr)).toEqual(["Oud"]);
+
+    const all = (await s.get(N).expect(200)).body;
+    expect(Object.keys(all)).toEqual(["items"]);
+    expect(all.items).toHaveLength(5);
+    // `q` alone still filters the full list (unchanged behaviour).
+    expect((await s.get(`${N}?q=van`).expect(200)).body.items).toHaveLength(1);
+  });
+
+  it("rejects page sizes over 100 and bad page numbers", async () => {
+    await s.get(`${B}?page=1&pageSize=101`).expect(400);
+    await s.get(`${N}?page=1&pageSize=101`).expect(400);
+    await s.get(`${B}?page=0`).expect(400);
+    await s.get(`${N}?page=abc`).expect(400);
+  });
+});
+
 describe("products", () => {
   it("creates a product with variants, barcodes, notes pyramid and attributes", async () => {
     const res = await s.post("/api/v1/admin/catalog/products", product()).expect(201);

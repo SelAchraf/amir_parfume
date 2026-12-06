@@ -4,7 +4,8 @@ import type { Route } from "./+types/brands";
 import { catalog, toApiError } from "~/services/admin";
 import type { Brand } from "~/types/admin";
 import { imageUrl } from "~/lib/image";
-import { Badge, Button, Check, EmptyState, ErrorNote, Field, Input, PageHeader, Sheet, Textarea, cx, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
+import { Badge, Button, Check, EmptyState, ErrorNote, Field, Input, ListSearch, PageHeader, Pager, Sheet, Textarea, cx, useListParams, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
+import { listQuery, pastLastPage } from "~/components/admin/list-page";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
 import { usePendingImage } from "~/components/admin/use-pending-image";
@@ -14,8 +15,12 @@ import { useCan } from "./layout";
 
 export const meta: Route.MetaFunction = () => adminTitle("brands.title");
 
-export async function clientLoader() {
-  return { items: await catalog.brands() };
+export async function clientLoader({ request }: Route.ClientLoaderArgs) {
+  const query = listQuery(request);
+  const list = await catalog.brandsPage(query);
+  const back = pastLastPage(request, list);
+  if (back) throw back;
+  return { list, q: query.q ?? "" };
 }
 
 type Draft = Partial<Brand>;
@@ -28,6 +33,8 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
   const confirm = useConfirm();
   const { t } = useAdminI18n();
   const revalidator = useRevalidator();
+  const { list, q } = loaderData;
+  const { setParams, setParam } = useListParams();
   const [editing, setEditing] = useState<Draft | null>(null);
   // What the sheet opened with: Save stays off until the draft differs from it.
   const [opened, setOpened] = useState<Draft | null>(null);
@@ -99,9 +106,14 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
         description={t("brands.description")}
         actions={writable && <Button variant="primary" onClick={() => open(blank)}>{t("brands.new")}</Button>}
       />
+      <ListSearch placeholder={t("brands.search")} />
       <div className="border-trait bg-nacre relative overflow-x-auto rounded-xs border">
-        {loaderData.items.length === 0 ? (
-          <EmptyState title={t("brands.empty")} body={t("brands.emptyBody")} />
+        {list.items.length === 0 ? (
+          q ? (
+            <EmptyState title={t("brands.noMatch", { q })} action={<Button onClick={() => setParams(new URLSearchParams())}>{t("common.clearSearch")}</Button>} />
+          ) : (
+            <EmptyState title={t("brands.empty")} body={t("brands.emptyBody")} />
+          )
         ) : (
           <table className={cx(TABLE, "min-w-160")}>
             <thead className="border-trait text-encre-2 border-b text-xs">
@@ -114,7 +126,7 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
               </tr>
             </thead>
             <tbody className="divide-trait divide-y">
-              {loaderData.items.map((b) => (
+              {list.items.map((b) => (
                 <tr key={b.id} className={ROW}>
                   <td className="px-3 py-2">
                     <span className="flex items-center gap-3">
@@ -134,6 +146,7 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
           </table>
         )}
       </div>
+      <Pager page={list.page} pages={list.pages} total={list.total} pageSize={list.pageSize} onPage={(p) => setParam("page", String(p))} />
 
       <Sheet
         open={editing !== null}

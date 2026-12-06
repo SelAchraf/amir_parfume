@@ -19,3 +19,17 @@ export function formatAlgerianMobile(e164: string): string {
   const n = `0${e164.replace(/^\+213/, "")}`;
   return `${n.slice(0, 4)} ${n.slice(4, 6)} ${n.slice(6, 8)} ${n.slice(8, 10)}`;
 }
+
+/**
+ * A typed search ("0555 12 34 56", "+213 555…", "00213…", "12 34 56") as a filter on stored
+ * E.164 numbers. A national (0…) or international (+213 / 00213) start is anchored, so "0555"
+ * finds the numbers that begin with 0555; bare digits match anywhere (3 at least).
+ * Returns null when the text is not a phone number.
+ */
+export function phoneSearch(q: string): { startsWith: string } | { contains: string } | null {
+  const compact = q.replace(/[\s.\-()]/g, "");
+  if (!/^\+?\d+$/.test(compact)) return null;
+  const national = /^(?:\+213|00213|0)(\d*)$/.exec(compact);
+  if (national) return { startsWith: `+213${national[1]}` };
+  return compact.length >= 3 ? { contains: compact } : null;
+}
