@@ -19,7 +19,7 @@ export async function clientLoader() {
 }
 
 type Draft = Partial<Category>;
-const blank: Draft = { nameFr: "", nameAr: "", descriptionFr: null, descriptionAr: null, sort: 0, isActive: true, seoTitleFr: null, seoDescFr: null, seoTitleAr: null, seoDescAr: null };
+const blank: Draft = { nameFr: "", nameAr: "", descriptionFr: null, descriptionAr: null, sort: 0, isActive: true, allowsInspiredBy: false, seoTitleFr: null, seoDescFr: null, seoTitleAr: null, seoDescAr: null };
 const n = (s: string) => (s.trim() === "" ? null : s);
 
 export default function Categories({ loaderData }: Route.ComponentProps) {
@@ -166,6 +166,15 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
               <Field label={t("common.displayOrder")}>{(id) => <Input id={id} type="number" min={0} className="num" value={editing.sort ?? 0} onChange={(e) => set({ sort: Number(e.target.value) })} />}</Field>
             </div>
             <Check label={t("common.visibleInShop")} checked={editing.isActive ?? true} onChange={(e) => set({ isActive: e.target.checked })} />
+            <div className="grid gap-1">
+              <Check
+                label={t("categories.allowsInspiredBy")}
+                aria-describedby="category-inspired-hint"
+                checked={editing.allowsInspiredBy ?? false}
+                onChange={(e) => set({ allowsInspiredBy: e.target.checked })}
+              />
+              <p id="category-inspired-hint" className="text-encre-2 ps-6 text-xs">{t("categories.allowsInspiredByHint")}</p>
+            </div>
             <div className="grid gap-2">
               <span className="text-[13px] font-semibold">{t("categories.image")}</span>
               {editing.imageUrl ? (

@@ -52,6 +52,24 @@ describe("categories & brands", () => {
     expect(await prisma.slugRedirect.findFirst({ where: { entity: "CATEGORY", oldSlug: "orientaux" } })).toMatchObject({ targetId: categoryId });
   });
 
+  it("keeps sort, visibility and filterable on a PATCH that leaves them out", async () => {
+    const C = "/api/v1/admin/catalog";
+    await s.patch(`${C}/categories/${categoryId}`, { sort: 5, isActive: false }).expect(200);
+    expect((await s.patch(`${C}/categories/${categoryId}`, { nameFr: "Ouds" }).expect(200)).body).toMatchObject({ nameFr: "Ouds", sort: 5, isActive: false });
+    await s.patch(`${C}/brands/${brandId}`, { sort: 7, isActive: false }).expect(200);
+    expect((await s.patch(`${C}/brands/${brandId}`, { name: "Lattafa Perfumes" }).expect(200)).body).toMatchObject({ sort: 7, isActive: false });
+    const attr = (await s.post(`${C}/attributes`, { nameFr: "Saison", nameAr: "الموسم", type: "SINGLE", isFilterable: false, sort: 3 }).expect(201)).body.id;
+    expect((await s.patch(`${C}/attributes/${attr}`, { nameFr: "Saisons" }).expect(200)).body).toMatchObject({ isFilterable: false, sort: 3 });
+    const value = (await s.post(`${C}/attributes/${attr}/values`, { labelFr: "Été", labelAr: "صيف", sort: 4 }).expect(201)).body.id;
+    expect((await s.patch(`${C}/attributes/values/${value}`, { labelFr: "L’été" }).expect(200)).body).toMatchObject({ sort: 4 });
+    // Still validated when sent.
+    await s.patch(`${C}/categories/${categoryId}`, { sort: -1 }).expect(400);
+    await s.patch(`${C}/brands/${brandId}`, { isActive: "oui" }).expect(400);
+    // A category diff records only what changed.
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { action: "category.update", entityId: categoryId }, orderBy: { createdAt: "desc" } });
+    expect(JSON.stringify(log.diff)).not.toMatch(/sort|isActive/);
+  });
+
   it("refuses to delete a category that still has products", async () => {
     await s.post("/api/v1/admin/catalog/products", product()).expect(201);
     await s.del(`/api/v1/admin/catalog/categories/${categoryId}`).expect(409);
@@ -188,6 +206,62 @@ describe("products", () => {
     expect((await s.get("/api/v1/admin/catalog/products").expect(200)).body.total).toBe(0);
     await s.get(`/api/v1/admin/catalog/products/${a.id}`).expect(404);
     expect(await prisma.product.findUniqueOrThrow({ where: { id: a.id } })).toMatchObject({ status: "ARCHIVED" });
+  });
+});
+
+describe("« Inspiré de » only where the category allows it (D-061)", () => {
+  const P = "/api/v1/admin/catalog/products";
+  const C = "/api/v1/admin/catalog/categories";
+  const NOT_ALLOWED = /n’est disponible que pour les catégories qui l’autorisent/;
+  let inspires: string;
+  let original: string;
+  beforeEach(async () => {
+    inspires = (await s.post(C, { nameFr: "Inspirés", nameAr: "مستوحاة", allowsInspiredBy: true }).expect(201)).body.id;
+    original = (await s.post(P, product({ nameFr: "Sauvage", variants: [{ concentration: "EDP", size: 100, priceDa: 20000, barcodes: [] }] })).expect(201)).body.id;
+  });
+  const dupe = (over: Record<string, unknown> = {}) =>
+    product({ nameFr: "Asad", categoryId: inspires, inspiredByName: "Sauvage — Dior", inspiredByProductId: original, variants: [{ concentration: "EDP", size: 100, priceDa: 4800, barcodes: [] }], ...over });
+
+  it("is accepted for an allowed category and returned with the category flag", async () => {
+    const res = await s.post(P, dupe()).expect(201);
+    expect(res.body).toMatchObject({ inspiredByName: "Sauvage — Dior", inspiredBy: { id: original } });
+    const list = (await s.get(C).expect(200)).body.items as { id: string; allowsInspiredBy: boolean }[];
+    expect(list.find((c) => c.id === inspires)?.allowsInspiredBy).toBe(true);
+    expect(list.find((c) => c.id === categoryId)?.allowsInspiredBy).toBe(false);
+  });
+
+  it("is refused for Designer, Niche and Bakhoor, by name or by linked product", async () => {
+    for (const nameFr of ["Designer", "Niche", "Bakhoor"]) {
+      const cat = (await s.post(C, { nameFr, nameAr: nameFr }).expect(201)).body.id;
+      const byName = await s.post(P, dupe({ categoryId: cat, inspiredByProductId: null })).expect(400);
+      expect(byName.body.error.message).toMatch(NOT_ALLOWED);
+      await s.post(P, dupe({ categoryId: cat, inspiredByName: null })).expect(400);
+    }
+    expect(await prisma.product.count({ where: { nameFr: "Asad" } })).toBe(0);
+  });
+
+  it("checks the final category on update, including stored text the body leaves out, and lets the value be cleared", async () => {
+    const id = (await s.post(P, dupe()).expect(201)).body.id;
+    // Category moved to one that does not allow it, value kept: refused.
+    await s.put(`${P}/${id}`, dupe({ categoryId })).expect(400);
+    // Body without `inspiredByName` keeps the stored text, so it is still refused.
+    const rest: Record<string, unknown> = dupe({ categoryId, inspiredByProductId: null });
+    delete rest.inspiredByName;
+    expect((await s.put(`${P}/${id}`, rest).expect(400)).body.error.message).toMatch(NOT_ALLOWED);
+    expect(await prisma.product.findUniqueOrThrow({ where: { id } })).toMatchObject({ categoryId: inspires, inspiredByName: "Sauvage — Dior" });
+    // Cleared in the same save: accepted.
+    const res = await s.put(`${P}/${id}`, dupe({ categoryId, inspiredByName: "", inspiredByProductId: null })).expect(200);
+    expect(res.body).toMatchObject({ category: { id: categoryId }, inspiredByName: null, inspiredByProductId: null });
+  });
+
+  it("is toggled per category by the admin; a PATCH without the flag keeps it", async () => {
+    expect((await s.patch(`${C}/${categoryId}`, { allowsInspiredBy: true }).expect(200)).body.allowsInspiredBy).toBe(true);
+    await s.post(P, dupe({ categoryId })).expect(201);
+    expect((await s.patch(`${C}/${categoryId}`, { nameFr: "Orientaux & ouds" }).expect(200)).body.allowsInspiredBy).toBe(true);
+    expect((await s.patch(`${C}/${categoryId}`, { allowsInspiredBy: false }).expect(200)).body.allowsInspiredBy).toBe(false);
+    await s.patch(`${C}/${categoryId}`, { allowsInspiredBy: "oui" }).expect(400);
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { action: "category.update", entityId: categoryId }, orderBy: { createdAt: "desc" } });
+    expect(JSON.stringify(log.diff)).toContain("allowsInspiredBy");
   });
 });
 

@@ -10,12 +10,14 @@ import { actor, requirePermission } from "../../middleware/auth.js";
 import { imageUpload, type CheckedImage } from "../../middleware/upload.js";
 import { validate } from "../../middleware/validate.js";
 import {
+  attributePatchSchema,
   attributeSchema,
+  attributeValuePatchSchema,
   attributeValueSchema,
+  brandPatchSchema,
+  categoryPatchSchema,
   brandCreateSchema,
-  brandSchema,
   categoryCreateSchema,
-  categorySchema,
   idParam,
   noteCreateSchema,
   noteSchema,
@@ -60,11 +62,11 @@ categoriesRouter.post("/", write, validate({ body: categoryCreateSchema }), asyn
   res.status(201).json(row);
 });
 
-categoriesRouter.patch("/:id", write, validate({ params: idParam, body: categorySchema.partial() }), async (req, res) => {
+categoriesRouter.patch("/:id", write, validate({ params: idParam, body: categoryPatchSchema }), async (req, res) => {
   const id = String(req.params.id);
   const before = await prisma.category.findUnique({ where: { id } });
   if (!before) throw notFound();
-  const body = req.body as Partial<ReturnType<typeof categorySchema.parse>>;
+  const body = req.body as ReturnType<typeof categoryPatchSchema.parse>;
   const slug = body.slug && body.slug !== before.slug ? await uniqueSlug("category", body.slug, id) : undefined;
   const row = await prisma.category.update({ where: { id }, data: { ...body, slug } });
   await recordRedirect("CATEGORY", before.slug, slug, id);
@@ -127,11 +129,11 @@ brandsRouter.post("/", write, validate({ body: brandCreateSchema }), async (req,
   res.status(201).json(row);
 });
 
-brandsRouter.patch("/:id", write, validate({ params: idParam, body: brandSchema.partial() }), async (req, res) => {
+brandsRouter.patch("/:id", write, validate({ params: idParam, body: brandPatchSchema }), async (req, res) => {
   const id = String(req.params.id);
   const before = await prisma.brand.findUnique({ where: { id } });
   if (!before) throw notFound();
-  const body = req.body as Partial<ReturnType<typeof brandSchema.parse>>;
+  const body = req.body as ReturnType<typeof brandPatchSchema.parse>;
   const slug = body.slug && body.slug !== before.slug ? await uniqueSlug("brand", body.slug, id) : undefined;
   const row = await prisma.brand.update({ where: { id }, data: { ...body, slug } });
   await recordRedirect("BRAND", before.slug, slug, id);
@@ -189,11 +191,11 @@ attributesRouter.post("/", write, validate({ body: attributeSchema }), async (re
   res.status(201).json(row);
 });
 
-attributesRouter.patch("/:id", write, validate({ params: idParam, body: attributeSchema.partial() }), async (req, res) => {
+attributesRouter.patch("/:id", write, validate({ params: idParam, body: attributePatchSchema }), async (req, res) => {
   const id = String(req.params.id);
   const before = await prisma.attribute.findUnique({ where: { id } });
   if (!before) throw notFound();
-  const body = req.body as Partial<ReturnType<typeof attributeSchema.parse>>;
+  const body = req.body as ReturnType<typeof attributePatchSchema.parse>;
   const slug = body.slug && body.slug !== before.slug ? await uniqueSlug("attribute", body.slug, id) : undefined;
   const row = await prisma.attribute.update({ where: { id }, data: { ...body, slug } });
   await audit(prisma, { userId: actor(req).id, action: "attribute.update", entity: "Attribute", entityId: id, diff: diffOf(before, { ...body, slug }), ip: req.ip });
@@ -219,7 +221,7 @@ attributesRouter.post("/:id/values", write, validate({ params: idParam, body: at
   res.status(201).json(row);
 });
 
-attributesRouter.patch("/values/:id", write, validate({ params: idParam, body: attributeValueSchema.partial() }), async (req, res) => {
+attributesRouter.patch("/values/:id", write, validate({ params: idParam, body: attributeValuePatchSchema }), async (req, res) => {
   const id = String(req.params.id);
   const before = await prisma.attributeValue.findUnique({ where: { id } });
   if (!before) throw notFound();

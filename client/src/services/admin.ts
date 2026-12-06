@@ -138,6 +138,8 @@ export const stock = {
     fd.append("file", file);
     return data<ImportReport>(adminApi.post(`/admin/stock/import?dryRun=${dryRun}`, fd, { timeout: 120_000 }));
   },
+  /** The xlsx import model, built by the server from the live brands and categories (D-062). */
+  template: () => data<Blob>(adminApi.get("/admin/stock/import/template", { responseType: "blob", timeout: 60_000 })),
 };
 
 export const delivery = {

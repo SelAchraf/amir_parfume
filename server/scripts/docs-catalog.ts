@@ -19,11 +19,11 @@ try {
   writeFileSync(
     resolve(OUT, "categories.md"),
     header("Categories") +
-      "| Slug | FR | AR | Active | Products |\n|---|---|---|---|---|\n" +
+      "| Slug | FR | AR | Active | « Inspiré de » (D-061) | Products |\n|---|---|---|---|---|---|\n" +
       categories
         .map(
           (c) =>
-            `| \`${c.slug}\` | ${cell(c.nameFr)} | ${cell(c.nameAr)} | ${c.isActive ? "yes" : "no"} | ${c._count.products} |`,
+            `| \`${c.slug}\` | ${cell(c.nameFr)} | ${cell(c.nameAr)} | ${c.isActive ? "yes" : "no"} | ${c.allowsInspiredBy ? "yes" : "no"} | ${c._count.products} |`,
         )
         .join("\n") +
       "\n",

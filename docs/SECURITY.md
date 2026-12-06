@@ -63,6 +63,8 @@ Built in from Phase 2. Every phase's definition of done includes "no unguarded r
 
 **Uploads (Phase 3):** admin-only (`catalog:write`), 5 MB, 10 files, image MIME types only, magic-byte check, signed Cloudinary upload; never served by the API (D-030). The same middleware guards product images, category images, brand logos and note images (`POST /admin/catalog/notes/:id/image`, D-056); each upload and removal is audited.
 
+**Product import file (D-062):** `POST /admin/stock/import` (`catalog:write`), one file, 1 MB: `.xlsx` (declared xlsx/zip type and zip magic bytes) or `.csv` (text, no NUL byte). The xlsx reader inflates only the workbook, its relationships, shared strings and one sheet, with declared-size caps (24 MB a part, 48 MB total) against zip bombs; it uses no XML parser (no DTD, no entity expansion) and reads cell values, never formulas. The model download (`GET /admin/stock/import/template`) needs the same permission.
+
 ## 4. OWASP Top 10:2025 pass (Phase 9, before staging)
 
 | # | Risk | Where it stands |

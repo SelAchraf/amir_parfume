@@ -16,7 +16,10 @@ export type Seo = { seoTitleFr: string | null; seoTitleAr: string | null; seoDes
 
 export type Category = Seo & {
   id: string; slug: string; nameFr: string; nameAr: string; descriptionFr: string | null; descriptionAr: string | null;
-  imageUrl: string | null; sort: number; isActive: boolean; _count?: { products: number };
+  imageUrl: string | null; sort: number; isActive: boolean;
+  /** Its products may carry « Inspiré de » (D-061): Inspirés, Orientaux. */
+  allowsInspiredBy: boolean;
+  _count?: { products: number };
 };
 export type Brand = Seo & {
   id: string; slug: string; name: string; country: string | null; descriptionFr: string | null; descriptionAr: string | null;
@@ -134,8 +137,9 @@ export type StockMovement = {
   order: { id: string; number: string } | null; variant: { sku: string; label: string; product: { nameFr: string; nameAr: string | null; brand: { name: string } } };
 };
 export type ImportReport = {
-  rows: number; committed: boolean; created: number; newBrands: string[];
-  products: { brand: string; name: string; lines: number[]; variants: number; action: "create" | "skip"; newBrand: boolean }[];
+  /** Rows with a value, the model's example rows excluded; `examples` counts those skipped untouched. */
+  rows: number; examples: number; committed: boolean; created: number;
+  products: { brand: string; name: string; lines: number[]; variants: number; action: "create" | "skip" }[];
   errors: { line: number; message: string }[];
 };
 

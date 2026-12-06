@@ -20,6 +20,9 @@ const P = {
   // A framed landscape with a « + » at the corner: add a picture. Not directional, never mirrored.
   "image-plus": "M20.5 12.5v6.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 5 3.5h7.5M3.5 16.5l4.5-4.5 4 4 2.5-2.5 6 6M9 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM18 2.5v6M15 5.5h6",
   document: "M6 3.5h8l4 4v13H6zM14 3.5v4h4M9 12h6M9 15.5h6",
+  download: "M12 4v11M7.5 10.5 12 15l4.5-4.5M4.5 15.5v4h15v-4",
+  "check-circle": "M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM8.3 12.3l2.5 2.5 4.9-5.1",
+  alert: "M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 7.8v5.2M12 15.7v.5",
   shop: "M4 10v10h16V10M3 10l2-5h14l2 5zM10 20v-5h4v5",
   "phone-off": `${HANDSET}M17 10.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM14.5 4.5l5 5`,
   users: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20a6 6 0 0 1 12 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.5a6 6 0 0 1 3 5.5",

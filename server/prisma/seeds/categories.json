@@ -1,6 +1,7 @@
 [
   {
     "slug": "orientaux",
+    "allowsInspiredBy": true,
     "nameFr": "Orientaux",
     "nameAr": "عطور شرقية",
     "descriptionFr": "Ouds, ambres et musc des maisons du Golfe : Lattafa, Ard Al Zaafaran, Afnan…",
@@ -10,6 +11,7 @@
   },
   {
     "slug": "inspires",
+    "allowsInspiredBy": true,
     "nameFr": "Inspirés",
     "nameAr": "مستوحاة",
     "descriptionFr": "Des créations d'autres maisons inspirées du profil olfactif d'un grand parfum, avec le nom de l'original.",

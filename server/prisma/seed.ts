@@ -45,6 +45,8 @@ type CategorySeed = {
   descriptionAr: string;
   sort: number;
   image: string;
+  /** D-061: Inspirés and Orientaux. Absent = false. */
+  allowsInspiredBy?: boolean;
 };
 type BrandSeed = { slug: string; name: string; country: string; sort: number };
 type AttributeSeed = {

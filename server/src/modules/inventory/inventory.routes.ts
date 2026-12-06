@@ -1,24 +1,42 @@
 import { Router, type RequestHandler } from "express";
 import multer from "multer";
-import { decodeText } from "../../lib/csv.js";
+import { decodeText, parseCsv } from "../../lib/csv.js";
 import { badRequest } from "../../lib/errors.js";
+import { isZip, readXlsxRows, XlsxError } from "../../lib/xlsx.js";
 import { actor, requirePermission } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
+import { buildImportTemplate, TEMPLATE_FILENAME, XLSX_TYPE } from "./import-template.js";
 import { importProducts } from "./import.service.js";
 import { adjustSchema, importQuery, movementsQuery, stockListQuery, thresholdSchema, variantParam } from "./inventory.schema.js";
 import * as inventory from "./inventory.service.js";
 
 const CSV_TYPES = new Set(["text/csv", "text/plain", "application/vnd.ms-excel", "application/csv", "text/x-csv", "application/octet-stream"]);
+const XLSX_TYPES = new Set([XLSX_TYPE, "application/octet-stream", "application/zip", "application/x-zip-compressed"]);
+const WRONG_FILE = "Envoyez le modèle Excel (.xlsx) ou un fichier CSV (.csv)";
 
-/** One CSV file, 1 MB max, must be text (no NUL bytes): the declared type alone is not trusted. */
-const csvUpload: RequestHandler = (req, res, next) => {
+/**
+ * One file, 1 MB max: the import model (.xlsx, a zip: « PK » magic bytes) or a CSV (text, no NUL
+ * byte). Extension, declared type and content must agree; the declared type alone is not trusted.
+ * The file becomes rows of cells in `res.locals.table`: the « Produits » sheet of a workbook
+ * (or its first visible sheet), cell values only.
+ */
+const importUpload: RequestHandler = (req, res, next) => {
   multer({ storage: multer.memoryStorage(), limits: { fileSize: 1024 * 1024, files: 1, fields: 5 } }).single("file")(req, res, (err: unknown) => {
     if (err) return next(badRequest(err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE" ? "Fichier trop lourd (1 Mo max)" : "Envoi invalide"));
     const f = req.file;
-    if (!f || !CSV_TYPES.has(f.mimetype) || !/\.(csv|txt)$/i.test(f.originalname) || f.buffer.includes(0)) {
-      return next(badRequest("Envoyez un fichier CSV (.csv)"));
+    if (!f) return next(badRequest(WRONG_FILE));
+    if (/\.xlsx$/i.test(f.originalname)) {
+      if (!XLSX_TYPES.has(f.mimetype) || !isZip(f.buffer)) return next(badRequest(WRONG_FILE));
+      try {
+        res.locals.table = readXlsxRows(f.buffer, { sheet: "Produits", maxRows: 1001 });
+      } catch (e) {
+        if (e instanceof XlsxError) return next(badRequest("Fichier Excel illisible : ouvrez-le dans Excel et enregistrez-le de nouveau au format .xlsx"));
+        return next(e);
+      }
+      return next();
     }
-    res.locals.csv = decodeText(f.buffer);
+    if (!CSV_TYPES.has(f.mimetype) || !/\.(csv|txt)$/i.test(f.originalname) || f.buffer.includes(0)) return next(badRequest(WRONG_FILE));
+    res.locals.table = parseCsv(decodeText(f.buffer));
     next();
   });
 };
@@ -41,8 +59,16 @@ stockRouter.patch("/:id", requirePermission("stock:write"), validate({ params: v
   res.json(await inventory.setThreshold(actor(req), String(req.params.id), req.body.lowStockThreshold, req.ip));
 });
 
+// The import model, built from the live brands and categories (D-062). Same right as the import.
+stockRouter.get("/import/template", requirePermission("catalog:write"), async (_req, res) => {
+  const file = await buildImportTemplate();
+  res
+    .set({ "Content-Type": XLSX_TYPE, "Content-Disposition": `attachment; filename="${TEMPLATE_FILENAME}"`, "Cache-Control": "no-store" })
+    .send(file);
+});
+
 // Creates products, so it needs catalogue rights (initial stock is recorded as a reception).
-stockRouter.post("/import", requirePermission("catalog:write"), validate({ query: importQuery }), csvUpload, async (req, res) => {
+stockRouter.post("/import", requirePermission("catalog:write"), validate({ query: importQuery }), importUpload, async (req, res) => {
   const { dryRun } = req.query as unknown as { dryRun: "true" | "false" };
-  res.json(await importProducts(actor(req), res.locals.csv as string, dryRun === "true", req.ip));
+  res.json(await importProducts(actor(req), res.locals.table as string[][], dryRun === "true", req.ip));
 });

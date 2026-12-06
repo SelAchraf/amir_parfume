@@ -27,6 +27,7 @@ type Product = {
   brand: string;
   category: string;
   gender: string;
+  inspiredByName?: string | null;
   notes: Record<string, string[]>;
   attributes: Record<string, string[]>;
   variants: Variant[];
@@ -72,6 +73,17 @@ describe("delivery seed", () => {
       wilayaCode: 16,
       nameFr: "Mohammadia",
     });
+  });
+});
+
+describe("categories seed (D-061)", () => {
+  const rows = read<{ slug: string; allowsInspiredBy?: boolean }[]>("categories.json");
+  it("allows « Inspiré de » for Inspirés and Orientaux only", () => {
+    expect(rows.filter((c) => c.allowsInspiredBy).map((c) => c.slug).sort()).toEqual(["inspires", "orientaux"]);
+  });
+  it("gives « Inspiré de » to demo products of those categories only", () => {
+    const allowed = new Set(rows.filter((c) => c.allowsInspiredBy).map((c) => c.slug));
+    for (const p of products) if (p.inspiredByName) expect(allowed.has(p.category), p.slug).toBe(true);
   });
 });
 

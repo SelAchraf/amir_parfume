@@ -2,7 +2,7 @@ import { prisma } from "../lib/prisma.js";
 
 /** Small public catalogue: 3 active products (one promo, one out of stock), 1 draft, wilaya 16 + 1 commune. */
 export async function seedStore() {
-  const cat = await prisma.category.create({ data: { slug: "orientaux", nameFr: "Orientaux", nameAr: "شرقي" } });
+  const cat = await prisma.category.create({ data: { slug: "orientaux", nameFr: "Orientaux", nameAr: "شرقي", allowsInspiredBy: true } });
   const niche = await prisma.category.create({ data: { slug: "niche", nameFr: "Niche", nameAr: "نيش" } });
   const lattafa = await prisma.brand.create({ data: { slug: "lattafa", name: "Lattafa" } });
   const creed = await prisma.brand.create({ data: { slug: "creed", name: "Creed" } });

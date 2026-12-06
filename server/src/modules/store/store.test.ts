@@ -56,6 +56,19 @@ describe("catalog", () => {
     expect((await get(`/products?q=${encodeURIComponent("خمرة")}`).expect(200)).body.total).toBe(1);
   });
 
+  it("hides « Inspiré de » on a category that does not allow it (D-061)", async () => {
+    expect((await get("/products/lattafa-asad").expect(200)).body.inspiredBy).toEqual({ name: "Sauvage Elixir — Dior", slug: null });
+    // Leftover data on a Niche product: no block, no card label, no search hit.
+    await prisma.product.update({ where: { id: fx.aventus.id }, data: { inspiredByName: "Leftover — Dior", inspiredByProductId: fx.asad.id } });
+    invalidateCache();
+    expect((await get("/products/creed-aventus").expect(200)).body.inspiredBy).toBeNull();
+    const card = (await get("/products").expect(200)).body.items.find((p: { slug: string }) => p.slug === "creed-aventus");
+    expect(card).toMatchObject({ inspiredByName: null });
+    expect(card.category).not.toHaveProperty("allowsInspiredBy");
+    expect((await get("/products?q=leftover").expect(200)).body.items).toHaveLength(0);
+    expect((await get("/home").expect(200)).body.inspired.map((p: { slug: string }) => p.slug)).toEqual(["lattafa-asad"]);
+  });
+
   it("sorts by price", async () => {
     const res = await get("/products?sort=price-desc").expect(200);
     expect(res.body.items.map((p: { slug: string }) => p.slug)).toEqual(["creed-aventus", "lattafa-asad", "lattafa-khamrah"]); // by "from" price (Khamrah 10 ml = 1 200 DA)

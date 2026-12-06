@@ -31,7 +31,7 @@ async function loadIndex(): Promise<IndexedProduct[]> {
     select: {
       id: true, slug: true, nameFr: true, nameAr: true, gender: true, inspiredByName: true,
       isNew: true, isBestSeller: true, isFeatured: true, createdAt: true,
-      category: { select: { slug: true, nameFr: true, nameAr: true } },
+      category: { select: { slug: true, nameFr: true, nameAr: true, allowsInspiredBy: true } },
       brand: { select: { slug: true, name: true } },
       images: { orderBy: { sort: "asc" }, take: 2, select: { url: true, width: true, height: true, altFr: true, altAr: true } },
       variants: {
@@ -48,16 +48,19 @@ async function loadIndex(): Promise<IndexedProduct[]> {
     .map((p) => {
       const attrs: Record<string, string[]> = {};
       for (const a of p.attributes) (attrs[a.attributeValue.attribute.slug] ??= []).push(a.attributeValue.slug);
+      // D-061: leftover « Inspiré de » on a category that does not allow it is never shown (cards, search, home).
+      const { allowsInspiredBy, ...category } = p.category;
+      const inspiredByName = allowsInspiredBy ? p.inspiredByName : null;
       return {
-        id: p.id, slug: p.slug, nameFr: p.nameFr, nameAr: p.nameAr, gender: p.gender, category: p.category, brand: p.brand,
-        inspiredByName: p.inspiredByName, isNew: p.isNew, isBestSeller: p.isBestSeller, isFeatured: p.isFeatured,
+        id: p.id, slug: p.slug, nameFr: p.nameFr, nameAr: p.nameAr, gender: p.gender, category, brand: p.brand,
+        inspiredByName, isNew: p.isNew, isBestSeller: p.isBestSeller, isFeatured: p.isFeatured,
         createdAt: p.createdAt.toISOString(), images: p.images,
         variants: p.variants.map((v) => ({
           id: v.id, concentration: v.concentration, size: Number(v.size), sizeUnit: v.sizeUnit,
           priceDa: v.priceDa, compareAtDa: v.compareAtDa, available: Math.max(0, v.stock - v.reserved),
         })),
         attrs,
-        search: fold([p.nameFr, p.nameAr, p.brand.name, p.inspiredByName, p.category.nameFr, p.category.nameAr, ...p.notes.flatMap((n) => [n.note.nameFr, n.note.nameAr])].filter(Boolean).join(" ")),
+        search: fold([p.nameFr, p.nameAr, p.brand.name, inspiredByName, p.category.nameFr, p.category.nameAr, ...p.notes.flatMap((n) => [n.note.nameFr, n.note.nameAr])].filter(Boolean).join(" ")),
       };
     });
 }
@@ -247,7 +250,7 @@ export async function product(slug: string) {
   const p = await prisma.product.findUnique({
     where: { slug },
     include: {
-      category: { select: { slug: true, nameFr: true, nameAr: true, isActive: true } },
+      category: { select: { slug: true, nameFr: true, nameAr: true, isActive: true, allowsInspiredBy: true } },
       brand: { select: { slug: true, name: true, country: true, isActive: true } },
       inspiredBy: { select: { slug: true, nameFr: true, nameAr: true, status: true, deletedAt: true } },
       images: { orderBy: { sort: "asc" }, select: { url: true, width: true, height: true, altFr: true, altAr: true } },
@@ -289,7 +292,8 @@ export async function product(slug: string) {
     isNew: p.isNew, isBestSeller: p.isBestSeller,
     category: { slug: p.category.slug, nameFr: p.category.nameFr, nameAr: p.category.nameAr },
     brand: { slug: p.brand.slug, name: p.brand.name, country: p.brand.country },
-    inspiredBy: p.inspiredByName
+    // D-061: no « Inspiré de » block (nor its notice) outside the categories that allow it.
+    inspiredBy: p.inspiredByName && p.category.allowsInspiredBy
       ? { name: p.inspiredByName, slug: p.inspiredBy && !p.inspiredBy.deletedAt && p.inspiredBy.status === "ACTIVE" ? p.inspiredBy.slug : null }
       : null,
     images: p.images,

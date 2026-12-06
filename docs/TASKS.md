@@ -151,3 +151,24 @@
 - [x] Server paging + `q` on brands and notes (full list kept without `page` for the product form) and on the blacklist (number in any spelling, or reason)
 - [x] Search box, shared `Pager` (also used by orders, products, stock), « no result » state, page kept after save/delete, back one page when a page empties
 - [ ] **Owner:** on `pnpm dev`, search « Marques », « Notes olfactives » and « Numéros bloqués » (try a number as `0555 12 34 56` and as `+213555123456`), also in « العربية »; with more than 50 rows, go to page 2 and delete one. Say whether brands should sort by name only instead of display order
+
+## « Inspiré de » only for Inspirés and Orientaux (D-061) ✅ (awaiting owner review)
+- [x] `Category.allowsInspiredBy` (migration sets it for `inspires` and `orientaux`), seeds
+- [x] Server refuses « Inspiré de » elsewhere (create, update, CSV import); store API hides leftover values
+- [x] Catégories checkbox; product form shows the field only where allowed, legacy values kept visible with « Effacer »
+- [x] Follow-up: `PATCH` on categories, brands, attributes and attribute values keeps omitted `sort` / `isActive` / `isFilterable` (no more reset to defaults)
+- [ ] **Owner:** run `pnpm --filter server db:migrate` if the dev API did not pick it up, restart `pnpm dev`, then: open a Designer product (no « Inspiré de » field), an Inspirés one (field shown), switch a new product's category between them; in Catégories, open « Designer » and see « Accepte « Inspiré de » » unchecked; also in « العربية »
+
+### Admin: « Importer des produits » page (2026-12-06)
+- [x] Two columns: file and result on the main side, « Format du fichier » column reference on the side (below on phones)
+- [x] Check runs as soon as a file is chosen; result and its action (« Importer N produits », « Voir les produits », « Importer un autre fichier ») sit right under the file row
+- [x] Error lines listed in order, products with an error line marked « À corriger », line runs (« 8–13 »), four figures, mobile row layout, RTL fixes
+- [ ] **Owner:** open Stock › Importer des produits, drop the template, then a file with a mistake; also in « العربية » on a phone
+
+## Import model xlsx with lists; no creation on import (D-062) ✅ (awaiting owner review)
+- [x] `GET /admin/stock/import/template`: styled workbook from live data (Mode d’emploi, Produits, Listes hidden), lists + number validation, notes, frozen panes, print setup
+- [x] Upload accepts `.xlsx` and `.csv` (type + magic bytes), reads « Produits », skips untouched examples, strips « * »
+- [x] No brand creation; unknown brand / category / gender / concentration / unit / status = line error (Map lookups)
+- [x] Client download through axios blob, CSV builder removed, FR + AR texts, « Nouvelle marque » gone
+- [ ] **Owner:** restart `pnpm dev` if the API did not reload, then in Stock › Importer des produits: « Télécharger le modèle », open it in Excel (lists, notes on headers, pink cells, Arabic columns right-to-left, print preview), fill two rows, save, drop it back; try a brand that does not exist; also in « العربية »
+- [ ] **Owner:** the brief asked for the sheet name « Mode d'emploi »; it uses the typographic apostrophe « Mode d’emploi » like the rest of the French copy. Say if you prefer the straight one

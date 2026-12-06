@@ -69,13 +69,22 @@ export async function get(id: string) {
   return { ...p, variants: p.variants.map((v) => ({ ...v, size: Number(v.size) })) };
 }
 
-async function assertRefs(tx: Tx, input: ProductInput, selfId?: string) {
+/** D-061: shown on the admin form and in the import report as is. */
+export const INSPIRED_BY_NOT_ALLOWED = "« Inspiré de » n’est disponible que pour les catégories qui l’autorisent (Inspirés, Orientaux).";
+
+/**
+ * `current`: the stored « Inspiré de » text on update, kept by `productData()` when the body omits it,
+ * so the rule is checked on the values the product will have after the save.
+ */
+async function assertRefs(tx: Tx, input: ProductInput, selfId?: string, current?: { inspiredByName: string | null }) {
   const [cat, brand] = await Promise.all([
-    tx.category.count({ where: { id: input.categoryId } }),
+    tx.category.findUnique({ where: { id: input.categoryId }, select: { allowsInspiredBy: true } }),
     tx.brand.count({ where: { id: input.brandId } }),
   ]);
   if (!cat) throw badRequest("Catégorie inconnue");
   if (!brand) throw badRequest("Marque inconnue");
+  const inspiredByName = input.inspiredByName === undefined ? (current?.inspiredByName ?? null) : input.inspiredByName;
+  if (!cat.allowsInspiredBy && (inspiredByName || input.inspiredByProductId)) throw badRequest(INSPIRED_BY_NOT_ALLOWED);
   if (input.inspiredByProductId) {
     if (input.inspiredByProductId === selfId) throw badRequest("Un produit ne peut pas s’inspirer de lui-même");
     if (!(await tx.product.count({ where: { id: input.inspiredByProductId } }))) throw badRequest("Produit d’origine inconnu");
@@ -194,7 +203,7 @@ export async function update(by: AuthUser, id: string, input: ProductInput, ip?:
   const slug = input.slug && input.slug !== before.slug ? await uniqueSlug("product", input.slug, id) : before.slug;
   return prisma
     .$transaction(async (tx) => {
-      await assertRefs(tx, input, id);
+      await assertRefs(tx, input, id, before);
       await tx.product.update({ where: { id }, data: { ...productData(input), slug } });
       if (slug !== before.slug) {
         await tx.slugRedirect.upsert({

@@ -35,7 +35,7 @@ function sectionOfError(path: string | null, message: string): Section | null {
   if (/^variants/.test(p) || (!p && /code-barres|SKU|Contenance/i.test(message))) return "contenances";
   if (/^notes/.test(p) || (!p && /Note inconnue/i.test(message))) return "pyramide";
   if (/^attributeValueIds/.test(p) || (!p && /attribut|Une seule valeur/i.test(message))) return "attributs";
-  if (/^(nameFr|nameAr|brandId|categoryId|gender|inspired|description)/.test(p) || (!p && /Catégorie|Marque|inspirer|Produit d’origine/i.test(message))) return "informations";
+  if (/^(nameFr|nameAr|brandId|categoryId|gender|inspired|description)/.test(p) || (!p && /Catégorie|Marque|inspirer|Inspiré de|Produit d’origine/i.test(message))) return "informations";
   return null; // slug, status, SEO: the side column, always in view
 }
 
@@ -179,6 +179,12 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
   };
 
   const brandName = brands.find((b) => b.id === form.brandId)?.name ?? "";
+  // « Inspiré de » only where the category allows it (D-061). A value left on another category (legacy data,
+  // or a category just changed) stays visible with what to do, so nothing is dropped without the admin seeing it.
+  const category = categories.find((c) => c.id === form.categoryId);
+  const inspiredAllowed = category?.allowsInspiredBy ?? false;
+  const hasInspired = Boolean(form.inspiredByName || form.inspiredByProductId);
+  const clearInspired = () => setForm((f) => ({ ...f, inspiredByName: null, inspiredByProductId: null }));
   const seoTitleFallback = `${form.nameFr} – ${brandName} | Amir Parfume`;
   // « Rempli » only says that the section has its content, never a progress score.
   const tabs: SectionTab<Section>[] = [
@@ -245,9 +251,27 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
               <Field label={t("productEdit.gender")} required>
                 {(id) => <Select id={id} value={form.gender} onChange={(e) => set("gender", e.target.value as ProductInput["gender"])}>{GENDER_KEYS.map((v) => <option key={v} value={v}>{labels.gender(v)}</option>)}</Select>}
               </Field>
-              <Field label={t("productEdit.inspiredBy")} hint={t("productEdit.inspiredByHint")}>
-                {(id) => <Input id={id} dir="ltr" value={form.inspiredByName ?? ""} onChange={(e) => set("inspiredByName", str(e.target.value))} />}
-              </Field>
+              {(inspiredAllowed || hasInspired) && (
+                <Field
+                  label={t("productEdit.inspiredBy")}
+                  hint={inspiredAllowed ? t("productEdit.inspiredByHint") : undefined}
+                  error={inspiredAllowed ? undefined : t("productEdit.inspiredByNotAllowed", { category: category ? pick(category.nameFr, category.nameAr) : "" })}
+                >
+                  {(id, describedBy) => (
+                    <div className="flex gap-2">
+                      <Input
+                        id={id}
+                        dir="ltr"
+                        aria-describedby={describedBy}
+                        aria-invalid={inspiredAllowed ? undefined : true}
+                        value={form.inspiredByName ?? ""}
+                        onChange={(e) => set("inspiredByName", str(e.target.value))}
+                      />
+                      {!inspiredAllowed && !readOnly && <Button className="shrink-0" onClick={clearInspired}>{t("productEdit.inspiredByClear")}</Button>}
+                    </div>
+                  )}
+                </Field>
+              )}
               <Field label={t("common.descriptionFr")} className="md:col-span-2">
                 {(id) => <Textarea id={id} rows={4} dir="ltr" lang="fr" value={form.descriptionFr ?? ""} onChange={(e) => set("descriptionFr", str(e.target.value))} />}
               </Field>

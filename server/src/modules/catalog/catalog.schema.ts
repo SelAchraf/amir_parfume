@@ -21,14 +21,19 @@ const seo = {
   seoDescAr: optText(160),
 };
 
+const sort9999 = z.number().int().min(0).max(9999);
+const sort999 = z.number().int().min(0).max(999);
+
 export const categorySchema = z.object({
   slug: slugSchema.optional(),
   nameFr: text(80).min(1),
   nameAr: text(80).min(1),
   descriptionFr: optText(1000),
   descriptionAr: optText(1000),
-  sort: z.number().int().min(0).max(9999).default(0),
+  sort: sort9999.default(0),
   isActive: z.boolean().default(true),
+  /** D-061: products of this category may carry « Inspiré de ». */
+  allowsInspiredBy: z.boolean().optional(), // no default: a PATCH that omits it keeps it (DB default false on create)
   ...seo,
 });
 
@@ -38,7 +43,7 @@ export const brandSchema = z.object({
   country: optText(60),
   descriptionFr: optText(1000),
   descriptionAr: optText(1000),
-  sort: z.number().int().min(0).max(9999).default(0),
+  sort: sort9999.default(0),
   isActive: z.boolean().default(true),
   ...seo,
 });
@@ -49,15 +54,25 @@ export const attributeSchema = z.object({
   nameAr: text(60).min(1),
   type: z.enum(["SINGLE", "MULTI"]),
   isFilterable: z.boolean().default(true),
-  sort: z.number().int().min(0).max(999).default(0),
+  sort: sort999.default(0),
 });
 
 export const attributeValueSchema = z.object({
   slug: slugSchema.optional(),
   labelFr: text(60).min(1),
   labelAr: text(60).min(1),
-  sort: z.number().int().min(0).max(999).default(0),
+  sort: sort999.default(0),
 });
+
+/*
+ * PATCH bodies: `.partial()` alone keeps the defaults above (Zod 4 applies a default inside an optional),
+ * so a PATCH leaving out `sort` or `isActive` would reset them to 0 / true. These take the same fields
+ * without defaults: anything left out keeps its stored value.
+ */
+export const categoryPatchSchema = categorySchema.partial().extend({ sort: sort9999.optional(), isActive: z.boolean().optional() });
+export const brandPatchSchema = brandSchema.partial().extend({ sort: sort9999.optional(), isActive: z.boolean().optional() });
+export const attributePatchSchema = attributeSchema.partial().extend({ isFilterable: z.boolean().optional(), sort: sort999.optional() });
+export const attributeValuePatchSchema = attributeValueSchema.partial().extend({ sort: sort999.optional() });
 
 export const noteSchema = z.object({ slug: slugSchema.optional(), nameFr: text(60).min(1), nameAr: text(60).min(1) });
 

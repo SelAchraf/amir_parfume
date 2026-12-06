@@ -73,6 +73,7 @@ describe("role matrix (D-015)", () => {
     ["adjust stock", (s) => s.post("/api/v1/admin/stock/adjust", { variantId: "none", reason: "RECEPTION", quantity: 1 }), { SUPER_ADMIN: 404, ADMIN: 404, VENDEUR: 403 }],
     ["set a low-stock threshold", (s) => s.patch("/api/v1/admin/stock/none", { lowStockThreshold: 1 }), { SUPER_ADMIN: 404, ADMIN: 404, VENDEUR: 403 }],
     ["import products CSV", (s) => s.post("/api/v1/admin/stock/import"), { SUPER_ADMIN: 400, ADMIN: 400, VENDEUR: 403 }],
+    ["download the import model (xlsx)", (s) => s.get("/api/v1/admin/stock/import/template"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],
     ["read delivery fees", (s) => s.get("/api/v1/admin/delivery"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],
     ["bulk-edit delivery fees", (s) => s.post("/api/v1/admin/delivery/bulk", { codes: [99] }), { SUPER_ADMIN: 400, ADMIN: 400, VENDEUR: 403 }],
     ["read settings", (s) => s.get("/api/v1/admin/settings"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],

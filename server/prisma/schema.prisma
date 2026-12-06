@@ -198,6 +198,8 @@ model Category {
   imageUrl      String?
   sort          Int      @default(0)
   isActive      Boolean  @default(true)
+  /// Products of this category may carry « Inspiré de » (D-061): Inspirés, Orientaux.
+  allowsInspiredBy Boolean @default(false)
   seoTitleFr    String?
   seoTitleAr    String?
   seoDescFr     String?
