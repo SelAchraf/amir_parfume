@@ -163,14 +163,14 @@
 - [x] Two columns: file and result on the main side, « Format du fichier » column reference on the side (below on phones)
 - [x] Check runs as soon as a file is chosen; result and its action (« Importer N produits », « Voir les produits », « Importer un autre fichier ») sit right under the file row
 - [x] Error lines listed in order, products with an error line marked « À corriger », line runs (« 8–13 »), four figures, mobile row layout, RTL fixes
-- [ ] **Owner:** open Stock › Importer des produits, drop the template, then a file with a mistake; also in « العربية » on a phone
+- [ ] **Owner:** open Produits › Importer des produits (moved by D-064), drop the template, then a file with a mistake; also in « العربية » on a phone
 
 ## Import model xlsx with lists; no creation on import (D-062) ✅ (awaiting owner review)
 - [x] `GET /admin/stock/import/template`: styled workbook from live data (Mode d’emploi, Produits, Listes hidden), lists + number validation, notes, frozen panes, print setup
 - [x] Upload accepts `.xlsx` and `.csv` (type + magic bytes), reads « Produits », skips untouched examples, strips « * »
 - [x] No brand creation; unknown brand / category / gender / concentration / unit / status = line error (Map lookups)
 - [x] Client download through axios blob, CSV builder removed, FR + AR texts, « Nouvelle marque » gone
-- [ ] **Owner:** restart `pnpm dev` if the API did not reload, then in Stock › Importer des produits: « Télécharger le modèle », open it in Excel (lists, notes on headers, pink cells, Arabic columns right-to-left, print preview), fill two rows, save, drop it back; try a brand that does not exist; also in « العربية »
+- [ ] **Owner:** restart `pnpm dev` if the API did not reload, then in Produits › Importer des produits: « Télécharger le modèle », open it in Excel (lists, notes on headers, pink cells, Arabic columns right-to-left, print preview), fill two rows, save, drop it back; try a brand that does not exist; also in « العربية »
 - [ ] **Owner:** the brief asked for the sheet name « Mode d'emploi »; it uses the typographic apostrophe « Mode d’emploi » like the rest of the French copy. Say if you prefer the straight one
 
 ## POS: no cash received, no change (D-063) ✅ (awaiting owner review)
@@ -180,3 +180,30 @@
 - [x] Server: `amountReceivedDa` out of the sale schema and service, `changeDa` out of the sale and receipt responses; tests updated (+ sale with no amount)
 - [x] Migration `20261206135828_drop_order_amount_received` drops `orders.amountReceivedDa`; unused FR + AR keys deleted
 - [ ] **Owner:** restart `pnpm dev` (new Prisma client), run `pnpm --filter server db:migrate` if your dev DB did not get the migration, then ring up a sale with and without « Remise », print the ticket, and open the sale from « Commandes »; also in « العربية » on a phone
+
+## Product import moved to Produits (D-064) ✅ (awaiting owner review)
+- [x] Route `produits/importer` (before `produits/:id`), page renamed `product-import.tsx`, « Produits » back link
+- [x] `/admin/stock/import` → 301 to `/admin/produits/importer`
+- [x] « Importer des produits » next to « Nouveau produit » (`catalog:write` only); empty catalogue offers « Créer un produit ou importer un fichier »
+- [x] Stock page: import button removed; `stock.import` key removed, `products.import` + `products.emptyActions` added (FR + AR), unused `products.create` removed
+- [x] Model's « Mode d’emploi » now says « Produits › Importer des produits »
+- [ ] **Owner:** open Produits, click « Importer des produits », come back with « Produits »; open an old `/admin/stock/import` bookmark; check Stock has no import button; also in « العربية » on a phone
+
+## Demo staff and demo orders in the seed (D-065) ✅ (awaiting owner review)
+- [x] `demo-users.json` (1 admin, 4 vendeurs), password from `SEED_DEMO_PASSWORD` (policy-checked), upsert by username
+- [x] `demo-orders.json` (30 web, 10 counter, every status), created through the order / POS services, reserved numbers `AP-<year>-99NNNN`, backdated history, idempotent
+- [x] Demo variant stock no longer reset by a re-seed; opening RECEPTION movement
+- [x] Refused with `NODE_ENV=production`; tests in `prisma/seeds.test.ts`; `.env.example`, AGENTS.md, README
+- [ ] **Owner:** set `SEED_DEMO_PASSWORD` in `server/.env`, run `SEED_DEMO=true pnpm --filter server db:seed`, sign in as `demo.nadia` and `demo.yanis`, look at the dashboard, Commandes (the flagged duplicate, calls, history), Caisse sales, Stock history, Activité, the CSV export and a print page
+- [ ] **Owner:** decide for staging (api on `NODE_ENV=production`): keep the one-off `NODE_ENV=development` seed command (TEST_DEPLOYMENT.md), or ask for a separate staging switch
+- [ ] **Owner:** the brief asked for `amountReceivedDa` on counter sales; D-063 dropped that column, so it is not seeded. Say if cash received should come back
+
+## Orders export: Excel workbook + CSV (D-066) ✅ (awaiting owner review)
+- [x] `GET /admin/orders/export.xlsx`: « Commandes », « Articles », « Résumé »; real dates and numbers, phone as text, frozen header, autofilter, SUBTOTAL totals; `lib/xlsx-writer.ts`, no new dependency
+- [x] CSV kept on the same column definitions, money numeric, `?lines=true` per line
+- [x] 5,000 cap stated in « Résumé », `X-Export-Truncated`, UI warning; formula escaping on every text cell
+- [x] One audit entry per export (format, filters without the search text, count, truncated)
+- [x] « Exporter » menu (Excel / CSV / CSV par article), count, FR + AR, keyboard, 360 px and RTL checked
+- [x] Tests (export, filters, escaping, truncation, audit, role matrix); D-066, ARCHITECTURE, SECURITY
+- [ ] **Owner:** export from Commandes in Excel (Windows, French locale): check the « DA » format, the dates, filter a status and watch the total row follow
+- [ ] **Owner:** « Montant reçu » / « Monnaie rendue » were in the brief but D-063 removed that data; say if cash received should come back (needs a migration)

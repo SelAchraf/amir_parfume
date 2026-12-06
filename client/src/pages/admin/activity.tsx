@@ -42,6 +42,7 @@ function targetLink(e: AuditEntry): string | null {
 const FIELD_KEYS = new Set([
   "priceDa", "compareAtDa", "totalDa", "subtotalDa", "deliveryFeeDa", "lines", "count", "nameFr", "nameAr", "name", "slug", "status", "role", "isActive", "username",
   "number", "reason", "quantity", "delta", "codes", "homeFeeDa", "deskFeeDa", "homeDa", "deskDa", "filters", "ids", "adjust", "set", "qty", "phone", "note", "cancelReason", "lowStockThreshold",
+  "format", "perLine", "truncated", "search",
 ]);
 /** Lists that happen to hold two items are not a before → after pair. */
 const LISTS = new Set(["codes", "ids"]);

@@ -284,6 +284,7 @@
     "count": "{{count}} produit(s)",
     "countFiltered": "{{count}} produit(s) correspondant aux filtres",
     "new": "Nouveau produit",
+    "import": "Importer des produits",
     "searchPlaceholder": "Nom, marque, SKU ou code-barres",
     "status": "Statut",
     "allStatuses": "Tous statuts",
@@ -319,7 +320,7 @@
     "empty": "Aucun produit pour l’instant",
     "emptyBody": "Créez votre premier parfum : nom, marque, contenances et prix suffisent pour commencer.",
     "clearFilters": "Effacer les filtres",
-    "create": "Créer un produit",
+    "emptyActions": "<create>Créer un produit</create> ou <import>importer un fichier</import>",
     "selectAll": "Tout sélectionner",
     "select": "Sélectionner {{name}}",
     "product": "Produit",
@@ -559,7 +560,7 @@
         "status": "a changé le statut d’une commande",
         "update": "a modifié une commande",
         "items": "a modifié les articles d’une commande",
-        "export": "a exporté les commandes (CSV)"
+        "export": "a exporté les commandes"
       },
       "pos": {
         "sale": "a encaissé une vente en boutique"
@@ -699,7 +700,11 @@
       "phone": "Téléphone",
       "note": "Note",
       "cancelReason": "Motif d’annulation",
-      "lowStockThreshold": "Seuil de stock bas"
+      "lowStockThreshold": "Seuil de stock bas",
+      "format": "Format",
+      "perLine": "Une ligne par article",
+      "truncated": "Limite atteinte",
+      "search": "Recherche"
     }
   },
   "blacklist": {
@@ -968,7 +973,18 @@
     "title": "Commandes",
     "count": "{{count}} commande(s)",
     "countFiltered": "{{count}} commande(s) pour cette sélection",
-    "export": "Exporter (CSV)",
+    "exportMenu": {
+      "button": "Exporter",
+      "count": "{{n}} commande(s) à exporter, avec les filtres affichés",
+      "truncated": "{{total}} commandes correspondent : seules les {{limit}} plus récentes seront exportées. Affinez les filtres (dates, statut, wilaya) pour tout exporter.",
+      "xlsx": "Excel (.xlsx)",
+      "xlsxHint": "Commandes, articles et résumé, prêts à trier, filtrer et totaliser",
+      "csv": "CSV",
+      "csvHint": "Une ligne par commande",
+      "csvLines": "CSV par article",
+      "csvLinesHint": "Une ligne par article commandé",
+      "default": "Par défaut"
+    },
     "status": "Statut",
     "allStatuses": "Toutes",
     "searchPlaceholder": "N° de commande, nom, téléphone ou suivi",
@@ -1217,7 +1233,6 @@
     "title": "Stock",
     "summary": "{{units}} unité(s) en boutique · {{reserved}} réservée(s) par des commandes en cours",
     "allMoves": "Tous les mouvements",
-    "import": "Importer des produits (CSV)",
     "filter": "Filtre de stock",
     "tab": {
       "all": "Toutes les contenances",

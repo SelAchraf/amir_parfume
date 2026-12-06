@@ -67,6 +67,8 @@ describe("role matrix (D-015)", () => {
     ["edit order details", (s) => s.patch("/api/v1/admin/orders/none", { deliveryFeeDa: 0 }), { SUPER_ADMIN: 404, ADMIN: 404, VENDEUR: 403 }],
     ["edit order items", (s) => s.put("/api/v1/admin/orders/none/items", { items: [{ variantId: "x", qty: 1 }] }), { SUPER_ADMIN: 404, ADMIN: 404, VENDEUR: 403 }],
     ["export orders CSV", (s) => s.get("/api/v1/admin/orders/export.csv"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],
+    ["export orders CSV, one row per line", (s) => s.get("/api/v1/admin/orders/export.csv?lines=true"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],
+    ["export orders XLSX (D-066)", (s) => s.get("/api/v1/admin/orders/export.xlsx"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],
     ["read blacklist", (s) => s.get("/api/v1/admin/blacklist"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],
     ["read stock", (s) => s.get("/api/v1/admin/stock"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 200 }],
     ["read stock movements", (s) => s.get("/api/v1/admin/stock/movements"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 200 }],

@@ -115,11 +115,16 @@ export const orders = {
     data<OrderDetail>(adminApi.post(`/admin/orders/${id}/calls`, body)),
   update: (id: string, body: Record<string, unknown>) => data<OrderDetail>(adminApi.patch(`/admin/orders/${id}`, body)),
   setItems: (id: string, items: { variantId: string; qty: number }[]) => data<OrderDetail>(adminApi.put(`/admin/orders/${id}/items`, { items })),
-  exportUrl: (params: Params) => {
+  /** Same filters as the list (D-066). `csv-lines`: one row per order line. */
+  exportUrl: (params: Params, format: "xlsx" | "csv" | "csv-lines" = "xlsx") => {
     const q = new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => Boolean(e[1])).map(([k, v]) => [k, String(v)]));
-    return `/api/v1/admin/orders/export.csv${q.size ? `?${q}` : ""}`;
+    if (format === "csv-lines") q.set("lines", "true");
+    return `/api/v1/admin/orders/export.${format === "xlsx" ? "xlsx" : "csv"}${q.size ? `?${q}` : ""}`;
   },
 };
+
+/** Most recent orders one export holds (server EXPORT_LIMIT, D-066). */
+export const ORDER_EXPORT_LIMIT = 5000;
 
 export const blacklist = {
   list: (params: ListQuery) => data<Paged<BlacklistEntry>>(adminApi.get("/admin/blacklist", { params })),

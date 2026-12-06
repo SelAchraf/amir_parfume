@@ -16,6 +16,7 @@ pnpm workspaces · `client/`: React + Vite + TS, React Router (framework mode, S
 | `pnpm check` | lint + typecheck + test + `pnpm audit --prod`. **Must be green before you finish.** Server tests need `pnpm db:up` (real Postgres, D-031). |
 | `pnpm --filter server db:migrate` | create and apply a new migration (dev) |
 | `pnpm --filter server db:seed` | idempotent seeds from `server/prisma/seeds/*.json` |
+| `SEED_DEMO=true SEED_DEMO_PASSWORD=... pnpm --filter server db:seed` | same, plus demo products, the five `demo.*` staff accounts (that password) and 40 demo orders (D-065); refused when `NODE_ENV=production` |
 | `pnpm --filter server db:generate` | regenerate the Prisma client |
 | `pnpm docs:catalog` | regenerate `docs/catalog/*.md` |
 | `pnpm --filter server user:recover -- --username <u>` | owner recovery (server shell only) |

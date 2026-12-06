@@ -264,7 +264,7 @@ const STEPS = [
   "Une marque ou une catégorie manque dans la liste ? Créez-la d’abord dans l’administration (Catalogue › Marques ou Catalogue › Catégories), puis téléchargez un nouveau modèle.",
   "Prix, stock et seuil en nombres entiers, sans décimales. Les codes-barres se saisissent tels qu’imprimés ; plusieurs codes se séparent par un espace.",
   "Les deux lignes d’exemple en italique sont ignorées tant que vous ne les modifiez pas : remplacez-les ou supprimez-les.",
-  "Enregistrez le fichier au format Excel (.xlsx), puis déposez-le dans Stock › Importer des produits. Le fichier est vérifié et rien n’est créé avant votre accord.",
+  "Enregistrez le fichier au format Excel (.xlsx), puis déposez-le dans Produits › Importer des produits. Le fichier est vérifié et rien n’est créé avant votre accord.",
 ];
 const CLOSING = "Un produit déjà au catalogue (même marque et même nom) est ignoré : l’import ne modifie jamais un produit existant.";
 

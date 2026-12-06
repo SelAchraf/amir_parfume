@@ -1,10 +1,11 @@
-import { Router } from "express";
+import { Router, type Response } from "express";
 import { actor, requirePermission } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import {
-  blacklistListQuery, blacklistParam, blacklistSchema, callSchema, detailsSchema, exportQuery, idParam, itemsSchema, orderListQuery, statusSchema,
+  blacklistListQuery, blacklistParam, blacklistSchema, callSchema, csvExportQuery, detailsSchema, exportQuery, idParam, itemsSchema, orderListQuery, statusSchema,
   type OrderFilters,
 } from "./orders.schema.js";
+import { exportOrders, type ExportResult } from "./orders.export.js";
 import * as orders from "./orders.service.js";
 
 export const ordersRouter = Router();
@@ -17,15 +18,24 @@ ordersRouter.get("/pulse", requirePermission("orders:read"), async (_req, res) =
   res.set("Cache-Control", "no-store").json(await orders.pulse());
 });
 
-// Customer data leaves the system here: admins only, and every export is audited.
-ordersRouter.get("/export.csv", requirePermission("orders:write"), validate({ query: exportQuery }), async (req, res) => {
-  const csv = await orders.exportCsv(req.query as unknown as OrderFilters, actor(req), req.ip);
-  const day = new Date().toISOString().slice(0, 10);
+// Customer data leaves the system here: admins only, and every export is audited (D-066).
+function sendExport(res: Response, out: ExportResult) {
   res
     .set("Cache-Control", "no-store")
-    .set("Content-Type", "text/csv; charset=utf-8")
-    .set("Content-Disposition", `attachment; filename="commandes-${day}.csv"`)
-    .send(csv);
+    .set("Content-Type", out.contentType)
+    .set("Content-Disposition", `attachment; filename="${out.filename}"`)
+    .set("X-Export-Count", String(out.count))
+    .set("X-Export-Truncated", String(out.truncated))
+    .send(out.body);
+}
+
+ordersRouter.get("/export.xlsx", requirePermission("orders:write"), validate({ query: exportQuery }), async (req, res) => {
+  sendExport(res, await exportOrders("xlsx", req.query as unknown as OrderFilters, {}, actor(req), req.ip));
+});
+
+ordersRouter.get("/export.csv", requirePermission("orders:write"), validate({ query: csvExportQuery }), async (req, res) => {
+  const { lines, ...filters } = req.query as unknown as OrderFilters & { lines?: "true" | "false" };
+  sendExport(res, await exportOrders("csv", filters, { lines: lines === "true" }, actor(req), req.ip));
 });
 
 ordersRouter.get("/:id", requirePermission("orders:read"), validate({ params: idParam }), async (req, res) => {

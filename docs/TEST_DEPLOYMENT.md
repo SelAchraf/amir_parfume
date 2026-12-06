@@ -19,5 +19,5 @@
 
 ## Notes
 - With `SITE_NOINDEX=1`, every web response (pages, data requests, robots.txt, sitemap) carries `X-Robots-Tag: noindex, nofollow` and robots.txt disallows everything. Tested on the production build.
-- Seeds run against staging with demo products only (`SEED_DEMO=true`).
+- Seeds run against staging with demo data (`SEED_DEMO=true`). Since D-065 the seed refuses demo data when `NODE_ENV=production`, which the staging api uses: run the seed as a one-off command with `NODE_ENV=development SEED_DEMO=true SEED_DEMO_PASSWORD=… pnpm --filter server db:seed` against the staging `DATABASE_URL`.
 - Staging is a test copy: never put real customer data in it.

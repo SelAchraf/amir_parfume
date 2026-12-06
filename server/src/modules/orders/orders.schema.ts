@@ -39,6 +39,8 @@ const filters = {
 export const orderListQuery = pageQuery.extend(filters);
 export const exportQuery = z.object(filters);
 export type OrderFilters = z.infer<typeof exportQuery>;
+/** CSV only: `lines=true` gives one row per order line instead of one per order. */
+export const csvExportQuery = exportQuery.extend({ lines: z.enum(["true", "false"]).optional() });
 
 export const statusSchema = z
   .object({

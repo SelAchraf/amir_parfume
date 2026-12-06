@@ -123,7 +123,7 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 
 ## D-026 — Seed policy
 - Re-running the seed never overwrites owner edits: categories, brands, pages, settings and fees are created once (`update: {}`). Reference data (wilaya and commune names, notes) is refreshed.
-- Demo products load only with `SEED_DEMO=true`. Their SKUs start with `DEMO-`, barcodes are valid EAN-13 in the 20 in-store prefix, and images are labelled placeholders (`client/public/perfumes/b1–b5.png`). Never seed demo data in production.
+- Demo products (and, since D-065, demo staff and demo orders) load only with `SEED_DEMO=true`. Their SKUs start with `DEMO-`, barcodes are valid EAN-13 in the 20 in-store prefix, and images are labelled placeholders (`client/public/perfumes/b1–b5.png`). Never seed demo data in production.
 - The super-admin is created from `SUPERADMIN_*` env only if no super-admin exists. Recovery: `pnpm --filter server user:recover -- --email <email>`.
 
 ## D-027 — Admin uses a light surface
@@ -362,3 +362,35 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - The sale is still `paymentMethod CASH`. The ticket shows « Payé en espèces / مدفوع نقدًا » under the total instead of « Espèces reçues » and « Rendu ». The done screen shows the total in large type where the change was; the order page no longer lists cash received or change for counter sales.
 - Migration `20261206135828_drop_order_amount_received` (`ALTER TABLE "orders" DROP COLUMN "amountReceivedDa"`).
 **Consequence:** to bring change back later, the column has to be added again; the old values cannot be recovered.
+
+## D-064 — « Importer des produits » lives on the Produits page (2026-12-06)
+**Context:** the import sat on the Stock page (`/admin/stock/import`), but it creates new catalogue items (products, their sizes and their opening stock, booked as a `RECEPTION` movement). It skips products that already exist (same brand + name) and never restocks them, and the server guards it with `catalog:write`, not `stock:write`.
+**Decision:** the page moves to `/admin/produits/importer` (`pages/admin/product-import.tsx`), with a « Produits » back link. The Produits page shows « Importer des produits » (secondary) next to « Nouveau produit » for accounts with `catalog:write`, and its empty state offers « Créer un produit ou importer un fichier ». The Stock page no longer links to it; restocking stays there (« Ajuster » → Réception). `/admin/stock/import` answers with a 301 to the new address so bookmarks still work.
+**Unchanged:** the API (`POST /admin/stock/import`, `GET /admin/stock/import/template`, both `catalog:write`) and the import rules (D-062).
+
+## D-065 — Demo staff and demo orders in the seed (2026-12-06)
+**Context:** the admin (dashboard, Commandes, Caisse, Stock, Activité, CSV export, print pages) could only be tried on an empty order book.
+**Decision:** with `SEED_DEMO=true`, the seed (`prisma/lib/demo-seed.ts`) adds, after the demo products:
+- **Staff:** `seeds/demo-users.json`, one ADMIN and four VENDEUR, usernames `demo.*` (D-032 rules), fictional phones, `example.com` emails, no password in the repo. They all get `SEED_DEMO_PASSWORD`, hashed with `hashPassword` (argon2id, as in users.service); the seed stops before writing anything if the variable is missing or fails the admin password policy (12+ characters, letters and digits). Upsert by username; no super-admin is created and no other account is read or changed.
+- **Orders:** `seeds/demo-orders.json`, 40 orders (30 WEB, 10 BOUTIQUE) over the last 30 days, every status, 12 wilayas, HOME and DESK, carriers and tracking numbers on shipped ones, cancel reasons, two orders sharing a phone and an item (flagged duplicate). The JSON holds items (SKU + qty), customer, address, mode, status, call outcomes and day/time, never an amount; one counter sale carries the percentage the seller typed (D-058).
+- **Through the app's code:** web orders go through `placeOrder` (prices, wilaya fee, reservation, duplicate check), calls through `logCall` (by a vendeur, which confirms or cancels as in the app), later steps through `changeStatus` (by the admin: sale on shipping, restock on return), counter sales through the POS `sell` (by their vendeur). Stock, `OrderStatusEvent`, `CallAttempt` and audit rows are the ones those functions write.
+- **What the seed does itself:** each order moves to a reserved number `AP-<year>-99NNNN` (NNNN = the JSON key; real numbering would need 990 000 orders in a year to reach it), the stock notes and audit entry written with the counter's number follow, and the counter steps back. Then every row of the order is backdated to its step (staff steps between 09:00 and 22:00 Algiers time, squeezed when they would pass the present).
+- **Idempotent:** an order whose reserved number exists is skipped, so a second run adds nothing. Demo variant stock is now set only when the variant is created (a re-seed no longer resets it under the orders), and a demo variant whose movements do not add up to its stock gets one RECEPTION « Stock initial (démo) » for the difference.
+- **Never in production:** `SEED_DEMO=true` with `NODE_ENV=production` stops the seed (D-026).
+**Consequences:** `amountReceivedDa` from the brief is not stored: D-063 dropped the column and counter sales are paid at the exact total. Staging, whose api runs with `NODE_ENV=production`, is seeded with a one-off `NODE_ENV=development` command (TEST_DEPLOYMENT.md). There is no « remove demo data » command: deleting the orders would leave their stock movements behind, so a clean slate means resetting the database.
+
+## D-066 — Orders export: a formatted Excel workbook, CSV kept (2026-12-06)
+**Context:** « Exporter (CSV) » gave one row per order with every item in one text cell, dates as text and a silent 5,000-row cap. The shop wants to sort, filter and total.
+**Decision:** `GET /admin/orders/export.xlsx` (same filters as the list, `orders:write`, `Cache-Control: no-store`), file `commandes-YYYY-MM-DD.xlsx` (Algiers date), with three sheets:
+- **Commandes:** one row per order: number, date, source, status, POS seller, customer, phone, wilaya, commune, address, delivery mode, item count, subtotal, discount, delivery fee, total, payment, carrier, tracking number, calls, confirmation / shipping / delivery-or-return dates (first or last matching `OrderStatusEvent`, else the date stamped on the order), possible duplicate (Oui/Non), note, cancel reason.
+- **Articles:** one row per order line: number, date, status, product and size snapshots, SKU (empty when the variant was deleted), quantity, unit price, line total.
+- **Résumé:** export date, exporter's full name, the filters in French, the order count, count and amount per status, total, delivered amount. Static figures computed from the exported rows.
+- **Cells:** dates are real Excel date-times in Algiers wall-clock time (`dd/mm/yyyy hh:mm`); money is numeric with `#,##0 "DA"`; the phone is text (`@`), so its leading 0 stays; text is in shared strings (UTF-8, Arabic intact). Bold header row on the accent fill, frozen header, autofilter, column widths, and a « Total (lignes visibles) » row with `SUBTOTAL(109,…)` so totals follow Excel's filters (cached values hold the unfiltered sums; `fullCalcOnLoad`).
+- **Formulas:** every text cell goes through `neutralizeFormula` (leading `'` before `= + - @`, tab, CR), shared with the CSV, and is a string cell, never a formula. The only formulas are the SUBTOTAL totals the server writes.
+- **No new dependency:** `lib/xlsx-writer.ts` (style registry, shared strings, dates, number formats, freeze, autofilter, formulas) on top of `packXlsx`/fflate, the same approach as the import model (D-062; exceljs fails `pnpm audit --prod`).
+- **CSV kept:** `/export.csv` uses the same column definitions (`orders.export.ts`, one list per sheet, read by both writers so they cannot drift): money numeric with « (DA) » in the header, dates as `dd/mm/yyyy hh:mm` text; `?lines=true` gives the Articles columns (`commandes-articles-YYYY-MM-DD.csv`).
+- **Cap:** 5,000 most recent orders. Past that, « Résumé » says how many matched, both formats send `X-Export-Truncated: true` (and `X-Export-Count`), and the UI warns before the download, from the list total.
+- **Audit:** one `order.export` per export: `{ format, perLine?, filters, count, truncated }`. The search text is replaced by `search: true` (it can be a name or a phone number).
+- **UI:** « Exporter » menu button (Excel par défaut, CSV, CSV par article) showing how many orders will be exported.
+**Consequences:** « Montant reçu » and « Monnaie rendue » from the brief are not in the export: D-063 dropped `amountReceivedDa` and counter sales are paid at the exact total. The import model (`import-template.ts`) still has its own writer; it could move to `xlsx-writer.ts` later.
+

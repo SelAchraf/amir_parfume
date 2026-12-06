@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Form, Link, useNavigation, useRevalidator, useSearchParams } from "react-router";
 import type { Route } from "./+types/stock";
 import { catalog, stock, toApiError } from "~/services/admin";
-import { Badge, Button, EmptyState, ErrorNote, Field, Input, Num, PageHeader, Select, Sheet, cx, useToast, buttonClass, SheetCancel, NUM_COL, tabBarClass, tabClass, Pager } from "~/components/admin/ui";
+import { Badge, Button, EmptyState, ErrorNote, Field, Input, Num, PageHeader, Select, Sheet, cx, useToast, SheetCancel, NUM_COL, tabBarClass, tabClass, Pager } from "~/components/admin/ui";
 import { ADMIN_PAGE_SIZE } from "~/components/admin/list-page";
 import { adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import type { StockMovement, StockReason, StockRow } from "~/types/admin";
@@ -48,16 +48,7 @@ export default function Stock({ loaderData }: Route.ComponentProps) {
       <PageHeader
         title={t("stock.title")}
         description={<span className="num">{t("stock.summary", { units: list.counts.units, reserved: list.counts.reserved })}</span>}
-        actions={
-          <>
-            <Button onClick={() => setHistory({ row: null })}>{t("stock.allMoves")}</Button>
-            {can("catalog:write") && (
-              <Link to="/admin/stock/import" className={buttonClass("secondary")}>
-                {t("stock.import")}
-              </Link>
-            )}
-          </>
-        }
+        actions={<Button onClick={() => setHistory({ row: null })}>{t("stock.allMoves")}</Button>}
       />
 
       <nav aria-label={t("stock.filter")} className={cx(tabBarClass, "mb-4")}>

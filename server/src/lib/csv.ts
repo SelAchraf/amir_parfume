@@ -5,11 +5,17 @@
 
 export type Cell = string | number | boolean | null | undefined;
 
-/** Cells starting with = + - @ (or a tab / CR) are formulas for spreadsheets: neutralise them. */
+/**
+ * Text starting with = + - @ (or a tab / CR) is read as a formula by spreadsheets: a leading
+ * apostrophe keeps it text. Used for every text cell of the CSV and XLSX exports.
+ */
+export function neutralizeFormula(s: string): string {
+  return /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+}
+
 function escapeCell(v: Cell): string {
   if (v === null || v === undefined) return "";
-  let s = String(v);
-  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  const s = typeof v === "string" ? neutralizeFormula(v) : String(v);
   return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

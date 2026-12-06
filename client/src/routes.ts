@@ -38,7 +38,8 @@ export default [
     route("commandes/:id", "pages/admin/order.tsx"),
     route("numeros-bloques", "pages/admin/blacklist.tsx"),
     route("stock", "pages/admin/stock.tsx"),
-    route("stock/import", "pages/admin/stock-import.tsx"),
+    // The import moved to Produits (D-064); old bookmarks land there.
+    route("stock/import", "pages/admin/stock-import-redirect.ts"),
     route("livraison", "pages/admin/delivery.tsx"),
     route("reglages", "pages/admin/settings.tsx"),
     // Pages: one tab per page; the selected page's editor renders under the tab bar.
@@ -48,6 +49,7 @@ export default [
     ]),
     route("produits", "pages/admin/products.tsx"),
     route("produits/nouveau", "pages/admin/product-edit.tsx", { id: "admin-product-new" }),
+    route("produits/importer", "pages/admin/product-import.tsx"),
     route("produits/:id", "pages/admin/product-edit.tsx", { id: "admin-product-edit" }),
     route("categories", "pages/admin/categories.tsx"),
     route("marques", "pages/admin/brands.tsx"),

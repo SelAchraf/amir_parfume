@@ -1,6 +1,7 @@
 import { Fragment, useState } from "react";
 import { Form, Link, useNavigate, useNavigation, useRevalidator, useSearchParams } from "react-router";
 import type { Route } from "./+types/products";
+import { Trans } from "react-i18next";
 import { catalog, toApiError } from "~/services/admin";
 import { Badge, Button, EmptyState, Input, Num, PageHeader, Select, useConfirm, useToast, cx, buttonClass, Pager } from "~/components/admin/ui";
 import { ADMIN_PAGE_SIZE } from "~/components/admin/list-page";
@@ -102,7 +103,14 @@ export default function Products({ loaderData }: Route.ComponentProps) {
       <PageHeader
         title={t("products.title")}
         description={<span className="num">{t(filtered ? "products.countFiltered" : "products.count", { count: list.total })}</span>}
-        actions={writable && <Link to="/admin/produits/nouveau" className={buttonClass("primary")}>{t("products.new")}</Link>}
+        actions={
+          writable && (
+            <>
+              <Link to="/admin/produits/importer" className={buttonClass("secondary")}>{t("products.import")}</Link>
+              <Link to="/admin/produits/nouveau" className={buttonClass("primary")}>{t("products.new")}</Link>
+            </>
+          )
+        }
       />
 
       <Form role="search" className="mb-4 grid gap-2 sm:grid-cols-[minmax(200px,1.5fr)_repeat(5,minmax(0,1fr))]" onSubmit={(e) => { e.preventDefault(); setParam("q", String(new FormData(e.currentTarget).get("q") ?? "").trim()); }}>
@@ -147,7 +155,18 @@ export default function Products({ loaderData }: Route.ComponentProps) {
           <EmptyState
             title={t(filtered ? "products.emptyFiltered" : "products.empty")}
             body={t(filtered ? "products.emptyFilteredBody" : "products.emptyBody")}
-            action={filtered ? <Button onClick={() => setParams(new URLSearchParams())}>{t("products.clearFilters")}</Button> : writable && <Link to="/admin/produits/nouveau" className="text-accent font-semibold">{t("products.create")}</Link>}
+            action={filtered ? <Button onClick={() => setParams(new URLSearchParams())}>{t("products.clearFilters")}</Button> : writable && (
+              <p className="text-sm">
+                <Trans
+                  t={t}
+                  i18nKey="products.emptyActions"
+                  components={{
+                    create: <Link to="/admin/produits/nouveau" className="text-accent font-semibold" />,
+                    import: <Link to="/admin/produits/importer" className="text-accent font-semibold" />,
+                  }}
+                />
+              </p>
+            )}
           />
         ) : (
           <table className="w-full min-w-215 text-sm">

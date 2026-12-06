@@ -122,7 +122,7 @@ describe("till discount (D-058)", () => {
     expect((await vendeur.get(`${P}/sales`).expect(200)).body.totals.totalDa).toBe(13_000);
     expect((await admin.get(`/api/v1/admin/orders/${o.id}`).expect(200)).body).toMatchObject({ discountDa: 800, totalDa: 13_000 });
     const csv = (await admin.get("/api/v1/admin/orders/export.csv?source=BOUTIQUE").expect(200)).text;
-    expect(csv).toContain("Sous-total (DA);Remise (DA);Livraison (DA);Total (DA)");
+    expect(csv).toContain("Sous-total (DA);Remise (DA);Frais de livraison (DA);Total (DA)");
     expect(csv).toContain(";13800;800;0;13000;");
   });
 

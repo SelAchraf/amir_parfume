@@ -31,6 +31,8 @@ const P = {
   "chevrons-end": "M6 7l5 5-5 5M13 7l5 5-5 5",
   "chevron-start": "M14.5 6l-6 6 6 6",
   "chevron-end": "M9.5 6l6 6-6 6",
+  // Opens a menu below: vertical, so never mirrored.
+  "chevron-down": "M6 9.5l6 6 6-6",
   logout: "M10 4H5.5v16H10M14 8l4 4-4 4M18 12H9.5",
   // A script glyph beside a Latin A: the usual « translate » sign, not tied to either language.
   translate: "M3.5 5.5h9M8 3.5v2M10.5 5.5c-.8 3.2-3 5.8-6 7.5M5.5 8.5c1.2 2 3 3.6 5.5 4.6M12.5 20.5l4-9.5 4 9.5M14 17h5",

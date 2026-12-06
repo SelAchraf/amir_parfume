@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import type { Route } from "./+types/stock-import";
+import type { Route } from "./+types/product-import";
 import { catalog, stock, toApiError } from "~/services/admin";
 import { Badge, Button, PageHeader, Spinner, buttonClass, useToast, NUM_COL, cx } from "~/components/admin/ui";
 import type { ImportReport } from "~/types/admin";
@@ -177,6 +177,10 @@ export default function StockImport({ loaderData }: Route.ComponentProps) {
 
   return (
     <div>
+      <Link to="/admin/produits" className={cx(buttonClass("ghost", "sm"), "-ms-2 mb-3 gap-1 px-2")}>
+        <AdminIcon name="chevron-start" className="size-4 rtl:-scale-x-100" />
+        {t("products.title")}
+      </Link>
       <PageHeader title={t("import.title")} description={t("import.intro")} />
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)] xl:grid-cols-[minmax(0,1fr)_minmax(20rem,25rem)]">
         <section aria-labelledby="import-file" className="border-trait bg-nacre min-w-0 rounded-xs border">

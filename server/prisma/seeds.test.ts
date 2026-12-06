@@ -1,6 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { lineTotal, sumDa } from "../src/lib/money.js";
+import { verifyPassword } from "../src/lib/password.js";
+import { prisma } from "../src/lib/prisma.js";
+import { resetDb } from "../src/test/db.js";
+import { demoConfig, demoSuffix, readDemoOrders, readDemoUsers } from "./lib/demo-seed.js";
+import { runSeed } from "./seed.js";
 
 const read = <T>(name: string): T =>
   JSON.parse(readFileSync(resolve(import.meta.dirname, "seeds", name), "utf8")) as T;
@@ -79,11 +85,17 @@ describe("delivery seed", () => {
 describe("categories seed (D-061)", () => {
   const rows = read<{ slug: string; allowsInspiredBy?: boolean }[]>("categories.json");
   it("allows « Inspiré de » for Inspirés and Orientaux only", () => {
-    expect(rows.filter((c) => c.allowsInspiredBy).map((c) => c.slug).sort()).toEqual(["inspires", "orientaux"]);
+    expect(
+      rows
+        .filter((c) => c.allowsInspiredBy)
+        .map((c) => c.slug)
+        .sort(),
+    ).toEqual(["inspires", "orientaux"]);
   });
   it("gives « Inspiré de » to demo products of those categories only", () => {
     const allowed = new Set(rows.filter((c) => c.allowsInspiredBy).map((c) => c.slug));
-    for (const p of products) if (p.inspiredByName) expect(allowed.has(p.category), p.slug).toBe(true);
+    for (const p of products)
+      if (p.inspiredByName) expect(allowed.has(p.category), p.slug).toBe(true);
   });
 });
 
@@ -123,4 +135,209 @@ describe("demo products seed", () => {
   });
   it("has unique slugs", () =>
     expect(new Set(products.map((p) => p.slug)).size).toBe(products.length));
+});
+
+describe("demo users and orders data (D-065)", () => {
+  const users = readDemoUsers();
+  const orders = readDemoOrders();
+  const skus = new Set(products.flatMap((p) => p.variants.map((v) => v.sku)));
+
+  it("has one admin and four vendeurs, demo.* usernames, example.com emails, no password", () => {
+    expect(users.map((u) => u.role).sort()).toEqual([
+      "ADMIN",
+      "VENDEUR",
+      "VENDEUR",
+      "VENDEUR",
+      "VENDEUR",
+    ]);
+    for (const u of users) {
+      expect(u.username).toMatch(/^demo\.[a-z0-9._-]+$/);
+      expect(u).not.toHaveProperty("password");
+    }
+  });
+  it("covers every status, both sources and delivery modes, only demo SKUs and no price", () => {
+    expect(new Set(orders.map((o) => o.status))).toEqual(
+      new Set(["NOUVELLE", "CONFIRMEE", "PREPAREE", "EXPEDIEE", "LIVREE", "RETOURNEE", "ANNULEE"]),
+    );
+    expect(orders.filter((o) => o.source === "WEB").length).toBeGreaterThanOrEqual(25);
+    expect(orders.filter((o) => o.source === "BOUTIQUE").length).toBeGreaterThanOrEqual(8);
+    const modes = new Set(orders.flatMap((o) => (o.source === "WEB" ? [o.deliveryMode] : [])));
+    expect(modes).toEqual(new Set(["HOME", "DESK"]));
+    for (const o of orders)
+      for (const i of o.items) expect(skus, `order ${o.key}`).toContain(i.sku);
+    // Money rule: the JSON holds no amount at all; the seed computes them through the services.
+    expect(JSON.stringify(orders)).not.toMatch(/Da"|price|total|fee/i);
+  });
+  it("uses known communes of the order's wilaya", () => {
+    for (const o of orders) {
+      if (o.source !== "WEB") continue;
+      expect(communes.find((c) => c.id === o.communeId)?.wilayaCode, `order ${o.key}`).toBe(
+        o.wilayaCode,
+      );
+    }
+  });
+});
+
+describe("demo seed guard", () => {
+  it("is off unless SEED_DEMO=true", () => {
+    expect(demoConfig({})).toEqual({ enabled: false });
+    expect(demoConfig({ SEED_DEMO: "false", SEED_DEMO_PASSWORD: "demo-password-2026" })).toEqual({
+      enabled: false,
+    });
+  });
+  it("refuses production, a missing password and a weak one", () => {
+    expect(() =>
+      demoConfig({
+        SEED_DEMO: "true",
+        NODE_ENV: "production",
+        SEED_DEMO_PASSWORD: "demo-password-2026",
+      }),
+    ).toThrow(/production/);
+    expect(() => demoConfig({ SEED_DEMO: "true" })).toThrow(/SEED_DEMO_PASSWORD/);
+    expect(() => demoConfig({ SEED_DEMO: "true", SEED_DEMO_PASSWORD: "short-1" })).toThrow(
+      /too weak/,
+    );
+    expect(() => demoConfig({ SEED_DEMO: "true", SEED_DEMO_PASSWORD: "no-digits-at-all" })).toThrow(
+      /too weak/,
+    );
+    expect(demoConfig({ SEED_DEMO: "true", SEED_DEMO_PASSWORD: "demo-password-2026" })).toEqual({
+      enabled: true,
+      password: "demo-password-2026",
+    });
+  });
+});
+
+describe("demo seed in the database (D-065)", () => {
+  const SEED = 120_000;
+  const demoEnv = { NODE_ENV: "test", SEED_DEMO: "true", SEED_DEMO_PASSWORD: "demo-password-2026" };
+  const counts = async () => ({
+    users: await prisma.user.count({ where: { username: { startsWith: "demo." } } }),
+    orders: await prisma.order.count(),
+    items: await prisma.orderItem.count(),
+    events: await prisma.orderStatusEvent.count(),
+    calls: await prisma.callAttempt.count(),
+    movements: await prisma.stockMovement.count(),
+    audit: await prisma.auditLog.count(),
+    stock: (await prisma.variant.aggregate({ _sum: { stock: true, reserved: true } }))._sum,
+  });
+
+  beforeAll(async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await resetDb();
+  });
+  afterAll(() => vi.restoreAllMocks());
+
+  it(
+    "loads no demo data without SEED_DEMO=true, and refuses before writing in production",
+    async () => {
+      await runSeed({ NODE_ENV: "test" });
+      expect(await prisma.variant.count({ where: { sku: { startsWith: "DEMO-" } } })).toBe(0);
+      expect(await prisma.user.count()).toBe(0);
+      expect(await prisma.order.count()).toBe(0);
+      await expect(runSeed({ ...demoEnv, NODE_ENV: "production" })).rejects.toThrow(/production/);
+      expect(await prisma.user.count()).toBe(0);
+    },
+    SEED,
+  );
+
+  it(
+    "creates the demo staff and orders once: a second run changes nothing",
+    async () => {
+      const owner = await prisma.user.create({
+        data: { username: "owner", name: "Owner", role: "SUPER_ADMIN", passwordHash: "untouched" },
+      });
+      await runSeed(demoEnv);
+      const first = await counts();
+      expect(first.users).toBe(5);
+      const vendeur = await prisma.user.findUniqueOrThrow({ where: { username: "demo.yanis" } });
+      expect(await verifyPassword(vendeur.passwordHash, demoEnv.SEED_DEMO_PASSWORD)).toBe(true);
+      expect(first.orders).toBe(readDemoOrders().length);
+      await runSeed(demoEnv);
+      expect(await counts()).toEqual(first);
+      expect(await prisma.user.findUniqueOrThrow({ where: { id: owner.id } })).toMatchObject({
+        passwordHash: "untouched",
+        role: "SUPER_ADMIN",
+      });
+      expect(await prisma.user.count({ where: { role: "SUPER_ADMIN" } })).toBe(1);
+      // Reserved numbers, and the real counter is left where it was.
+      for (const o of await prisma.order.findMany({ select: { number: true } }))
+        expect(o.number).toMatch(/^AP-\d{4}-99\d{4}$/);
+      expect(await prisma.orderCounter.findMany({ where: { last: { gt: 0 } } })).toEqual([]);
+    },
+    SEED,
+  );
+
+  it("stores the totals the app computes: catalogue prices, wilaya fee, seller discount", async () => {
+    const wilayaFees = new Map(wilayas.map((w) => [w.code, w]));
+    const orders = await prisma.order.findMany({
+      include: { items: { include: { variant: { select: { priceDa: true } } } } },
+    });
+    for (const o of orders) {
+      for (const i of o.items) {
+        expect(i.unitPriceDa).toBe(i.variant?.priceDa);
+        expect(i.lineTotalDa).toBe(lineTotal(i.unitPriceDa, i.qty));
+      }
+      expect(o.subtotalDa, o.number).toBe(sumDa(o.items.map((i) => i.lineTotalDa)));
+      const w = o.wilayaCode ? wilayaFees.get(o.wilayaCode) : undefined;
+      const fee =
+        o.source === "WEB" && w ? (o.deliveryMode === "HOME" ? w.homeFeeDa : w.deskFeeDa) : 0;
+      expect(o.deliveryFeeDa, o.number).toBe(fee);
+      expect(o.totalDa, o.number).toBe(o.subtotalDa - o.discountDa + o.deliveryFeeDa);
+    }
+    expect(orders.some((o) => o.discountDa > 0)).toBe(true);
+  });
+
+  it("keeps stock equal to its movements, and reserved equal to the open web orders", async () => {
+    const variants = await prisma.variant.findMany({
+      where: { sku: { startsWith: "DEMO-" } },
+      include: { stockMovements: true },
+    });
+    const open = await prisma.orderItem.findMany({
+      where: { order: { source: "WEB", status: { in: ["NOUVELLE", "CONFIRMEE", "PREPAREE"] } } },
+    });
+    for (const v of variants) {
+      const held = (r: string) => r === "RESERVATION" || r === "LIBERATION";
+      expect(v.stock, v.sku).toBe(
+        v.stockMovements.filter((m) => !held(m.reason)).reduce((s, m) => s + m.delta, 0),
+      );
+      expect(v.reserved, v.sku).toBe(
+        v.stockMovements.filter((m) => held(m.reason)).reduce((s, m) => s + m.delta, 0),
+      );
+      expect(v.reserved, v.sku).toBe(
+        open.filter((i) => i.variantId === v.id).reduce((s, i) => s + i.qty, 0),
+      );
+    }
+  });
+
+  it("writes a dated history by demo staff, calls on web orders, and flags the duplicate pair", async () => {
+    const orders = await prisma.order.findMany({
+      include: { statusEvents: { orderBy: { createdAt: "asc" } }, callAttempts: true },
+    });
+    const now = Date.now();
+    for (const o of orders) {
+      expect(o.statusEvents.at(-1)?.toStatus, o.number).toBe(o.status);
+      expect(o.createdAt.getTime()).toBeLessThan(now);
+      expect(o.createdAt.getTime()).toBeGreaterThan(now - 31 * 86_400_000);
+      for (const e of o.statusEvents)
+        expect(e.createdAt.getTime()).toBeGreaterThanOrEqual(o.createdAt.getTime());
+      if (o.source === "BOUTIQUE") expect(o.sellerId).not.toBeNull();
+    }
+    expect(orders.filter((o) => o.isFlaggedDuplicate)).toHaveLength(1);
+    expect(orders.flatMap((o) => o.callAttempts).length).toBeGreaterThan(5);
+    const staff = new Set(
+      (await prisma.user.findMany({ where: { username: { startsWith: "demo." } } })).map(
+        (u) => u.id,
+      ),
+    );
+    for (const e of orders.flatMap((o) => o.statusEvents))
+      if (e.userId) expect(staff).toContain(e.userId);
+    expect(orders.filter((o) => o.status === "ANNULEE").every((o) => o.cancelReason)).toBe(true);
+    expect(
+      orders
+        .filter((o) => o.status === "EXPEDIEE" || o.status === "LIVREE")
+        .filter((o) => o.source === "WEB")
+        .every((o) => o.carrierName && o.trackingNumber),
+    ).toBe(true);
+    expect(demoSuffix(7)).toBe("-990007");
+  });
 });

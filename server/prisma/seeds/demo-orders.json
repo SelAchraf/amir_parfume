@@ -1,0 +1,939 @@
+{
+ "orders": [
+  {
+   "key": 1,
+   "source": "WEB",
+   "daysAgo": 29,
+   "time": "10:15",
+   "customer": {
+    "name": "Karim Haddad",
+    "phone": "0555 12 48 30"
+   },
+   "wilayaCode": 16,
+   "communeId": 571,
+   "deliveryMode": "HOME",
+   "address": "Cité 200 logements, bât. C n° 12",
+   "items": [
+    {
+     "sku": "DEMO-KHAMRAH-100",
+     "qty": 1
+    }
+   ],
+   "status": "LIVREE",
+   "calls": [
+    "CONFIRMEE"
+   ],
+   "carrierName": "Yalidine",
+   "trackingNumber": "YAL-58K2QF"
+  },
+  {
+   "key": 2,
+   "source": "WEB",
+   "daysAgo": 27,
+   "time": "14:40",
+   "customer": {
+    "name": "Amina Benali",
+    "phone": "0661 83 27 45"
+   },
+   "wilayaCode": 31,
+   "communeId": 1110,
+   "deliveryMode": "DESK",
+   "items": [
+    {
+     "sku": "DEMO-YARA-100",
+     "qty": 1
+    },
+    {
+     "sku": "DEMO-YARA-MIST-250",
+     "qty": 1
+    }
+   ],
+   "status": "LIVREE",
+   "calls": [
+    "PAS_DE_REPONSE",
+    "CONFIRMEE"
+   ],
+   "carrierName": "ZR Express",
+   "trackingNumber": "ZR-0418873"
+  },
+  {
+   "key": 3,
+   "source": "WEB",
+   "daysAgo": 25,
+   "time": "19:05",
+   "customer": {
+    "name": "Sofiane Mebarki",
+    "phone": "0770 25 61 94"
+   },
+   "wilayaCode": 25,
+   "communeId": 887,
+   "deliveryMode": "HOME",
+   "address": "Rue Larbi Ben M’hidi, n° 7",
+   "items": [
+    {
+     "sku": "DEMO-ASAD-100",
+     "qty": 1
+    },
+    {
+     "sku": "DEMO-ABR-10",
+     "qty": 2
+    }
+   ],
+   "status": "LIVREE",
+   "carrierName": "Yalidine",
+   "trackingNumber": "YAL-61T9MB"
+  },
+  {
+   "key": 4,
+   "source": "WEB",
+   "daysAgo": 22,
+   "time": "11:30",
+   "customer": {
+    "name": "Nesrine Belkacem",
+    "phone": "0698 40 17 22"
+   },
+   "wilayaCode": 9,
+   "communeId": 284,
+   "deliveryMode": "HOME",
+   "address": "Lotissement El Wouroud, villa 3",
+   "items": [
+    {
+     "sku": "DEMO-DELILAH-100",
+     "qty": 1
+    }
+   ],
+   "status": "LIVREE",
+   "calls": [
+    "CONFIRMEE"
+   ],
+   "carrierName": "Maystro Delivery",
+   "trackingNumber": "MST-220917"
+  },
+  {
+   "key": 5,
+   "source": "WEB",
+   "daysAgo": 19,
+   "time": "21:10",
+   "customer": {
+    "name": "Riad Chergui",
+    "phone": "0552 74 08 36"
+   },
+   "wilayaCode": 6,
+   "communeId": 178,
+   "deliveryMode": "DESK",
+   "items": [
+    {
+     "sku": "DEMO-9PM-100",
+     "qty": 1
+    },
+    {
+     "sku": "DEMO-DIRHAM-10",
+     "qty": 1
+    }
+   ],
+   "status": "LIVREE",
+   "carrierName": "ZR Express",
+   "trackingNumber": "ZR-0427710"
+  },
+  {
+   "key": 6,
+   "source": "WEB",
+   "daysAgo": 15,
+   "time": "16:25",
+   "customer": {
+    "name": "Lynda Ait Ahmed",
+    "phone": "0779 32 50 11"
+   },
+   "wilayaCode": 15,
+   "communeId": 487,
+   "deliveryMode": "HOME",
+   "address": "Nouvelle ville, cité 500 logements, bât. 4",
+   "items": [
+    {
+     "sku": "DEMO-FAKHARF-100",
+     "qty": 1
+    },
+    {
+     "sku": "DEMO-BAKHOOR-DIRHAM-50",
+     "qty": 2
+    }
+   ],
+   "status": "LIVREE",
+   "calls": [
+    "RAPPELER",
+    "CONFIRMEE"
+   ],
+   "carrierName": "Yalidine",
+   "trackingNumber": "YAL-73PL0D"
+  },
+  {
+   "key": 7,
+   "source": "WEB",
+   "daysAgo": 11,
+   "time": "09:50",
+   "customer": {
+    "name": "Walid Benmoussa",
+    "phone": "0662 15 93 70"
+   },
+   "wilayaCode": 19,
+   "communeId": 675,
+   "deliveryMode": "DESK",
+   "items": [
+    {
+     "sku": "DEMO-HAWAS-100",
+     "qty": 1
+    }
+   ],
+   "status": "LIVREE",
+   "calls": [
+    "CONFIRMEE"
+   ],
+   "carrierName": "Yalidine",
+   "trackingNumber": "YAL-80RQ5X"
+  },
+  {
+   "key": 8,
+   "source": "WEB",
+   "daysAgo": 24,
+   "time": "13:20",
+   "customer": {
+    "name": "Samir Djebbar",
+    "phone": "0553 66 21 48"
+   },
+   "wilayaCode": 13,
+   "communeId": 392,
+   "deliveryMode": "HOME",
+   "address": "Boulevard Colonel Lotfi, n° 21",
+   "items": [
+    {
+     "sku": "DEMO-CDNIM-105",
+     "qty": 1
+    }
+   ],
+   "status": "RETOURNEE",
+   "returnFrom": "EXPEDIEE",
+   "carrierName": "ZR Express",
+   "trackingNumber": "ZR-0420155"
+  },
+  {
+   "key": 9,
+   "source": "WEB",
+   "daysAgo": 20,
+   "time": "17:45",
+   "customer": {
+    "name": "Houda Boukhari",
+    "phone": "0697 12 84 03"
+   },
+   "wilayaCode": 5,
+   "communeId": 117,
+   "deliveryMode": "DESK",
+   "items": [
+    {
+     "sku": "DEMO-MOUSUF-100",
+     "qty": 1
+    },
+    {
+     "sku": "DEMO-AO-OIL-12",
+     "qty": 1
+    }
+   ],
+   "status": "RETOURNEE",
+   "calls": [
+    "CONFIRMEE"
+   ],
+   "returnFrom": "LIVREE",
+   "carrierName": "Maystro Delivery",
+   "trackingNumber": "MST-224506"
+  },
+  {
+   "key": 10,
+   "source": "WEB",
+   "daysAgo": 7,
+   "time": "12:05",
+   "customer": {
+    "name": "Fares Rahmani",
+    "phone": "0771 48 35 26"
+   },
+   "wilayaCode": 16,
+   "communeId": 603,
+   "deliveryMode": "HOME",
+   "address": "Rue des Frères Bouadou, n° 45",
+   "items": [
+    {
+     "sku": "DEMO-KHAMRAH-10",
+     "qty": 2
+    },
+    {
+     "sku": "DEMO-DIRHAM-100",
+     "qty": 1
+    }
+   ],
+   "status": "EXPEDIEE",
+   "calls": [
+    "CONFIRMEE"
+   ],
+   "carrierName": "Yalidine",
+   "trackingNumber": "YAL-94HC2N"
+  },
+  {
+   "key": 11,
+   "source": "WEB",
+   "daysAgo": 6,
+   "time": "20:30",
+   "customer": {
+    "name": "Sarah Lounis",
+    "phone": "0560 27 19 84"
+   },
+   "wilayaCode": 35,
+   "communeId": 1198,
+   "deliveryMode": "DESK",
+   "items": [
+    {
+     "sku": "DEMO-LIBRE-50",
+     "qty": 1
+    }
+   ],
+   "status": "EXPEDIEE",
+   "carrierName": "ZR Express",
+   "trackingNumber": "ZR-0431902"
+  },
+  {
+   "key": 12,
+   "source": "WEB",
+   "daysAgo": 5,
+   "time": "15:15",
+   "customer": {
+    "name": "Anis Brahimi",
+    "phone": "0665 90 42 17"
+   },
+   "wilayaCode": 47,
+   "communeId": 1491,
+   "deliveryMode": "HOME",
+   "address": "Quartier Theniet El Makhzen, n° 9",
+   "items": [
+    {
+     "sku": "DEMO-SUPCE-100",
+     "qty": 1
+    },
+    {
+     "sku": "DEMO-4711-100",
+     "qty": 1
+    }
+   ],
+   "status": "EXPEDIEE",
+   "calls": [
+    "PAS_DE_REPONSE",
+    "CONFIRMEE"
+   ],
+   "carrierName": "Yalidine",
+   "trackingNumber": "YAL-97VB6S"
+  },
+  {
+   "key": 13,
+   "source": "WEB",
+   "daysAgo": 4,
+   "time": "10:40",
+   "customer": {
+    "name": "Kenza Hamidi",
+    "phone": "0796 51 73 20"
+   },
+   "wilayaCode": 30,
+   "communeId": 1089,
+   "deliveryMode": "DESK",
+   "items": [
+    {
+     "sku": "DEMO-YARA-100",
+     "qty": 1
+    }
+   ],
+   "status": "EXPEDIEE",
+   "carrierName": "Maystro Delivery",
+   "trackingNumber": "MST-231148"
+  },
+  {
+   "key": 14,
+   "source": "WEB",
+   "daysAgo": 4,
+   "time": "18:55",
+   "customer": {
+    "name": "Bilal Ouali",
+    "phone": "0551 38 64 92"
+   },
+   "wilayaCode": 16,
+   "communeId": 583,
+   "deliveryMode": "HOME",
+   "address": "Cité Ben Zerga, bât. 18 n° 6",
+   "items": [
+    {
+     "sku": "DEMO-ASAD-100",
+     "qty": 1
+    },
+    {
+     "sku": "DEMO-KHAMRAH-10",
+     "qty": 1
+    }
+   ],
+   "status": "PREPAREE",
+   "calls": [
+    "CONFIRMEE"
+   ]
+  },
+  {
+   "key": 15,
+   "source": "WEB",
+   "daysAgo": 3,
+   "time": "13:35",
+   "customer": {
+    "name": "Rania Zerrouki",
+    "phone": "0663 74 22 58"
+   },
+   "wilayaCode": 31,
+   "communeId": 1112,
+   "deliveryMode": "HOME",
+   "address": "Hai Khemisti, rue 12 n° 3",
+   "items": [
+    {
+     "sku": "DEMO-COFFRET-KHAMRAH",
+     "qty": 1
+    }
+   ],
+   "status": "PREPAREE"
+  },
+  {
+   "key": 16,
+   "source": "WEB",
+   "daysAgo": 3,
+   "time": "22:10",
+   "customer": {
+    "name": "Mehdi Ferhat",
+    "phone": "0772 06 49 31"
+   },
+   "wilayaCode": 9,
+   "communeId": 299,
+   "deliveryMode": "DESK",
+   "items": [
+    {
+     "sku": "DEMO-ABR-60",
+     "qty": 1
+    },
+    {
+     "sku": "DEMO-ABR-10",
+     "qty": 1
+    }
+   ],
+   "status": "PREPAREE",
+   "calls": [
+    "RAPPELER",
+    "CONFIRMEE"
+   ]
+  },
+  {
+   "key": 17,
+   "source": "WEB",
+   "daysAgo": 2,
+   "time": "11:20",
+   "customer": {
+    "name": "Feriel Mansouri",
+    "phone": "0558 93 12 67"
+   },
+   "wilayaCode": 25,
+   "communeId": 892,
+   "deliveryMode": "HOME",
+   "address": "Cité 1 600 logements, bât. 22",
+   "items": [
+    {
+     "sku": "DEMO-DELILAH-100",
+     "qty": 1
+    },
+    {
+     "sku": "DEMO-YARA-MIST-250",
+     "qty": 1
+    }
+   ],
+   "status": "CONFIRMEE",
+   "calls": [
+    "CONFIRMEE"
+   ]
+  },
+  {
+   "key": 18,
+   "source": "WEB",
+   "daysAgo": 2,
+   "time": "16:05",
+   "customer": {
+    "name": "Nassim Bensaid",
+    "phone": "0699 28 57 40"
+   },
+   "wilayaCode": 16,
+   "communeId": 581,
+   "deliveryMode": "HOME",
+   "address": "Chemin Doudou Mokhtar, n° 14",
+   "items": [
+    {
+     "sku": "DEMO-SAUVAGE-EDT-100",
+     "qty": 1
+    }
+   ],
+   "status": "CONFIRMEE",
+   "calls": [
+    "PAS_DE_REPONSE",
+    "CONFIRMEE"
+   ]
+  },
+  {
+   "key": 19,
+   "source": "WEB",
+   "daysAgo": 1,
+   "time": "09:45",
+   "customer": {
+    "name": "Dounia Taleb",
+    "phone": "0774 61 38 95"
+   },
+   "wilayaCode": 6,
+   "communeId": 178,
+   "deliveryMode": "DESK",
+   "items": [
+    {
+     "sku": "DEMO-DIRHAM-100",
+     "qty": 1
+    },
+    {
+     "sku": "DEMO-BAKHOOR-DIRHAM-50",
+     "qty": 1
+    }
+   ],
+   "status": "CONFIRMEE"
+  },
+  {
+   "key": 20,
+   "source": "WEB",
+   "daysAgo": 1,
+   "time": "19:30",
+   "customer": {
+    "name": "Hichem Guerfi",
+    "phone": "0554 17 86 23"
+   },
+   "wilayaCode": 19,
+   "communeId": 675,
+   "deliveryMode": "HOME",
+   "address": "Cité El Hidhab, bât. 7 n° 2",
+   "items": [
+    {
+     "sku": "DEMO-MOUSUF-100",
+     "qty": 2
+    }
+   ],
+   "status": "CONFIRMEE",
+   "calls": [
+    "CONFIRMEE"
+   ]
+  },
+  {
+   "key": 21,
+   "source": "WEB",
+   "daysAgo": 1,
+   "time": "23:10",
+   "customer": {
+    "name": "Asma Bouchama",
+    "phone": "0667 45 90 18"
+   },
+   "wilayaCode": 15,
+   "communeId": 487,
+   "deliveryMode": "DESK",
+   "items": [
+    {
+     "sku": "DEMO-KHAMRAH-10",
+     "qty": 1
+    }
+   ],
+   "status": "NOUVELLE",
+   "calls": [
+    "PAS_DE_REPONSE"
+   ]
+  },
+  {
+   "key": 22,
+   "source": "WEB",
+   "daysAgo": 0,
+   "time": "08:20",
+   "customer": {
+    "name": "Asma Bouchama",
+    "phone": "0667 45 90 18"
+   },
+   "wilayaCode": 15,
+   "communeId": 487,
+   "deliveryMode": "DESK",
+   "items": [
+    {
+     "sku": "DEMO-KHAMRAH-10",
+     "qty": 1
+    }
+   ],
+   "status": "NOUVELLE",
+   "note": "Je préfère être appelée après 17 h."
+  },
+  {
+   "key": 23,
+   "source": "WEB",
+   "daysAgo": 0,
+   "time": "09:05",
+   "customer": {
+    "name": "Adel Kaci",
+    "phone": "0559 82 31 74"
+   },
+   "wilayaCode": 16,
+   "communeId": 582,
+   "deliveryMode": "HOME",
+   "address": "Rue Ahmed Ouaked, n° 31",
+   "items": [
+    {
+     "sku": "DEMO-AO-OIL-12",
+     "qty": 1
+    },
+    {
+     "sku": "DEMO-ABR-10",
+     "qty": 1
+    }
+   ],
+   "status": "NOUVELLE",
+   "calls": [
+    "RAPPELER"
+   ]
+  },
+  {
+   "key": 24,
+   "source": "WEB",
+   "daysAgo": 0,
+   "time": "10:30",
+   "customer": {
+    "name": "Wissem Ammari",
+    "phone": "0776 14 62 05"
+   },
+   "wilayaCode": 13,
+   "communeId": 392,
+   "deliveryMode": "DESK",
+   "items": [
+    {
+     "sku": "DEMO-HAWAS-100",
+     "qty": 1
+    }
+   ],
+   "status": "NOUVELLE"
+  },
+  {
+   "key": 25,
+   "source": "WEB",
+   "daysAgo": 0,
+   "time": "11:15",
+   "customer": {
+    "name": "Lamia Boudiaf",
+    "phone": "0696 37 25 81"
+   },
+   "wilayaCode": 31,
+   "communeId": 1110,
+   "deliveryMode": "HOME",
+   "address": "Boulevard de la Soummam, n° 52",
+   "items": [
+    {
+     "sku": "DEMO-YARA-100",
+     "qty": 1
+    },
+    {
+     "sku": "DEMO-4711-100",
+     "qty": 1
+    },
+    {
+     "sku": "DEMO-DIRHAM-10",
+     "qty": 2
+    }
+   ],
+   "status": "NOUVELLE"
+  },
+  {
+   "key": 26,
+   "source": "WEB",
+   "daysAgo": 0,
+   "time": "12:00",
+   "customer": {
+    "name": "Zakaria Messaoudi",
+    "phone": "0557 09 48 66"
+   },
+   "wilayaCode": 47,
+   "communeId": 1491,
+   "deliveryMode": "DESK",
+   "items": [
+    {
+     "sku": "DEMO-KHAMRAH-100",
+     "qty": 1
+    }
+   ],
+   "status": "NOUVELLE"
+  },
+  {
+   "key": 27,
+   "source": "WEB",
+   "daysAgo": 0,
+   "time": "12:40",
+   "customer": {
+    "name": "Yasmine Cherif",
+    "phone": "0668 52 17 39"
+   },
+   "wilayaCode": 5,
+   "communeId": 117,
+   "deliveryMode": "HOME",
+   "address": "Cité Bouzourane, bât. 3 n° 11",
+   "items": [
+    {
+     "sku": "DEMO-ABR-10",
+     "qty": 1
+    }
+   ],
+   "status": "NOUVELLE"
+  },
+  {
+   "key": 28,
+   "source": "WEB",
+   "daysAgo": 18,
+   "time": "15:50",
+   "customer": {
+    "name": "Omar Slimane",
+    "phone": "0773 28 40 57"
+   },
+   "wilayaCode": 30,
+   "communeId": 1089,
+   "deliveryMode": "HOME",
+   "address": "Cité Ennasr, n° 88",
+   "items": [
+    {
+     "sku": "DEMO-AOGE-120",
+     "qty": 1
+    }
+   ],
+   "status": "ANNULEE",
+   "calls": [
+    "PAS_DE_REPONSE",
+    "ANNULEE"
+   ],
+   "cancelReason": "Le client a commandé ailleurs"
+  },
+  {
+   "key": 29,
+   "source": "WEB",
+   "daysAgo": 9,
+   "time": "20:15",
+   "customer": {
+    "name": "Yacine Bouzid",
+    "phone": "0556 71 03 92"
+   },
+   "wilayaCode": 16,
+   "communeId": 571,
+   "deliveryMode": "DESK",
+   "items": [
+    {
+     "sku": "DEMO-SAUVAGE-EDP-100",
+     "qty": 1
+    }
+   ],
+   "status": "ANNULEE",
+   "calls": [
+    "FAUX_NUMERO"
+   ],
+   "cancelReason": "Faux numéro"
+  },
+  {
+   "key": 30,
+   "source": "WEB",
+   "daysAgo": 8,
+   "time": "14:25",
+   "customer": {
+    "name": "Meriem Saadi",
+    "phone": "0664 30 85 14"
+   },
+   "wilayaCode": 35,
+   "communeId": 1198,
+   "deliveryMode": "HOME",
+   "address": "Rue des Martyrs, n° 5",
+   "items": [
+    {
+     "sku": "DEMO-LMLP-75",
+     "qty": 1
+    }
+   ],
+   "status": "ANNULEE",
+   "calls": [
+    "CONFIRMEE"
+   ],
+   "cancelFrom": "CONFIRMEE",
+   "cancelReason": "Le client a changé d’avis avant l’envoi"
+  },
+  {
+   "key": 31,
+   "source": "BOUTIQUE",
+   "daysAgo": 28,
+   "time": "17:20",
+   "seller": "demo.yanis",
+   "items": [
+    {
+     "sku": "DEMO-KHAMRAH-10",
+     "qty": 1
+    },
+    {
+     "sku": "DEMO-BAKHOOR-DIRHAM-50",
+     "qty": 1
+    }
+   ],
+   "status": "LIVREE"
+  },
+  {
+   "key": 32,
+   "source": "BOUTIQUE",
+   "daysAgo": 23,
+   "time": "19:45",
+   "seller": "demo.sabrina",
+   "customer": {
+    "name": "Rafik Ziani",
+    "phone": "0550 64 27 81"
+   },
+   "items": [
+    {
+     "sku": "DEMO-ASAD-100",
+     "qty": 1
+    }
+   ],
+   "status": "LIVREE"
+  },
+  {
+   "key": 33,
+   "source": "BOUTIQUE",
+   "daysAgo": 17,
+   "time": "12:10",
+   "seller": "demo.amine",
+   "items": [
+    {
+     "sku": "DEMO-DIRHAM-10",
+     "qty": 2
+    },
+    {
+     "sku": "DEMO-MOUSUF-100",
+     "qty": 1
+    }
+   ],
+   "status": "LIVREE"
+  },
+  {
+   "key": 34,
+   "source": "BOUTIQUE",
+   "daysAgo": 13,
+   "time": "20:35",
+   "seller": "demo.lina",
+   "items": [
+    {
+     "sku": "DEMO-YARA-MIST-250",
+     "qty": 2
+    }
+   ],
+   "status": "LIVREE"
+  },
+  {
+   "key": 35,
+   "source": "BOUTIQUE",
+   "daysAgo": 10,
+   "time": "16:00",
+   "seller": "demo.yanis",
+   "customer": {
+    "name": "Chahinez Meziane",
+    "phone": "0662 38 91 07"
+   },
+   "items": [
+    {
+     "sku": "DEMO-9PM-100",
+     "qty": 1
+    }
+   ],
+   "status": "LIVREE",
+   "discountPercent": 10
+  },
+  {
+   "key": 36,
+   "source": "BOUTIQUE",
+   "daysAgo": 8,
+   "time": "21:50",
+   "seller": "demo.sabrina",
+   "items": [
+    {
+     "sku": "DEMO-AO-OIL-12",
+     "qty": 1
+    },
+    {
+     "sku": "DEMO-4711-100",
+     "qty": 1
+    }
+   ],
+   "status": "LIVREE"
+  },
+  {
+   "key": 37,
+   "source": "BOUTIQUE",
+   "daysAgo": 5,
+   "time": "18:30",
+   "seller": "demo.amine",
+   "items": [
+    {
+     "sku": "DEMO-KHAMRAH-100",
+     "qty": 1
+    }
+   ],
+   "status": "LIVREE"
+  },
+  {
+   "key": 38,
+   "source": "BOUTIQUE",
+   "daysAgo": 3,
+   "time": "11:25",
+   "seller": "demo.lina",
+   "items": [
+    {
+     "sku": "DEMO-DIRHAM-100",
+     "qty": 1
+    },
+    {
+     "sku": "DEMO-ABR-10",
+     "qty": 1
+    },
+    {
+     "sku": "DEMO-BAKHOOR-DIRHAM-50",
+     "qty": 2
+    }
+   ],
+   "status": "LIVREE"
+  },
+  {
+   "key": 39,
+   "source": "BOUTIQUE",
+   "daysAgo": 1,
+   "time": "19:05",
+   "seller": "demo.yanis",
+   "items": [
+    {
+     "sku": "DEMO-FAKHARF-100",
+     "qty": 1
+    }
+   ],
+   "status": "LIVREE"
+  },
+  {
+   "key": 40,
+   "source": "BOUTIQUE",
+   "daysAgo": 0,
+   "time": "10:05",
+   "seller": "demo.sabrina",
+   "items": [
+    {
+     "sku": "DEMO-DELILAH-100",
+     "qty": 1
+    }
+   ],
+   "status": "LIVREE"
+  }
+ ]
+}

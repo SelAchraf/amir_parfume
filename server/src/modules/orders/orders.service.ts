@@ -1,7 +1,6 @@
 import type { OrderStatus, Prisma } from "../../generated/prisma/client.js";
 import { audit } from "../../lib/audit.js";
 import { invalidateCache } from "../../lib/cache.js";
-import { toCsv } from "../../lib/csv.js";
 import { AppError, badRequest, conflict, forbidden, notFound } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
 import { lineTotal, sumDa } from "../../lib/money.js";
@@ -146,7 +145,7 @@ export async function logCall(
 /** Algiers is UTC+1 all year (no DST). */
 const dayStart = (d: string) => new Date(`${d}T00:00:00+01:00`);
 
-function whereOf(f: OrderFilters): Prisma.OrderWhereInput {
+export function whereOf(f: OrderFilters): Prisma.OrderWhereInput {
   const where: Prisma.OrderWhereInput = {
     status: f.status?.length ? { in: f.status as OrderStatus[] } : undefined,
     source: f.source,
@@ -397,33 +396,7 @@ export async function updateItems(by: AuthUser, id: string, items: { variantId: 
   return detail(id);
 }
 
-// ───────────── Export ─────────────
-
-const STATUS_FR: Record<Status, string> = {
-  NOUVELLE: "Nouvelle", CONFIRMEE: "Confirmée", PREPAREE: "Préparée", EXPEDIEE: "Expédiée", LIVREE: "Livrée", RETOURNEE: "Retournée", ANNULEE: "Annulée",
-};
-const MODE_FR = { HOME: "Domicile", DESK: "Stop-desk", PICKUP: "Boutique" } as const;
-const dateFr = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Algiers" });
-
-export async function exportCsv(f: OrderFilters, by: AuthUser, ip?: string) {
-  const rows = await prisma.order.findMany({
-    where: whereOf(f),
-    orderBy: { createdAt: "desc" },
-    take: 5000,
-    include: { wilaya: { select: { nameFr: true } }, commune: { select: { nameFr: true } }, items: true },
-  });
-  // Exports contain customer data: who exported what is recorded (never the data itself).
-  await audit(prisma, { userId: by.id, action: "order.export", entity: "Order", diff: { filters: f as Prisma.InputJsonValue, count: rows.length }, ip });
-  return toCsv([
-    ["N° commande", "Date", "Source", "Statut", "Client", "Téléphone", "Wilaya", "Commune", "Adresse", "Livraison", "Articles", "Sous-total (DA)", "Remise (DA)", "Livraison (DA)", "Total (DA)", "Transporteur", "N° de suivi", "Motif d’annulation"],
-    ...rows.map((o) => [
-      o.number, dateFr.format(o.createdAt), o.source === "WEB" ? "Site" : "Boutique", STATUS_FR[o.status as Status], o.customerName, formatAlgerianMobile(o.phoneNormalized),
-      o.wilaya ? `${o.wilayaCode} ${o.wilaya.nameFr}` : "", o.commune?.nameFr ?? "", o.address ?? "", MODE_FR[o.deliveryMode],
-      o.items.map((i) => `${i.qty} × ${i.productNameSnapshot} ${i.variantLabelSnapshot}`).join(" | "),
-      o.subtotalDa, o.discountDa, o.deliveryFeeDa, o.totalDa, o.carrierName ?? "", o.trackingNumber ?? "", o.cancelReason ?? "",
-    ]),
-  ]);
-}
+// Export: see orders.export.ts (D-066).
 
 // ───────────── Automatic release (D-009) ─────────────
 

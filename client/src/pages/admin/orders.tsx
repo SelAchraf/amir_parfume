@@ -1,9 +1,10 @@
 import { Fragment } from "react";
 import { Form, Link, useNavigation, useSearchParams } from "react-router";
 import type { Route } from "./+types/orders";
-import { delivery, orders } from "~/services/admin";
+import { delivery, orders, ORDER_EXPORT_LIMIT } from "~/services/admin";
+import { ExportMenu } from "~/components/admin/export-menu";
 import { formatAlgerianMobile } from "~/lib/phone";
-import { Badge, Button, EmptyState, Input, Num, PageHeader, Select, cx, buttonClass, tabBarClass, tabClass, useActiveInView, NUM_COL, Pager } from "~/components/admin/ui";
+import { Badge, Button, EmptyState, Input, Num, PageHeader, Select, cx, tabBarClass, tabClass, useActiveInView, NUM_COL, Pager } from "~/components/admin/ui";
 import { ADMIN_PAGE_SIZE } from "~/components/admin/list-page";
 import { IN_FLIGHT, STATUS_TONE } from "~/components/admin/labels";
 import { adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
@@ -60,10 +61,17 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
         description={<span className="num">{t(filtered || status ? "orders.countFiltered" : "orders.count", { count: list.total })}</span>}
         actions={
           <>
-            {can("orders:write") && (
-              <a href={orders.exportUrl(exportParams)} download className={buttonClass("secondary")}>
-                {t("orders.export")}
-              </a>
+            {can("orders:write") && list.total > 0 && (
+              <ExportMenu
+                label={t("orders.exportMenu.button")}
+                count={t("orders.exportMenu.count", { count: Math.min(list.total, ORDER_EXPORT_LIMIT), n: fmt.number(Math.min(list.total, ORDER_EXPORT_LIMIT)) })}
+                notice={list.total > ORDER_EXPORT_LIMIT ? t("orders.exportMenu.truncated", { total: fmt.number(list.total), limit: fmt.number(ORDER_EXPORT_LIMIT) }) : undefined}
+                options={[
+                  { href: orders.exportUrl(exportParams, "xlsx"), label: t("orders.exportMenu.xlsx"), hint: t("orders.exportMenu.xlsxHint"), isDefault: true },
+                  { href: orders.exportUrl(exportParams, "csv"), label: t("orders.exportMenu.csv"), hint: t("orders.exportMenu.csvHint") },
+                  { href: orders.exportUrl(exportParams, "csv-lines"), label: t("orders.exportMenu.csvLines"), hint: t("orders.exportMenu.csvLinesHint") },
+                ]}
+              />
             )}
           </>
         }

@@ -1,0 +1,35 @@
+{
+  "users": [
+    {
+      "username": "demo.nadia",
+      "name": "Nadia Ferhani",
+      "role": "ADMIN",
+      "phone": "0661 20 40 11",
+      "email": "nadia.ferhani@example.com"
+    },
+    {
+      "username": "demo.yanis",
+      "name": "Yanis Hamadouche",
+      "role": "VENDEUR",
+      "phone": "0550 31 72 18",
+      "email": "yanis.hamadouche@example.com"
+    },
+    {
+      "username": "demo.sabrina",
+      "name": "Sabrina Kaddour",
+      "role": "VENDEUR",
+      "phone": "0770 45 19 63"
+    },
+    {
+      "username": "demo.amine",
+      "name": "Amine Belhadj",
+      "role": "VENDEUR",
+      "email": "amine.belhadj@example.com"
+    },
+    {
+      "username": "demo.lina",
+      "name": "Lina Benaissa",
+      "role": "VENDEUR"
+    }
+  ]
+}

@@ -3,16 +3,18 @@
  * - Reference data (wilaya and commune names, attributes, notes) is refreshed on every run.
  * - Anything the owner edits in the admin (fees, categories, brands, pages, settings) is created once
  *   and never overwritten by a later seed.
- * - Demo products only when SEED_DEMO=true (SKUs start with DEMO-).
+ * - Demo products, demo staff (demo.*) and demo orders only when SEED_DEMO=true, never in production
+ *   (D-026, D-065). Demo accounts take SEED_DEMO_PASSWORD.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { createPrisma } from "../src/lib/prisma.js";
+import { pathToFileURL } from "node:url";
+import { prisma } from "../src/lib/prisma.js";
 import { hashPassword } from "../src/lib/password.js";
 import type { Concentration, Gender, NoteLayer, SizeUnit } from "../src/generated/prisma/client.js";
 import { seedImage } from "./lib/seed-images.js";
+import { demoConfig, seedDemoOrders, seedDemoUsers, type SeedEnv } from "./lib/demo-seed.js";
 
-const prisma = createPrisma();
 const read = <T>(name: string): T =>
   JSON.parse(readFileSync(resolve(import.meta.dirname, "seeds", name), "utf8")) as T;
 
@@ -170,13 +172,13 @@ async function seedPages() {
   return pages.length;
 }
 
-async function seedSuperAdmin() {
+async function seedSuperAdmin(env: NodeJS.ProcessEnv) {
   const {
     SUPERADMIN_USERNAME: username,
     SUPERADMIN_EMAIL: email,
     SUPERADMIN_PASSWORD: password,
     SUPERADMIN_NAME: name = "Propriétaire",
-  } = process.env;
+  } = env;
   const existing = await prisma.user.count({ where: { role: "SUPER_ADMIN" } });
   if (existing > 0) return "exists";
   if (!username || !password) return "skipped (SUPERADMIN_USERNAME / SUPERADMIN_PASSWORD not set)";
@@ -270,12 +272,30 @@ async function seedDemoProducts() {
       });
 
       for (const [sort, v] of p.variants.entries()) {
-        const { barcodes, ...vData } = v;
+        // Stock is set once: after that it moves only through orders and adjustments (D-029),
+        // so a second seed never resets it under the demo orders.
+        const { barcodes, stock, ...vData } = v;
         const variant = await tx.variant.upsert({
           where: { sku: v.sku },
-          create: { ...vData, productId: product.id, sort },
+          create: { ...vData, stock, productId: product.id, sort },
           update: { ...vData, sort },
         });
+        // Opening balance: the movements of a demo variant add up to its stock (« Stock » history).
+        const ledger = await tx.stockMovement.aggregate({
+          where: { variantId: variant.id, reason: { notIn: ["RESERVATION", "LIBERATION"] } },
+          _sum: { delta: true },
+        });
+        const gap = variant.stock - (ledger._sum.delta ?? 0);
+        if (gap !== 0) {
+          await tx.stockMovement.create({
+            data: {
+              variantId: variant.id,
+              delta: gap,
+              reason: "RECEPTION",
+              note: "Stock initial (démo)",
+            },
+          });
+        }
         for (const code of barcodes) {
           await tx.barcode.upsert({
             where: { code },
@@ -289,22 +309,29 @@ async function seedDemoProducts() {
   return products.length;
 }
 
-async function main() {
+/** The whole seed; `env` is read once so tests can run it with SEED_DEMO on or off. */
+export async function runSeed(env: SeedEnv & NodeJS.ProcessEnv = process.env) {
+  const demo = demoConfig(env); // fails before anything is written
   const started = Date.now();
   console.warn("settings:", await seedSettings());
   console.warn("delivery:", await seedDelivery());
   await seedCatalogReference();
   console.warn("catalog reference: ok");
   console.warn("pages:", await seedPages());
-  console.warn("super-admin:", await seedSuperAdmin());
-  if (process.env.SEED_DEMO === "true") console.warn("demo products:", await seedDemoProducts());
-  else console.warn("demo products: skipped (set SEED_DEMO=true)");
+  console.warn("super-admin:", await seedSuperAdmin(env));
+  if (demo.enabled) {
+    console.warn("demo products:", await seedDemoProducts());
+    console.warn("demo users:", await seedDemoUsers(demo.password));
+    console.warn("demo orders:", await seedDemoOrders());
+  } else console.warn("demo data: skipped (set SEED_DEMO=true and SEED_DEMO_PASSWORD)");
   console.warn(`done in ${Date.now() - started} ms`);
 }
 
-main()
-  .catch((err: unknown) => {
-    console.error(err);
-    process.exitCode = 1;
-  })
-  .finally(() => prisma.$disconnect());
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  runSeed()
+    .catch((err: unknown) => {
+      console.error(err instanceof Error ? err.message : err);
+      process.exitCode = 1;
+    })
+    .finally(() => prisma.$disconnect());
+}

@@ -44,8 +44,8 @@ flowchart LR
 | catalog | products, variants, barcodes, images, notes, attributes, categories, brands, slug redirects |
 | storefront | public read endpoints: listing + facets, product, search, CMS pages, settings (cached) |
 | checkout | quote (server-side totals) and place order: validation, anti-fraud, stock reservation |
-| orders | admin list and detail, status flow, call attempts, item and fee edits, invoice / delivery note, CSV export |
-| inventory | stock adjustments, movements, low-stock list; product import from the xlsx model or CSV (`import.service.ts`, model built by `import-template.ts` on `lib/xlsx.ts`, D-062) |
+| orders | admin list and detail, status flow, call attempts, item and fee edits, invoice / delivery note, export: Excel workbook (Commandes, Articles, Résumé) and CSV from shared columns in `orders.export.ts`, written by `lib/xlsx-writer.ts` (D-066) |
+| inventory | stock adjustments, movements, low-stock list; product import from the xlsx model or CSV (`import.service.ts`, model built by `import-template.ts` on `lib/xlsx.ts`, D-062; admin page under Produits, `/admin/produits/importer`, D-064) |
 | pos | scan lookup by barcode, counter sale, receipt data |
 | delivery | wilaya / commune rates; `DeliveryProvider` interface (manual implementation only, D-007) |
 | pages | CMS (sanitized rich text, FR/AR) |
