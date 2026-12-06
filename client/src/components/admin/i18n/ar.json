@@ -467,6 +467,7 @@
     "choiceSingle": "اختيار واحد",
     "choiceMulti": "اختيار متعدد",
     "filterableShort": "فلتر في المتجر",
+    "valuesAfterSave": "احفظ الخاصية لإضافة قيم إليها.",
     "allValues": "كل القيم ({{count}})",
     "inUse": "يستعملها {{count}} منتج: أزِلها من هذه المنتجات أولًا.",
     "empty": "لا توجد خصائص",

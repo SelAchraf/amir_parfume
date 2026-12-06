@@ -467,6 +467,7 @@
     "choiceSingle": "Choix unique",
     "choiceMulti": "Choix multiple",
     "filterableShort": "Filtre de la boutique",
+    "valuesAfterSave": "Enregistrez l’attribut pour lui ajouter des valeurs.",
     "allValues": "Toutes les valeurs ({{count}})",
     "inUse": "Utilisé par {{count}} produit(s) : retirez-le d’abord de ces produits.",
     "empty": "Aucun attribut",

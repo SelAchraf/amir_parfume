@@ -27,29 +27,32 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
   const [attr, setAttr] = useState<AttrDraft | null>(null);
   const [value, setValue] = useState<ValueDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [valueError, setValueError] = useState<string | null>(null);
   // What each sheet opened with: Save stays off until the draft differs from it.
   const [attrOpened, setAttrOpened] = useState<AttrDraft | null>(null);
   const [valueOpened, setValueOpened] = useState<ValueDraft | null>(null);
   const attrDirty = useDirty(attrOpened, attr).dirty;
   const valueDirty = useDirty(valueOpened, value).dirty;
   const openAttr = (d: AttrDraft) => { setError(null); setAttrOpened(d); setAttr(d); };
-  const openValue = (d: ValueDraft) => { setError(null); setValueOpened(d); setValue(d); };
+  const openValue = (d: ValueDraft) => { setValueError(null); setValueOpened(d); setValue(d); };
+  const closeValue = () => { setValue(null); setValueOpened(null); };
+  const closeAttr = () => { setAttr(null); closeValue(); };
   const [busy, setBusy] = useState(false);
   /** Attributes whose full value list is open under their row. */
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const toggle = (id: string) => setExpanded((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
-  const run = async (fn: () => Promise<unknown>, done: string, close: () => void) => {
+  const run = async <T,>(fn: () => Promise<T>, done: string, close: (result: T) => void, setErr: (m: string | null) => void = setError) => {
     setBusy(true);
-    setError(null);
+    setErr(null);
     try {
-      await fn();
+      const result = await fn();
       toast("success", done);
-      close();
+      close(result);
       revalidator.revalidate();
     } catch (err) {
       const e = toApiError(err);
-      setError(e.details?.map((d) => d.message).join(" · ") || e.message);
+      setErr(e.details?.map((d) => d.message).join(" · ") || e.message);
     } finally {
       setBusy(false);
     }
@@ -64,6 +67,31 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
       toast("error", toApiError(err).message);
     }
   };
+
+  /** The open attribute's values as the server has them now (refreshed after each value save). */
+  const liveValues = (attr?.id && loaderData.items.find((i) => i.id === attr.id)?.values) || [];
+  const valueForm = value && (
+    <form
+      className="grid gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!valueDirty || busy) return;
+        const { id, attributeId, _count: _c, ...body } = value;
+        void run(() => catalog.saveValue(attributeId, body, id), t("attributes.valueSaved"), closeValue, setValueError);
+      }}
+    >
+      {valueError && <ErrorNote>{valueError}</ErrorNote>}
+      <div className="grid gap-3 sm:grid-cols-[1fr_1fr_5.5rem]">
+        <Field label={t("attributes.labelFr")} required>{(id) => <Input id={id} dir="ltr" lang="fr" autoFocus value={value.labelFr ?? ""} onChange={(e) => setValue({ ...value, labelFr: e.target.value })} />}</Field>
+        <Field label={t("attributes.labelAr")} required>{(id) => <Input id={id} dir="rtl" lang="ar" value={value.labelAr ?? ""} onChange={(e) => setValue({ ...value, labelAr: e.target.value })} />}</Field>
+        <Field label={t("common.order")}>{(id) => <Input id={id} type="number" min={0} className="num" value={value.sort ?? 0} onChange={(e) => setValue({ ...value, sort: Number(e.target.value) })} />}</Field>
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button size="sm" disabled={busy} onClick={closeValue}>{t("common.cancel")}</Button>
+        <Button size="sm" type="submit" variant="primary" busy={busy} pristine={!valueDirty}>{value.id ? t("common.save") : t("common.add")}</Button>
+      </div>
+    </form>
+  );
 
   return (
     <div>
@@ -91,15 +119,12 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
                 const name = pick(a.nameFr, a.nameAr);
                 const open = expanded.has(a.id);
                 const hidden = Math.max(0, a.values.length - 2);
-                const chip = (v: AttributeValue) =>
-                  writable ? (
-                    <button key={v.id} type="button" onClick={() => openValue({ ...v, attributeId: a.id })} className="border-trait-fort bg-nacre hover:border-encre inline-flex h-7 items-center gap-1.5 rounded-xs border px-2.5 text-[13px]">
-                      {pick(v.labelFr, v.labelAr)}
-                      {open && (v._count?.products ?? 0) > 0 && <Badge>{v._count?.products}</Badge>}
-                    </button>
-                  ) : (
-                    <span key={v.id} className="border-trait inline-flex h-7 items-center rounded-xs border px-2.5 text-[13px]">{pick(v.labelFr, v.labelAr)}</span>
-                  );
+                const chip = (v: AttributeValue) => (
+                  <span key={v.id} className="border-trait inline-flex h-7 items-center gap-1.5 rounded-xs border px-2.5 text-[13px]">
+                    {pick(v.labelFr, v.labelAr)}
+                    {open && (v._count?.products ?? 0) > 0 && <Badge>{v._count?.products}</Badge>}
+                  </span>
+                );
                 return (
                   <Fragment key={a.id}>
                     <tr className={ROW}>
@@ -132,7 +157,7 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
                             used={a.productCount ?? 0}
                             blockedMessage={t("attributes.inUse", { count: a.productCount ?? 0 })}
                             onEdit={() => openAttr(a)}
-                            onDelete={() => del(name, () => catalog.deleteAttribute(a.id), () => setAttr(null))}
+                            onDelete={() => del(name, () => catalog.deleteAttribute(a.id), closeAttr)}
                           />
                         </td>
                       )}
@@ -141,10 +166,7 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
                       <tr id={`values-${a.id}`} className="bg-papier">
                         <td colSpan={writable ? 5 : 4} className="px-3 py-3">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            {a.values.length === 0 ? <span className="text-encre-2 me-2">{t("attributes.noValues")}</span> : a.values.map(chip)}
-                            {writable && (
-                              <Button size="sm" onClick={() => openValue({ attributeId: a.id, labelFr: "", labelAr: "", sort: a.values.length + 1 })}>{t("attributes.addValue")}</Button>
-                            )}
+                            {a.values.length === 0 ? <span className="text-encre-2">{t("attributes.noValues")}</span> : a.values.map(chip)}
                           </div>
                         </td>
                       </tr>
@@ -159,19 +181,26 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
 
       <Sheet
         open={attr !== null}
-        onClose={() => setAttr(null)}
-        dirty={attrDirty}
+        onClose={closeAttr}
+        dirty={attrDirty || valueDirty}
         busy={busy}
         title={attr?.id ? t("attributes.editTitle", { name: pick(attr.nameFr, attr.nameAr) }) : t("attributes.new")}
         footer={attr && (
           <>
-            {attr.id && <Button variant="danger" className="me-auto" onClick={() => del(pick(attr.nameFr, attr.nameAr), () => catalog.deleteAttribute(attr.id as string), () => setAttr(null))}>{t("common.delete")}</Button>}
+            {attr.id && <Button variant="danger" className="me-auto" onClick={() => del(pick(attr.nameFr, attr.nameAr), () => catalog.deleteAttribute(attr.id as string), closeAttr)}>{t("common.delete")}</Button>}
             <SheetCancel />
             <Button
               variant="primary"
               busy={busy}
               pristine={!attrDirty}
-              onClick={() => run(() => { const { id, values: _v, ...body } = attr; return catalog.saveAttribute(body, id); }, t("attributes.saved"), () => setAttr(null))}
+              onClick={() =>
+                run(
+                  () => { const { id, values: _v, ...body } = attr; return catalog.saveAttribute(body, id); },
+                  t("attributes.saved"),
+                  // A new attribute stays open, now saved, so its values can be added right away.
+                  (saved) => (attr.id ? closeAttr() : openAttr({ ...saved, values: [] })),
+                )
+              }
             >
               {t("common.save")}
             </Button>
@@ -190,42 +219,50 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
               <Field label={t("common.order")}>{(id) => <Input id={id} type="number" min={0} className="num" value={attr.sort ?? 0} onChange={(e) => setAttr({ ...attr, sort: Number(e.target.value) })} />}</Field>
             </div>
             <Check label={t("attributes.asFilter")} checked={attr.isFilterable ?? true} onChange={(e) => setAttr({ ...attr, isFilterable: e.target.checked })} />
+            <section aria-labelledby="attr-values" className="border-trait grid gap-3 border-t pt-4">
+              <h3 id="attr-values" className="text-[15px] font-bold">{t("attributes.values")}</h3>
+              {attr.id ? (
+                <>
+                  {liveValues.length === 0 && !value && <p className="text-encre-2 text-sm">{t("attributes.noValues")}</p>}
+                  {liveValues.length > 0 && (
+                    <ul className="border-trait divide-trait divide-y rounded-xs border">
+                      {liveValues.map((v) => {
+                        const label = pick(v.labelFr, v.labelAr);
+                        return (
+                          <li key={v.id} className="px-3 py-2">
+                            {value?.id === v.id ? (
+                              valueForm
+                            ) : (
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="min-w-0 flex-1">
+                                  <span className="font-semibold">{label}</span>
+                                </span>
+                                {writable && (
+                                  <span className="inline-flex gap-1">
+                                    <Button size="sm" variant="ghost" disabled={busy} onClick={() => openValue({ ...v, attributeId: attr.id as string })} aria-label={`${t("common.edit")} · ${label}`}>{t("common.edit")}</Button>
+                                    <Button size="sm" variant="ghost" className="hover:text-alerte" disabled={busy} onClick={() => del(label, () => catalog.deleteValue(v.id), () => (value?.id === v.id ? closeValue() : undefined))} aria-label={`${t("common.delete")} · ${label}`}>{t("common.delete")}</Button>
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  {writable && value && !value.id && <div className="border-trait rounded-xs border px-3 py-3">{valueForm}</div>}
+                  {writable && !value && (
+                    <Button size="sm" className="justify-self-start" onClick={() => openValue({ attributeId: attr.id as string, labelFr: "", labelAr: "", sort: liveValues.length + 1 })}>{t("attributes.addValue")}</Button>
+                  )}
+                </>
+              ) : (
+                <p className="text-encre-2 text-sm">{t("attributes.valuesAfterSave")}</p>
+              )}
+            </section>
           </div>
         )}
       </Sheet>
 
-      <Sheet
-        open={value !== null}
-        onClose={() => setValue(null)}
-        dirty={valueDirty}
-        busy={busy}
-        title={value?.id ? t("attributes.editTitle", { name: pick(value.labelFr, value.labelAr) }) : t("attributes.newValue")}
-        footer={value && (
-          <>
-            {value.id && <Button variant="danger" className="me-auto" onClick={() => del(pick(value.labelFr, value.labelAr), () => catalog.deleteValue(value.id as string), () => setValue(null))}>{t("common.delete")}</Button>}
-            <SheetCancel />
-            <Button
-              variant="primary"
-              busy={busy}
-              pristine={!valueDirty}
-              onClick={() => run(() => { const { id, attributeId, _count: _c, ...body } = value; return catalog.saveValue(attributeId, body, id); }, t("attributes.valueSaved"), () => setValue(null))}
-            >
-              {t("common.save")}
-            </Button>
-          </>
-        )}
-      >
-        {value && (
-          <div className="grid gap-4">
-            {error && <ErrorNote>{error}</ErrorNote>}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t("attributes.labelFr")} required>{(id) => <Input id={id} dir="ltr" lang="fr" value={value.labelFr ?? ""} onChange={(e) => setValue({ ...value, labelFr: e.target.value })} />}</Field>
-              <Field label={t("attributes.labelAr")} required>{(id) => <Input id={id} dir="rtl" lang="ar" value={value.labelAr ?? ""} onChange={(e) => setValue({ ...value, labelAr: e.target.value })} />}</Field>
-              <Field label={t("common.order")}>{(id) => <Input id={id} type="number" min={0} className="num" value={value.sort ?? 0} onChange={(e) => setValue({ ...value, sort: Number(e.target.value) })} />}</Field>
-            </div>
-          </div>
-        )}
-      </Sheet>
     </div>
   );
 }
