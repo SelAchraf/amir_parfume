@@ -11,8 +11,6 @@ export const saleSchema = z.object({
     .min(1, "Panier vide")
     .max(50)
     .refine((l) => new Set(l.map((i) => i.variantId)).size === l.length, "Article en double"),
-  /** Cash handed over; when given it must cover the total. Absent = exact amount. */
-  amountReceivedDa: z.number().int().min(0).max(10_000_000).optional(),
   customerName: z.string().trim().max(80).optional().default(""),
   phone: z
     .string()

@@ -509,8 +509,6 @@ model Order {
   discountDa         Int           @default(0)
   totalDa            Int
   paymentMethod      PaymentMethod
-  /// POS only: cash handed over (change = amountReceivedDa − totalDa).
-  amountReceivedDa   Int?
   carrierName        String?
   trackingNumber     String?
   isFlaggedDuplicate Boolean       @default(false)

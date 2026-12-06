@@ -73,8 +73,6 @@ export async function sell(by: AuthUser, input: SaleInput, ip?: string) {
     const subtotalDa = sumDa(lines.map((l) => l.lineTotalDa));
     const discountDa = discountOf(subtotalDa, input.discount);
     const totalDa = subtotalDa - discountDa;
-    const received = input.amountReceivedDa ?? totalDa;
-    if (received < totalDa) throw badRequest(`Montant reçu insuffisant : il manque ${totalDa - received} DA.`);
 
     const settings = await tx.setting.findUnique({ where: { key: "orders" } });
     const prefix = (settings?.value as { numberPrefix?: string } | null)?.numberPrefix ?? "AP";
@@ -93,7 +91,6 @@ export async function sell(by: AuthUser, input: SaleInput, ip?: string) {
         discountDa,
         totalDa,
         paymentMethod: "CASH",
-        amountReceivedDa: received,
         sellerId: by.id,
         confirmedAt: new Date(),
         deliveredAt: new Date(),
@@ -104,7 +101,7 @@ export async function sell(by: AuthUser, input: SaleInput, ip?: string) {
         },
         statusEvents: { create: { toStatus: "LIVREE", userId: by.id, note: "Vente boutique" } },
       },
-      select: { id: true, number: true, subtotalDa: true, discountDa: true, totalDa: true, amountReceivedDa: true },
+      select: { id: true, number: true, subtotalDa: true, discountDa: true, totalDa: true },
     });
     for (const l of lines) await sellDirect(tx, l.v.id, l.qty, `${l.name} ${l.label}`, { orderId: order.id, userId: by.id, note: order.number });
     await audit(tx, { userId: by.id, action: "pos.sale", entity: "Order", entityId: order.id, diff: {
@@ -112,7 +109,7 @@ export async function sell(by: AuthUser, input: SaleInput, ip?: string) {
         // Every discount is logged with what the seller typed and what it came to (D-058).
         ...(discountDa > 0 && input.discount ? { discount: { type: input.discount.type, value: input.discount.value, amountDa: discountDa } } : {}),
       }, ip });
-    return { ...order, changeDa: received - totalDa };
+    return order;
   });
   invalidateCache(); // availability changed on the shop
   return sale;
@@ -128,7 +125,7 @@ export async function sales(by: AuthUser, q: { day?: string; seller: "me" | "all
     where: { source: "BOUTIQUE", createdAt: { gte: start, lt: end }, ...(mineOnly ? { sellerId: by.id } : {}) },
     orderBy: { createdAt: "desc" },
     select: {
-      id: true, number: true, createdAt: true, status: true, subtotalDa: true, discountDa: true, totalDa: true, amountReceivedDa: true, customerName: true,
+      id: true, number: true, createdAt: true, status: true, subtotalDa: true, discountDa: true, totalDa: true, customerName: true,
       seller: { select: { name: true } }, items: { select: { qty: true, productNameSnapshot: true, variantLabelSnapshot: true } },
     },
   });
@@ -145,7 +142,7 @@ export async function receipt(by: AuthUser, id: string) {
   const o = await prisma.order.findUnique({
     where: { id },
     select: {
-      id: true, number: true, source: true, status: true, createdAt: true, customerName: true, subtotalDa: true, discountDa: true, totalDa: true, amountReceivedDa: true, sellerId: true,
+      id: true, number: true, source: true, status: true, createdAt: true, customerName: true, subtotalDa: true, discountDa: true, totalDa: true, sellerId: true,
       seller: { select: { name: true } }, items: { orderBy: { id: "asc" }, select: { id: true, qty: true, unitPriceDa: true, lineTotalDa: true, productNameSnapshot: true, variantLabelSnapshot: true } },
     },
   });
@@ -156,7 +153,7 @@ export async function receipt(by: AuthUser, id: string) {
   const store = get("store") ?? {};
   const { sellerId: _s, ...sale } = o;
   return {
-    sale: { ...sale, changeDa: (o.amountReceivedDa ?? o.totalDa) - o.totalDa },
+    sale,
     store: { name: store.name ?? "Amir Parfume", nameAr: store.nameAr ?? null, addressFr: store.addressFr ?? null, phone: store.phone ?? null, legal: store.legal ?? null },
     receiptWidthMm: (get("pos")?.receiptWidthMm as number | undefined) === 58 ? 58 : 80,
   };

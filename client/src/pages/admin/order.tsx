@@ -270,12 +270,6 @@ function Items({ order: o, editable, onSaved }: { order: OrderDetail; editable: 
         {o.source === "WEB" && <div className="flex justify-between"><dt className="text-encre-2">{t("order.sum.delivery", { mode: labels.deliveryMode(o.deliveryMode) })}</dt><dd><Num>{fmt.money(o.deliveryFeeDa)}</Num></dd></div>}
         {o.discountDa > 0 && <div className="flex justify-between"><dt className="text-encre-2">{t("order.sum.discount")}</dt><dd><Num>−{fmt.money(o.discountDa)}</Num></dd></div>}
         <div className="flex justify-between text-base font-bold"><dt>{t(o.source === "WEB" ? "order.sum.toCollect" : "order.sum.collected")}</dt><dd><Num>{fmt.money(total - o.discountDa + o.deliveryFeeDa)}</Num></dd></div>
-        {o.source === "BOUTIQUE" && o.amountReceivedDa !== null && (
-          <>
-            <div className="flex justify-between"><dt className="text-encre-2">{t("order.sum.received")}</dt><dd><Num>{fmt.money(o.amountReceivedDa)}</Num></dd></div>
-            <div className="flex justify-between"><dt className="text-encre-2">{t("order.sum.change")}</dt><dd><Num>{fmt.money(o.amountReceivedDa - o.totalDa)}</Num></dd></div>
-          </>
-        )}
       </dl>
     </Panel>
   );

@@ -171,7 +171,7 @@ export const pages = {
 export const pos = {
   lookup: (code: string) => data<PosItem>(adminApi.get("/admin/pos/lookup", { params: { code } })),
   search: (q: string) => data<{ items: PosItem[] }>(adminApi.get("/admin/pos/search", { params: { q } })).then((r) => r.items),
-  sell: (body: { items: { variantId: string; qty: number }[]; amountReceivedDa?: number; customerName?: string; phone?: string; note?: string; discount?: SaleDiscount }) =>
+  sell: (body: { items: { variantId: string; qty: number }[]; customerName?: string; phone?: string; note?: string; discount?: SaleDiscount }) =>
     data<SaleResult>(adminApi.post("/admin/pos/sales", body)),
   sales: (params: { day?: string; seller?: "me" | "all" }) => data<SalesDay>(adminApi.get("/admin/pos/sales", { params })),
   receipt: (id: string) => data<ReceiptData>(adminApi.get(`/admin/pos/sales/${id}/receipt`)),

@@ -43,9 +43,9 @@ describe("scan and search", () => {
 });
 
 describe("counter sale", () => {
-  it("records a cash sale at catalogue prices, takes the stock and computes the change", async () => {
-    const r = await vendeur.post(`${P}/sales`, { items: [{ variantId: kh100, qty: 2 }, { variantId: asad, qty: 1 }], amountReceivedDa: 20_000, priceDa: 1 }).expect(201);
-    expect(r.body).toMatchObject({ totalDa: 2 * 6900 + 4800, amountReceivedDa: 20_000, changeDa: 20_000 - 18_600 });
+  it("records a cash sale at catalogue prices and takes the stock", async () => {
+    const r = await vendeur.post(`${P}/sales`, { items: [{ variantId: kh100, qty: 2 }, { variantId: asad, qty: 1 }], priceDa: 1 }).expect(201);
+    expect(r.body).toMatchObject({ totalDa: 2 * 6900 + 4800 });
     const o = await prisma.order.findUniqueOrThrow({ where: { id: r.body.id }, include: { items: true, statusEvents: true } });
     expect(o).toMatchObject({ source: "BOUTIQUE", status: "LIVREE", paymentMethod: "CASH", deliveryMode: "PICKUP", sellerId: vendeur.userId, customerName: "Client boutique", phone: "" });
     expect(o.items.map((i) => [i.productNameSnapshot, i.unitPriceDa, i.qty])).toEqual(expect.arrayContaining([["Lattafa Khamrah", 6900, 2], ["Lattafa Asad", 4800, 1]]));
@@ -55,8 +55,15 @@ describe("counter sale", () => {
     expect((await admin.get(`/api/v1/admin/orders/${o.id}`).expect(200)).body).toMatchObject({ otherOrders: [], blacklist: null, phoneDisplay: "" });
   });
 
-  it("refuses short cash, unknown items, and units reserved by web orders", async () => {
-    await vendeur.post(`${P}/sales`, { items: [{ variantId: asad, qty: 1 }], amountReceivedDa: 4000 }).expect(400);
+  it("goes through with no cash amount: the customer pays the exact server total", async () => {
+    const r = await vendeur.post(`${P}/sales`, { items: [{ variantId: asad, qty: 1 }] }).expect(201);
+    expect(r.body).toMatchObject({ subtotalDa: 4800, discountDa: 0, totalDa: 4800 });
+    expect(r.body).not.toHaveProperty("changeDa");
+    expect(await prisma.order.findUniqueOrThrow({ where: { id: r.body.id } })).toMatchObject({ paymentMethod: "CASH", totalDa: 4800 });
+    expect(await variant(asad)).toEqual({ stock: 2, reserved: 0 });
+  });
+
+  it("refuses unknown items and units reserved by web orders", async () => {
     await vendeur.post(`${P}/sales`, { items: [{ variantId: "nope", qty: 1 }] }).expect(400);
     await prisma.variant.update({ where: { id: kh100 }, data: { reserved: 4 } }); // 5 in stock, 4 held by web orders
     await vendeur.post(`${P}/sales`, { items: [{ variantId: kh100, qty: 2 }] }).expect(409);
@@ -93,7 +100,7 @@ describe("sales list and receipt", () => {
     // Receipts: own sales for a vendeur, any sale for an admin; never a web order.
     await vendeur.get(`${P}/sales/${a.body.id}/receipt`).expect(403);
     const rec = await admin.get(`${P}/sales/${a.body.id}/receipt`).expect(200);
-    expect(rec.body).toMatchObject({ receiptWidthMm: 80, store: { name: "Amir Parfume" }, sale: { number: a.body.number, changeDa: 0, seller: { name: "ADMIN" } } });
+    expect(rec.body).toMatchObject({ receiptWidthMm: 80, store: { name: "Amir Parfume" }, sale: { number: a.body.number, seller: { name: "ADMIN" } } });
     await prisma.setting.create({ data: { key: "pos", value: { receiptWidthMm: 58 } } });
     expect((await admin.get(`${P}/sales/${a.body.id}/receipt`).expect(200)).body.receiptWidthMm).toBe(58);
     const web = await request(app).post("/api/v1/store/orders").send({ items: [{ variantId: asad, qty: 1 }], name: "Web Client", phone: "0770123456", wilayaCode: 16, communeId: 582, deliveryMode: "DESK", elapsedMs: 9000 }).expect(201);
@@ -104,10 +111,10 @@ describe("sales list and receipt", () => {
 
 describe("till discount (D-058)", () => {
   it("takes an amount off the catalogue subtotal, stores it on the order and logs it", async () => {
-    const r = await vendeur.post(`${P}/sales`, { items: [{ variantId: kh100, qty: 2 }], discount: { type: "AMOUNT", value: 800 }, amountReceivedDa: 13_000 }).expect(201);
-    expect(r.body).toMatchObject({ subtotalDa: 13_800, discountDa: 800, totalDa: 13_000, changeDa: 0 });
+    const r = await vendeur.post(`${P}/sales`, { items: [{ variantId: kh100, qty: 2 }], discount: { type: "AMOUNT", value: 800 } }).expect(201);
+    expect(r.body).toMatchObject({ subtotalDa: 13_800, discountDa: 800, totalDa: 13_000 });
     const o = await prisma.order.findUniqueOrThrow({ where: { id: r.body.id } });
-    expect(o).toMatchObject({ subtotalDa: 13_800, discountDa: 800, totalDa: 13_000, amountReceivedDa: 13_000 });
+    expect(o).toMatchObject({ subtotalDa: 13_800, discountDa: 800, totalDa: 13_000 });
     const log = await prisma.auditLog.findFirstOrThrow({ where: { action: "pos.sale", entityId: o.id } });
     expect(log.diff).toMatchObject({ subtotalDa: 13_800, totalDa: 13_000, discount: { type: "AMOUNT", value: 800, amountDa: 800 } });
     // The receipt, the day list and the order page all carry it.
@@ -123,7 +130,7 @@ describe("till discount (D-058)", () => {
     await prisma.variant.update({ where: { id: asad }, data: { priceDa: 4999 } });
     const r = await vendeur.post(`${P}/sales`, { items: [{ variantId: asad, qty: 1 }], discount: { type: "PERCENT", value: 15 } }).expect(201);
     // 4999 × 15 % = 749.85 → 749 DA.
-    expect(r.body).toMatchObject({ subtotalDa: 4999, discountDa: 749, totalDa: 4250, amountReceivedDa: 4250 });
+    expect(r.body).toMatchObject({ subtotalDa: 4999, discountDa: 749, totalDa: 4250 });
     const all = await vendeur.post(`${P}/sales`, { items: [{ variantId: kh100, qty: 1 }], discount: { type: "PERCENT", value: 100 } }).expect(201);
     expect(all.body).toMatchObject({ discountDa: 6900, totalDa: 0 });
     const none = await vendeur.post(`${P}/sales`, { items: [{ variantId: kh100, qty: 1 }], discount: { type: "AMOUNT", value: 0 } }).expect(201);
@@ -141,11 +148,10 @@ describe("till discount (D-058)", () => {
     expect(await variant(asad)).toEqual({ stock: 3, reserved: 0 }); // the fixture's stock, untouched
   });
 
-  it("ignores any total sent by the till and checks the cash against the discounted total", async () => {
-    const forged = { items: [{ variantId: asad, qty: 1 }], discount: { type: "PERCENT", value: 10 }, subtotalDa: 1, discountDa: 4799, totalDa: 1 };
-    await vendeur.post(`${P}/sales`, { ...forged, amountReceivedDa: 4319 }).expect(400); // 4800 − 480 = 4320
-    const r = await vendeur.post(`${P}/sales`, { ...forged, amountReceivedDa: 5000 }).expect(201);
-    expect(r.body).toMatchObject({ subtotalDa: 4800, discountDa: 480, totalDa: 4320, changeDa: 680 });
+  it("ignores any total or cash amount sent by the till and recomputes the discounted total", async () => {
+    const forged = { items: [{ variantId: asad, qty: 1 }], discount: { type: "PERCENT", value: 10 }, subtotalDa: 1, discountDa: 4799, totalDa: 1, changeDa: 9999 };
+    const r = await vendeur.post(`${P}/sales`, forged).expect(201);
+    expect(r.body).toMatchObject({ subtotalDa: 4800, discountDa: 480, totalDa: 4320 }); // 4800 − 480
   });
 
   it("dashboard takings count the discounted amount", async () => {

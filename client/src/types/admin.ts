@@ -106,7 +106,7 @@ export type OrderItem = {
 export type OrderDetail = {
   id: string; number: string; source: "WEB" | "BOUTIQUE"; status: OrderStatus; customerName: string; phone: string; phoneNormalized: string; phoneDisplay: string;
   wilayaCode: number | null; communeId: number | null; address: string | null; deliveryMode: DeliveryMode; note: string | null;
-  subtotalDa: number; deliveryFeeDa: number; discountDa: number; totalDa: number; paymentMethod: "COD" | "CASH"; amountReceivedDa: number | null;
+  subtotalDa: number; deliveryFeeDa: number; discountDa: number; totalDa: number; paymentMethod: "COD" | "CASH";
   carrierName: string | null; trackingNumber: string | null; isFlaggedDuplicate: boolean; cancelReason: string | null;
   createdAt: string; updatedAt: string; confirmedAt: string | null; shippedAt: string | null; deliveredAt: string | null;
   wilaya: { code: number; nameFr: string; nameAr: string; homeFeeDa: number; deskFeeDa: number } | null;
@@ -167,14 +167,14 @@ export type CmsPage = CmsPageRow & Seo & { bodyFr: string; bodyAr: string };
 // ───────────── Phase 6: POS ─────────────
 export type PosItem = { variantId: string; sku: string; label: string; name: string; priceDa: number; available: number; image: string | null; online: boolean; barcode: string | null };
 export type SaleDiscount = { type: "AMOUNT" | "PERCENT"; value: number };
-export type SaleResult = { id: string; number: string; subtotalDa: number; discountDa: number; totalDa: number; amountReceivedDa: number; changeDa: number };
+export type SaleResult = { id: string; number: string; subtotalDa: number; discountDa: number; totalDa: number };
 export type SalesDay = {
   day: string; scope: "me" | "all"; totals: { count: number; totalDa: number; units: number };
-  items: { id: string; number: string; createdAt: string; status: OrderStatus; subtotalDa: number; discountDa: number; totalDa: number; amountReceivedDa: number | null; customerName: string; seller: { name: string } | null; items: { qty: number; productNameSnapshot: string; variantLabelSnapshot: string }[] }[];
+  items: { id: string; number: string; createdAt: string; status: OrderStatus; subtotalDa: number; discountDa: number; totalDa: number; customerName: string; seller: { name: string } | null; items: { qty: number; productNameSnapshot: string; variantLabelSnapshot: string }[] }[];
 };
 export type ReceiptData = {
   sale: {
-    id: string; number: string; source: "BOUTIQUE"; status: OrderStatus; createdAt: string; customerName: string; subtotalDa: number; discountDa: number; totalDa: number; amountReceivedDa: number | null; changeDa: number;
+    id: string; number: string; source: "BOUTIQUE"; status: OrderStatus; createdAt: string; customerName: string; subtotalDa: number; discountDa: number; totalDa: number;
     seller: { name: string } | null; items: { id: string; qty: number; unitPriceDa: number; lineTotalDa: number; productNameSnapshot: string; variantLabelSnapshot: string }[];
   };
   store: { name: string; nameAr: string | null; addressFr: string | null; phone: string | null; legal: { rc?: string | null; nif?: string | null; nis?: string | null; ai?: string | null } | null };

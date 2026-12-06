@@ -49,8 +49,7 @@ export function Receipt({ data, a4 = false }: { data: ReceiptData; a4?: boolean 
         </>
       )}
       <p className="num flex justify-between text-[1.35em] font-bold"><span>TOTAL</span><span>{formatDA(sale.totalDa)}</span></p>
-      <p className="num flex justify-between"><span>Espèces reçues</span><span>{formatDA(sale.amountReceivedDa ?? sale.totalDa)}</span></p>
-      <p className="num flex justify-between font-semibold"><span>Rendu</span><span>{formatDA(sale.changeDa)}</span></p>
+      <p className="flex justify-between gap-2"><span>Payé en espèces</span><span lang="ar" dir="rtl">مدفوع نقدًا</span></p>
       {sale.status !== "LIVREE" && <p className="mt-[1mm] text-center font-bold">*** VENTE {sale.status === "RETOURNEE" ? "RETOURNÉE" : "ANNULÉE"} ***</p>}
       <hr className="my-[1.5mm] border-t border-dashed border-black" />
       <footer className="text-center">

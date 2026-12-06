@@ -51,7 +51,7 @@
 
 ## Phase 6 — POS « Vente boutique » ✅ (awaiting owner review)
 - [x] API `/admin/pos`: scan lookup (barcode, then SKU), name search, counter sale (catalogue prices, direct stock decrement that never takes units reserved by web orders, change computed), today's sales (a vendeur sees only their own), receipt data (D-043)
-- [x] POS screen `/admin/caisse`: keyboard-wedge scanner input that works even when focus is elsewhere, cart with stock limits, quick cash buttons, change due, optional customer, keyboard shortcuts, phone-friendly, cart kept across reloads
+- [x] POS screen `/admin/caisse`: keyboard-wedge scanner input that works even when focus is elsewhere, cart with stock limits, quick cash buttons, change due (both removed by D-063), optional customer, keyboard shortcuts, phone-friendly, cart kept across reloads
 - [x] Receipt: in-page print at 58 / 80 mm (setting) with an A4 option and opt-in auto-print; reprint page `/admin/caisse/ticket/:id` from « Ventes du jour » and the order page
 - [x] Counter sales in the orders admin: no phone required, no delivery lines, cash received and change shown, return via « Retournée » (restocks)
 - [ ] **Owner:** try a sale on `/admin/caisse` (type a demo barcode such as `2000000000107` and press Entrée), print a ticket, and tell us which receipt printer and scanner you buy (58 or 80 mm)
@@ -172,3 +172,11 @@
 - [x] Client download through axios blob, CSV builder removed, FR + AR texts, « Nouvelle marque » gone
 - [ ] **Owner:** restart `pnpm dev` if the API did not reload, then in Stock › Importer des produits: « Télécharger le modèle », open it in Excel (lists, notes on headers, pink cells, Arabic columns right-to-left, print preview), fill two rows, save, drop it back; try a brand that does not exist; also in « العربية »
 - [ ] **Owner:** the brief asked for the sheet name « Mode d'emploi »; it uses the typographic apostrophe « Mode d’emploi » like the rest of the French copy. Say if you prefer the straight one
+
+## POS: no cash received, no change (D-063) ✅ (awaiting owner review)
+- [x] « Espèces reçues (DA) » field, its hint, « Exact » and round-sum buttons, « Il manque… » and the change line removed from the till; checkout no longer blocked on cash
+- [x] Done screen: « Monnaie à rendre » removed, the total takes its place; print, new sale, auto-print, A4 and the Entrée / P shortcuts kept
+- [x] Ticket: « Espèces reçues » and « Rendu » removed, « Payé en espèces / مدفوع نقدًا » under the total; order page: cash received and change rows removed
+- [x] Server: `amountReceivedDa` out of the sale schema and service, `changeDa` out of the sale and receipt responses; tests updated (+ sale with no amount)
+- [x] Migration `20261206135828_drop_order_amount_received` drops `orders.amountReceivedDa`; unused FR + AR keys deleted
+- [ ] **Owner:** restart `pnpm dev` (new Prisma client), run `pnpm --filter server db:migrate` if your dev DB did not get the migration, then ring up a sale with and without « Remise », print the ticket, and open the sale from « Commandes »; also in « العربية » on a phone

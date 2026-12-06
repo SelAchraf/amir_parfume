@@ -139,7 +139,6 @@ erDiagram
     int discountDa "web 0 until promotions D-008; POS manual D-058"
     int totalDa
     enum paymentMethod "COD|CASH"
-    int amountReceivedDa "POS only"
   }
   OrderItem {
     string productNameSnapshot
@@ -158,6 +157,8 @@ Tables not drawn above: `Page` (CMS, FR/AR sanitized HTML, `needsReview`), `Sett
 **Indexes:** slug columns (unique); `Product(categoryId, status)`, `Product(brandId)`, `Product(gender)`, `Product(createdAt)`; `Variant(productId)`, `Variant(priceDa)`; `Barcode(code)` unique; `Order(status, createdAt)`, `Order(phoneNormalized)`, `Order(wilayaCode)`, `Order(source, createdAt)`; `Session(expiresAt)`.
 
 **Stock rule:** `available = stock − reserved`. A web order reserves stock. Confirmed → Expédiée turns the reservation into a sale. Annulée or Retournée releases it. A POS sale decrements stock directly. Every change writes a `StockMovement` in the same transaction.
+
+**POS sale:** `Order` with `source BOUTIQUE`, `status LIVREE`, `paymentMethod CASH`, `deliveryMode PICKUP` and the seller (D-043). The till sends only the lines, an optional customer and an optional discount (D-058); the server recomputes subtotal, discount and total. The customer pays the exact total in cash, so no cash received or change is entered or stored (D-063).
 
 ## 5. Auth
 

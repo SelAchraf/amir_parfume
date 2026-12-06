@@ -31,17 +31,6 @@ const save = (k: string, v: unknown) => {
   }
 };
 
-/** Exact amount plus the next round sums a customer is likely to hand over (500 / 1 000 / 2 000 / 5 000 DA). */
-function cashSuggestions(total: number): number[] {
-  if (total <= 0) return [];
-  const out = new Set<number>();
-  for (const step of [500, 1000, 2000, 5000]) {
-    const v = Math.ceil(total / step) * step;
-    if (v > total) out.add(v);
-  }
-  return [...out].sort((a, b) => a - b).slice(0, 3);
-}
-
 const isTyping = (el: Element | null) => !!el && (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || (el as HTMLElement).isContentEditable);
 
 /**
@@ -57,7 +46,6 @@ export default function Pos() {
   const [scan, setScan] = useState("");
   const [flash, setFlash] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [results, setResults] = useState<PosItem[]>([]);
-  const [received, setReceived] = useState("");
   const [customer, setCustomer] = useState<{ open: boolean; name: string; phone: string }>({ open: false, name: "", phone: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -90,9 +78,6 @@ export default function Pos() {
   const discountDa = !canDiscount || discError ? 0 : disc.type === "PERCENT" ? Math.floor((subtotal * discValue) / 100) : discValue;
   const total = subtotal - discountDa;
   const units = cart.reduce((s, l) => s + l.qty, 0);
-  const receivedDa = received === "" ? null : Math.trunc(Number(received));
-  const short = receivedDa !== null && receivedDa < total;
-  const change = receivedDa !== null && !short ? receivedDa - total : 0;
   const phoneInvalid = customer.phone.trim() !== "" && !isAlgerianMobile(customer.phone);
 
   const focusScan = () => scanRef.current?.focus();
@@ -146,7 +131,6 @@ export default function Pos() {
 
   const reset = () => {
     setCart([]);
-    setReceived("");
     setCustomer({ open: false, name: "", phone: "" });
     setDisc({ type: "AMOUNT", value: "" });
     setDone(null);
@@ -157,13 +141,12 @@ export default function Pos() {
   };
 
   const checkout = async () => {
-    if (!cart.length || busy || short || phoneInvalid || discError) return;
+    if (!cart.length || busy || phoneInvalid || discError) return;
     setBusy(true);
     setError(null);
     try {
       const sale = await pos.sell({
         items: cart.map((l) => ({ variantId: l.item.variantId, qty: l.qty })),
-        ...(receivedDa !== null ? { amountReceivedDa: receivedDa } : {}),
         ...(customer.name.trim() ? { customerName: customer.name.trim() } : {}),
         ...(customer.phone.trim() ? { phone: customer.phone.trim() } : {}),
         ...(discountDa > 0 ? { discount: { type: disc.type, value: discValue } } : {}),
@@ -217,8 +200,6 @@ export default function Pos() {
     return () => window.removeEventListener("keydown", onKey);
   }, [salesOpen]);
 
-  const suggestions = cashSuggestions(total);
-
   return (
     <div>
       <PageHeader
@@ -229,13 +210,10 @@ export default function Pos() {
 
       {done ? (
         <section data-pos-done className="border-trait bg-nacre mx-auto grid max-w-xl justify-items-center gap-5 rounded-xs border px-6 py-10 text-center">
-          <p className="text-encre-2 text-sm">
-            {t("pos.done.sale")} <span className="num font-semibold">{done.sale.number}</span> · <Num>{fmt.money(done.sale.totalDa)}</Num>
-            {done.sale.discountDa > 0 && <> · {t("order.sum.discount")} <Num>−{fmt.money(done.sale.discountDa)}</Num></>}
-          </p>
           <div>
-            <p className="text-encre-2 text-sm">{t("pos.done.change")}</p>
-            <p className="font-sans text-[3.25rem] leading-none font-bold tracking-tight"><Num>{fmt.money(done.sale.changeDa)}</Num></p>
+            <p className="text-encre-2 text-sm">{t("pos.done.sale")} <span className="num font-semibold">{done.sale.number}</span></p>
+            <p className="mt-2 font-sans text-[3.25rem] leading-none font-bold tracking-tight"><Num>{fmt.money(done.sale.totalDa)}</Num></p>
+            {done.sale.discountDa > 0 && <p className="text-encre-2 mt-2 text-sm">{t("order.sum.discount")} <Num>−{fmt.money(done.sale.discountDa)}</Num></p>}
           </div>
           <div className="flex flex-wrap justify-center gap-2">
             <Button variant="primary" size="md" className="h-12 px-6 text-base" onClick={reset} autoFocus>{t("pos.done.next")}</Button>
@@ -400,24 +378,6 @@ export default function Pos() {
               </div>
             </dl>
 
-            <Field label={t("pos.received")} hint={received === "" ? t("pos.receivedHint") : undefined} error={short ? t("pos.missing", { amount: fmt.money(total - (receivedDa ?? 0)) }) : undefined}>
-              {(id, d) => (
-                <Input id={id} aria-describedby={d} aria-invalid={short || undefined} type="number" inputMode="numeric" min={0} className="num h-12 text-lg" value={received} onChange={(e) => setReceived(e.target.value)} />
-              )}
-            </Field>
-            {suggestions.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                <Button onClick={() => setReceived(String(total))}>{t("pos.exact")}</Button>
-                {suggestions.map((v) => (
-                  <Button key={v} onClick={() => setReceived(String(v))}><Num>{fmt.money(v)}</Num></Button>
-                ))}
-              </div>
-            )}
-            <div className="border-trait flex items-baseline justify-between border-t pt-3">
-              <span className="text-sm font-semibold">{t("order.sum.change")}</span>
-              <span className="text-2xl font-bold"><Num>{fmt.money(change)}</Num></span>
-            </div>
-
             {customer.open ? (
               <div className="grid gap-3">
                 <Field label={t("pos.customerName")}>{(id) => <Input id={id} value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} />}</Field>
@@ -432,7 +392,7 @@ export default function Pos() {
             )}
 
             {error && <ErrorNote>{error}</ErrorNote>}
-            <Button variant="primary" className="h-14 text-lg" busy={busy} disabled={!cart.length || short || phoneInvalid || !!discError} onClick={checkout}>
+            <Button variant="primary" className="h-14 text-lg" busy={busy} disabled={!cart.length || phoneInvalid || !!discError} onClick={checkout}>
               {t("pos.checkout")} {cart.length > 0 && <Num>{fmt.money(total)}</Num>}
             </Button>
           </aside>

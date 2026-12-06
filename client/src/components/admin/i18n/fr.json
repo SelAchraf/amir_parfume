@@ -890,9 +890,7 @@
       "delivery": "Livraison ({{mode}})",
       "discount": "Remise",
       "toCollect": "À encaisser",
-      "collected": "Total encaissé",
-      "received": "Espèces reçues",
-      "change": "Rendu"
+      "collected": "Total encaissé"
     },
     "status": {
       "done": "Commande passée en « {{status}} ».",
@@ -1036,7 +1034,6 @@
     },
     "done": {
       "sale": "Vente enregistrée :",
-      "change": "Monnaie à rendre",
       "next": "Nouvelle vente",
       "print": "Imprimer le ticket",
       "autoPrint": "Imprimer automatiquement après chaque vente",
@@ -1056,10 +1053,6 @@
     "qty": "Quantité",
     "clear": "Vider le panier",
     "units": "{{count}} article(s)",
-    "received": "Espèces reçues (DA)",
-    "receivedHint": "Laissez vide si le client donne le montant exact.",
-    "missing": "Il manque {{amount}}.",
-    "exact": "Exact",
     "customerName": "Nom du client",
     "phone": "Téléphone",
     "phoneHint": "Utile pour un échange ou un retour.",

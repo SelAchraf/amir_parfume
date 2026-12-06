@@ -204,7 +204,7 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 
 ## D-043 — Counter sales (POS, Phase 6)
 - **What can be sold:** any active size of a product that is not deleted, online or not (a draft can already be on the shelf). Only unreserved units: `stock − reserved`. Units held by web orders are never sold at the counter. This is enforced by a guarded UPDATE, and two tills racing for the last unit are tested.
-- **The sale:** prices come from the catalogue, never from the till. It is recorded as an `Order` with `source BOUTIQUE`, `status LIVREE`, `paymentMethod CASH`, `deliveryMode PICKUP`, the seller, cash received and a `VENTE_BOUTIQUE` movement per line, in one transaction. Cash received must cover the total; an empty field means the exact amount. No discount at the till (D-008). *Amended by D-058: a manual discount per sale.*
+- **The sale:** prices come from the catalogue, never from the till. It is recorded as an `Order` with `source BOUTIQUE`, `status LIVREE`, `paymentMethod CASH`, `deliveryMode PICKUP`, the seller, cash received and a `VENTE_BOUTIQUE` movement per line, in one transaction. Cash received must cover the total; an empty field means the exact amount. No discount at the till (D-008). *Amended by D-058: a manual discount per sale. Amended by D-063: no cash received or change.*
 - **Walk-in customers are anonymous:** name and phone are optional. Anonymous sales store an empty phone, and the order page never links them to each other. Duplicate detection on web orders now only compares web orders.
 - **Returns:** an admin records « Retournée » on the sale, which puts the units back (D-038). A vendeur cannot.
 - **Visibility (D-015):** « Ventes du jour » shows a vendeur only their own sales; admins can switch to the whole shop. A vendeur can reprint only their own tickets.
@@ -355,3 +355,10 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - **Nothing is created that does not exist (amends D-041):** brand, category, gender, concentration, unit and status must each match a known value, or the line is an error and nothing is imported. The brand creation, the `newBrands` report field and the « Nouvelle marque » badge are gone. The only defaults left: empty unit = ml (or g when the size says « 50 g »), empty status = brouillon, empty concentration = none (bakhoor, D-004). Lookups are `Map`s: before, a value such as « constructor » read `Object.prototype` and passed the first check. The ambiguous gender alias « m » (mixte, but also read as masculin) was removed.
 **Consequence:** a missing brand or category is created in Catalogue first, then the model is downloaded again. CSV files keep working.
 
+## D-063 — POS: the customer pays the exact total (2026-12-06)
+**Context:** in the shop the customer always pays the exact total in cash. Typing the cash received and working out change was a step nobody used.
+**Decision:** POS: the customer always pays the exact total; amount received and change were removed, and the amountReceivedDa column was dropped (the cash amounts recorded on past sales are lost).
+- The till sends only the lines, an optional customer and an optional discount. The server still recomputes subtotal, discount and total from the catalogue (rule 2); a cash amount or total sent by a client is ignored (Zod strips unknown keys).
+- The sale is still `paymentMethod CASH`. The ticket shows « Payé en espèces / مدفوع نقدًا » under the total instead of « Espèces reçues » and « Rendu ». The done screen shows the total in large type where the change was; the order page no longer lists cash received or change for counter sales.
+- Migration `20261206135828_drop_order_amount_received` (`ALTER TABLE "orders" DROP COLUMN "amountReceivedDa"`).
+**Consequence:** to bring change back later, the column has to be added again; the old values cannot be recovered.
