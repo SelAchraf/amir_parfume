@@ -53,6 +53,11 @@ describe("role matrix (D-015)", () => {
     ["upload an image", (s) => s.post("/api/v1/admin/catalog/products/none/images"), { SUPER_ADMIN: 400, ADMIN: 400, VENDEUR: 403 }],
     ["upload a note image", (s) => s.post("/api/v1/admin/catalog/notes/none/image"), { SUPER_ADMIN: 400, ADMIN: 400, VENDEUR: 403 }],
     ["remove a note image", (s) => s.del("/api/v1/admin/catalog/notes/none/image"), { SUPER_ADMIN: 404, ADMIN: 404, VENDEUR: 403 }],
+    ["upload an image before the first save", (s) => s.post("/api/v1/admin/catalog/uploads?kind=product"), { SUPER_ADMIN: 400, ADMIN: 400, VENDEUR: 403 }],
+    ["discard a pending image", (s) => s.del("/api/v1/admin/catalog/uploads/none"), { SUPER_ADMIN: 404, ADMIN: 404, VENDEUR: 403 }],
+    ["create a category with an unknown image", (s) => s.post("/api/v1/admin/catalog/categories", { nameFr: "C", nameAr: "ق", imageId: "none" }), { SUPER_ADMIN: 400, ADMIN: 400, VENDEUR: 403 }],
+    ["create a brand with an unknown logo", (s) => s.post("/api/v1/admin/catalog/brands", { name: "B", imageId: "none" }), { SUPER_ADMIN: 400, ADMIN: 400, VENDEUR: 403 }],
+    ["create a note with an unknown image", (s) => s.post("/api/v1/admin/catalog/notes", { nameFr: "N", nameAr: "ن", imageId: "none" }), { SUPER_ADMIN: 400, ADMIN: 400, VENDEUR: 403 }],
     ["list attributes with product counts", (s) => s.get("/api/v1/admin/catalog/attributes"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 200 }],
     // Phase 5
     ["list orders", (s) => s.get("/api/v1/admin/orders"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 200 }],

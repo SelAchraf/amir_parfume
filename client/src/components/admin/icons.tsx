@@ -26,6 +26,7 @@ const P = {
   clock: "M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 7.5V12l3 2",
   "chevrons-start": "M11 7l-5 5 5 5M18 7l-5 5 5 5",
   "chevrons-end": "M6 7l5 5-5 5M13 7l5 5-5 5",
+  "chevron-start": "M14.5 6l-6 6 6 6",
   "chevron-end": "M9.5 6l6 6-6 6",
   logout: "M10 4H5.5v16H10M14 8l4 4-4 4M18 12H9.5",
   // A script glyph beside a Latin A: the usual « translate » sign, not tied to either language.

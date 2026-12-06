@@ -3,6 +3,7 @@ import { env } from "./config/env.js";
 import { logger } from "./lib/logger.js";
 import { prisma } from "./lib/prisma.js";
 import { autoReleaseUnconfirmed } from "./modules/orders/orders.service.js";
+import { sweepPendingImages } from "./modules/catalog/pending-images.js";
 
 const app = createApp();
 const onListen = () => logger.info({ host: env.HOST ?? "*", port: env.PORT }, "api listening");
@@ -26,7 +27,16 @@ async function releaseStaleOrders() {
     logger.error({ err }, "auto-release failed");
   }
 }
-const hourly = () => void sweepSessions().then(releaseStaleOrders);
+/** Hourly: images uploaded from a create form that was never saved, after 24 h (D-059). */
+async function sweepUploads() {
+  try {
+    const count = await sweepPendingImages();
+    if (count) logger.info({ count }, "unattached uploads removed");
+  } catch (err) {
+    logger.error({ err }, "upload sweep failed");
+  }
+}
+const hourly = () => void sweepSessions().then(releaseStaleOrders).then(sweepUploads);
 const sweep = setInterval(hourly, 60 * 60 * 1000);
 sweep.unref();
 

@@ -1,12 +1,23 @@
 import { useState } from "react";
 import { catalog, toApiError } from "~/services/admin";
-import type { ProductImage } from "~/types/admin";
+import type { ProductImage, StagedImage } from "~/types/admin";
 import { Button, Input, cx, useConfirm, useToast } from "./ui";
 import { useAdminI18n } from "./i18n";
 import { ImageDropzone } from "./image-dropzone";
 
-/** Upload (multi-file, drag & drop), reorder (drag or arrow buttons), alt text, delete. First image = cover. */
-export function ImageManager({ productId, images, onChange, disabled }: { productId: string; images: ProductImage[]; onChange: (imgs: ProductImage[]) => void; disabled?: boolean }) {
+export const MAX_PRODUCT_IMAGES = 12;
+
+/** A photo of a product that does not exist yet: uploaded, held by the form until its first save (D-059). */
+const pendingImage = (img: StagedImage, sort: number): ProductImage => ({ ...img, altFr: null, altAr: null, sort });
+
+/**
+ * Upload (multi-file, drag & drop), reorder (drag or arrow buttons), alt text, delete. First image = cover.
+ *
+ * With a `productId`, every change is saved at once. Without one (the create form), the same
+ * actions only change the list the form holds: files are uploaded as pending images, and the
+ * form's first save attaches them, in this order and with this alt text.
+ */
+export function ImageManager({ productId, images, onChange, disabled }: { productId?: string; images: ProductImage[]; onChange: (imgs: ProductImage[]) => void; disabled?: boolean }) {
   const toast = useToast();
   const confirm = useConfirm();
   const { t } = useAdminI18n();
@@ -15,9 +26,14 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
 
   const upload = async (files: File[]) => {
     if (!files.length) return;
+    if (!productId && images.length + files.length > MAX_PRODUCT_IMAGES) {
+      toast("error", t("images.tooMany", { max: MAX_PRODUCT_IMAGES }));
+      return;
+    }
     setBusy(true);
     try {
-      onChange((await catalog.uploadImages(productId, files)).items);
+      if (productId) onChange((await catalog.uploadImages(productId, files)).items);
+      else onChange([...images, ...(await catalog.stageImages("product", files)).map((img, i) => pendingImage(img, images.length + i))]);
       toast("success", t("images.added", { count: files.length }));
     } catch (err) {
       toast("error", toApiError(err).message);
@@ -29,6 +45,7 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
   const reorder = async (ids: string[]) => {
     const prev = images;
     onChange(ids.map((id) => images.find((i) => i.id === id)).filter((i): i is ProductImage => Boolean(i)));
+    if (!productId) return;
     try {
       onChange((await catalog.orderImages(productId, ids)).items);
     } catch (err) {
@@ -53,6 +70,11 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
   };
   const remove = async (img: ProductImage) => {
     if (!(await confirm({ title: t("images.deleteConfirm"), danger: true, confirmLabel: t("common.delete") }))) return;
+    if (!productId) {
+      onChange(images.filter((i) => i.id !== img.id));
+      void catalog.discardStaged(img.id);
+      return;
+    }
     try {
       await catalog.deleteImage(img.id);
       onChange(images.filter((i) => i.id !== img.id));
@@ -62,6 +84,10 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
   };
   const saveAlt = async (img: ProductImage, altFr: string) => {
     if ((img.altFr ?? "") === altFr) return;
+    if (!productId) {
+      onChange(images.map((i) => (i.id === img.id ? { ...i, altFr: altFr || null } : i)));
+      return;
+    }
     try {
       const updated = await catalog.saveImageAlt(img.id, { altFr: altFr || null, altAr: img.altAr });
       onChange(images.map((i) => (i.id === img.id ? updated : i)));
@@ -101,7 +127,7 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
           ))}
         </ol>
       )}
-      {!disabled && <ImageDropzone multiple busy={busy} onFiles={(files) => void upload(files)} hint={t("images.hint")} />}
+      {!disabled && <ImageDropzone multiple busy={busy} onFiles={(files) => void upload(files)} hint={productId ? t("images.hint") : `${t("images.hint")} ${t("images.pendingNote")}`} />}
     </div>
   );
 }

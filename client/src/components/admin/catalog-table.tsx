@@ -1,29 +1,34 @@
 import type { ReactNode } from "react";
 import { imageUrl } from "~/lib/image";
-import { Button, cx, useToast } from "./ui";
+import { Button, NUM_COL, cx, useToast } from "./ui";
 import { useAdminI18n } from "./i18n";
 
 /**
- * Catalogue tables (categories, brands, attributes, notes) share one row model:
- * the whole row opens the edit sheet, through a real button in the name cell whose hit area is
- * stretched over the row (`ROW_OPEN`); buttons and chips in the row sit above it (`ABOVE`),
- * so they keep their own action and a click on them never opens the row. Only the controls are
- * lifted, never a whole cell, so the empty space around them still opens the row.
+ * Catalogue tables (products, categories, brands, attributes, notes) share one row model: a row is
+ * read, not clicked. The editor opens from the row's « Modifier » button only (`RowActions`), so a
+ * click meant to select text or reach a chip never opens a sheet by accident. Rows keep a hover tint
+ * to help the eye follow a line across the columns.
  */
 export const TABLE = "w-full text-sm";
 export const TH = "px-3 py-2.5 text-start font-semibold";
-export const ROW = "hover:bg-papier relative cursor-pointer transition-colors";
-export const ROW_OPEN =
-  "cursor-pointer text-start font-semibold after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-solid focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent";
-export const ABOVE = "relative z-10";
+/** Header of a numeric column; its cells take `TD_NUM`. */
+export const TH_NUM = cx("px-3 py-2.5 font-semibold", NUM_COL);
+export const TD_NUM = cx("num", NUM_COL);
+export const ROW = "hover:bg-papier transition-colors";
 
-/** Edit + delete at the end of a row. Delete is refused with the reason while products use the item. */
-export function RowActions({ onEdit, onDelete, used, blockedMessage, label }: { onEdit: () => void; onDelete: () => void; used: number; blockedMessage: string; label: string }) {
+/**
+ * Edit + delete at the end of a row. Delete is refused with the reason while products use the item.
+ * Without `catalog:write` (`readOnly`), one « Voir » button opens the same sheet or page, read-only.
+ */
+export function RowActions({ onEdit, onDelete, used, blockedMessage, label, readOnly }: { onEdit: () => void; onDelete: () => void; used: number; blockedMessage: string; label: string; readOnly?: boolean }) {
   const { t } = useAdminI18n();
   const toast = useToast();
   const blocked = used > 0;
+  if (readOnly) {
+    return <Button size="sm" variant="ghost" onClick={onEdit} aria-label={`${t("common.view")} · ${label}`}>{t("common.view")}</Button>;
+  }
   return (
-    <span className={cx(ABOVE, "inline-flex gap-1")}>
+    <span className="inline-flex gap-1">
       <Button size="sm" variant="ghost" onClick={onEdit} aria-label={`${t("common.edit")} · ${label}`}>{t("common.edit")}</Button>
       <Button
         size="sm"

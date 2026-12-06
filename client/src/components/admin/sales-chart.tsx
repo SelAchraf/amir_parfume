@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { bucketLabel } from "./periods";
 import { useAdminI18n } from "./i18n";
-import { Num, cx } from "./ui";
+import { Num, cx, NUM_COL } from "./ui";
 
 /**
  * Takings per day (or month), site and boutique stacked (D-044).
@@ -119,8 +119,8 @@ export function SalesChart({ points, showWeb }: { points: Point[]; showWeb: bool
               <tr className="border-trait border-b">
                 <th scope="col" className="py-1.5 text-start font-semibold">{t("chart.period")}</th>
                 {showWeb && <th scope="col" className="py-1.5 text-end font-semibold">{t("chart.web")}</th>}
-                <th scope="col" className="py-1.5 text-end font-semibold">{t("chart.boutique")}</th>
-                <th scope="col" className="py-1.5 text-end font-semibold">{t("chart.salesCol")}</th>
+                <th scope="col" className={cx(NUM_COL, "py-1.5 font-semibold")}>{t("chart.boutique")}</th>
+                <th scope="col" className={cx(NUM_COL, "py-1.5 font-semibold")}>{t("chart.salesCol")}</th>
               </tr>
             </thead>
             <tbody className="divide-trait divide-y">
@@ -128,8 +128,8 @@ export function SalesChart({ points, showWeb }: { points: Point[]; showWeb: bool
                 <tr key={p.key}>
                   <th scope="row" className="py-1.5 text-start font-normal">{label(p.key)}</th>
                   {showWeb && <td className="py-1.5 text-end"><Num>{fmt.money(p.webDa)}</Num></td>}
-                  <td className="py-1.5 text-end"><Num>{fmt.money(p.boutiqueDa)}</Num></td>
-                  <td className="num py-1.5 text-end">{p.count}</td>
+                  <td className={cx(NUM_COL, "py-1.5")}><Num>{fmt.money(p.boutiqueDa)}</Num></td>
+                  <td className={cx(NUM_COL, "num py-1.5")}>{p.count}</td>
                 </tr>
               ))}
             </tbody>

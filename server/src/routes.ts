@@ -4,6 +4,7 @@ import { authRouter } from "./modules/auth/auth.routes.js";
 import { auditRouter, usersRouter } from "./modules/users/users.routes.js";
 import { attributesRouter, brandsRouter, categoriesRouter, notesRouter } from "./modules/catalog/taxonomy.routes.js";
 import { productImagesRouter, productsRouter } from "./modules/catalog/products.routes.js";
+import { pendingImagesRouter } from "./modules/catalog/pending-images.js";
 import { loadSession, requireSession } from "./middleware/auth.js";
 import { adminLimiter } from "./middleware/rate-limit.js";
 import { requireSameOrigin } from "./middleware/origin.js";
@@ -32,6 +33,7 @@ export function adminRouter(): Router {
   r.use("/catalog/notes", notesRouter);
   r.use("/catalog/products", productsRouter);
   r.use("/catalog/images", productImagesRouter);
+  r.use("/catalog/uploads", pendingImagesRouter);
   r.use("/orders", ordersRouter);
   r.use("/blacklist", blacklistRouter);
   r.use("/stock", stockRouter);

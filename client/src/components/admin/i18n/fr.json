@@ -4,6 +4,7 @@
     "cancel": "Annuler",
     "delete": "Supprimer",
     "edit": "Modifier",
+    "view": "Voir",
     "close": "Fermer",
     "apply": "Appliquer",
     "previous": "Précédente",
@@ -368,7 +369,6 @@
     "attributes": "Attributs",
     "attributesHint": "Servent aux filtres de la boutique et aux indicateurs de la fiche produit.",
     "photos": "Photos",
-    "photosFirst": "Enregistrez le produit une première fois pour pouvoir ajouter ses photos.",
     "publication": "Publication",
     "status": "Statut",
     "isNew": "Nouveauté",
@@ -401,7 +401,9 @@
     "dropMany": "Glissez des images ici ou cliquez pour choisir",
     "dropOne": "Glissez une image ici ou cliquez pour choisir",
     "hint": "Jusqu’à 12 images. La première image est celle affichée dans le catalogue.",
-    "dropToReplace": "Glissez une autre image ici pour la remplacer."
+    "dropToReplace": "Glissez une autre image ici pour la remplacer.",
+    "tooMany": "Jusqu’à {{max}} images par produit.",
+    "pendingNote": "Elles sont enregistrées avec le produit."
   },
   "barcode": {
     "placeholder": "Scanner ou saisir",
@@ -482,7 +484,6 @@
     "inUse": "Utilisée par {{count}} produit(s) : retirez-la d’abord de ces pyramides.",
     "editTitle": "Modifier « {{name}} »",
     "removeImage": "Retirer l’image",
-    "imageAfterCreate": "L’image s’ajoute une fois la note créée.",
     "imageHint": "Visible seulement dans l’administration.",
     "empty": "Aucune note",
     "emptyBody": "Ajoutez les notes de vos pyramides : oud, ambre, vanille…"

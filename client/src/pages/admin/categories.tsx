@@ -7,8 +7,9 @@ import { imageUrl } from "~/lib/image";
 import { Badge, Button, Check, Counter, EmptyState, ErrorNote, Field, Input, PageHeader, Sheet, Textarea, cx, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
+import { usePendingImage } from "~/components/admin/use-pending-image";
 import { ImageDropTarget, ImageDropzone } from "~/components/admin/image-dropzone";
-import { ROW, ROW_OPEN, RowActions, TABLE, TH, Thumb } from "~/components/admin/catalog-table";
+import { ROW, RowActions, TABLE, TD_NUM, TH, TH_NUM, Thumb } from "~/components/admin/catalog-table";
 import { useCan } from "./layout";
 
 export const meta: Route.MetaFunction = () => adminTitle("categories.title");
@@ -35,6 +36,8 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const pendingImage = usePendingImage("category");
+  const close = () => { pendingImage.discard(); setEditing(null); };
   const set = (patch: Draft) => setEditing((d) => ({ ...d, ...patch }));
 
   const save = async () => {
@@ -43,7 +46,9 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
     setError(null);
     try {
       const { id, _count: _c, imageUrl: _i, ...body } = editing;
-      await catalog.saveCategory(body, id);
+      // A new one takes the picture uploaded in the form (D-059); an existing one saved it already.
+      await catalog.saveCategory(id ? body : { ...body, imageId: pendingImage.id() }, id);
+      pendingImage.attached();
       toast("success", t("categories.saved"));
       setEditing(null);
       revalidator.revalidate();
@@ -55,9 +60,15 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
     }
   };
   const upload = async (file: File | undefined) => {
-    if (!file || !editing?.id) return;
+    if (!file || !editing) return;
     setUploading(true);
     try {
+      if (!editing.id) {
+        // Not created yet: the picture waits for the first save, so it is a change to save.
+        const img = await pendingImage.stage(file);
+        if (img) set({ imageUrl: img.url });
+        return;
+      }
       const updated = await catalog.uploadCategoryImage(editing.id, file);
       // The image is saved at once, so it is part of the baseline, not a pending change.
       set({ imageUrl: updated.imageUrl });
@@ -96,10 +107,10 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
             <thead className="border-trait text-encre-2 border-b text-xs">
               <tr>
                 <th className={TH}>{t("categories.category")}</th>
-                <th className={TH}>{t("common.products")}</th>
-                <th className={TH}>{t("common.order")}</th>
+                <th className={TH_NUM}>{t("common.products")}</th>
+                <th className={TH_NUM}>{t("common.order")}</th>
                 <th className={TH}>{t("common.state")}</th>
-                {writable && <th className={TH}><span className="sr-only">{t("common.actions")}</span></th>}
+                <th className={TH}><span className="sr-only">{t("common.actions")}</span></th>
               </tr>
             </thead>
             <tbody className="divide-trait divide-y">
@@ -110,17 +121,15 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
                     <td className="px-3 py-2">
                       <span className="flex items-center gap-3">
                         <Thumb src={c.imageUrl} name={name} />
-                        <button type="button" className={ROW_OPEN} onClick={() => open(c)}>{name}</button>
+                        <span className="font-semibold">{name}</span>
                       </span>
                     </td>
-                    <td className="num px-3 py-2">{c._count?.products ?? 0}</td>
-                    <td className="num px-3 py-2">{c.sort}</td>
+                    <td className={cx(TD_NUM, "px-3 py-2")}>{c._count?.products ?? 0}</td>
+                    <td className={cx(TD_NUM, "px-3 py-2")}>{c.sort}</td>
                     <td className="px-3 py-2">{c.isActive ? <Badge tone="success">{t("common.visible")}</Badge> : <Badge>{t("common.hiddenF")}</Badge>}</td>
-                    {writable && (
-                      <td className="px-3 py-2 text-end">
-                        <RowActions label={name} used={c._count?.products ?? 0} blockedMessage={t("categories.inUse", { count: c._count?.products ?? 0 })} onEdit={() => open(c)} onDelete={() => remove(c)} />
-                      </td>
-                    )}
+                    <td className="px-3 py-2 text-end">
+                      <RowActions readOnly={!writable} label={name} used={c._count?.products ?? 0} blockedMessage={t("categories.inUse", { count: c._count?.products ?? 0 })} onEdit={() => open(c)} onDelete={() => remove(c)} />
+                    </td>
                   </tr>
                 );
               })}
@@ -131,7 +140,7 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
 
       <Sheet
         open={editing !== null}
-        onClose={() => setEditing(null)}
+        onClose={close}
         dirty={dirty}
         busy={busy}
         title={editing?.id ? t("categories.editTitle", { name: pick(editing.nameFr, editing.nameAr) }) : t("categories.new")}
@@ -157,24 +166,22 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
               <Field label={t("common.displayOrder")}>{(id) => <Input id={id} type="number" min={0} className="num" value={editing.sort ?? 0} onChange={(e) => set({ sort: Number(e.target.value) })} />}</Field>
             </div>
             <Check label={t("common.visibleInShop")} checked={editing.isActive ?? true} onChange={(e) => set({ isActive: e.target.checked })} />
-            {editing.id && (
-              <div className="grid gap-2">
-                <span className="text-[13px] font-semibold">{t("categories.image")}</span>
-                {editing.imageUrl ? (
-                  <ImageDropTarget busy={uploading} disabled={!writable} onFiles={([f]) => void upload(f)}>
-                    {(pick) => (
-                      <div className="flex flex-wrap items-center gap-4">
-                        <span className="bg-poudre size-20 overflow-hidden rounded-xs"><img src={imageUrl(editing.imageUrl ?? "", 160)} alt="" width={80} height={80} className="size-full object-cover" /></span>
-                        <Button size="sm" busy={uploading} onClick={pick}>{t("common.replace")}</Button>
-                        <p className="text-encre-2 basis-full text-xs">{t("images.dropToReplace")}</p>
-                      </div>
-                    )}
-                  </ImageDropTarget>
-                ) : (
-                  <ImageDropzone busy={uploading} disabled={!writable} onFiles={([f]) => void upload(f)} />
-                )}
-              </div>
-            )}
+            <div className="grid gap-2">
+              <span className="text-[13px] font-semibold">{t("categories.image")}</span>
+              {editing.imageUrl ? (
+                <ImageDropTarget busy={uploading} disabled={!writable} onFiles={([f]) => void upload(f)}>
+                  {(pick) => (
+                    <div className="flex flex-wrap items-center gap-4">
+                      <span className="bg-poudre size-20 overflow-hidden rounded-xs"><img src={imageUrl(editing.imageUrl ?? "", 160)} alt="" width={80} height={80} className="size-full object-cover" /></span>
+                      <Button size="sm" busy={uploading} onClick={pick}>{t("common.replace")}</Button>
+                      <p className="text-encre-2 basis-full text-xs">{t("images.dropToReplace")}</p>
+                    </div>
+                  )}
+                </ImageDropTarget>
+              ) : (
+                <ImageDropzone busy={uploading} disabled={!writable} onFiles={([f]) => void upload(f)} />
+              )}
+            </div>
             <details className="border-trait rounded-xs border px-4 py-3">
               <summary className="cursor-pointer text-sm font-semibold">{t("common.seo")}</summary>
               <div className="mt-3 grid gap-3">

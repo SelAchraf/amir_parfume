@@ -139,3 +139,10 @@
 - [ ] **Later (pre-existing):** photo card actions overflow at four columns; ← → move buttons are Unicode arrows, not admin icons
 - [x] Products list: « Modifié » column replaced by « Modifier » / « Supprimer » row actions
 - [ ] **Owner:** on `pnpm dev`, open « Produits », use « Modifier » and « Supprimer » on a row (Annuler first), also in « العربية »
+
+## Admin: table figures, cursor, photos in create forms, edit from « Modifier » (D-059) ✅ (awaiting owner review)
+- [x] Numeric columns end-aligned with tabular figures through one shared class (`NUM_COL` / `TH_NUM` / `TD_NUM`)
+- [x] Pointer cursor on every button from the base layer; disabled stays `not-allowed`
+- [x] Photos in the create form of products, categories, brands and notes (pending uploads attached on the first save, orphans swept after 24 h; migration `pending_images`)
+- [x] Catalogue rows no longer open the editor; « Modifier » only (« Voir » for read-only accounts)
+- [ ] **Owner:** restart `pnpm dev` if the API did not reload, then on `pnpm dev`: create a product with photos (reorder them, type an alt text) and save; create a category, a brand and a note with a picture; check that clicking a row does nothing, and the figures in « Produits », « Commandes » and « Stock », also in « العربية »

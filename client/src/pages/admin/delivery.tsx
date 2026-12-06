@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useBlocker, useRevalidator } from "react-router";
 import type { Route } from "./+types/delivery";
 import { delivery, toApiError } from "~/services/admin";
-import { Button, Input, PageHeader, cx, useLeaveGuard, useToast } from "~/components/admin/ui";
+import { Button, Input, PageHeader, cx, useLeaveGuard, useToast, NUM_COL } from "~/components/admin/ui";
 import type { Wilaya } from "~/types/admin";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 
@@ -85,10 +85,10 @@ export default function Delivery({ loaderData }: Route.ComponentProps) {
           <thead className="border-trait text-encre-2 border-b text-xs">
             <tr>
               <th className="px-3 py-2.5 text-start font-semibold">{t("orders.wilaya")}</th>
-              <th className="px-3 py-2.5 text-end font-semibold">{t("delivery.col.home")}</th>
-              <th className="px-3 py-2.5 text-end font-semibold">{t("delivery.col.desk")}</th>
-              <th className="px-3 py-2.5 text-center font-semibold">{t("delivery.col.delay")}</th>
-              <th className="px-3 py-2.5 text-end font-semibold">{t("orders.title")}</th>
+              <th className={cx(NUM_COL, "px-3 py-2.5 font-semibold")}>{t("delivery.col.home")}</th>
+              <th className={cx(NUM_COL, "px-3 py-2.5 font-semibold")}>{t("delivery.col.desk")}</th>
+              <th className={cx(NUM_COL, "px-3 py-2.5 font-semibold")}>{t("delivery.col.delay")}</th>
+              <th className={cx(NUM_COL, "px-3 py-2.5 font-semibold")}>{t("orders.title")}</th>
             </tr>
           </thead>
           <tbody className="divide-trait divide-y">
@@ -118,13 +118,13 @@ export default function Delivery({ loaderData }: Route.ComponentProps) {
                     );
                   })}
                   <td className="px-3 py-1.5">
-                    <span className="flex items-center justify-center gap-1">
+                    <span className="flex items-center justify-end gap-1">
                       <Input type="number" min={0} max={30} value={r.delayMinDays} onChange={(e) => set(w, { delayMinDays: int(e.target.value) })} aria-label={t("delivery.minOf", { name })} aria-invalid={badDelay || undefined} className="num h-8 w-14 text-end" />
                       <span className="text-encre-2">–</span>
                       <Input type="number" min={0} max={30} value={r.delayMaxDays} onChange={(e) => set(w, { delayMaxDays: int(e.target.value) })} aria-label={t("delivery.maxOf", { name })} aria-invalid={badDelay || undefined} className="num h-8 w-14 text-end" />
                     </span>
                   </td>
-                  <td className="num text-encre-2 px-3 py-1.5 text-end">{w._count.orders || "—"}</td>
+                  <td className={cx(NUM_COL, "num text-encre-2 px-3 py-1.5")}>{w._count.orders || "—"}</td>
                 </tr>
               );
             })}

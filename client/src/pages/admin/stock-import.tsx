@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/stock-import";
 import { catalog, stock, toApiError } from "~/services/admin";
-import { Badge, Button, ErrorNote, PageHeader, Panel, useToast } from "~/components/admin/ui";
+import { Badge, Button, ErrorNote, PageHeader, Panel, useToast, NUM_COL, cx } from "~/components/admin/ui";
 import type { ImportReport } from "~/types/admin";
 import { Trans } from "react-i18next";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
@@ -126,8 +126,8 @@ export default function StockImport({ loaderData }: Route.ComponentProps) {
                 <thead className="text-encre-2 text-xs">
                   <tr>
                     <th className="pb-2 text-start font-semibold">{t("order.items.product")}</th>
-                    <th className="pb-2 text-start font-semibold">{t("import.lines")}</th>
-                    <th className="pb-2 text-end font-semibold">{t("import.variants")}</th>
+                    <th className={cx(NUM_COL, "pb-2 font-semibold")}>{t("import.lines")}</th>
+                    <th className={cx(NUM_COL, "pb-2 font-semibold")}>{t("import.variants")}</th>
                     <th className="pb-2 text-end font-semibold">{t("import.action")}</th>
                   </tr>
                 </thead>
@@ -135,8 +135,8 @@ export default function StockImport({ loaderData }: Route.ComponentProps) {
                   {report.products.map((p) => (
                     <tr key={`${p.brand}|${p.name}`}>
                       <td className="py-2">{p.brand} <strong>{p.name}</strong>{p.newBrand && <span className="ms-2"><Badge tone="warning">{t("import.newBrand")}</Badge></span>}</td>
-                      <td className="num text-encre-2 py-2">{p.lines.join(", ")}</td>
-                      <td className="num py-2 text-end">{p.variants}</td>
+                      <td className={cx(NUM_COL, "num text-encre-2 py-2")}>{p.lines.join(", ")}</td>
+                      <td className={cx(NUM_COL, "num py-2")}>{p.variants}</td>
                       <td className="py-2 text-end">{p.action === "create" ? <Badge tone={report.committed ? "success" : "info"}>{t(report.committed ? "import.wasCreated" : "import.toCreate")}</Badge> : <Badge>{t("import.exists")}</Badge>}</td>
                     </tr>
                   ))}

@@ -3,7 +3,7 @@ import { Form, Link, useNavigation, useSearchParams } from "react-router";
 import type { Route } from "./+types/orders";
 import { delivery, orders } from "~/services/admin";
 import { formatAlgerianMobile } from "~/lib/phone";
-import { Badge, Button, EmptyState, Input, Num, PageHeader, Select, cx, buttonClass, tabBarClass, tabClass, useActiveInView } from "~/components/admin/ui";
+import { Badge, Button, EmptyState, Input, Num, PageHeader, Select, cx, buttonClass, tabBarClass, tabClass, useActiveInView, NUM_COL } from "~/components/admin/ui";
 import { IN_FLIGHT, STATUS_TONE } from "~/components/admin/labels";
 import { adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import type { OrderStatus } from "~/types/admin";
@@ -134,8 +134,8 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
                 <th className="px-3 py-2.5 text-start font-semibold">{t("orders.col.order")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("orders.col.customer")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("orders.col.delivery")}</th>
-                <th className="px-3 py-2.5 text-end font-semibold">{t("orders.col.items")}</th>
-                <th className="px-3 py-2.5 text-end font-semibold">{t("orders.col.total")}</th>
+                <th className={cx(NUM_COL, "px-3 py-2.5 font-semibold")}>{t("orders.col.items")}</th>
+                <th className={cx(NUM_COL, "px-3 py-2.5 font-semibold")}>{t("orders.col.total")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("orders.col.status")}</th>
               </tr>
             </thead>
@@ -156,8 +156,8 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
                     {o.wilaya ? <><span className="num">{o.wilaya.code}</span> {pick(o.wilaya.nameFr, o.wilaya.nameAr)}</> : "—"}
                     <span className="block text-xs">{o.commune ? `${pick(o.commune.nameFr, o.commune.nameAr)} · ` : ""}{labels.deliveryMode(o.deliveryMode)}</span>
                   </td>
-                  <td className="num px-3 py-2.5 text-end">{o.itemCount}</td>
-                  <td className="px-3 py-2.5 text-end font-semibold whitespace-nowrap"><Num>{fmt.money(o.totalDa)}</Num></td>
+                  <td className={cx(NUM_COL, "num px-3 py-2.5")}>{o.itemCount}</td>
+                  <td className={cx(NUM_COL, "px-3 py-2.5 font-semibold")}><Num>{fmt.money(o.totalDa)}</Num></td>
                   <td className="px-3 py-2.5">
                     <span className="inline-flex flex-wrap items-center gap-1">
                       <Badge tone={STATUS_TONE[o.status]}>{labels.orderStatus(o.status)}</Badge>

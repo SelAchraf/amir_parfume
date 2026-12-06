@@ -6,7 +6,7 @@ import { deleteImage, storeImage } from "../../lib/cloudinary.js";
 import { actor, requirePermission } from "../../middleware/auth.js";
 import { imageUpload, type CheckedImage } from "../../middleware/upload.js";
 import { validate } from "../../middleware/validate.js";
-import { bulkSchema, idParam, imageAltSchema, imageOrderSchema, productListQuery, productSchema } from "./catalog.schema.js";
+import { bulkSchema, idParam, imageAltSchema, imageOrderSchema, MAX_PRODUCT_IMAGES, productCreateSchema, productListQuery, productSchema } from "./catalog.schema.js";
 import * as products from "./products.service.js";
 
 const read = requirePermission("catalog:read");
@@ -26,7 +26,7 @@ productsRouter.get("/:id", read, validate({ params: idParam }), async (req, res)
   res.json(await products.get(String(req.params.id)));
 });
 
-productsRouter.post("/", write, validate({ body: productSchema }), async (req, res) => {
+productsRouter.post("/", write, validate({ body: productCreateSchema }), async (req, res) => {
   res.status(201).json(await products.create(actor(req), req.body, req.ip));
 });
 
@@ -40,14 +40,13 @@ productsRouter.delete("/:id", write, validate({ params: idParam }), async (req, 
 });
 
 // ─────────── Images ───────────
-const MAX_IMAGES = 12;
 
 productsRouter.post("/:id/images", write, validate({ params: idParam }), imageUpload, async (req, res) => {
   const productId = String(req.params.id);
   const product = await prisma.product.findFirst({ where: { id: productId, deletedAt: null }, select: { nameFr: true, _count: { select: { images: true } } } });
   if (!product) throw notFound("Produit introuvable");
   const files = res.locals.images as CheckedImage[];
-  if (product._count.images + files.length > MAX_IMAGES) throw badRequest(`${MAX_IMAGES} images maximum par produit`);
+  if (product._count.images + files.length > MAX_PRODUCT_IMAGES) throw badRequest(`${MAX_PRODUCT_IMAGES} images maximum par produit`);
   const stored = [];
   for (const f of files) stored.push(await storeImage(f.buffer, `products/${productId}`, f.ext, f));
   await prisma.productImage.createMany({

@@ -4,7 +4,7 @@ import type { Route } from "./+types/attributes";
 import { catalog, toApiError } from "~/services/admin";
 import type { Attribute, AttributeValue } from "~/types/admin";
 import { Badge, Button, Check, EmptyState, ErrorNote, Field, Input, PageHeader, Select, Sheet, cx, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
-import { ABOVE, ROW, ROW_OPEN, RowActions, TABLE, TH } from "~/components/admin/catalog-table";
+import { ROW, RowActions, TABLE, TD_NUM, TH, TH_NUM } from "~/components/admin/catalog-table";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
 import { useCan } from "./layout";
@@ -82,7 +82,7 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
                 <th className={TH}>{t("attributes.attribute")}</th>
                 <th className={TH}>{t("attributes.values")}</th>
                 <th className={TH}>{t("attributes.type")}</th>
-                <th className={TH}>{t("common.products")}</th>
+                <th className={TH_NUM}>{t("common.products")}</th>
                 {writable && <th className={TH}><span className="sr-only">{t("common.actions")}</span></th>}
               </tr>
             </thead>
@@ -93,7 +93,7 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
                 const hidden = Math.max(0, a.values.length - 2);
                 const chip = (v: AttributeValue) =>
                   writable ? (
-                    <button key={v.id} type="button" onClick={() => openValue({ ...v, attributeId: a.id })} className="border-trait-fort bg-nacre hover:border-encre relative z-10 inline-flex h-7 items-center gap-1.5 rounded-xs border px-2.5 text-[13px]">
+                    <button key={v.id} type="button" onClick={() => openValue({ ...v, attributeId: a.id })} className="border-trait-fort bg-nacre hover:border-encre inline-flex h-7 items-center gap-1.5 rounded-xs border px-2.5 text-[13px]">
                       {pick(v.labelFr, v.labelAr)}
                       {open && (v._count?.products ?? 0) > 0 && <Badge>{v._count?.products}</Badge>}
                     </button>
@@ -102,9 +102,9 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
                   );
                 return (
                   <Fragment key={a.id}>
-                    <tr className={writable ? ROW : undefined}>
+                    <tr className={ROW}>
                       <td className="px-3 py-2.5">
-                        {writable ? <button type="button" className={ROW_OPEN} onClick={() => openAttr(a)}>{name}</button> : <span className="font-semibold">{name}</span>}
+                        <span className="font-semibold">{name}</span>
                         {a.isFilterable && <span className="text-encre-2 block text-xs">{t("attributes.filterableShort")}</span>}
                       </td>
                       <td className="px-3 py-2.5">
@@ -116,7 +116,7 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
                             aria-controls={`values-${a.id}`}
                             aria-label={t("attributes.allValues", { count: a.values.length })}
                             onClick={() => toggle(a.id)}
-                            className={cx(ABOVE, "text-encre-2 hover:text-encre hover:border-encre inline-flex h-7 items-center rounded-xs border border-dashed px-2.5 text-[13px]", open ? "border-encre text-encre" : "border-trait-fort")}
+                            className={cx("text-encre-2 hover:text-encre hover:border-encre inline-flex h-7 items-center rounded-xs border border-dashed px-2.5 text-[13px]", open ? "border-encre text-encre" : "border-trait-fort")}
                           >
                             <span aria-hidden>…</span>
                             {hidden > 0 && <span aria-hidden className="num ms-1">+{hidden}</span>}
@@ -124,7 +124,7 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
                         </span>
                       </td>
                       <td className="text-encre-2 px-3 py-2.5 whitespace-nowrap">{t(a.type === "SINGLE" ? "attributes.choiceSingle" : "attributes.choiceMulti")}</td>
-                      <td className="num px-3 py-2.5">{a.productCount ?? 0}</td>
+                      <td className={cx(TD_NUM, "px-3 py-2.5")}>{a.productCount ?? 0}</td>
                       {writable && (
                         <td className="px-3 py-2.5 text-end">
                           <RowActions

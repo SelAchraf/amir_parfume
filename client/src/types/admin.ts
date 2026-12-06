@@ -26,6 +26,9 @@ export type AttributeValue = { id: string; attributeId: string; slug: string; la
 export type Attribute = { id: string; slug: string; nameFr: string; nameAr: string; type: "SINGLE" | "MULTI"; isFilterable: boolean; sort: number; values: AttributeValue[]; /** Distinct products using any of its values (admin list). */ productCount?: number };
 export type Note = { id: string; slug: string; nameFr: string; nameAr: string; imageUrl?: string | null; _count?: { products: number } };
 
+/** An image uploaded from a create form, waiting for the first save (D-059). */
+export type StagedImageKind = "product" | "category" | "brand" | "note";
+export type StagedImage = { id: string; url: string; width: number; height: number };
 export type ProductImage = { id: string; url: string; width: number; height: number; altFr: string | null; altAr: string | null; sort: number };
 export type Variant = {
   id: string; sku: string; concentration: Concentration | null; size: number; sizeUnit: SizeUnit; priceDa: number; compareAtDa: number | null;

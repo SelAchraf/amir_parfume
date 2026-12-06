@@ -5,9 +5,10 @@ import { catalog, toApiError } from "~/services/admin";
 import type { Note } from "~/types/admin";
 import { imageUrl } from "~/lib/image";
 import { Button, EmptyState, ErrorNote, Field, Input, PageHeader, Sheet, cx, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
-import { ROW, ROW_OPEN, RowActions, TABLE, TH, Thumb } from "~/components/admin/catalog-table";
+import { ROW, RowActions, TABLE, TD_NUM, TH, TH_NUM, Thumb } from "~/components/admin/catalog-table";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
+import { usePendingImage } from "~/components/admin/use-pending-image";
 import { ImageDropTarget, ImageDropzone } from "~/components/admin/image-dropzone";
 import { useCan } from "./layout";
 
@@ -19,7 +20,8 @@ export async function clientLoader() {
 
 type Draft = Partial<Note>;
 const blank: Draft = { nameFr: "", nameAr: "" };
-const names = (d: Draft | null) => d && { nameFr: d.nameFr ?? "", nameAr: d.nameAr ?? "" };
+// The picture counts too: on a new note it is only kept by saving (on an existing one it saves at once).
+const names = (d: Draft | null) => d && { nameFr: d.nameFr ?? "", nameAr: d.nameAr ?? "", imageUrl: d.imageUrl ?? null };
 
 /** The notes library: names in both languages and an optional picture, uploaded by hand only (D-056, D-014). */
 export default function Notes({ loaderData }: Route.ComponentProps) {
@@ -30,12 +32,14 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
   const revalidator = useRevalidator();
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<Draft | null>(null);
-  // What the sheet opened with: Save stays off until a name differs from it (the image saves at once).
+  // What the sheet opened with: Save stays off until the draft differs from it.
   const [opened, setOpened] = useState<Draft | null>(null);
   const { dirty } = useDirty(names(opened), names(editing));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const pendingImage = usePendingImage("note");
+  const close = () => { pendingImage.discard(); setEditing(null); };
   const open = (d: Draft) => { setError(null); setOpened(d); setEditing(d); };
   const set = (patch: Draft) => setEditing((d) => ({ ...d, ...patch }));
 
@@ -49,13 +53,16 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
     setBusy(true);
     setError(null);
     try {
-      const saved = await catalog.saveNote({ nameFr: editing.nameFr?.trim(), nameAr: editing.nameAr?.trim() }, editing.id);
+      const body = { nameFr: editing.nameFr?.trim(), nameAr: editing.nameAr?.trim() };
+      // A new note takes the picture uploaded in the form (D-059); an existing one saved it already.
+      const saved = await catalog.saveNote(editing.id ? body : { ...body, imageId: pendingImage.id() }, editing.id);
+      pendingImage.attached();
       revalidator.revalidate();
       if (editing.id) {
         toast("success", t("notes.saved"));
         setEditing(null);
       } else {
-        // A new note stays open, so its picture can be added right away (an upload needs its id).
+        // A new note stays open as an edit sheet, with its picture if one was added.
         toast("success", t("notes.added"));
         open(saved);
       }
@@ -68,7 +75,25 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
   };
   /** `null` removes the picture; a cancelled file picker (`undefined`) does nothing. */
   const image = async (file: File | null | undefined) => {
-    if (!editing?.id || file === undefined) return;
+    if (!editing || file === undefined) return;
+    if (!editing.id) {
+      // Not created yet: the picture waits for the first save, so it is a change to save.
+      if (!file) {
+        pendingImage.discard();
+        set({ imageUrl: null });
+        return;
+      }
+      setUploading(true);
+      try {
+        const img = await pendingImage.stage(file);
+        if (img) set({ imageUrl: img.url });
+      } catch (err) {
+        toast("error", toApiError(err).message);
+      } finally {
+        setUploading(false);
+      }
+      return;
+    }
     setUploading(true);
     try {
       const updated = file ? await catalog.uploadNoteImage(editing.id, file) : await catalog.removeNoteImage(editing.id);
@@ -111,8 +136,8 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
               <tr>
                 <th className={cx(TH, "w-16")}>{t("notes.image")}</th>
                 <th className={TH}>{t("notes.note")}</th>
-                <th className={TH}>{t("common.products")}</th>
-                {writable && <th className={TH}><span className="sr-only">{t("common.actions")}</span></th>}
+                <th className={TH_NUM}>{t("common.products")}</th>
+                <th className={TH}><span className="sr-only">{t("common.actions")}</span></th>
               </tr>
             </thead>
             <tbody className="divide-trait divide-y">
@@ -123,14 +148,12 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
                   <tr key={n.id} className={ROW}>
                     <td className="px-3 py-2"><Thumb src={n.imageUrl} name={name} /></td>
                     <td className="px-3 py-2">
-                      <button type="button" className={ROW_OPEN} onClick={() => open(n)}>{name}</button>
+                      <span className="font-semibold">{name}</span>
                     </td>
-                    <td className="num px-3 py-2">{used}</td>
-                    {writable && (
-                      <td className="px-3 py-2 text-end">
-                        <RowActions label={name} used={used} blockedMessage={t("notes.inUse", { count: used })} onEdit={() => open(n)} onDelete={() => remove(n)} />
-                      </td>
-                    )}
+                    <td className={cx(TD_NUM, "px-3 py-2")}>{used}</td>
+                    <td className="px-3 py-2 text-end">
+                      <RowActions readOnly={!writable} label={name} used={used} blockedMessage={t("notes.inUse", { count: used })} onEdit={() => open(n)} onDelete={() => remove(n)} />
+                    </td>
                   </tr>
                 );
               })}
@@ -141,7 +164,7 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
 
       <Sheet
         open={editing !== null}
-        onClose={() => setEditing(null)}
+        onClose={close}
         dirty={dirty}
         busy={busy}
         title={editing?.id ? t("notes.editTitle", { name: pick(opened?.nameFr ?? "", opened?.nameAr ?? "") }) : t("notes.new")}
@@ -162,9 +185,7 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
             </div>
             <div className="grid gap-2">
               <span className="text-[13px] font-semibold">{t("notes.image")}</span>
-              {!editing.id ? (
-                <p className="text-encre-2 text-sm">{t("notes.imageAfterCreate")}</p>
-              ) : editing.imageUrl ? (
+              {editing.imageUrl ? (
                 <ImageDropTarget busy={uploading} disabled={!writable} onFiles={([f]) => void image(f)}>
                   {(pick) => (
                     <div className="flex flex-wrap items-center gap-4">

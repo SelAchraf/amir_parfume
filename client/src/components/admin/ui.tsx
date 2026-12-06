@@ -188,6 +188,14 @@ export function Num({ children, className }: { children: ReactNode; className?: 
   );
 }
 
+/**
+ * A numeric table column (counts, order, quantities, stock, DA amounts, percentages): put it on the
+ * column's `<th>` and on every `<td>`. End-aligned (`text-end`, so it flips in RTL), tabular figures
+ * that line up from row to row, never wrapped. Amounts with a unit keep `<Num>` inside the cell,
+ * which makes them one LTR run (AGENTS.md rule 5).
+ */
+export const NUM_COL = "text-end tabular-nums whitespace-nowrap";
+
 // ─────────── Layout bits ───────────
 export function PageHeader({ title, description, actions }: { title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
   return (
@@ -224,10 +232,12 @@ export function Panel({ title, description, children, className, actions }: { ti
  * sideways with snap points; in RTL it starts at the right (logical flex order).
  */
 export const tabBarClass =
-  "border-trait flex snap-x snap-proximity gap-1 overflow-x-auto overscroll-x-contain border-b [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+  // The hairline is an inset shadow, not a border: the tabs' underline paints over it without
+  // hanging 1 px below the box, which made the bar scroll vertically and clipped the active line.
+  "flex snap-x snap-proximity gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain shadow-[inset_0_-1px_0_var(--color-trait)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 export const tabClass = (active: boolean) =>
   cx(
-    "-mb-px inline-flex h-11 shrink-0 snap-center items-center gap-1.5 border-b-2 px-3 text-sm whitespace-nowrap transition-colors duration-150 ease-expo focus-visible:outline-offset-[-4px]",
+    "inline-flex h-11 shrink-0 snap-center items-center gap-1.5 border-b-2 px-3 text-sm whitespace-nowrap transition-colors duration-150 ease-expo focus-visible:outline-offset-[-4px]",
     active ? "border-accent text-encre font-semibold" : "text-encre-2 hover:text-encre hover:border-trait-fort border-transparent",
   );
 

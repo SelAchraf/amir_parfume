@@ -5,12 +5,13 @@ import type { Route } from "./+types/product-edit";
 import { catalog, toApiError, type ApiError } from "~/services/admin";
 import type { Attribute, Note, NoteLayer, ProductDetail, ProductImage, ProductInput, VariantInput } from "~/types/admin";
 import { discountPercent } from "~/lib/format";
-import { Badge, Button, Check, Counter, ErrorNote, Field, Input, Num, PageHeader, Panel, Select, Textarea, cx, sectionPanelProps, SectionTabs, useConfirm, useLeaveGuard, useToast, type SectionTab } from "~/components/admin/ui";
+import { Badge, Button, buttonClass, Check, Counter, ErrorNote, Field, Input, Num, PageHeader, Panel, Select, Textarea, cx, sectionPanelProps, SectionTabs, useConfirm, useLeaveGuard, useToast, type SectionTab } from "~/components/admin/ui";
 import { CONCENTRATION_KEYS, GENDER_KEYS, LAYER_KEYS, PRODUCT_STATUS_KEYS, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import { BarcodeInput } from "~/components/admin/barcode-input";
 import { ImageManager } from "~/components/admin/image-manager";
 import { useCan } from "./layout";
 import { useDirty } from "~/components/admin/use-dirty";
+import { AdminIcon } from "~/components/admin/icons";
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const [categories, brands, attributes, notes, product] = await Promise.all([
@@ -105,7 +106,9 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const { dirty } = useDirty(saved, form);
+  const { dirty: formDirty } = useDirty(saved, form);
+  // Photos added to a new product are only kept once it is saved (D-059): leaving would lose them.
+  const dirty = formDirty || (!product && images.length > 0);
 
   // One form, one Save; the bar only chooses which part is shown (kept in the URL).
   const [params, setParams] = useSearchParams();
@@ -139,12 +142,18 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
     setBusy(true);
     setError(null);
     try {
-      const result = await catalog.saveProduct(form, product?.id);
+      // First save: the photos already uploaded go with it, in their order and with their alt text.
+      const pending = product ? undefined : images.map(({ id, altFr, altAr }) => ({ id, altFr, altAr }));
+      const result = await catalog.saveProduct({ ...form, images: pending }, product?.id);
       const next = toInput(result);
       setForm(next);
       setSaved(next);
       toast("success", t(product ? "productEdit.saved" : "productEdit.created"));
-      if (!product) navigate(`/admin/produits/${result.id}${location.search}`, { replace: true });
+      if (!product) {
+        // Attached now: the editor opens on the saved product, which brings its photos back.
+        setImages([]);
+        navigate(`/admin/produits/${result.id}${location.search}`, { replace: true });
+      }
     } catch (err) {
       const e = toApiError(err);
       setError(e);
@@ -183,14 +192,22 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
 
   return (
     <form onSubmit={save} className="pb-24" noValidate>
+      <Link to="/admin/produits" className={cx(buttonClass("ghost", "sm"), "-ms-2 mb-3 gap-1 px-2")}>
+        <AdminIcon name="chevron-start" className="size-4 rtl:-scale-x-100" />
+        {t("productEdit.back")}
+      </Link>
       <PageHeader
-        title={product ? pick(product.nameFr, product.nameAr) : t("productEdit.newTitle")}
-        description={
-          <span className="flex flex-wrap items-center gap-2">
-            <Link to="/admin/produits" className="text-encre-2"><span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {t("productEdit.back")}</Link>
-            {product && <Badge tone={product.status === "ACTIVE" ? "success" : product.status === "DRAFT" ? "warning" : "neutral"}>{labels.productStatus(product.status)}</Badge>}
-            {product && <Num>/{product.slug}</Num>}
-          </span>
+        title={
+          product ? (
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {pick(product.nameFr, product.nameAr)}
+              <span className="flex font-sans">
+                <Badge tone={product.status === "ACTIVE" ? "success" : product.status === "DRAFT" ? "warning" : "neutral"}>{labels.productStatus(product.status)}</Badge>
+              </span>
+            </span>
+          ) : (
+            t("productEdit.newTitle")
+          )
         }
         actions={product && !readOnly && <Button variant="danger" onClick={remove}>{t("common.delete")}</Button>}
       />
@@ -329,11 +346,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
 
           <div {...panel("photos")}>
           <Panel title={t("productEdit.photos")}>
-            {product ? (
-              <ImageManager productId={product.id} images={images} onChange={setImages} disabled={readOnly} />
-            ) : (
-              <p className="text-encre-2 text-sm">{t("productEdit.photosFirst")}</p>
-            )}
+            <ImageManager productId={product?.id} images={images} onChange={setImages} disabled={readOnly} />
           </Panel>
           </div>
         </div>

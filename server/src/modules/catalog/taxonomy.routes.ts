@@ -11,12 +11,16 @@ import { validate } from "../../middleware/validate.js";
 import {
   attributeSchema,
   attributeValueSchema,
+  brandCreateSchema,
   brandSchema,
+  categoryCreateSchema,
   categorySchema,
   idParam,
+  noteCreateSchema,
   noteSchema,
   searchQuery,
 } from "./catalog.schema.js";
+import { consumePending } from "./pending-images.js";
 import { uniqueSlug } from "./slugs.js";
 
 const read = requirePermission("catalog:read");
@@ -40,11 +44,17 @@ categoriesRouter.get("/", read, async (_req, res) => {
   });
 });
 
-categoriesRouter.post("/", write, validate({ body: categorySchema }), async (req, res) => {
-  const body = req.body as ReturnType<typeof categorySchema.parse>;
+/** The create form may send an image uploaded before this first save (`imageId`, D-059). */
+categoriesRouter.post("/", write, validate({ body: categoryCreateSchema }), async (req, res) => {
+  const { imageId, ...body } = req.body as ReturnType<typeof categoryCreateSchema.parse>;
+  const by = actor(req);
   const slug = await uniqueSlug("category", body.slug ?? slugify(body.nameFr));
-  const row = await prisma.category.create({ data: { ...body, slug } });
-  await audit(prisma, { userId: actor(req).id, action: "category.create", entity: "Category", entityId: row.id, ip: req.ip });
+  const row = await prisma.$transaction(async (tx) => {
+    const [img] = await consumePending(tx, by.id, "CATEGORY", imageId ? [imageId] : []);
+    const created = await tx.category.create({ data: { ...body, slug, imageUrl: img?.url, imagePublicId: img?.publicId } });
+    await audit(tx, { userId: by.id, action: "category.create", entity: "Category", entityId: created.id, diff: img ? { image: true } : undefined, ip: req.ip });
+    return created;
+  });
   res.status(201).json(row);
 });
 
@@ -92,11 +102,17 @@ brandsRouter.get("/", read, async (_req, res) => {
   });
 });
 
-brandsRouter.post("/", write, validate({ body: brandSchema }), async (req, res) => {
-  const body = req.body as ReturnType<typeof brandSchema.parse>;
+/** The create form may send a logo uploaded before this first save (`imageId`, D-059). */
+brandsRouter.post("/", write, validate({ body: brandCreateSchema }), async (req, res) => {
+  const { imageId, ...body } = req.body as ReturnType<typeof brandCreateSchema.parse>;
+  const by = actor(req);
   const slug = await uniqueSlug("brand", body.slug ?? slugify(body.name));
-  const row = await prisma.brand.create({ data: { ...body, slug } });
-  await audit(prisma, { userId: actor(req).id, action: "brand.create", entity: "Brand", entityId: row.id, ip: req.ip });
+  const row = await prisma.$transaction(async (tx) => {
+    const [img] = await consumePending(tx, by.id, "BRAND", imageId ? [imageId] : []);
+    const created = await tx.brand.create({ data: { ...body, slug, logoUrl: img?.url, logoPublicId: img?.publicId } });
+    await audit(tx, { userId: by.id, action: "brand.create", entity: "Brand", entityId: created.id, diff: img ? { logo: true } : undefined, ip: req.ip });
+    return created;
+  });
   res.status(201).json(row);
 });
 
@@ -224,11 +240,17 @@ notesRouter.get("/", read, validate({ query: searchQuery }), async (req, res) =>
   });
 });
 
-notesRouter.post("/", write, validate({ body: noteSchema }), async (req, res) => {
-  const body = req.body as ReturnType<typeof noteSchema.parse>;
+/** The create form may send a picture uploaded before this first save (`imageId`, D-059). */
+notesRouter.post("/", write, validate({ body: noteCreateSchema }), async (req, res) => {
+  const { imageId, ...body } = req.body as ReturnType<typeof noteCreateSchema.parse>;
+  const by = actor(req);
   const slug = await uniqueSlug("note", body.slug ?? slugify(body.nameFr));
-  const row = await prisma.note.create({ data: { ...body, slug } });
-  await audit(prisma, { userId: actor(req).id, action: "note.create", entity: "Note", entityId: row.id, ip: req.ip });
+  const row = await prisma.$transaction(async (tx) => {
+    const [img] = await consumePending(tx, by.id, "NOTE", imageId ? [imageId] : []);
+    const created = await tx.note.create({ data: { ...body, slug, imageUrl: img?.url, imagePublicId: img?.publicId } });
+    await audit(tx, { userId: by.id, action: "note.create", entity: "Note", entityId: created.id, diff: img ? { image: true } : undefined, ip: req.ip });
+    return created;
+  });
   res.status(201).json(row);
 });
 

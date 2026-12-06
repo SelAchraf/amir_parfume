@@ -5,7 +5,8 @@ import { paged, skipTake } from "../../lib/pagination.js";
 import { prisma } from "../../lib/prisma.js";
 import { slugify } from "../../lib/slug.js";
 import type { AuthUser } from "../../middleware/auth.js";
-import type { ProductInput, productListQuery, bulkSchema } from "./catalog.schema.js";
+import type { ProductCreateInput, ProductInput, productListQuery, bulkSchema } from "./catalog.schema.js";
+import { consumePending } from "./pending-images.js";
 import type { z } from "zod";
 import { uniqueSlug } from "./slugs.js";
 
@@ -161,7 +162,8 @@ async function syncVariants(tx: Tx, productId: string, slug: string, input: Prod
   }
 }
 
-export async function create(by: AuthUser, input: ProductInput, ip?: string) {
+/** `images`: photos uploaded from the create form (the stock import creates products without any). */
+export async function create(by: AuthUser, { images = [], ...input }: ProductInput & Partial<Pick<ProductCreateInput, "images">>, ip?: string) {
   const slug = await uniqueSlug("product", input.slug ?? slugify(`${await brandName(input.brandId)} ${input.nameFr}`));
   return prisma
     .$transaction(async (tx) => {
@@ -169,7 +171,14 @@ export async function create(by: AuthUser, input: ProductInput, ip?: string) {
       const product = await tx.product.create({ data: { ...productData(input), slug } });
       await syncVariants(tx, product.id, slug, input, by);
       await syncRelations(tx, product.id, input);
-      await audit(tx, { userId: by.id, action: "product.create", entity: "Product", entityId: product.id, diff: { slug, status: input.status }, ip });
+      // Photos added before this first save (D-059): attached in the form's order, with their alt text.
+      const stored = await consumePending(tx, by.id, "PRODUCT", images.map((i) => i.id));
+      if (stored.length) {
+        await tx.productImage.createMany({
+          data: stored.map((img, sort) => ({ productId: product.id, ...img, sort, altFr: images[sort]?.altFr ?? input.nameFr, altAr: images[sort]?.altAr ?? null })),
+        });
+      }
+      await audit(tx, { userId: by.id, action: "product.create", entity: "Product", entityId: product.id, diff: { slug, status: input.status, images: stored.length }, ip });
       return product.id;
     })
     .then(get);

@@ -7,8 +7,9 @@ import { imageUrl } from "~/lib/image";
 import { Badge, Button, Check, EmptyState, ErrorNote, Field, Input, PageHeader, Sheet, Textarea, cx, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
+import { usePendingImage } from "~/components/admin/use-pending-image";
 import { ImageDropTarget, ImageDropzone } from "~/components/admin/image-dropzone";
-import { ROW, ROW_OPEN, RowActions, TABLE, TH, Thumb } from "~/components/admin/catalog-table";
+import { ROW, RowActions, TABLE, TD_NUM, TH, TH_NUM, Thumb } from "~/components/admin/catalog-table";
 import { useCan } from "./layout";
 
 export const meta: Route.MetaFunction = () => adminTitle("brands.title");
@@ -35,6 +36,8 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const pendingImage = usePendingImage("brand");
+  const close = () => { pendingImage.discard(); setEditing(null); };
   const set = (patch: Draft) => setEditing((d) => ({ ...d, ...patch }));
 
   const save = async () => {
@@ -43,7 +46,9 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
     setError(null);
     try {
       const { id, _count: _c, logoUrl: _l, ...body } = editing;
-      await catalog.saveBrand(body, id);
+      // A new one takes the picture uploaded in the form (D-059); an existing one saved it already.
+      await catalog.saveBrand(id ? body : { ...body, imageId: pendingImage.id() }, id);
+      pendingImage.attached();
       toast("success", t("brands.saved"));
       setEditing(null);
       revalidator.revalidate();
@@ -55,9 +60,15 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
     }
   };
   const upload = async (file: File | undefined) => {
-    if (!file || !editing?.id) return;
+    if (!file || !editing) return;
     setUploading(true);
     try {
+      if (!editing.id) {
+        // Not created yet: the picture waits for the first save, so it is a change to save.
+        const img = await pendingImage.stage(file);
+        if (img) set({ logoUrl: img.url });
+        return;
+      }
       const updated = await catalog.uploadBrandLogo(editing.id, file);
       // The logo is saved at once, so it is part of the baseline, not a pending change.
       set({ logoUrl: updated.logoUrl });
@@ -97,9 +108,9 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
               <tr>
                 <th className={TH}>{t("brands.brand")}</th>
                 <th className={TH}>{t("brands.country")}</th>
-                <th className={TH}>{t("common.products")}</th>
+                <th className={TH_NUM}>{t("common.products")}</th>
                 <th className={TH}>{t("common.state")}</th>
-                {writable && <th className={TH}><span className="sr-only">{t("common.actions")}</span></th>}
+                <th className={TH}><span className="sr-only">{t("common.actions")}</span></th>
               </tr>
             </thead>
             <tbody className="divide-trait divide-y">
@@ -108,17 +119,15 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
                   <td className="px-3 py-2">
                     <span className="flex items-center gap-3">
                       <Thumb src={b.logoUrl} name={b.name} fit="contain" />
-                      <button type="button" className={ROW_OPEN} onClick={() => open(b)}>{b.name}</button>
+                      <span className="font-semibold">{b.name}</span>
                     </span>
                   </td>
                   <td className="text-encre-2 px-3 py-2">{b.country ?? "—"}</td>
-                  <td className="num px-3 py-2">{b._count?.products ?? 0}</td>
+                  <td className={cx(TD_NUM, "px-3 py-2")}>{b._count?.products ?? 0}</td>
                   <td className="px-3 py-2">{b.isActive ? <Badge tone="success">{t("common.visible")}</Badge> : <Badge>{t("common.hiddenF")}</Badge>}</td>
-                  {writable && (
-                    <td className="px-3 py-2 text-end">
-                      <RowActions label={b.name} used={b._count?.products ?? 0} blockedMessage={t("brands.inUse", { count: b._count?.products ?? 0 })} onEdit={() => open(b)} onDelete={() => remove(b)} />
-                    </td>
-                  )}
+                  <td className="px-3 py-2 text-end">
+                    <RowActions readOnly={!writable} label={b.name} used={b._count?.products ?? 0} blockedMessage={t("brands.inUse", { count: b._count?.products ?? 0 })} onEdit={() => open(b)} onDelete={() => remove(b)} />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -128,7 +137,7 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
 
       <Sheet
         open={editing !== null}
-        onClose={() => setEditing(null)}
+        onClose={close}
         dirty={dirty}
         busy={busy}
         title={editing?.id ? t("brands.editTitle", { name: editing.name }) : t("brands.new")}
@@ -154,24 +163,22 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
               <Field label={t("common.displayOrder")}>{(id) => <Input id={id} type="number" min={0} className="num" value={editing.sort ?? 0} onChange={(e) => set({ sort: Number(e.target.value) })} />}</Field>
             </div>
             <Check label={t("common.visibleInShop")} checked={editing.isActive ?? true} onChange={(e) => set({ isActive: e.target.checked })} />
-            {editing.id && (
-              <div className="grid gap-2">
-                <span className="text-[13px] font-semibold">{t("brands.logo")}</span>
-                {editing.logoUrl ? (
-                  <ImageDropTarget busy={uploading} disabled={!writable} onFiles={([f]) => void upload(f)}>
-                    {(pick) => (
-                      <div className="flex flex-wrap items-center gap-4">
-                        <span className="border-trait bg-papier grid h-16 w-32 place-items-center overflow-hidden rounded-xs border"><img src={imageUrl(editing.logoUrl ?? "", 256)} alt="" width={128} height={64} className="max-h-full max-w-full object-contain" /></span>
-                        <Button size="sm" busy={uploading} onClick={pick}>{t("common.replace")}</Button>
-                        <p className="text-encre-2 basis-full text-xs">{t("images.dropToReplace")}</p>
-                      </div>
-                    )}
-                  </ImageDropTarget>
-                ) : (
-                  <ImageDropzone busy={uploading} disabled={!writable} onFiles={([f]) => void upload(f)} />
-                )}
-              </div>
-            )}
+            <div className="grid gap-2">
+              <span className="text-[13px] font-semibold">{t("brands.logo")}</span>
+              {editing.logoUrl ? (
+                <ImageDropTarget busy={uploading} disabled={!writable} onFiles={([f]) => void upload(f)}>
+                  {(pick) => (
+                    <div className="flex flex-wrap items-center gap-4">
+                      <span className="border-trait bg-papier grid h-16 w-32 place-items-center overflow-hidden rounded-xs border"><img src={imageUrl(editing.logoUrl ?? "", 256)} alt="" width={128} height={64} className="max-h-full max-w-full object-contain" /></span>
+                      <Button size="sm" busy={uploading} onClick={pick}>{t("common.replace")}</Button>
+                      <p className="text-encre-2 basis-full text-xs">{t("images.dropToReplace")}</p>
+                    </div>
+                  )}
+                </ImageDropTarget>
+              ) : (
+                <ImageDropzone busy={uploading} disabled={!writable} onFiles={([f]) => void upload(f)} />
+              )}
+            </div>
           </fieldset>
         )}
       </Sheet>

@@ -60,6 +60,16 @@ export const attributeValueSchema = z.object({
 });
 
 export const noteSchema = z.object({ slug: slugSchema.optional(), nameFr: text(60).min(1), nameAr: text(60).min(1) });
+
+/**
+ * Create forms may carry images uploaded before the first save (`POST /catalog/uploads`, D-059).
+ * Only the create routes accept them; edits keep using the entity's own image routes.
+ */
+const pendingImageId = z.string().min(1).max(40);
+export const MAX_PRODUCT_IMAGES = 12;
+export const categoryCreateSchema = categorySchema.extend({ imageId: pendingImageId.optional() });
+export const brandCreateSchema = brandSchema.extend({ imageId: pendingImageId.optional() });
+export const noteCreateSchema = noteSchema.extend({ imageId: pendingImageId.optional() });
 export const searchQuery = z.object({ q: text(80).optional() });
 
 export const barcodeSchema = z.string().trim().regex(/^[0-9A-Za-z-]{4,32}$/, "Code-barres invalide");
@@ -83,35 +93,46 @@ export const variantSchema = z
 
 const ids = z.array(z.string().min(1).max(40)).max(40);
 
-export const productSchema = z
-  .object({
-    slug: slugSchema.optional(),
-    nameFr: text(120).min(1),
-    nameAr: optText(120),
-    gender: z.enum(["HOMME", "FEMME", "MIXTE"]),
-    status: z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]).default("DRAFT"),
-    categoryId: z.string().min(1).max(40),
-    brandId: z.string().min(1).max(40),
-    descriptionFr: optText(5000),
-    descriptionAr: optText(5000),
-    inspiredByName: optText(120),
-    inspiredByProductId: z.string().max(40).nullable().optional(),
-    isNew: z.boolean().default(false),
-    isBestSeller: z.boolean().default(false),
-    isFeatured: z.boolean().default(false),
-    ...seo,
-    variants: z.array(variantSchema).min(1, "Au moins une contenance").max(20),
-    notes: z.object({ TOP: ids, HEART: ids, BASE: ids }).default({ TOP: [], HEART: [], BASE: [] }),
-    attributeValueIds: z.array(z.string().min(1).max(40)).max(60).default([]),
-  })
-  .superRefine((p, ctx) => {
-    const codes = p.variants.flatMap((v) => v.barcodes);
-    const dup = codes.find((c, i) => codes.indexOf(c) !== i);
-    if (dup) ctx.addIssue({ code: "custom", message: `Code-barres en double : ${dup}`, path: ["variants"] });
-    const skus = p.variants.map((v) => v.sku).filter(Boolean);
-    if (new Set(skus).size !== skus.length) ctx.addIssue({ code: "custom", message: "SKU en double", path: ["variants"] });
-  });
+const productFields = z.object({
+  slug: slugSchema.optional(),
+  nameFr: text(120).min(1),
+  nameAr: optText(120),
+  gender: z.enum(["HOMME", "FEMME", "MIXTE"]),
+  status: z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]).default("DRAFT"),
+  categoryId: z.string().min(1).max(40),
+  brandId: z.string().min(1).max(40),
+  descriptionFr: optText(5000),
+  descriptionAr: optText(5000),
+  inspiredByName: optText(120),
+  inspiredByProductId: z.string().max(40).nullable().optional(),
+  isNew: z.boolean().default(false),
+  isBestSeller: z.boolean().default(false),
+  isFeatured: z.boolean().default(false),
+  ...seo,
+  variants: z.array(variantSchema).min(1, "Au moins une contenance").max(20),
+  notes: z.object({ TOP: ids, HEART: ids, BASE: ids }).default({ TOP: [], HEART: [], BASE: [] }),
+  attributeValueIds: z.array(z.string().min(1).max(40)).max(60).default([]),
+});
+function refineProduct(p: z.infer<typeof productFields>, ctx: z.RefinementCtx) {
+  const codes = p.variants.flatMap((v) => v.barcodes);
+  const dup = codes.find((c, i) => codes.indexOf(c) !== i);
+  if (dup) ctx.addIssue({ code: "custom", message: `Code-barres en double : ${dup}`, path: ["variants"] });
+  const skus = p.variants.map((v) => v.sku).filter(Boolean);
+  if (new Set(skus).size !== skus.length) ctx.addIssue({ code: "custom", message: "SKU en double", path: ["variants"] });
+}
+export const productSchema = productFields.superRefine(refineProduct);
 export type ProductInput = z.infer<typeof productSchema>;
+
+/** First save: the product plus its photos uploaded beforehand, in display order (first = cover), with alt text. */
+export const productCreateSchema = productFields
+  .extend({
+    images: z
+      .array(z.object({ id: pendingImageId, altFr: optText(160), altAr: optText(160) }))
+      .max(MAX_PRODUCT_IMAGES, `${MAX_PRODUCT_IMAGES} images maximum par produit`)
+      .default([]),
+  })
+  .superRefine(refineProduct);
+export type ProductCreateInput = z.infer<typeof productCreateSchema>;
 
 export const productListQuery = pageQuery.extend({
   q: text(80).optional(),

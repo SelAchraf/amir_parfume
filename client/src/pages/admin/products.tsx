@@ -3,7 +3,7 @@ import { Form, Link, useNavigate, useNavigation, useRevalidator, useSearchParams
 import type { Route } from "./+types/products";
 import { catalog, toApiError } from "~/services/admin";
 import { Badge, Button, EmptyState, Input, Num, PageHeader, Select, useConfirm, useToast, cx, buttonClass } from "~/components/admin/ui";
-import { RowActions } from "~/components/admin/catalog-table";
+import { ROW, RowActions, TD_NUM, TH_NUM } from "~/components/admin/catalog-table";
 import { GENDER_KEYS, PRODUCT_STATUS_KEYS, adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import type { ProductRow } from "~/types/admin";
 import { useCan } from "./layout";
@@ -156,10 +156,10 @@ export default function Products({ loaderData }: Route.ComponentProps) {
                 <th className="px-3 py-2.5 text-start font-semibold">{t("products.product")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("products.category")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("products.sizes")}</th>
-                <th className="px-3 py-2.5 text-start font-semibold whitespace-nowrap">{t("products.price")}</th>
-                <th className="px-3 py-2.5 text-start font-semibold whitespace-nowrap">{t("products.available")}</th>
+                <th className={TH_NUM}>{t("products.price")}</th>
+                <th className={TH_NUM}>{t("products.available")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("products.status")}</th>
-                {writable && <th className="px-3 py-2.5"><span className="sr-only">{t("common.actions")}</span></th>}
+                <th className="px-3 py-2.5"><span className="sr-only">{t("common.actions")}</span></th>
               </tr>
             </thead>
             <tbody className="divide-trait divide-y">
@@ -167,37 +167,35 @@ export default function Products({ loaderData }: Route.ComponentProps) {
                 const avail = p.variants.filter((v) => v.isActive).reduce((s, v) => s + v.stock - v.reserved, 0);
                 const low = p.variants.some((v) => v.isActive && v.stock - v.reserved <= v.lowStockThreshold);
                 return (
-                  <tr key={p.id} className={cx("hover:bg-papier", selected.has(p.id) && "bg-accent-fond")}>
+                  <tr key={p.id} className={cx(ROW, selected.has(p.id) && "bg-accent-fond")}>
                     {writable && <td className="px-3 py-2"><input type="checkbox" className="accent-accent size-4" checked={selected.has(p.id)} onChange={() => toggle(p.id)} aria-label={t("products.select", { name: pick(p.nameFr, p.nameAr) })} /></td>}
                     <td className="px-3 py-2">
-                      <Link to={`/admin/produits/${p.id}`} className="flex items-center gap-3 no-underline">
+                      <span className="flex items-center gap-3">
                         <span className="bg-poudre size-11 shrink-0 overflow-hidden rounded-xs">
                           {p.images[0] && <img src={p.images[0].url} alt="" width={44} height={44} loading="lazy" className="size-full object-cover" />}
                         </span>
                         <span>
                           <span className="text-encre-2 block text-micro font-semibold">{p.brand.name}</span>
-                          <span className="font-semibold hover:underline">{pick(p.nameFr, p.nameAr)}</span>
+                          <span className="font-semibold">{pick(p.nameFr, p.nameAr)}</span>
                           <span className="ms-2 inline-flex gap-1 align-middle">
                             {p.isNew && <Badge>{t("products.badgeNew")}</Badge>}
                             {p.isBestSeller && <Badge>{t("products.badgeBest")}</Badge>}
                             {p.isFeatured && <Badge tone="info">{t("products.badgeHome")}</Badge>}
                           </span>
                         </span>
-                      </Link>
+                      </span>
                     </td>
                     <td className="text-encre-2 px-3 py-2">{pick(p.category.nameFr, p.category.nameAr)} · {labels.gender(p.gender)}</td>
                     <td className="text-encre-2 px-3 py-2">
                       {p.variants.filter((v) => v.isActive).map((v, i) => <Fragment key={v.id}>{i > 0 && " · "}<Num className="whitespace-nowrap">{fmt.size(v.size, v.sizeUnit)}</Num></Fragment>)}
                       {!p.variants.some((v) => v.isActive) && "—"}
                     </td>
-                    <td className="num px-3 py-2 text-start whitespace-nowrap"><PriceRange p={p} money={fmt.money} /></td>
-                    <td className={cx("num px-3 py-2 text-start font-semibold whitespace-nowrap", low && "text-alerte")}>{avail}</td>
+                    <td className={cx(TD_NUM, "px-3 py-2")}><PriceRange p={p} money={fmt.money} /></td>
+                    <td className={cx(TD_NUM, "px-3 py-2 font-semibold", low && "text-alerte")}>{avail}</td>
                     <td className="px-3 py-2"><Badge tone={p.status === "ACTIVE" ? "success" : p.status === "DRAFT" ? "warning" : "neutral"}>{labels.productStatus(p.status)}</Badge></td>
-                    {writable && (
-                      <td className="px-3 py-2 text-end whitespace-nowrap">
-                        <RowActions label={pick(p.nameFr, p.nameAr)} used={0} blockedMessage="" onEdit={() => navigate(`/admin/produits/${p.id}`)} onDelete={() => void remove(p)} />
-                      </td>
-                    )}
+                    <td className="px-3 py-2 text-end whitespace-nowrap">
+                      <RowActions readOnly={!writable} label={pick(p.nameFr, p.nameAr)} used={0} blockedMessage="" onEdit={() => navigate(`/admin/produits/${p.id}`)} onDelete={() => void remove(p)} />
+                    </td>
                   </tr>
                 );
               })}

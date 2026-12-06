@@ -3,7 +3,7 @@ import { Link, useRevalidator } from "react-router";
 import type { Route } from "./+types/order";
 import { blacklist, catalog, delivery, orders, toApiError } from "~/services/admin";
 import { whatsappLink } from "~/lib/phone";
-import { Badge, Button, ErrorNote, Field, Input, Num, PageHeader, Panel, Select, Sheet, Textarea, cx, useToast, buttonClass, SheetCancel } from "~/components/admin/ui";
+import { Badge, Button, ErrorNote, Field, Input, Num, PageHeader, Panel, Select, Sheet, Textarea, cx, useToast, buttonClass, SheetCancel, NUM_COL } from "~/components/admin/ui";
 import { CallForm, CallbackBadge } from "~/components/admin/call-form";
 import { STATUS_TONE } from "~/components/admin/labels";
 import { adminT, useAdminI18n, useLabels } from "~/components/admin/i18n";
@@ -166,9 +166,9 @@ function Items({ order: o, editable, onSaved }: { order: OrderDetail; editable: 
           <thead className="text-encre-2 text-xs">
             <tr>
               <th className="pb-2 text-start font-semibold">{t("order.items.product")}</th>
-              <th className="hidden pb-2 text-end font-semibold sm:table-cell">{t("order.items.price")}</th>
-              <th className="ps-3 pb-2 text-end font-semibold">{t("order.items.qty")}</th>
-              <th className="pb-2 text-end font-semibold">{t("orders.col.total")}</th>
+              <th className={cx(NUM_COL, "hidden pb-2 font-semibold sm:table-cell")}>{t("order.items.price")}</th>
+              <th className={cx(NUM_COL, "ps-3 pb-2 font-semibold")}>{t("order.items.qty")}</th>
+              <th className={cx(NUM_COL, "pb-2 font-semibold")}>{t("orders.col.total")}</th>
             </tr>
           </thead>
           <tbody className="divide-trait divide-y">
@@ -189,9 +189,9 @@ function Items({ order: o, editable, onSaved }: { order: OrderDetail; editable: 
                     </span>
                   </span>
                 </td>
-                <td className="hidden py-2.5 text-end whitespace-nowrap sm:table-cell"><Num>{fmt.money(i.unitPriceDa)}</Num></td>
-                <td className="num ps-3 py-2.5 text-end">{i.qty}</td>
-                <td className="ps-3 py-2.5 text-end font-semibold whitespace-nowrap"><Num>{fmt.money(i.lineTotalDa)}</Num></td>
+                <td className={cx(NUM_COL, "hidden py-2.5 sm:table-cell")}><Num>{fmt.money(i.unitPriceDa)}</Num></td>
+                <td className={cx(NUM_COL, "num ps-3 py-2.5")}>{i.qty}</td>
+                <td className={cx(NUM_COL, "ps-3 py-2.5 font-semibold")}><Num>{fmt.money(i.lineTotalDa)}</Num></td>
               </tr>
             ))}
           </tbody>

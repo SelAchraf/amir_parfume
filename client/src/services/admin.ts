@@ -1,7 +1,7 @@
 import axios, { AxiosError } from "axios";
 import type {
   AllSettings, Attribute, DashboardStats, AttributeValue, AuditEntry, BlacklistEntry, Brand, CallOutcome, Category, CmsPage, CmsPageRow, Commune, ImportReport, Me, Note,
-  OrderDetail, OrderList, OrderStatus, Paged, PosItem, ProductDetail, ProductImage, ProductInput, ProductRow, Pulse, ReceiptData, Role, SaleDiscount, SaleResult,
+  OrderDetail, OrderList, OrderStatus, Paged, PosItem, ProductDetail, ProductImage, ProductInput, StagedImage, StagedImageKind, ProductRow, Pulse, ReceiptData, Role, SaleDiscount, SaleResult,
   SalesDay, StaffUser, StockList, StockMovement, Wilaya,
 } from "~/types/admin";
 
@@ -49,13 +49,18 @@ export const auth = {
 const C = "/admin/catalog";
 export const catalog = {
   categories: () => data<{ items: Category[] }>(adminApi.get(`${C}/categories`)).then((r) => r.items),
-  saveCategory: (body: Partial<Category>, id?: string) =>
+  /** Images picked in a create form before the first save (D-059): uploaded now, attached by the create request. */
+  stageImages: (kind: StagedImageKind, files: File[]) => data<{ items: StagedImage[] }>(adminApi.post(`${C}/uploads`, form(files), { params: { kind } })).then((r) => r.items),
+  /** Best effort: a pending image the form no longer needs (the server sweeps the rest after 24 h). */
+  discardStaged: (id: string) => adminApi.delete(`${C}/uploads/${id}`).then(() => undefined, () => undefined),
+
+  saveCategory: (body: Partial<Category> & { imageId?: string }, id?: string) =>
     data<Category>(id ? adminApi.patch(`${C}/categories/${id}`, body) : adminApi.post(`${C}/categories`, body)),
   deleteCategory: (id: string) => adminApi.delete(`${C}/categories/${id}`),
   uploadCategoryImage: (id: string, file: File) => data<Category>(adminApi.post(`${C}/categories/${id}/image`, form([file]))),
 
   brands: () => data<{ items: Brand[] }>(adminApi.get(`${C}/brands`)).then((r) => r.items),
-  saveBrand: (body: Partial<Brand>, id?: string) => data<Brand>(id ? adminApi.patch(`${C}/brands/${id}`, body) : adminApi.post(`${C}/brands`, body)),
+  saveBrand: (body: Partial<Brand> & { imageId?: string }, id?: string) => data<Brand>(id ? adminApi.patch(`${C}/brands/${id}`, body) : adminApi.post(`${C}/brands`, body)),
   deleteBrand: (id: string) => adminApi.delete(`${C}/brands/${id}`),
   uploadBrandLogo: (id: string, file: File) => data<Brand>(adminApi.post(`${C}/brands/${id}/logo`, form([file]))),
 
@@ -68,14 +73,14 @@ export const catalog = {
   deleteValue: (id: string) => adminApi.delete(`${C}/attributes/values/${id}`),
 
   notes: () => data<{ items: Note[] }>(adminApi.get(`${C}/notes`)).then((r) => r.items),
-  saveNote: (body: Partial<Note>, id?: string) => data<Note>(id ? adminApi.patch(`${C}/notes/${id}`, body) : adminApi.post(`${C}/notes`, body)),
+  saveNote: (body: Partial<Note> & { imageId?: string }, id?: string) => data<Note>(id ? adminApi.patch(`${C}/notes/${id}`, body) : adminApi.post(`${C}/notes`, body)),
   deleteNote: (id: string) => adminApi.delete(`${C}/notes/${id}`),
   uploadNoteImage: (id: string, file: File) => data<Note>(adminApi.post(`${C}/notes/${id}/image`, form([file]))),
   removeNoteImage: (id: string) => data<Note>(adminApi.delete(`${C}/notes/${id}/image`)),
 
   products: (params: Record<string, string | number | undefined>) => data<Paged<ProductRow>>(adminApi.get(`${C}/products`, { params })),
   product: (id: string) => data<ProductDetail>(adminApi.get(`${C}/products/${id}`)),
-  saveProduct: (body: ProductInput, id?: string) =>
+  saveProduct: (body: ProductInput & { images?: { id: string; altFr: string | null; altAr: string | null }[] }, id?: string) =>
     data<ProductDetail>(id ? adminApi.put(`${C}/products/${id}`, body) : adminApi.post(`${C}/products`, body)),
   deleteProduct: (id: string) => adminApi.delete(`${C}/products/${id}`),
   bulk: (ids: string[], action: string) => data<{ updated: number }>(adminApi.post(`${C}/products/bulk`, { ids, action })),

@@ -3,6 +3,7 @@ import { createApp } from "../../app.js";
 import { prisma } from "../../lib/prisma.js";
 import { resetDb } from "../../test/db.js";
 import { loginAs, type Session } from "../../test/admin-session.js";
+import { sweepPendingImages } from "./pending-images.js";
 
 const app = createApp();
 let s: Session;
@@ -205,5 +206,97 @@ describe("notes and attributes for the admin tables (D-056)", () => {
     const items = (await s.get("/api/v1/admin/catalog/attributes").expect(200)).body.items;
     expect(items.find((a: { id: string }) => a.id === attrId)).toMatchObject({ productCount: 2 });
     await s.del(`/api/v1/admin/catalog/attributes/${attrId}`).expect(409);
+  });
+});
+
+describe("images added before the first save (D-059)", () => {
+  const U = "/api/v1/admin/catalog/uploads";
+  const stage = (who: Session, kind: string, ...names: string[]) => {
+    let req = who.agent.post(`${U}?kind=${kind}`).set("X-CSRF-Token", who.csrf);
+    for (const n of names) req = req.attach("images", PNG, { filename: n, contentType: "image/png" });
+    return req;
+  };
+  const ids = (res: { body: { items: { id: string }[] } }) => res.body.items.map((i) => i.id);
+  // Each product in these tests is a new one: no shared barcode to collide on.
+  const bare = (over: Record<string, unknown>) => product({ variants: [{ concentration: "EDP", size: 50, priceDa: 4000, stock: 0, barcodes: [] }], ...over });
+
+  it("creates a product with its photos in the form's order, keeping alt text", async () => {
+    const [a, b] = ids(await stage(s, "product", "a.png", "b.png").expect(201));
+    expect(await prisma.pendingImage.count()).toBe(2);
+    const p = (await s.post("/api/v1/admin/catalog/products", product({ images: [{ id: b, altFr: "Flacon de face", altAr: "القارورة" }, { id: a }] })).expect(201)).body;
+    expect(p.images).toHaveLength(2);
+    expect(p.images[0]).toMatchObject({ sort: 0, altFr: "Flacon de face", altAr: "القارورة", width: 1, height: 1 });
+    expect(p.images[1]).toMatchObject({ sort: 1, altFr: "Khamrah", altAr: null });
+    expect(p.images[0].url).toMatch(/^\/uploads\/products\/new\/.+\.png$/);
+    // Attached means no longer pending: the same ids cannot be attached again.
+    expect(await prisma.pendingImage.count()).toBe(0);
+    await s.post("/api/v1/admin/catalog/products", bare({ nameFr: "Copie", images: [{ id: a }] })).expect(400);
+    expect(await prisma.auditLog.findFirst({ where: { action: "product.create", entityId: p.id } })).toMatchObject({ diff: { images: 2 } });
+  });
+
+  it("creates a product without photos as before", async () => {
+    const p = (await s.post("/api/v1/admin/catalog/products", product()).expect(201)).body;
+    expect(p.images).toEqual([]);
+  });
+
+  it("refuses an image from another account, of another kind, already attached or unknown, and creates nothing", async () => {
+    const other = await loginAs(app, "SUPER_ADMIN");
+    const [foreign] = ids(await stage(other, "product", "x.png").expect(201));
+    const [noteImg] = ids(await stage(s, "note", "n.png").expect(201));
+    const existing = (await s.post("/api/v1/admin/catalog/products", bare({ nameFr: "Base" })).expect(201)).body;
+    const attached = ids(await s.agent.post(`/api/v1/admin/catalog/products/${existing.id}/images`).set("X-CSRF-Token", s.csrf)
+      .attach("images", PNG, { filename: "p.png", contentType: "image/png" }).expect(201));
+    const before = await prisma.product.count();
+
+    for (const id of [foreign, noteImg, attached[0], "nope"]) {
+      const res = await s.post("/api/v1/admin/catalog/products", bare({ nameFr: "Refusé", images: [{ id }] })).expect(400);
+      expect(res.body.error.message).toMatch(/déjà utilisée/);
+    }
+    // The same id twice in one request is refused as well.
+    const [mine] = ids(await stage(s, "product", "m.png").expect(201));
+    await s.post("/api/v1/admin/catalog/products", bare({ nameFr: "Double", images: [{ id: mine }, { id: mine }] })).expect(400);
+
+    expect(await prisma.product.count()).toBe(before);
+    // A refused create rolls back: the pending images are still there to retry with.
+    expect(await prisma.pendingImage.count({ where: { id: { in: [foreign!, noteImg!, mine!] } } })).toBe(3);
+    await s.post("/api/v1/admin/catalog/categories", { nameFr: "Gourmands", nameAr: "حلوة", imageId: noteImg }).expect(400);
+  });
+
+  it("creates a category, a brand and a note with their picture", async () => {
+    const [c] = ids(await stage(s, "category", "c.png", "ignored.png").expect(201));
+    expect(await prisma.pendingImage.count()).toBe(1);
+    const cat = (await s.post("/api/v1/admin/catalog/categories", { nameFr: "Boisés", nameAr: "خشبي", imageId: c }).expect(201)).body;
+    expect(cat.imageUrl).toMatch(/^\/uploads\/categories\/.+\.png$/);
+
+    const [b] = ids(await stage(s, "brand", "b.png").expect(201));
+    const brand = (await s.post("/api/v1/admin/catalog/brands", { name: "Afnan", imageId: b }).expect(201)).body;
+    expect(brand.logoUrl).toMatch(/^\/uploads\/brands\/.+\.png$/);
+
+    const [n] = ids(await stage(s, "note", "n.png").expect(201));
+    const note = (await s.post("/api/v1/admin/catalog/notes", { nameFr: "Vanille", nameAr: "فانيليا", imageId: n }).expect(201)).body;
+    expect(note.imageUrl).toMatch(/^\/uploads\/notes\/.+\.png$/);
+
+    const plain = (await s.post("/api/v1/admin/catalog/notes", { nameFr: "Musc", nameAr: "مسك" }).expect(201)).body;
+    expect(plain.imageUrl).toBeNull();
+    expect(await prisma.pendingImage.count()).toBe(0);
+  });
+
+  it("validates the upload and lets only the uploader discard it", async () => {
+    await stage(s, "logo", "a.png").expect(400);
+    await s.agent.post(`${U}?kind=product`).set("X-CSRF-Token", s.csrf)
+      .attach("images", Buffer.from("<?php echo 1; ?>"), { filename: "x.png", contentType: "image/png" }).expect(400);
+    const [id] = ids(await stage(s, "product", "a.png").expect(201));
+    const other = await loginAs(app, "SUPER_ADMIN");
+    await other.del(`${U}/${id}`).expect(404);
+    await s.del(`${U}/${id}`).expect(204);
+    await s.del(`${U}/${id}`).expect(404);
+    expect(await prisma.auditLog.count({ where: { action: { in: ["catalog.image.stage", "catalog.image.discard"] } } })).toBe(2);
+  });
+
+  it("sweeps images left pending for more than 24 hours", async () => {
+    const [old, fresh] = ids(await stage(s, "product", "old.png", "fresh.png").expect(201));
+    await prisma.pendingImage.update({ where: { id: old! }, data: { createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) } });
+    expect(await sweepPendingImages()).toBe(1);
+    expect((await prisma.pendingImage.findMany()).map((r) => r.id)).toEqual([fresh]);
   });
 });

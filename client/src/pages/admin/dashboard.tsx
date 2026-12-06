@@ -3,7 +3,7 @@ import { Form, Link, useNavigation } from "react-router";
 import { Trans } from "react-i18next";
 import type { Route } from "./+types/dashboard";
 import { catalog, dashboard, orders } from "~/services/admin";
-import { Button, Num, PageHeader, Panel, cx } from "~/components/admin/ui";
+import { Button, Num, PageHeader, Panel, cx, NUM_COL } from "~/components/admin/ui";
 import { AdminIcon } from "~/components/admin/icons";
 import { IN_FLIGHT } from "~/components/admin/labels";
 import { useAdminI18n, useLabels } from "~/components/admin/i18n";
@@ -272,8 +272,8 @@ function TopProducts({ items }: { items: DashboardStats["topProducts"] }) {
       <thead>
         <tr className="border-trait border-b">
           <th scope="col" className={cx(TH, "text-start")}>{t("dashboard.product")}</th>
-          <th scope="col" className={cx(TH, "ps-2 text-end sm:w-20")}>{t("dashboard.units")}</th>
-          <th scope="col" className={cx(TH, "ps-3 text-end sm:w-32")}>{t("dashboard.amount")}</th>
+          <th scope="col" className={cx(TH, NUM_COL, "ps-2 sm:w-20")}>{t("dashboard.units")}</th>
+          <th scope="col" className={cx(TH, NUM_COL, "ps-3 sm:w-32")}>{t("dashboard.amount")}</th>
         </tr>
       </thead>
       <tbody className="divide-trait divide-y">
@@ -286,8 +286,8 @@ function TopProducts({ items }: { items: DashboardStats["topProducts"] }) {
                 <span className="bg-accent block h-1 rounded-full" style={{ width: `${(p.units / max) * 100}%` }} />
               </span>
             </td>
-            <td className="num py-2 text-end font-semibold">{p.units}</td>
-            <td className="py-2 ps-3 text-end whitespace-nowrap"><Num>{fmt.money(p.amountDa)}</Num></td>
+            <td className={cx(NUM_COL, "num py-2 font-semibold")}>{p.units}</td>
+            <td className={cx(NUM_COL, "py-2 ps-3")}><Num>{fmt.money(p.amountDa)}</Num></td>
           </tr>
         ))}
       </tbody>
@@ -343,12 +343,12 @@ function Wilayas({ rows }: { rows: NonNullable<DashboardStats["web"]>["wilayas"]
           <thead>
             <tr className="border-trait border-b">
               <th scope="col" className={cx(TH, "text-start")}>{t("dashboard.wilaya")}</th>
-              <th scope="col" className={cx(TH, "text-end")}>{t("dashboard.ordersCol")}</th>
-              <th scope="col" className={cx(TH, "text-end")}>{t("dashboard.cancelled")}</th>
-              <th scope="col" className={cx(TH, "text-end")}>{t("dashboard.delivered")}</th>
-              <th scope="col" className={cx(TH, "text-end")}>{t("dashboard.returns")}</th>
-              <th scope="col" className={cx(TH, "text-end")}>{t("dashboard.returnRate")}</th>
-              <th scope="col" className={cx(TH, "text-end")}>{t("dashboard.cashed")}</th>
+              <th scope="col" className={cx(TH, NUM_COL)}>{t("dashboard.ordersCol")}</th>
+              <th scope="col" className={cx(TH, NUM_COL)}>{t("dashboard.cancelled")}</th>
+              <th scope="col" className={cx(TH, NUM_COL)}>{t("dashboard.delivered")}</th>
+              <th scope="col" className={cx(TH, NUM_COL)}>{t("dashboard.returns")}</th>
+              <th scope="col" className={cx(TH, NUM_COL)}>{t("dashboard.returnRate")}</th>
+              <th scope="col" className={cx(TH, NUM_COL)}>{t("dashboard.cashed")}</th>
             </tr>
           </thead>
           <tbody className="divide-trait divide-y">
@@ -358,12 +358,12 @@ function Wilayas({ rows }: { rows: NonNullable<DashboardStats["web"]>["wilayas"]
                   <span className="text-encre-2 num me-2 font-normal">{String(w.code).padStart(2, "0")}</span>
                   {pick(w.name, w.nameAr)}
                 </th>
-                <td className="num py-2 text-end">{w.orders}</td>
-                <td className="num py-2 text-end">{w.cancelled}</td>
-                <td className="num py-2 text-end">{w.delivered}</td>
-                <td className="num py-2 text-end">{w.returned}</td>
-                <td className={cx("py-2 text-end", (w.returnRate ?? 0) >= 30 && "text-alerte font-semibold")}><Num>{fmt.percent(w.returnRate)}</Num></td>
-                <td className="py-2 text-end"><Num>{fmt.money(w.deliveredDa)}</Num></td>
+                <td className={cx(NUM_COL, "num py-2")}>{w.orders}</td>
+                <td className={cx(NUM_COL, "num py-2")}>{w.cancelled}</td>
+                <td className={cx(NUM_COL, "num py-2")}>{w.delivered}</td>
+                <td className={cx(NUM_COL, "num py-2")}>{w.returned}</td>
+                <td className={cx(NUM_COL, "py-2", (w.returnRate ?? 0) >= 30 && "text-alerte font-semibold")}><Num>{fmt.percent(w.returnRate)}</Num></td>
+                <td className={cx(NUM_COL, "py-2")}><Num>{fmt.money(w.deliveredDa)}</Num></td>
               </tr>
             ))}
           </tbody>
@@ -386,16 +386,16 @@ function Sellers({ rows }: { rows: NonNullable<DashboardStats["sellers"]> }) {
       <thead>
         <tr className="border-trait border-b">
           <th scope="col" className={cx(TH, "text-start")}>{t("dashboard.seller")}</th>
-          <th scope="col" className={cx(TH, "text-end")}>{t("dashboard.tickets")}</th>
-          <th scope="col" className={cx(TH, "text-end")}>{t("dashboard.amount")}</th>
+          <th scope="col" className={cx(TH, NUM_COL)}>{t("dashboard.tickets")}</th>
+          <th scope="col" className={cx(TH, NUM_COL)}>{t("dashboard.amount")}</th>
         </tr>
       </thead>
       <tbody className="divide-trait divide-y">
         {rows.map((s, i) => (
           <tr key={s.name ?? `deleted-${i}`}>
             <th scope="row" className="py-2 text-start font-semibold">{s.name ?? t("dashboard.deletedAccount")}</th>
-            <td className="num py-2 text-end">{s.count}</td>
-            <td className="py-2 text-end"><Num>{fmt.money(s.amountDa)}</Num></td>
+            <td className={cx(NUM_COL, "num py-2")}>{s.count}</td>
+            <td className={cx(NUM_COL, "py-2")}><Num>{fmt.money(s.amountDa)}</Num></td>
           </tr>
         ))}
       </tbody>

@@ -145,6 +145,7 @@ model User {
   statusEvents   OrderStatusEvent[]
   stockMovements StockMovement[]
   blacklisted    PhoneBlacklist[]
+  pendingImages  PendingImage[]
 
   @@map("users")
 }
@@ -348,6 +349,35 @@ model Note {
   products ProductNote[]
 
   @@map("notes")
+}
+
+/// What a pending upload is for: it can only be attached to that kind of entity.
+enum UploadKind {
+  PRODUCT
+  CATEGORY
+  BRAND
+  NOTE
+}
+
+/// An image uploaded from a create form before its entity exists (D-059). The first save of the
+/// product, category, brand or note consumes it (row deleted, image attached) in one transaction,
+/// so an id can be attached once only. Rows left unattached are swept with their files after 24 h.
+model PendingImage {
+  id           String     @id @default(cuid())
+  kind         UploadKind
+  /// The account that uploaded it: only that account can attach or discard it.
+  uploadedById String
+  publicId     String?
+  url          String
+  width        Int
+  height       Int
+  createdAt    DateTime   @default(now())
+
+  uploadedBy User @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+
+  @@index([uploadedById, kind])
+  @@index([createdAt])
+  @@map("pending_images")
 }
 
 model ProductNote {

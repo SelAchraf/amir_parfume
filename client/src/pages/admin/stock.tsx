@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Form, Link, useNavigation, useRevalidator, useSearchParams } from "react-router";
 import type { Route } from "./+types/stock";
 import { catalog, stock, toApiError } from "~/services/admin";
-import { Badge, Button, EmptyState, ErrorNote, Field, Input, Num, PageHeader, Select, Sheet, cx, useToast, buttonClass, SheetCancel } from "~/components/admin/ui";
+import { Badge, Button, EmptyState, ErrorNote, Field, Input, Num, PageHeader, Select, Sheet, cx, useToast, buttonClass, SheetCancel, NUM_COL, tabBarClass, tabClass } from "~/components/admin/ui";
 import { adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import type { StockMovement, StockReason, StockRow } from "~/types/admin";
 import { useCan } from "./layout";
@@ -59,7 +59,7 @@ export default function Stock({ loaderData }: Route.ComponentProps) {
         }
       />
 
-      <nav aria-label={t("stock.filter")} className="border-trait mb-4 flex gap-1 overflow-x-auto border-b">
+      <nav aria-label={t("stock.filter")} className={cx(tabBarClass, "mb-4")}>
         {TABS.map((k) => {
           const n = k === "all" ? list.counts.all : k === "low" ? list.counts.low : k === "out" ? list.counts.out : null;
           return (
@@ -68,7 +68,7 @@ export default function Stock({ loaderData }: Route.ComponentProps) {
               type="button"
               aria-current={filter === k ? "page" : undefined}
               onClick={() => setParam("filter", k === "all" ? "" : k)}
-              className={cx("-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap", filter === k ? "border-accent text-encre font-semibold" : "text-encre-2 hover:text-encre border-transparent")}
+              className={tabClass(filter === k)}
             >
               {t(`stock.tab.${k}`)} {n !== null && <span className={cx("num text-xs", k !== "all" && n > 0 ? "text-alerte font-semibold" : "text-encre-2")}>{n}</span>}
             </button>
@@ -107,10 +107,10 @@ export default function Stock({ loaderData }: Route.ComponentProps) {
               <tr>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("order.items.product")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("stock.col.sku")}</th>
-                <th className="px-3 py-2.5 text-end font-semibold">{t("stock.col.stock")}</th>
-                <th className="px-3 py-2.5 text-end font-semibold">{t("stock.col.reserved")}</th>
-                <th className="px-3 py-2.5 text-end font-semibold">{t("stock.col.available")}</th>
-                <th className="px-3 py-2.5 text-end font-semibold">{t("stock.col.threshold")}</th>
+                <th className={cx(NUM_COL, "px-3 py-2.5 font-semibold")}>{t("stock.col.stock")}</th>
+                <th className={cx(NUM_COL, "px-3 py-2.5 font-semibold")}>{t("stock.col.reserved")}</th>
+                <th className={cx(NUM_COL, "px-3 py-2.5 font-semibold")}>{t("stock.col.available")}</th>
+                <th className={cx(NUM_COL, "px-3 py-2.5 font-semibold")}>{t("stock.col.threshold")}</th>
                 <th className="px-3 py-2.5"><span className="sr-only">{t("stock.col.actions")}</span></th>
               </tr>
             </thead>
@@ -129,13 +129,15 @@ export default function Stock({ loaderData }: Route.ComponentProps) {
                     {v.sku}
                     {v.barcodes[0] && <span className="block">{v.barcodes[0].code}{v.barcodes.length > 1 ? ` +${v.barcodes.length - 1}` : ""}</span>}
                   </td>
-                  <td className="num px-3 py-2 text-end">{v.stock}</td>
-                  <td className="num text-encre-2 px-3 py-2 text-end">{v.reserved || "—"}</td>
-                  <td className={cx("num px-3 py-2 text-end font-semibold", v.low && "text-alerte")}>{v.available}</td>
-                  <td className="num text-encre-2 px-3 py-2 text-end">{v.lowStockThreshold}</td>
-                  <td className="px-3 py-2 text-end whitespace-nowrap">
-                    {writable && <Button size="sm" onClick={() => setAdjusting(v)}>{t("stock.adjust")}</Button>}
-                    <Button size="sm" variant="ghost" onClick={() => setHistory({ row: v })}>{t("order.timeline.title")}</Button>
+                  <td className={cx(NUM_COL, "num px-3 py-2")}>{v.stock}</td>
+                  <td className={cx(NUM_COL, "num text-encre-2 px-3 py-2")}>{v.reserved || "—"}</td>
+                  <td className={cx(NUM_COL, "num px-3 py-2 font-semibold", v.low && "text-alerte")}>{v.available}</td>
+                  <td className={cx(NUM_COL, "num text-encre-2 px-3 py-2")}>{v.lowStockThreshold}</td>
+                  <td className="px-3 py-2">
+                    <div className="flex justify-end gap-2">
+                      {writable && <Button size="sm" onClick={() => setAdjusting(v)}>{t("stock.adjust")}</Button>}
+                      <Button size="sm" variant="ghost" onClick={() => setHistory({ row: v })}>{t("order.timeline.title")}</Button>
+                    </div>
                   </td>
                 </tr>
               ))}

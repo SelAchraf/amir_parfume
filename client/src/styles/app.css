@@ -145,6 +145,20 @@
   a {
     text-underline-offset: 0.22em;
   }
+  /* Everything that acts as a button shows the hand, so new buttons get it without a class.
+     Labels that open a file picker count too. Disabled ones say no (the btn-* utilities and
+     the admin Button's `disabled:` / `aria-disabled:` classes sit in later layers and agree). */
+  button,
+  [role="button"],
+  summary,
+  label:has(> input[type="file"]) {
+    cursor: pointer;
+  }
+  button:disabled,
+  button[aria-disabled="true"],
+  [role="button"][aria-disabled="true"] {
+    cursor: not-allowed;
+  }
 }
 
 /* Admin surface (D-052): cream ground, plum ink, rose focus ring (7.2:1 on nacre). */
