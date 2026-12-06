@@ -36,6 +36,16 @@ export const useStoredAdminLocale = (): AdminLocale => useSyncExternalStore(noSu
 
 let instance: i18n | null = null;
 
+// Dev only: the dictionary is cached in `instance`, and the screens keep the instance they started with,
+// so hot-swapping after an edit to fr.json / ar.json (Vite reports it as an update of this module) would
+// show new keys against the old file (raw keys on screen). Reload the page instead.
+if (import.meta.hot) {
+  const ownFiles = /\/components\/admin\/i18n\/(index\.tsx|fr\.json|ar\.json)/;
+  import.meta.hot.on("vite:beforeUpdate", ({ updates }) => {
+    if (updates.some((u) => ownFiles.test(u.path) || ownFiles.test(u.acceptedPath))) location.reload();
+  });
+}
+
 /** Loads `locale`'s dictionary (once) and makes it the active language. Called by the admin loaders. */
 export async function loadAdminI18n(locale: AdminLocale = readAdminLocale()): Promise<i18n> {
   if (!instance) {

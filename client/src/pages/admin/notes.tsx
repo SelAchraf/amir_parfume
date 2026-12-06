@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRevalidator } from "react-router";
 import type { Route } from "./+types/notes";
 import { catalog, toApiError } from "~/services/admin";
@@ -8,6 +8,7 @@ import { Button, EmptyState, ErrorNote, Field, Input, PageHeader, Sheet, cx, use
 import { ROW, ROW_OPEN, RowActions, TABLE, TH, Thumb } from "~/components/admin/catalog-table";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
+import { ImageDropTarget, ImageDropzone } from "~/components/admin/image-dropzone";
 import { useCan } from "./layout";
 
 export const meta: Route.MetaFunction = () => adminTitle("notes.title");
@@ -34,7 +35,7 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
   const { dirty } = useDirty(names(opened), names(editing));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
   const open = (d: Draft) => { setError(null); setOpened(d); setEditing(d); };
   const set = (patch: Draft) => setEditing((d) => ({ ...d, ...patch }));
 
@@ -68,6 +69,7 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
   /** `null` removes the picture; a cancelled file picker (`undefined`) does nothing. */
   const image = async (file: File | null | undefined) => {
     if (!editing?.id || file === undefined) return;
+    setUploading(true);
     try {
       const updated = file ? await catalog.uploadNoteImage(editing.id, file) : await catalog.removeNoteImage(editing.id);
       // The picture is saved at once, so it is part of the baseline, not a pending change.
@@ -77,7 +79,7 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
     } catch (err) {
       toast("error", toApiError(err).message);
     } finally {
-      if (fileRef.current) fileRef.current.value = "";
+      setUploading(false);
     }
   };
   const remove = async (n: Draft & { id: string }) => {
@@ -160,19 +162,24 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
             </div>
             <div className="grid gap-2">
               <span className="text-[13px] font-semibold">{t("notes.image")}</span>
-              {editing.id ? (
-                <div className="flex flex-wrap items-center gap-4">
-                  <span className="bg-poudre size-20 overflow-hidden rounded-xs">
-                    {editing.imageUrl && <img src={imageUrl(editing.imageUrl, 160)} alt="" width={80} height={80} className="size-full object-cover" />}
-                  </span>
-                  <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" hidden onChange={(e) => image(e.target.files?.[0])} />
-                  <Button size="sm" onClick={() => fileRef.current?.click()}>{editing.imageUrl ? t("common.replace") : t("notes.addImage")}</Button>
-                  {editing.imageUrl && <Button size="sm" variant="ghost" className="hover:text-alerte" onClick={() => image(null)}>{t("notes.removeImage")}</Button>}
-                </div>
-              ) : (
+              {!editing.id ? (
                 <p className="text-encre-2 text-sm">{t("notes.imageAfterCreate")}</p>
+              ) : editing.imageUrl ? (
+                <ImageDropTarget busy={uploading} disabled={!writable} onFiles={([f]) => void image(f)}>
+                  {(pick) => (
+                    <div className="flex flex-wrap items-center gap-4">
+                      <span className="bg-poudre size-20 overflow-hidden rounded-xs">
+                        <img src={imageUrl(editing.imageUrl ?? "", 160)} alt="" width={80} height={80} className="size-full object-cover" />
+                      </span>
+                      <Button size="sm" busy={uploading} onClick={pick}>{t("common.replace")}</Button>
+                      <Button size="sm" variant="ghost" className="hover:text-alerte" disabled={uploading} onClick={() => void image(null)}>{t("notes.removeImage")}</Button>
+                      <p className="text-encre-2 basis-full text-xs">{t("images.dropToReplace")} {t("notes.imageHint")}</p>
+                    </div>
+                  )}
+                </ImageDropTarget>
+              ) : (
+                <ImageDropzone busy={uploading} disabled={!writable} onFiles={([f]) => void image(f)} hint={t("notes.imageHint")} />
               )}
-              <p className="text-encre-2 text-xs">{t("notes.imageHint")}</p>
             </div>
           </fieldset>
         )}

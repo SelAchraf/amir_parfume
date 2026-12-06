@@ -1,18 +1,17 @@
-import { useRef, useState, type DragEvent } from "react";
+import { useState } from "react";
 import { catalog, toApiError } from "~/services/admin";
 import type { ProductImage } from "~/types/admin";
 import { Button, Input, cx, useConfirm, useToast } from "./ui";
 import { useAdminI18n } from "./i18n";
+import { ImageDropzone } from "./image-dropzone";
 
 /** Upload (multi-file, drag & drop), reorder (drag or arrow buttons), alt text, delete. First image = cover. */
 export function ImageManager({ productId, images, onChange, disabled }: { productId: string; images: ProductImage[]; onChange: (imgs: ProductImage[]) => void; disabled?: boolean }) {
   const toast = useToast();
   const confirm = useConfirm();
   const { t } = useAdminI18n();
-  const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
-  const [dropActive, setDropActive] = useState(false);
 
   const upload = async (files: File[]) => {
     if (!files.length) return;
@@ -24,7 +23,6 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
       toast("error", toApiError(err).message);
     } finally {
       setBusy(false);
-      if (fileRef.current) fileRef.current.value = "";
     }
   };
 
@@ -72,12 +70,6 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
     }
   };
 
-  const onZoneDrop = (e: DragEvent) => {
-    e.preventDefault();
-    setDropActive(false);
-    if (e.dataTransfer.files.length) void upload([...e.dataTransfer.files]);
-  };
-
   return (
     <div className="grid gap-4">
       {images.length > 0 && (
@@ -89,7 +81,7 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
               onDragStart={() => setDragId(img.id)}
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => onDropOn(img.id)}
-              className={cx("border-trait bg-nacre grid gap-2 rounded-xs border p-2", dragId === img.id && "opacity-50")}
+              className={cx("border-trait bg-nacre grid grid-cols-1 gap-2 rounded-xs border p-2", dragId === img.id && "opacity-50")}
             >
               <div className="bg-poudre relative aspect-[4/5] overflow-hidden rounded-xs">
                 <img src={img.url} alt={img.altFr ?? ""} className="size-full object-contain" loading="lazy" />
@@ -109,19 +101,7 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
           ))}
         </ol>
       )}
-      {!disabled && (
-        <div
-          onDragOver={(e) => { e.preventDefault(); setDropActive(true); }}
-          onDragLeave={() => setDropActive(false)}
-          onDrop={onZoneDrop}
-          className={cx("border-trait-fort grid justify-items-start gap-2 rounded-xs border border-dashed px-5 py-6 text-sm", dropActive && "border-accent bg-accent-fond")}
-        >
-          <p className="font-semibold">{t("images.drop")}</p>
-          <p className="text-encre-2 text-xs">{t("images.rules")}</p>
-          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden onChange={(e) => upload([...(e.target.files ?? [])])} />
-          <Button size="sm" busy={busy} onClick={() => fileRef.current?.click()}>{t("images.choose")}</Button>
-        </div>
-      )}
+      {!disabled && <ImageDropzone multiple busy={busy} onFiles={(files) => void upload(files)} hint={t("images.hint")} />}
     </div>
   );
 }

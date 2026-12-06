@@ -6,6 +6,7 @@ import { Badge, Button, ErrorNote, PageHeader, Panel, useToast } from "~/compone
 import type { ImportReport } from "~/types/admin";
 import { Trans } from "react-i18next";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
+import { ImageDropzone } from "~/components/admin/image-dropzone";
 
 export const meta: Route.MetaFunction = () => adminTitle("import.title");
 
@@ -76,18 +77,17 @@ export default function StockImport({ loaderData }: Route.ComponentProps) {
 
         <Panel title={t("import.step2")}>
           <div className="grid gap-4">
-            <label className="grid gap-1.5 text-sm">
-              <span className="text-[13px] font-semibold">{t("import.file")}</span>
-              <input
-                type="file"
-                accept=".csv,text/csv"
-                onChange={(e) => {
-                  setFile(e.target.files?.[0] ?? null);
-                  setReport(null);
-                }}
-                className="file:border-trait-fort file:bg-nacre file:text-encre text-sm file:me-3 file:h-10 file:rounded-xs file:border file:px-4 file:font-semibold"
-              />
-            </label>
+            <ImageDropzone
+              accept=".csv,text/csv"
+              icon="document"
+              busy={!!busy}
+              title={file ? file.name : t("import.drop")}
+              rules={file ? t("import.dropAgain") : <Trans t={t} i18nKey="import.fileRules" components={[<bdi dir="ltr" className="num" />]} />}
+              onFiles={([f]) => {
+                setFile(f ?? null);
+                setReport(null);
+              }}
+            />
             {error && <ErrorNote>{error}</ErrorNote>}
             <div className="flex flex-wrap gap-2">
               <Button busy={busy === "check"} disabled={!file || !!busy} onClick={() => run(true)}>{t("import.check")}</Button>

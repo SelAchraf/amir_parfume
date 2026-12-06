@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useRevalidator } from "react-router";
 import type { Route } from "./+types/categories";
 import { catalog, toApiError } from "~/services/admin";
@@ -7,6 +7,7 @@ import { imageUrl } from "~/lib/image";
 import { Badge, Button, Check, Counter, EmptyState, ErrorNote, Field, Input, PageHeader, Sheet, Textarea, cx, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
+import { ImageDropTarget, ImageDropzone } from "~/components/admin/image-dropzone";
 import { ROW, ROW_OPEN, RowActions, TABLE, TH, Thumb } from "~/components/admin/catalog-table";
 import { useCan } from "./layout";
 
@@ -33,7 +34,7 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
   const open = (d: Draft) => { setError(null); setOpened(d); setEditing(d); };
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
   const set = (patch: Draft) => setEditing((d) => ({ ...d, ...patch }));
 
   const save = async () => {
@@ -55,6 +56,7 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
   };
   const upload = async (file: File | undefined) => {
     if (!file || !editing?.id) return;
+    setUploading(true);
     try {
       const updated = await catalog.uploadCategoryImage(editing.id, file);
       // The image is saved at once, so it is part of the baseline, not a pending change.
@@ -63,6 +65,8 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
       revalidator.revalidate();
     } catch (err) {
       toast("error", toApiError(err).message);
+    } finally {
+      setUploading(false);
     }
   };
   const remove = async (c: Category) => {
@@ -156,11 +160,19 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
             {editing.id && (
               <div className="grid gap-2">
                 <span className="text-[13px] font-semibold">{t("categories.image")}</span>
-                <div className="flex items-center gap-4">
-                  <span className="bg-poudre size-20 overflow-hidden rounded-xs">{editing.imageUrl && <img src={imageUrl(editing.imageUrl, 160)} alt="" width={80} height={80} className="size-full object-cover" />}</span>
-                  <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" hidden onChange={(e) => upload(e.target.files?.[0])} />
-                  <Button size="sm" onClick={() => fileRef.current?.click()}>{editing.imageUrl ? t("common.replace") : t("categories.addImage")}</Button>
-                </div>
+                {editing.imageUrl ? (
+                  <ImageDropTarget busy={uploading} disabled={!writable} onFiles={([f]) => void upload(f)}>
+                    {(pick) => (
+                      <div className="flex flex-wrap items-center gap-4">
+                        <span className="bg-poudre size-20 overflow-hidden rounded-xs"><img src={imageUrl(editing.imageUrl ?? "", 160)} alt="" width={80} height={80} className="size-full object-cover" /></span>
+                        <Button size="sm" busy={uploading} onClick={pick}>{t("common.replace")}</Button>
+                        <p className="text-encre-2 basis-full text-xs">{t("images.dropToReplace")}</p>
+                      </div>
+                    )}
+                  </ImageDropTarget>
+                ) : (
+                  <ImageDropzone busy={uploading} disabled={!writable} onFiles={([f]) => void upload(f)} />
+                )}
               </div>
             )}
             <details className="border-trait rounded-xs border px-4 py-3">

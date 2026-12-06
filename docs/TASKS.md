@@ -131,3 +131,11 @@
 - [x] **Phase 6:** modals close on an outside click and Escape (top layer only, focus back to the opener), with « Abandonner les modifications ? » for unsaved input and no close while saving; every `window.confirm` replaced by the same dialog. Call queue page removed, its call bar, WhatsApp, callback badge and number history moved to the order page (D-057). Manual discount at the till, DA or %, new `pos:discount` (D-058). Product edit in five section tabs synced with `?section=`. Products list prices and stock aligned at the end
 - [ ] **Owner:** review Phase 6 on `pnpm dev` (restart `pnpm dev` first, see PROGRESS): open and close a few sheets (click outside, Escape, change a field then close); an order « Nouvelle » (call button, WhatsApp, « À rappeler »); the banner link; a till sale with « Remise » in DA then in %, its ticket and « Ventes du jour »; a product's sections (break a size price, save); the products list in FR and AR. Decide whether vendeurs keep `pos:discount` or get a cap (D-058)
 
+
+## Admin: shared image dropzone ✅ (awaiting owner review)
+- [x] `ImageDropzone` + `ImageDropTarget` (`components/admin/image-dropzone.tsx`): whole box is the button, drag highlight, type filter, busy/disabled, FR/AR copy
+- [x] Used for product photos, note image, brand logo, category image (drop on the preview replaces) and the stock import CSV
+- [ ] **Owner:** on `pnpm dev`, drag a few photos onto a product's « Photos » tab, then a logo onto a brand, then an image onto an existing category image to replace it; try Tab + Enter on the zone; check the same in « العربية »
+- [ ] **Later (pre-existing):** photo card actions overflow at four columns; ← → move buttons are Unicode arrows, not admin icons
+- [x] Products list: « Modifié » column replaced by « Modifier » / « Supprimer » row actions
+- [ ] **Owner:** on `pnpm dev`, open « Produits », use « Modifier » and « Supprimer » on a row (Annuler first), also in « العربية »

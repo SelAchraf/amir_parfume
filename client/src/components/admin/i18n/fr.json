@@ -323,7 +323,6 @@
     "sizes": "Contenances",
     "price": "Prix",
     "available": "Stock dispo",
-    "modified": "Modifié",
     "badgeNew": "Nouveau",
     "badgeBest": "Best-seller",
     "badgeHome": "Accueil"
@@ -398,9 +397,11 @@
     "altOf": "Texte alternatif de l’image {{n}}",
     "before": "Déplacer avant",
     "after": "Déplacer après",
-    "drop": "Déposez des photos ici",
-    "rules": "JPEG, PNG, WebP ou AVIF · 5 Mo max par image · 12 images max. La première image sert de couverture.",
-    "choose": "Choisir des fichiers"
+    "rules": "JPEG, PNG, WebP ou AVIF, <0>5 Mo</0> maximum.",
+    "dropMany": "Glissez des images ici ou cliquez pour choisir",
+    "dropOne": "Glissez une image ici ou cliquez pour choisir",
+    "hint": "Jusqu’à 12 images. La première image est celle affichée dans le catalogue.",
+    "dropToReplace": "Glissez une autre image ici pour la remplacer."
   },
   "barcode": {
     "placeholder": "Scanner ou saisir",
@@ -419,7 +420,6 @@
     "deleteConfirm": "Supprimer la catégorie « {{name}} » ?",
     "editTitle": "Modifier « {{name}} »",
     "image": "Image de la catégorie",
-    "addImage": "Ajouter une image",
     "inUse": "Utilisée par {{count}} produit(s) : elle ne peut pas être supprimée. Masquez-la plutôt."
   },
   "brands": {
@@ -438,7 +438,6 @@
     "descriptionFr": "Présentation (français)",
     "descriptionAr": "Présentation (arabe)",
     "logo": "Logo officiel",
-    "addLogo": "Ajouter le logo",
     "inUse": "Utilisée par {{count}} produit(s) : elle ne peut pas être supprimée. Masquez-la plutôt."
   },
   "attributes": {
@@ -482,10 +481,9 @@
     "note": "Note",
     "inUse": "Utilisée par {{count}} produit(s) : retirez-la d’abord de ces pyramides.",
     "editTitle": "Modifier « {{name}} »",
-    "addImage": "Ajouter une image",
     "removeImage": "Retirer l’image",
     "imageAfterCreate": "L’image s’ajoute une fois la note créée.",
-    "imageHint": "Visible seulement dans l’administration. JPEG, PNG, WebP ou AVIF, 5 Mo maximum.",
+    "imageHint": "Visible seulement dans l’administration.",
     "empty": "Aucune note",
     "emptyBody": "Ajoutez les notes de vos pyramides : oud, ambre, vanille…"
   },
@@ -770,7 +768,6 @@
     "colStatus": "<0>statut</0> : brouillon (par défaut) ou en ligne · un produit déjà au catalogue est ignoré, jamais écrasé",
     "template": "Télécharger le modèle",
     "step2": "2. Vérifier puis importer",
-    "file": "Fichier CSV (1 Mo maximum)",
     "check": "Vérifier le fichier",
     "runCount": "Importer {{count}} produit(s)",
     "run": "Importer",
@@ -788,7 +785,10 @@
     "newBrand": "Nouvelle marque",
     "wasCreated": "Créé",
     "toCreate": "À créer",
-    "exists": "Déjà présent"
+    "exists": "Déjà présent",
+    "drop": "Glissez le fichier CSV ici ou cliquez pour choisir",
+    "fileRules": "Fichier CSV, <0>1 Mo</0> maximum.",
+    "dropAgain": "Cliquez ou glissez un autre fichier pour le changer."
   },
   "login": {
     "title": "Connexion",

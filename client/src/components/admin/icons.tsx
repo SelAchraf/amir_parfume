@@ -17,6 +17,8 @@ const P = {
   leaf: "M5 19C5 10 10 5 19 5c0 9-5 14-14 14zM5 19l7.5-7.5",
   boxes: "M4 12.5h7v7H4zM13 12.5h7v7h-7zM8.5 4.5h7v8h-7zM6.5 12.5v2M15.5 12.5v2M11 4.5v2",
   truck: "M2.5 6.5h11v9h-11zM13.5 9.5h4l3 3v3h-7zM6.5 18.8a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM17 18.8a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z",
+  // A framed landscape with a « + » at the corner: add a picture. Not directional, never mirrored.
+  "image-plus": "M20.5 12.5v6.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 5 3.5h7.5M3.5 16.5l4.5-4.5 4 4 2.5-2.5 6 6M9 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM18 2.5v6M15 5.5h6",
   document: "M6 3.5h8l4 4v13H6zM14 3.5v4h4M9 12h6M9 15.5h6",
   shop: "M4 10v10h16V10M3 10l2-5h14l2 5zM10 20v-5h4v5",
   "phone-off": `${HANDSET}M17 10.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM14.5 4.5l5 5`,

@@ -1,8 +1,9 @@
 import { Fragment, useState } from "react";
-import { Form, Link, useNavigation, useRevalidator, useSearchParams } from "react-router";
+import { Form, Link, useNavigate, useNavigation, useRevalidator, useSearchParams } from "react-router";
 import type { Route } from "./+types/products";
 import { catalog, toApiError } from "~/services/admin";
-import { Badge, Button, EmptyState, Input, Num, PageHeader, Select, useToast, cx, buttonClass } from "~/components/admin/ui";
+import { Badge, Button, EmptyState, Input, Num, PageHeader, Select, useConfirm, useToast, cx, buttonClass } from "~/components/admin/ui";
+import { RowActions } from "~/components/admin/catalog-table";
 import { GENDER_KEYS, PRODUCT_STATUS_KEYS, adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import type { ProductRow } from "~/types/admin";
 import { useCan } from "./layout";
@@ -40,6 +41,8 @@ export default function Products({ loaderData }: Route.ComponentProps) {
   const [params, setParams] = useSearchParams();
   const can = useCan();
   const toast = useToast();
+  const confirm = useConfirm();
+  const navigate = useNavigate();
   const revalidator = useRevalidator();
   const navigation = useNavigation();
   // Selection belongs to the list it was made on: a new page or filter starts empty.
@@ -75,6 +78,18 @@ export default function Products({ loaderData }: Route.ComponentProps) {
       toast("error", toApiError(err).message);
     } finally {
       setBusy(false);
+    }
+  };
+
+  // Same confirm and message as « Supprimer » on the product page.
+  const remove = async (p: ProductRow) => {
+    if (!(await confirm({ title: t("productEdit.deleteConfirm", { name: pick(p.nameFr, p.nameAr) }), danger: true, confirmLabel: t("common.delete") }))) return;
+    try {
+      await catalog.deleteProduct(p.id);
+      toast("success", t("productEdit.deleted"));
+      revalidator.revalidate();
+    } catch (err) {
+      toast("error", toApiError(err).message);
     }
   };
 
@@ -126,7 +141,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
         </div>
       )}
 
-      <div className={cx("border-trait bg-nacre overflow-x-auto rounded-xs border transition-opacity", loading && "opacity-60")}>
+      <div className={cx("border-trait bg-nacre relative overflow-x-auto rounded-xs border transition-opacity", loading && "opacity-60")}>
         {list.items.length === 0 ? (
           <EmptyState
             title={t(filtered ? "products.emptyFiltered" : "products.empty")}
@@ -144,7 +159,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
                 <th className="px-3 py-2.5 text-start font-semibold whitespace-nowrap">{t("products.price")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold whitespace-nowrap">{t("products.available")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("products.status")}</th>
-                <th className="px-3 py-2.5 text-start font-semibold">{t("products.modified")}</th>
+                {writable && <th className="px-3 py-2.5"><span className="sr-only">{t("common.actions")}</span></th>}
               </tr>
             </thead>
             <tbody className="divide-trait divide-y">
@@ -178,7 +193,11 @@ export default function Products({ loaderData }: Route.ComponentProps) {
                     <td className="num px-3 py-2 text-start whitespace-nowrap"><PriceRange p={p} money={fmt.money} /></td>
                     <td className={cx("num px-3 py-2 text-start font-semibold whitespace-nowrap", low && "text-alerte")}>{avail}</td>
                     <td className="px-3 py-2"><Badge tone={p.status === "ACTIVE" ? "success" : p.status === "DRAFT" ? "warning" : "neutral"}>{labels.productStatus(p.status)}</Badge></td>
-                    <td className="text-encre-2 px-3 py-2 text-xs whitespace-nowrap">{fmt.dateTime(p.updatedAt)}</td>
+                    {writable && (
+                      <td className="px-3 py-2 text-end whitespace-nowrap">
+                        <RowActions label={pick(p.nameFr, p.nameAr)} used={0} blockedMessage="" onEdit={() => navigate(`/admin/produits/${p.id}`)} onDelete={() => void remove(p)} />
+                      </td>
+                    )}
                   </tr>
                 );
               })}

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useRevalidator } from "react-router";
 import type { Route } from "./+types/brands";
 import { catalog, toApiError } from "~/services/admin";
@@ -7,6 +7,7 @@ import { imageUrl } from "~/lib/image";
 import { Badge, Button, Check, EmptyState, ErrorNote, Field, Input, PageHeader, Sheet, Textarea, cx, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
+import { ImageDropTarget, ImageDropzone } from "~/components/admin/image-dropzone";
 import { ROW, ROW_OPEN, RowActions, TABLE, TH, Thumb } from "~/components/admin/catalog-table";
 import { useCan } from "./layout";
 
@@ -33,7 +34,7 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
   const open = (d: Draft) => { setError(null); setOpened(d); setEditing(d); };
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
   const set = (patch: Draft) => setEditing((d) => ({ ...d, ...patch }));
 
   const save = async () => {
@@ -55,6 +56,7 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
   };
   const upload = async (file: File | undefined) => {
     if (!file || !editing?.id) return;
+    setUploading(true);
     try {
       const updated = await catalog.uploadBrandLogo(editing.id, file);
       // The logo is saved at once, so it is part of the baseline, not a pending change.
@@ -63,6 +65,8 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
       revalidator.revalidate();
     } catch (err) {
       toast("error", toApiError(err).message);
+    } finally {
+      setUploading(false);
     }
   };
   const remove = async (b: Brand) => {
@@ -153,11 +157,19 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
             {editing.id && (
               <div className="grid gap-2">
                 <span className="text-[13px] font-semibold">{t("brands.logo")}</span>
-                <div className="flex items-center gap-4">
-                  <span className="border-trait bg-papier grid h-16 w-32 place-items-center overflow-hidden rounded-xs border">{editing.logoUrl ? <img src={imageUrl(editing.logoUrl, 256)} alt="" width={128} height={64} className="max-h-full max-w-full object-contain" /> : <span className="text-encre-2 text-xs">{t("common.none")}</span>}</span>
-                  <input ref={fileRef} type="file" accept="image/png,image/webp,image/avif,image/jpeg" hidden onChange={(e) => upload(e.target.files?.[0])} />
-                  <Button size="sm" onClick={() => fileRef.current?.click()}>{editing.logoUrl ? t("common.replace") : t("brands.addLogo")}</Button>
-                </div>
+                {editing.logoUrl ? (
+                  <ImageDropTarget busy={uploading} disabled={!writable} onFiles={([f]) => void upload(f)}>
+                    {(pick) => (
+                      <div className="flex flex-wrap items-center gap-4">
+                        <span className="border-trait bg-papier grid h-16 w-32 place-items-center overflow-hidden rounded-xs border"><img src={imageUrl(editing.logoUrl ?? "", 256)} alt="" width={128} height={64} className="max-h-full max-w-full object-contain" /></span>
+                        <Button size="sm" busy={uploading} onClick={pick}>{t("common.replace")}</Button>
+                        <p className="text-encre-2 basis-full text-xs">{t("images.dropToReplace")}</p>
+                      </div>
+                    )}
+                  </ImageDropTarget>
+                ) : (
+                  <ImageDropzone busy={uploading} disabled={!writable} onFiles={([f]) => void upload(f)} />
+                )}
               </div>
             )}
           </fieldset>
