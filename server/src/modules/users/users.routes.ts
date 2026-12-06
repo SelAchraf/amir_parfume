@@ -18,10 +18,6 @@ usersRouter.patch("/:id", requirePermission("users:write"), validate({ params: i
   res.json(await users.update(actor(req), String(req.params.id), req.body, req.ip));
 });
 
-usersRouter.post("/:id/reset-password", requirePermission("users:write"), validate({ params: idParam }), async (req, res) => {
-  res.set("Cache-Control", "no-store").json({ temporaryPassword: await users.resetPassword(actor(req), String(req.params.id), req.ip) });
-});
-
 usersRouter.post("/:id/reset-2fa", requirePermission("users:write"), validate({ params: idParam }), async (req, res) => {
   await users.resetTotp(actor(req), String(req.params.id), req.ip);
   res.status(204).end();

@@ -207,3 +207,10 @@
 - [x] Tests (export, filters, escaping, truncation, audit, role matrix); D-066, ARCHITECTURE, SECURITY
 - [ ] **Owner:** export from Commandes in Excel (Windows, French locale): check the « DA » format, the dates, filter a status and watch the total row follow
 - [ ] **Owner:** « Montant reçu » / « Monnaie rendue » were in the brief but D-063 removed that data; say if cash received should come back (needs a migration)
+
+## Utilisateurs: all edits from « Modifier » (D-067) ✅ (awaiting owner review)
+- [x] Contacts and role as plain text in the list; one « Modifier » button per row
+- [x] Sheet: details, role, new password, active state, 2FA removal; server `password` on PATCH, old reset route removed; tests
+- [ ] **Owner:** set a new password for a demo account from « Modifier » and sign in with it
+- [x] « Désactiver » / « Activer » button back on each row (owner request)
+- [x] Confirmation before « Désactiver » / « Activer » on the row (owner request)

@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import type { Prisma, Role } from "../../generated/prisma/client.js";
 import { audit, diffOf } from "../../lib/audit.js";
 import { AppError, conflict, forbidden, notFound } from "../../lib/errors.js";
@@ -54,7 +53,10 @@ async function loadManageable(by: AuthUser, id: string) {
   return target;
 }
 
-export async function update(by: AuthUser, id: string, input: { username?: string; name?: string; role?: Role; isActive?: boolean } & Contact, ip?: string) {
+type UserUpdate = { username?: string; name?: string; role?: Role; isActive?: boolean; password?: string } & Contact;
+
+/** A new password also unlocks the account. It is never written to the audit diff, only the fact that it changed. */
+export async function update(by: AuthUser, id: string, { password, ...input }: UserUpdate, ip?: string) {
   const target = await loadManageable(by, id);
   assertMayRename(by, target.username, input.username);
   await assertFree(input, id);
@@ -62,32 +64,26 @@ export async function update(by: AuthUser, id: string, input: { username?: strin
   if (id === by.id && (input.role !== undefined || input.isActive === false)) {
     throw new AppError(400, "SELF_CHANGE", "Vous ne pouvez pas modifier votre propre rôle ni vous désactiver");
   }
+  // Your own password is changed from « Mon compte », where the current one is asked.
+  if (id === by.id && password !== undefined) {
+    throw new AppError(400, "SELF_CHANGE", "Changez votre propre mot de passe depuis « Mon compte »");
+  }
   // Never leave the shop without an active super-admin.
   const losesSuper = target.role === "SUPER_ADMIN" && ((input.role && input.role !== "SUPER_ADMIN") || input.isActive === false);
   if (losesSuper && (await prisma.user.count({ where: { role: "SUPER_ADMIN", isActive: true, id: { not: id } } })) === 0) {
     throw new AppError(400, "LAST_SUPER_ADMIN", "Il doit rester au moins un super-admin actif");
   }
+  const credentials = password === undefined ? {} : { passwordHash: await hashPassword(password), failedLogins: 0, lockedUntil: null };
   return prisma.$transaction(async (tx) => {
-    const user = await tx.user.update({ where: { id }, data: input, select: publicUser });
-    // A new role, a deactivation or a new login name ends the user's sessions.
-    if (input.role !== undefined || input.isActive === false || (input.username && input.username !== target.username)) {
+    const user = await tx.user.update({ where: { id }, data: { ...input, ...credentials }, select: publicUser });
+    // A new role, a deactivation, a new login name or a new password ends the user's sessions.
+    if (password !== undefined || input.role !== undefined || input.isActive === false || (input.username && input.username !== target.username)) {
       await tx.session.deleteMany({ where: { userId: id } });
     }
-    await audit(tx, { userId: by.id, action: "user.update", entity: "User", entityId: id, diff: diffOf(target, input), ip });
+    if (Object.keys(input).length > 0) await audit(tx, { userId: by.id, action: "user.update", entity: "User", entityId: id, diff: diffOf(target, input), ip });
+    if (password !== undefined) await audit(tx, { userId: by.id, action: "user.reset_password", entity: "User", entityId: id, ip });
     return user;
   });
-}
-
-/** Sets a random temporary password (returned once), unlocks the account and signs it out everywhere. */
-export async function resetPassword(by: AuthUser, id: string, ip?: string) {
-  await loadManageable(by, id);
-  const temporary = randomBytes(12).toString("base64url");
-  await prisma.$transaction(async (tx) => {
-    await tx.user.update({ where: { id }, data: { passwordHash: await hashPassword(temporary), failedLogins: 0, lockedUntil: null } });
-    await tx.session.deleteMany({ where: { userId: id } });
-    await audit(tx, { userId: by.id, action: "user.reset_password", entity: "User", entityId: id, ip });
-  });
-  return temporary;
 }
 
 /** A lost phone: a manager turns the user's 2FA off; they can enrol again from « Mon compte ». */

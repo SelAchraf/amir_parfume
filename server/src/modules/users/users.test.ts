@@ -32,14 +32,27 @@ describe("users", () => {
     await vendeur.get("/api/v1/auth/me").expect(401);
   });
 
-  it("reset-password returns a working temporary password once and unlocks the account", async () => {
+  it("a new password set from the edit form works, unlocks, signs out and stays out of the audit log", async () => {
     const admin = await loginAs(app, "ADMIN");
-    const v = await createUser("VENDEUR");
-    await prisma.user.update({ where: { id: v.id }, data: { lockedUntil: new Date(Date.now() + 600_000) } });
-    const res = await admin.post(`/api/v1/admin/users/${v.id}/reset-password`).expect(200);
-    expect(res.headers["cache-control"]).toBe("no-store");
-    await request(app).post("/api/v1/auth/login").send({ username: v.username, password: PASSWORD }).expect(401);
-    await request(app).post("/api/v1/auth/login").send({ username: v.username, password: res.body.temporaryPassword }).expect(200);
+    const v = await loginAs(app, "VENDEUR");
+    const { username } = await prisma.user.update({ where: { id: v.userId }, data: { lockedUntil: new Date(Date.now() + 600_000) } });
+    const password = "nouveau-passe-2026";
+    await admin.patch(`/api/v1/admin/users/${v.userId}`, { password: "court1" }).expect(400);
+    const res = await admin.patch(`/api/v1/admin/users/${v.userId}`, { name: "Karim", password }).expect(200);
+    expect(res.body).not.toHaveProperty("passwordHash");
+    await v.get("/api/v1/auth/me").expect(401);
+    await request(app).post("/api/v1/auth/login").send({ username, password: PASSWORD }).expect(401);
+    await request(app).post("/api/v1/auth/login").send({ username, password }).expect(200);
+    const logs = await prisma.auditLog.findMany({ where: { entityId: v.userId, userId: admin.userId } });
+    expect(logs.map((l) => l.action).sort()).toEqual(["user.reset_password", "user.update"]);
+    expect(JSON.stringify(logs)).not.toMatch(/nouveau-passe|argon2|passwordHash/);
+  });
+
+  it("refuses to set your own password without the current one", async () => {
+    const s = await loginAs(app, "SUPER_ADMIN");
+    const res = await s.patch(`/api/v1/admin/users/${s.userId}`, { password: "nouveau-passe-2026" }).expect(400);
+    expect(res.body.error.code).toBe("SELF_CHANGE");
+    await s.get("/api/v1/auth/me").expect(200);
   });
 
   it("creates an account with username, full name, optional email and phone (normalized)", async () => {

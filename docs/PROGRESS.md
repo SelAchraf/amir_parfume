@@ -553,3 +553,20 @@
 - **Impeccable audit** (`export-menu.tsx`, `orders.tsx`): detector source scan, no findings; rendered review above. Accessibility 4 (menu-button pattern, visible focus, `aria-describedby` on the count, alert as `role="note"` with icon + text); Performance 4 (no new client dependency, menu mounts only when open); Theming 4 (existing tokens and popover shadow); Responsive 4 (360 px and RTL verified, logical `start`/`end`); Integrity 4 (existing button and popover language). 20/20.
 - **Tests** (`orders.export.test.ts`, +5; role matrix +2; POS CSV header updated): workbook unzips and parses with `readXlsxRows` (three sheets), money cells numeric with the DA format, phone a text cell with its leading 0, `=HYPERLINK(...)` and `+33 …` stored as escaped shared strings, only SUBTOTAL formulas, frozen header and autofilter, Arabic name intact, Articles rows with SKU and line totals, Résumé figures and exporter name; filters applied and written out in French, search text absent from the audit; CSV columns, numeric money, `?lines=true`, bad `lines` → 400; vendeur 403, anonymous 401, bad query 400 without an audit row; 5,001 orders → 5,000 exported, oldest left out, truncation headers, « Attention » line, audit `truncated: true`.
 - `pnpm check`: green (client 48 tests, server 331 tests, lint, typecheck, `pnpm audit --prod`: no known vulnerabilities). Not committed (AGENTS.md rule 11).
+
+## 2026-12-06 — Utilisateurs: all edits from « Modifier » (D-067)
+- **UI** (`users.tsx`): phone, email and role are plain text; the row keeps only « Modifier ». The sheet gains role, new password (empty = unchanged), « Compte actif » switch and, when enabled, « Retirer la 2FA ». Role and state are sent only when changed. FR + AR labels.
+- **Server:** `password` in `PATCH /admin/users/:id`; `reset-password` route removed. Tests: policy, sign-out, unlock, audit without the value, own password refused, admin on super-admin 403.
+- **Checks** (headless Chrome, `/api/v1` stubbed): FR and AR at 1280 and 360 px; no link or select in the table, no page overflow, a role + state change sends one PATCH.
+- **Impeccable audit** (`users.tsx`): detector source scan (regex rules only), no findings; rendered review above. Existing Field, Select and Switch components and tokens only.
+- `pnpm check`: green (client 48 tests, server 332 tests, lint, typecheck, `pnpm audit --prod`: no known vulnerabilities). Not committed (AGENTS.md rule 11).
+
+## 2026-12-06 — Utilisateurs: « Désactiver » / « Activer » back on the row (D-067)
+- Owner request: each editable row has the button again, « Activer » when the account is deactivated. The switch in the « Modifier » sheet stays. FR + AR labels.
+- **Checks** (headless Chrome, `/api/v1` stubbed): FR and AR at 1280 and 360 px; both labels shown, no page overflow, each sends one PATCH with the opposite state. Impeccable detector source scan: no findings.
+- `pnpm check`: green. Not committed (AGENTS.md rule 11).
+
+## 2026-12-06 — Utilisateurs: confirmation before « Désactiver » / « Activer »
+- Owner request: both row buttons open the shared confirm dialog (danger style for deactivation). FR + AR labels.
+- **Checks** (headless Chrome, `/api/v1` stubbed): FR and AR at 1280 and 360 px; cancelling sends nothing, confirming sends one PATCH. Impeccable detector source scan: no findings.
+- `pnpm check`: green. Not committed (AGENTS.md rule 11).

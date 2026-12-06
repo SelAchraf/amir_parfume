@@ -110,7 +110,7 @@ describe("role matrix (D-015)", () => {
     await sessions.ADMIN.post("/api/v1/admin/users", { username: "boss2", name: "X", role: "SUPER_ADMIN", password: "long-enough-pass-1" }).expect(403);
     const boss = await createUser("SUPER_ADMIN");
     await sessions.ADMIN.patch(`/api/v1/admin/users/${boss.id}`, { isActive: false }).expect(403);
-    await sessions.ADMIN.post(`/api/v1/admin/users/${boss.id}/reset-password`).expect(403);
+    await sessions.ADMIN.patch(`/api/v1/admin/users/${boss.id}`, { password: "long-enough-pass-1" }).expect(403);
     await sessions.ADMIN.post(`/api/v1/admin/users/${boss.id}/reset-2fa`).expect(403);
   });
 

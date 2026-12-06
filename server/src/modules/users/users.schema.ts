@@ -34,7 +34,7 @@ export const createUserSchema = z.object({
 });
 
 export const updateUserSchema = z
-  .object({ username: usernameSchema, name: z.string().trim().min(1).max(80), email, phone, role, isActive: z.boolean() })
+  .object({ username: usernameSchema, name: z.string().trim().min(1).max(80), email, phone, role, isActive: z.boolean(), password: passwordPolicy })
   .partial()
   .refine((o) => Object.keys(o).length > 0, "Aucune modification");
 

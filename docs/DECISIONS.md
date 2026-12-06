@@ -394,3 +394,9 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - **UI:** « Exporter » menu button (Excel par défaut, CSV, CSV par article) showing how many orders will be exported.
 **Consequences:** « Montant reçu » and « Monnaie rendue » from the brief are not in the export: D-063 dropped `amountReceivedDa` and counter sales are paid at the exact total. The import model (`import-template.ts`) still has its own writer; it could move to `xlsx-writer.ts` later.
 
+
+## D-067 — Staff accounts are edited from « Modifier » (2026-12-06)
+**Context:** the Utilisateurs rows carried a role list, « Nouveau mot de passe », « Retirer la 2FA » and « Désactiver ».
+**Decision:** the row shows plain text (contacts are no longer links), « Modifier », and « Désactiver » / « Activer » depending on the account state (restored at the owner's request the same day). The « Modifier » sheet holds the details, role, new password, active switch and 2FA removal. Everything is saved by « Enregistrer », except 2FA removal, which keeps its own confirmation and endpoint.
+- The manager types the new password (same policy as at creation); `PATCH /admin/users/:id` accepts `password`. It signs the person out, unlocks the account and is audited as `user.reset_password`, never with its value. `POST /admin/users/:id/reset-password` (generated password) is removed.
+- `password` on your own account is refused (`SELF_CHANGE`): « Mon compte » asks for the current one.

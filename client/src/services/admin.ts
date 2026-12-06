@@ -97,8 +97,7 @@ export const catalog = {
 export const users = {
   list: () => data<{ items: StaffUser[] }>(adminApi.get("/admin/users")).then((r) => r.items),
   create: (body: { username: string; name: string; email: string; phone: string; role: Role; password: string }) => data<StaffUser>(adminApi.post("/admin/users", body)),
-  update: (id: string, body: Partial<Pick<StaffUser, "username" | "name" | "email" | "phone" | "role" | "isActive">>) => data<StaffUser>(adminApi.patch(`/admin/users/${id}`, body)),
-  resetPassword: (id: string) => data<{ temporaryPassword: string }>(adminApi.post(`/admin/users/${id}/reset-password`)),
+  update: (id: string, body: Partial<Pick<StaffUser, "username" | "name" | "email" | "phone" | "role" | "isActive">> & { password?: string }) => data<StaffUser>(adminApi.patch(`/admin/users/${id}`, body)),
   resetTotp: (id: string) => adminApi.post(`/admin/users/${id}/reset-2fa`),
   audit: (params: Record<string, string | number | undefined>) => data<Paged<AuditEntry>>(adminApi.get("/admin/audit", { params })),
 };

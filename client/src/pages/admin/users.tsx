@@ -3,10 +3,9 @@ import { useRevalidator } from "react-router";
 import type { Route } from "./+types/users";
 import { toApiError, users } from "~/services/admin";
 import type { Role, StaffUser } from "~/types/admin";
-import { Badge, Button, ErrorNote, Field, Input, PageHeader, Select, Sheet, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
+import { Badge, Button, ErrorNote, Field, Input, PageHeader, Select, Sheet, Switch, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
 import { adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import { useCan, useMe } from "./layout";
-import { Trans } from "react-i18next";
 import { useDirty } from "~/components/admin/use-dirty";
 
 export const meta: Route.MetaFunction = () => adminTitle("users.title");
@@ -29,7 +28,7 @@ const displayPhone = (e164: string | null) => {
 
 type Draft = { username: string; name: string; phone: string; email: string; role: Role; password: string };
 const blank: Draft = { username: "", name: "", phone: "", email: "", role: "VENDEUR", password: "" };
-type Details = { id: string; username: string; name: string; phone: string; email: string };
+type Details = Draft & { id: string; isActive: boolean };
 
 export default function Users({ loaderData }: Route.ComponentProps) {
   const me = useMe();
@@ -49,11 +48,12 @@ export default function Users({ loaderData }: Route.ComponentProps) {
   const openDetails = (d: Details) => { setError(null); setDetailsOpened(d); setDetails(d); };
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [temp, setTemp] = useState<{ name: string; username: string; password: string } | null>(null);
+  const [toggling, setToggling] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
   const roles = ROLE_KEYS.filter((r) => manageable(me.role, r));
   // Only the super-admin changes a login name (server-enforced); an admin sees it locked.
   const canRename = me.role === "SUPER_ADMIN";
+  const editedUser = loaderData.items.find((u) => u.id === details?.id);
 
   const explain = (err: unknown) => {
     const e = toApiError(err);
@@ -76,12 +76,21 @@ export default function Users({ loaderData }: Route.ComponentProps) {
     }
   };
   const saveDetails = async () => {
-    if (!details) return;
+    if (!details || !detailsOpened) return;
     setBusy(true);
     setError(null);
     try {
-      const { id, username, ...body } = details;
-      await users.update(id, { ...body, ...(canRename ? { username: username.trim() } : {}), name: body.name.trim(), email: body.email.trim(), phone: body.phone.trim() });
+      const { id, username, role, isActive, password, ...body } = details;
+      await users.update(id, {
+        name: body.name.trim(),
+        email: body.email.trim(),
+        phone: body.phone.trim(),
+        ...(canRename ? { username: username.trim() } : {}),
+        // Sent only when changed: each of these signs the person out.
+        ...(role !== detailsOpened.role ? { role } : {}),
+        ...(isActive !== detailsOpened.isActive ? { isActive } : {}),
+        ...(password ? { password } : {}),
+      });
       toast("success", t("users.updated"));
       setDetails(null);
       revalidator.revalidate();
@@ -91,26 +100,24 @@ export default function Users({ loaderData }: Route.ComponentProps) {
       setBusy(false);
     }
   };
-  const patch = async (u: StaffUser, body: Partial<StaffUser>, done: string) => {
+  const toggleActive = async (u: StaffUser) => {
+    const ok = await confirm(
+      u.isActive
+        ? { title: t("users.deactivateConfirm", { name: u.name }), body: t("users.deactivateBody"), danger: true, confirmLabel: t("users.deactivate") }
+        : { title: t("users.activateConfirm", { name: u.name }), body: t("users.activateBody"), confirmLabel: t("users.activate") },
+    );
+    if (!ok) return;
+    setToggling(u.id);
     try {
-      await users.update(u.id, body);
-      toast("success", done);
-      revalidator.revalidate();
+      await users.update(u.id, { isActive: !u.isActive });
+      toast("success", t(u.isActive ? "users.deactivated" : "users.activated"));
+      await revalidator.revalidate();
     } catch (err) {
       toast("error", toApiError(err).message);
+    } finally {
+      setToggling(null);
     }
   };
-  const reset = async (u: StaffUser) => {
-    if (!(await confirm({ title: t("users.resetConfirm", { name: u.name }), danger: true, confirmLabel: t("users.newPassword") }))) return;
-    try {
-      const { temporaryPassword } = await users.resetPassword(u.id);
-      setTemp({ name: u.name, username: u.username, password: temporaryPassword });
-      revalidator.revalidate();
-    } catch (err) {
-      toast("error", toApiError(err).message);
-    }
-  };
-
   const resetTotp = async (u: StaffUser) => {
     if (!(await confirm({ title: t("users.totpConfirm", { name: u.name }), body: t("users.totpBody"), danger: true, confirmLabel: t("users.remove2fa") }))) return;
     try {
@@ -129,15 +136,6 @@ export default function Users({ loaderData }: Route.ComponentProps) {
         description={t("users.intro")}
         actions={writable && <Button variant="primary" onClick={() => { setError(null); setDraft(blank); setCreating(true); }}>{t("users.new")}</Button>}
       />
-
-      {temp && (
-        <div role="status" className="border-avis/30 bg-avis-fond mb-4 grid gap-1 rounded-xs border px-4 py-3 text-sm">
-          <p><Trans t={t} i18nKey="users.temp" values={{ name: temp.name, username: temp.username }} components={[<strong />, <strong className="num" />]} /></p>
-          <p className="num text-base font-bold select-all" dir="ltr">{temp.password}</p>
-          <p className="text-encre-2 text-xs">{t("users.tempHint")}</p>
-          <div><Button size="sm" variant="ghost" onClick={() => setTemp(null)}>{t("users.tempDone")}</Button></div>
-        </div>
-      )}
 
       <div className="border-trait bg-nacre relative overflow-x-auto rounded-xs border">
         <table className="w-full min-w-225 text-sm">
@@ -165,18 +163,12 @@ export default function Users({ loaderData }: Route.ComponentProps) {
                   </td>
                   <td className="num px-3 py-2.5 whitespace-nowrap">{u.username}</td>
                   <td className="px-3 py-2.5 text-[13px]">
-                    {phone && <a href={`tel:${u.phone}`} dir="ltr" className="num block no-underline hover:underline">{phone}</a>}
-                    {u.email && <a href={`mailto:${u.email}`} className="text-encre-2 block no-underline hover:underline">{u.email}</a>}
+                    {phone && <span className="block"><bdi dir="ltr" className="num">{phone}</bdi></span>}
+                    {u.email && <span className="text-encre-2 block"><bdi dir="ltr">{u.email}</bdi></span>}
                     {!phone && !u.email && <span className="text-encre-2">—</span>}
                   </td>
                   <td className="px-3 py-2.5">
-                    {canEdit ? (
-                      <Select aria-label={t("users.roleOf", { name: u.name })} value={u.role} size="sm" className="w-36" onChange={(e) => patch(u, { role: e.target.value as Role }, t("users.roleChanged"))}>
-                        {roles.map((r) => <option key={r} value={r}>{labels.role(r)}</option>)}
-                      </Select>
-                    ) : (
-                      labels.role(u.role)
-                    )}
+                    {labels.role(u.role)}
                   </td>
                   <td className="text-encre-2 num px-3 py-2.5 text-xs whitespace-nowrap">{fmt.dateTime(u.lastLoginAt)}</td>
                   <td className="px-3 py-2.5">
@@ -187,13 +179,9 @@ export default function Users({ loaderData }: Route.ComponentProps) {
                   </td>
                   <td className="px-3 py-2.5 text-end">
                     {canEdit && (
-                      <span className="inline-flex flex-wrap justify-end gap-1">
-                        <Button size="sm" variant="ghost" onClick={() => openDetails({ id: u.id, username: u.username, name: u.name, phone: phone ?? "", email: u.email ?? "" })}>{t("common.edit")}</Button>
-                        <Button size="sm" variant="ghost" onClick={() => reset(u)}>{t("users.newPassword")}</Button>
-                        {u.totpEnabledAt && <Button size="sm" variant="ghost" onClick={() => resetTotp(u)}>{t("users.remove2fa")}</Button>}
-                        <Button size="sm" variant={u.isActive ? "danger" : "secondary"} onClick={() => patch(u, { isActive: !u.isActive }, t(u.isActive ? "users.deactivated" : "users.reactivated"))}>
-                          {t(u.isActive ? "users.deactivate" : "users.reactivate")}
-                        </Button>
+                      <span className="inline-flex justify-end gap-1">
+                        <Button size="sm" variant="ghost" onClick={() => openDetails({ id: u.id, username: u.username, name: u.name, phone: phone ?? "", email: u.email ?? "", role: u.role, isActive: u.isActive, password: "" })}>{t("common.edit")}</Button>
+                        <Button size="sm" variant={u.isActive ? "danger" : "secondary"} busy={toggling === u.id} onClick={() => toggleActive(u)}>{t(u.isActive ? "users.deactivate" : "users.activate")}</Button>
                       </span>
                     )}
                   </td>
@@ -234,6 +222,22 @@ export default function Users({ loaderData }: Route.ComponentProps) {
           <div className="grid gap-4">
             {error && <ErrorNote>{error}</ErrorNote>}
             <AccountFields value={details} onChange={(v) => setDetails({ ...details, ...v })} usernameHint={t(canRename ? "users.usernameChangeHint" : "users.usernameSuperOnly")} usernameLocked={!canRename} />
+            <Field label={t("users.col.role")} hint={t("users.roleHint")}>
+              {(id, d) => <Select id={id} aria-describedby={d} value={details.role} onChange={(e) => setDetails({ ...details, role: e.target.value as Role })}>{roles.map((r) => <option key={r} value={r}>{labels.role(r)}</option>)}</Select>}
+            </Field>
+            <Field label={t("users.newPassword")} hint={t("users.newPasswordHint")}>
+              {(id, d) => <Input id={id} aria-describedby={d} type="text" autoComplete="new-password" autoCapitalize="none" spellCheck={false} className="num" dir="ltr" value={details.password} onChange={(e) => setDetails({ ...details, password: e.target.value })} />}
+            </Field>
+            <Switch checked={details.isActive} onChange={(isActive) => setDetails({ ...details, isActive })} label={t("users.activeLabel")} hint={t("users.activeHint")} />
+            {editedUser?.totpEnabledAt && (
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-semibold">{t("users.twoStepLabel")}</p>
+                  <p className="text-encre-2 mt-0.5 text-xs">{t("users.totpBody")}</p>
+                </div>
+                <Button size="sm" variant="danger" className="shrink-0" disabled={busy} onClick={() => resetTotp(editedUser)}>{t("users.remove2fa")}</Button>
+              </div>
+            )}
           </div>
         )}
       </Sheet>
