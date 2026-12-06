@@ -46,7 +46,7 @@ authRouter.get("/profile", requireSession, async (req, res) => {
 });
 
 authRouter.patch("/profile", requireSession, validate({ body: profileSchema }), async (req, res) => {
-  res.json(await users.updateProfile(actor(req).id, req.body, req.ip));
+  res.json(await users.updateProfile(actor(req), req.auth?.sessionId ?? "", req.body, req.ip));
 });
 
 authRouter.post("/password", requireSession, validate({ body: changePasswordSchema }), async (req, res) => {

@@ -52,7 +52,7 @@ export default function Blacklist({ loaderData }: Route.ComponentProps) {
   };
 
   return (
-    <div className="max-w-4xl">
+    <div>
       <PageHeader title={t("blacklist.title")} description={t("blacklist.intro")} />
       <div className="grid gap-5">
         <Panel title={t("blacklist.add")}>

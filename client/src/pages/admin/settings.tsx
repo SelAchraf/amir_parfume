@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router";
 import type { Route } from "./+types/settings";
 import { settings, toApiError } from "~/services/admin";
-import { Button, Check, ErrorNote, Field, Input, Num, PageHeader, Panel, Select, useToast } from "~/components/admin/ui";
+import { Button, Check, ErrorNote, Field, Input, Num, PageHeader, Panel, Select, SectionTabs, sectionPanelProps, useToast, type SectionTab } from "~/components/admin/ui";
 import type { AllSettings, DayHours, StoreSettings } from "~/types/admin";
 import { useDirty } from "~/components/admin/use-dirty";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
@@ -50,21 +51,45 @@ function Footer({ busy, pristine, onSave, children }: { busy: boolean; pristine:
   );
 }
 
+type Section = "store" | "hours" | "banner" | "socials" | "orders" | "pos";
+
 export default function Settings({ loaderData }: Route.ComponentProps) {
   const { t } = useAdminI18n();
+  const [params, setParams] = useSearchParams();
+  const tabs: SectionTab<Section>[] = [
+    ...(loaderData.store ? [{ id: "store" as const, label: t("settings.store.title") }] : []),
+    { id: "hours", label: t("settings.hours.title") },
+    { id: "banner", label: t("settings.banner.title") },
+    { id: "socials", label: t("settings.socials.title") },
+    { id: "orders", label: t("orders.title") },
+    { id: "pos", label: t("settings.pos.title") },
+  ];
+  // The open section lives in the URL (?section=), so a reload or a shared link lands on it.
+  const asked = params.get("section");
+  const active = tabs.find((x) => x.id === asked)?.id ?? tabs[0]?.id ?? "hours";
+  const select = (id: Section) =>
+    setParams((p) => {
+      p.set("section", id);
+      return p;
+    }, { replace: true, preventScrollReset: true });
+  // Every panel stays mounted (only hidden), so typing in one section and switching tabs loses nothing.
+  const panel = (id: Section, node: ReactNode) => (
+    <div {...sectionPanelProps("settings", id, active)} tabIndex={0} className="focus-visible:outline-offset-4">
+      {node}
+    </div>
+  );
   return (
-    <div className="max-w-5xl">
+    <div>
       <PageHeader title={t("settings.title")} description={t("settings.intro")} />
-      <div className="grid gap-5">
-        {loaderData.store && <StorePanel initial={loaderData.store} />}
-        <HoursPanel initial={loaderData.hours} />
-        <div className="grid gap-5 lg:grid-cols-2">
-          <AnnouncementPanel initial={loaderData.announcement} />
-          <SocialsPanel initial={loaderData.socials} />
-          <OrdersPanel initial={loaderData.orders} />
-          <PosPanel initial={loaderData.pos} />
-        </div>
+      <div className="mb-6">
+        <SectionTabs idBase="settings" label={t("settings.title")} tabs={tabs} active={active} onSelect={select} />
       </div>
+      {loaderData.store && panel("store", <StorePanel initial={loaderData.store} />)}
+      {panel("hours", <HoursPanel initial={loaderData.hours} />)}
+      {panel("banner", <AnnouncementPanel initial={loaderData.announcement} />)}
+      {panel("socials", <SocialsPanel initial={loaderData.socials} />)}
+      {panel("orders", <OrdersPanel initial={loaderData.orders} />)}
+      {panel("pos", <PosPanel initial={loaderData.pos} />)}
     </div>
   );
 }

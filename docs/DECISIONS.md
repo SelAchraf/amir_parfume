@@ -331,3 +331,8 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - **Why not multipart create (option b):** the product create body is deep JSON (variants, notes, attributes), which would have to travel as a string field and be parsed before Zod; every validation error would come after the Cloudinary upload, and a retry would upload again. With pending ids, uploads happen as files are picked (preview at once, same uploader as the edit form), the create stays plain JSON, and retries reuse the same images.
 - **Orphans:** the form discards its pending image when it is replaced, removed or the sheet is closed (`DELETE /admin/catalog/uploads/:id`, own uploads only, audited `catalog.image.discard`); anything left is swept with its file by the hourly job after 24 h. One account holds at most 30 pending images.
 - **Edit forms unchanged:** once the entity exists, its own image routes save each change at once, as before.
+
+## D-060 — Login names are changed by the super-admin only (2026-12-06)
+**Context:** the owner wants control of who signs in under which name. Admins could rename other admins and vendeurs, and nobody could rename themself.
+**Decision:** only a `SUPER_ADMIN` changes a `username`. That covers their own from « Mon compte » (`PATCH /auth/profile`; this session stays, the others end) and any other account from Utilisateurs (`PATCH /admin/users/:id`; the renamed user's sessions end, as before). Everyone else gets 403 `USERNAME_SUPER_ADMIN`; an unchanged username in the body is not a rename. The interface locks the field for non-super-admins, but the server is the guard.
+**Consequence:** an admin who manages a vendeur's account asks the super-admin for a rename. Role and activation rules are unchanged.

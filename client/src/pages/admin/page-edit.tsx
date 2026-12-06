@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Link, useBlocker, useNavigate } from "react-router";
+import { Link, useBlocker, useNavigate, useRevalidator } from "react-router";
 import type { Route } from "./+types/page-edit";
 import { pages, toApiError } from "~/services/admin";
-import { Button, Check, Counter, ErrorNote, Field, Input, PageHeader, Panel, Textarea, useConfirm, useLeaveGuard, useToast } from "~/components/admin/ui";
+import { Button, buttonClass, Check, Counter, ErrorNote, Field, Input, Panel, Textarea, useConfirm, useLeaveGuard, useToast } from "~/components/admin/ui";
 import { RichText } from "~/components/admin/rich-text";
 import type { CmsPage } from "~/types/admin";
 import { useDirty } from "~/components/admin/use-dirty";
@@ -20,6 +20,7 @@ const blank: Draft = { slug: "", titleFr: "", titleAr: "", bodyFr: "", bodyAr: "
 export default function PageEdit({ loaderData }: Route.ComponentProps) {
   const { page } = loaderData;
   const navigate = useNavigate();
+  const revalidator = useRevalidator();
   const toast = useToast();
   const confirm = useConfirm();
   const { t, pick } = useAdminI18n();
@@ -42,7 +43,9 @@ export default function PageEdit({ loaderData }: Route.ComponentProps) {
       setSaved(next);
       setD(next);
       toast("success", t(d.isPublished ? "pageEdit.savedPublished" : "pageEdit.savedDraft"));
+      // The tab bar (parent route) shows titles and states: refresh it. A new page navigates, which reloads it anyway.
       if (!page) navigate(`/admin/pages/${r.id}`, { replace: true });
+      else void revalidator.revalidate();
     } catch (err) {
       const e = toApiError(err);
       setError(e.details?.map((x) => `${x.path.replace("body.", "")} : ${x.message}`).join(" · ") || e.message);
@@ -75,24 +78,18 @@ export default function PageEdit({ loaderData }: Route.ComponentProps) {
 
   return (
     <div>
-      <PageHeader
-        title={page ? pick(page.titleFr, page.titleAr) : t("pages.new")}
-        description={
-          page ? (
-            <span className="flex flex-wrap gap-3">
-              <a href={`/page/${saved.slug}`} target="_blank" rel="noopener" className="text-accent font-semibold">{t("pageEdit.viewFr")}</a>
-              <a href={`/ar/page/${saved.slug}`} target="_blank" rel="noopener" className="text-accent font-semibold">{t("pageEdit.viewAr")}</a>
-              {!saved.isPublished && <span>{t("pageEdit.draftNote")}</span>}
-            </span>
-          ) : undefined
-        }
-        actions={
-          <>
-            <Link to="/admin/pages" className="text-encre-2 self-center text-sm">{t("pageEdit.all")}</Link>
-            <Button variant="primary" busy={busy} pristine={!dirty} onClick={save}>{t("common.save")}</Button>
-          </>
-        }
-      />
+      {/* The page's own header under the tab bar: the h1 is « Pages » (parent route). */}
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="font-display opsz-40 text-[1.5rem] leading-tight">{page ? pick(page.titleFr, page.titleAr) : t("pages.new")}</h2>
+          {page && !saved.isPublished && <p className="text-encre-2 mt-1.5 text-sm">{t("pageEdit.draftNote")}</p>}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {/* New page only: back to the pages (the leave guard asks first if something was typed). */}
+          {!page && <Link to="/admin/pages" className={buttonClass("secondary")}>{t("common.cancel")}</Link>}
+          <Button variant="primary" busy={busy} pristine={!dirty} onClick={save}>{t("common.save")}</Button>
+        </div>
+      </div>
       {page?.needsReview && (
         <p className="bg-avis-fond text-encre mb-5 rounded-xs px-4 py-3 text-sm">
           {t("pageEdit.reviewNote")}

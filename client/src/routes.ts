@@ -41,9 +41,11 @@ export default [
     route("stock/import", "pages/admin/stock-import.tsx"),
     route("livraison", "pages/admin/delivery.tsx"),
     route("reglages", "pages/admin/settings.tsx"),
-    route("pages", "pages/admin/pages.tsx"),
-    route("pages/nouvelle", "pages/admin/page-edit.tsx", { id: "admin-page-new" }),
-    route("pages/:id", "pages/admin/page-edit.tsx", { id: "admin-page-edit" }),
+    // Pages: one tab per page; the selected page's editor renders under the tab bar.
+    route("pages", "pages/admin/pages.tsx", [
+      route("nouvelle", "pages/admin/page-edit.tsx", { id: "admin-page-new" }),
+      route(":id", "pages/admin/page-edit.tsx", { id: "admin-page-edit" }),
+    ]),
     route("produits", "pages/admin/products.tsx"),
     route("produits/nouveau", "pages/admin/product-edit.tsx", { id: "admin-product-new" }),
     route("produits/:id", "pages/admin/product-edit.tsx", { id: "admin-product-edit" }),

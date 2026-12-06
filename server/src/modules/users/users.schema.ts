@@ -38,9 +38,12 @@ export const updateUserSchema = z
   .partial()
   .refine((o) => Object.keys(o).length > 0, "Aucune modification");
 
-/** Self-service profile (Mon compte): contact details only; username and role are changed by someone else. */
+/**
+ * Self-service profile (Mon compte): contact details, plus the login name for a super-admin only
+ * (the service refuses a new username from anyone else). The role is always changed by someone else.
+ */
 export const profileSchema = z
-  .object({ name: z.string().trim().min(1).max(80), email, phone })
+  .object({ name: z.string().trim().min(1).max(80), email, phone, username: usernameSchema })
   .partial()
   .refine((o) => Object.keys(o).length > 0, "Aucune modification");
 

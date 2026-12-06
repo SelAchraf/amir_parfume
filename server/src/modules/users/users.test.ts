@@ -65,7 +65,7 @@ describe("users", () => {
   });
 
   it("renaming a username signs the user out; clearing email/phone works", async () => {
-    const admin = await loginAs(app, "ADMIN");
+    const admin = await loginAs(app, "SUPER_ADMIN");
     const v = await loginAs(app, "VENDEUR");
     await admin.patch(`/api/v1/admin/users/${v.userId}`, { username: "nouveau.nom", email: "", phone: "" }).expect(200);
     await v.get("/api/v1/auth/me").expect(401);
@@ -77,9 +77,43 @@ describe("users", () => {
     const res = await v.patch("/api/v1/auth/profile", { name: "Yacine M.", phone: "0770 11 22 33", email: "yacine@test.dz" }).expect(200);
     expect(res.body).toMatchObject({ name: "Yacine M.", phone: "+213770112233", email: "yacine@test.dz", role: "VENDEUR" });
     const before = await prisma.user.findUniqueOrThrow({ where: { id: v.userId } });
-    await v.patch("/api/v1/auth/profile", { role: "ADMIN", username: "boss" }).expect(400);
+    await v.patch("/api/v1/auth/profile", { role: "ADMIN" }).expect(400);
+    const refused = await v.patch("/api/v1/auth/profile", { username: "boss" }).expect(403);
+    expect(refused.body.error.code).toBe("USERNAME_SUPER_ADMIN");
     expect(await prisma.user.findUniqueOrThrow({ where: { id: v.userId } })).toMatchObject({ role: "VENDEUR", username: before.username });
+    // Sending the unchanged username (the form does) is not a rename.
+    await v.patch("/api/v1/auth/profile", { username: before.username, name: "Yacine" }).expect(200);
     await v.agent.patch("/api/v1/auth/profile").send({ name: "Sans CSRF" }).expect(403);
+  });
+
+  it("only a super-admin changes a login name, an admin's or a vendeur's", async () => {
+    const admin = await loginAs(app, "ADMIN");
+    const v = await createUser("VENDEUR");
+    const other = await createUser("ADMIN");
+    for (const target of [v, other]) {
+      const res = await admin.patch(`/api/v1/admin/users/${target.id}`, { username: "renomme" }).expect(403);
+      expect(res.body.error.code).toBe("USERNAME_SUPER_ADMIN");
+    }
+    // The admin still edits everything else, and may resend the current username unchanged.
+    await admin.patch(`/api/v1/admin/users/${v.id}`, { username: v.username, name: "Karim" }).expect(200);
+    const s = await loginAs(app, "SUPER_ADMIN");
+    await s.patch(`/api/v1/admin/users/${v.id}`, { username: "karim.v" }).expect(200);
+    await s.patch(`/api/v1/admin/users/${other.id}`, { username: "nadia.a" }).expect(200);
+    expect(await prisma.user.findUniqueOrThrow({ where: { id: v.id } })).toMatchObject({ username: "karim.v" });
+  });
+
+  it("a super-admin renames themself from Mon compte: this session stays, the others end", async () => {
+    const s = await loginAs(app, "SUPER_ADMIN");
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: s.userId } });
+    const otherDevice = await request(app).post("/api/v1/auth/login").send({ username: user.username, password: PASSWORD }).expect(200);
+    const res = await s.patch("/api/v1/auth/profile", { username: "patron" }).expect(200);
+    expect(res.body).toMatchObject({ username: "patron" });
+    await s.get("/api/v1/auth/me").expect(200);
+    await request(app).get("/api/v1/auth/me").set("Cookie", otherDevice.get("Set-Cookie") ?? []).expect(401);
+    await request(app).post("/api/v1/auth/login").send({ username: "patron", password: PASSWORD }).expect(200);
+    // A taken name is refused.
+    const taken = await createUser("VENDEUR");
+    await s.patch("/api/v1/auth/profile", { username: taken.username }).expect(409);
   });
 
   it("writes user changes to the audit log", async () => {

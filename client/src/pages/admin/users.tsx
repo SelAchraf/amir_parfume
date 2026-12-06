@@ -52,6 +52,8 @@ export default function Users({ loaderData }: Route.ComponentProps) {
   const [temp, setTemp] = useState<{ name: string; username: string; password: string } | null>(null);
   const [now] = useState(() => Date.now());
   const roles = ROLE_KEYS.filter((r) => manageable(me.role, r));
+  // Only the super-admin changes a login name (server-enforced); an admin sees it locked.
+  const canRename = me.role === "SUPER_ADMIN";
 
   const explain = (err: unknown) => {
     const e = toApiError(err);
@@ -78,8 +80,8 @@ export default function Users({ loaderData }: Route.ComponentProps) {
     setBusy(true);
     setError(null);
     try {
-      const { id, ...body } = details;
-      await users.update(id, { ...body, username: body.username.trim(), name: body.name.trim(), email: body.email.trim(), phone: body.phone.trim() });
+      const { id, username, ...body } = details;
+      await users.update(id, { ...body, ...(canRename ? { username: username.trim() } : {}), name: body.name.trim(), email: body.email.trim(), phone: body.phone.trim() });
       toast("success", t("users.updated"));
       setDetails(null);
       revalidator.revalidate();
@@ -231,7 +233,7 @@ export default function Users({ loaderData }: Route.ComponentProps) {
         {details && (
           <div className="grid gap-4">
             {error && <ErrorNote>{error}</ErrorNote>}
-            <AccountFields value={details} onChange={(v) => setDetails({ ...details, ...v })} usernameHint={t("users.usernameChangeHint")} />
+            <AccountFields value={details} onChange={(v) => setDetails({ ...details, ...v })} usernameHint={t(canRename ? "users.usernameChangeHint" : "users.usernameSuperOnly")} usernameLocked={!canRename} />
           </div>
         )}
       </Sheet>
@@ -243,20 +245,24 @@ function AccountFields({
   value,
   onChange,
   usernameHint,
+  usernameLocked,
 }: {
   value: { username: string; name: string; phone: string; email: string };
   onChange: (v: Partial<{ username: string; name: string; phone: string; email: string }>) => void;
   usernameHint?: string;
+  usernameLocked?: boolean;
 }) {
   const { t } = useAdminI18n();
   return (
     <>
+      <div className="grid items-start gap-4 sm:grid-cols-2">
       <Field label={t("users.col.name")} required>{(id) => <Input id={id} autoComplete="off" value={value.name} onChange={(e) => onChange({ name: e.target.value })} />}</Field>
       <Field label={t("users.username")} required hint={usernameHint ?? t("users.usernameHint")}>
         {(id, d) => (
-          <Input id={id} aria-describedby={d} className="num" dir="ltr" autoComplete="off" autoCapitalize="none" spellCheck={false} value={value.username} onChange={(e) => onChange({ username: e.target.value.toLowerCase().replace(/\s/g, "") })} />
+          <Input id={id} aria-describedby={d} className="num" dir="ltr" autoComplete="off" autoCapitalize="none" spellCheck={false} disabled={usernameLocked} value={value.username} onChange={(e) => onChange({ username: e.target.value.toLowerCase().replace(/\s/g, "") })} />
         )}
       </Field>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("pos.phone")} hint={t("users.phoneHint")}>
           {(id, d) => <Input id={id} aria-describedby={d} type="tel" inputMode="tel" className="num" dir="ltr" autoComplete="off" placeholder="0661 23 45 67" value={value.phone} onChange={(e) => onChange({ phone: e.target.value })} />}

@@ -1,10 +1,22 @@
-import { useState, type FormEvent } from "react";
-import { useNavigate, useOutletContext, useRevalidator } from "react-router";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { useNavigate, useOutletContext, useRevalidator, useSearchParams } from "react-router";
 import type { Route } from "./+types/account";
 import { auth, toApiError } from "~/services/admin";
-import { Button, ErrorNote, Field, Input, PageHeader, Panel, Switch, useToast } from "~/components/admin/ui";
+import {
+  Button,
+  ErrorNote,
+  Field,
+  Input,
+  PageHeader,
+  Panel,
+  SectionTabs,
+  Switch,
+  sectionPanelProps,
+  useToast,
+  type SectionTab,
+} from "~/components/admin/ui";
 import type { useOrderAlerts } from "~/components/admin/order-alerts";
-import { adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
+import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { TwoFactorPanel } from "~/components/admin/two-factor";
 import { useMe } from "./layout";
 import { useDirty } from "~/components/admin/use-dirty";
@@ -22,18 +34,51 @@ const localPhone = (e164: string | null) => {
   return `${n.slice(0, 4)} ${n.slice(4, 6)} ${n.slice(6, 8)} ${n.slice(8, 10)}`;
 };
 
+type AccountSection = "info" | "password" | "alerts" | "totp" | "sessions";
+
 export default function Account({ loaderData }: Route.ComponentProps) {
   const me = useMe();
   const toast = useToast();
   const { t } = useAdminI18n();
-  const labels = useLabels();
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   const { profile } = loaderData;
+  const [params, setParams] = useSearchParams();
+  const showAlerts = me.permissions.includes("orders:read");
+  const tabs: SectionTab<AccountSection>[] = [
+    { id: "info", label: t("account.info") },
+    { id: "password", label: t("account.passwordTitle") },
+    ...(showAlerts ? [{ id: "alerts" as const, label: t("account.alerts") }] : []),
+    { id: "totp", label: t("totp.title") },
+    { id: "sessions", label: t("account.sessions") },
+  ];
+  // The open section lives in the URL (?section=); every panel stays mounted (only hidden), so
+  // typing in one and switching tabs loses nothing.
+  const active = tabs.find((x) => x.id === params.get("section"))?.id ?? "info";
+  const select = (id: AccountSection) =>
+    setParams(
+      (p) => {
+        p.set("section", id);
+        return p;
+      },
+      { replace: true, preventScrollReset: true },
+    );
+  const section = (id: AccountSection, node: ReactNode) => (
+    <div {...sectionPanelProps("account", id, active)} tabIndex={0} className="focus-visible:outline-offset-4">
+      {node}
+    </div>
+  );
   // The layout's alerts (outlet context): one poller and one mute preference for the whole admin.
   const alerts = useOutletContext<ReturnType<typeof useOrderAlerts>>();
 
-  const [info, setInfo] = useState({ name: profile.name, phone: localPhone(profile.phone), email: profile.email ?? "" });
+  // Login names are the super-admin's to change (server-enforced); others see theirs read-only.
+  const canRename = me.role === "SUPER_ADMIN";
+  const [info, setInfo] = useState({
+    username: profile.username,
+    name: profile.name,
+    phone: localPhone(profile.phone),
+    email: profile.email ?? "",
+  });
   const [loadedInfo] = useState(info);
   const { dirty: infoDirty, commit: commitInfo } = useDirty(loadedInfo, info);
   const [infoError, setInfoError] = useState<string | null>(null);
@@ -50,12 +95,17 @@ export default function Account({ loaderData }: Route.ComponentProps) {
     setInfoBusy(true);
     setInfoError(null);
     try {
-      const saved = await auth.saveProfile({ name: info.name.trim(), phone: info.phone.trim(), email: info.email.trim() });
-      const next = { name: saved.name, phone: localPhone(saved.phone), email: saved.email ?? "" };
+      const saved = await auth.saveProfile({
+        name: info.name.trim(),
+        phone: info.phone.trim(),
+        email: info.email.trim(),
+        ...(canRename ? { username: info.username.trim() } : {}),
+      });
+      const next = { username: saved.username, name: saved.name, phone: localPhone(saved.phone), email: saved.email ?? "" };
       setInfo(next);
       commitInfo(next);
       toast("success", t("account.infoSaved"));
-      // The sidebar shows the name from the admin layout loader.
+      // The sidebar and this page's header show the name and login from the admin layout loader.
       revalidator.revalidate();
     } catch (err) {
       const e2 = toApiError(err);
@@ -72,7 +122,9 @@ export default function Account({ loaderData }: Route.ComponentProps) {
     setError(null);
     try {
       await auth.changePassword(current, next);
-      setCurrent(""); setNext(""); setConfirm("");
+      setCurrent("");
+      setNext("");
+      setConfirm("");
       toast("success", t("account.passwordChanged"));
     } catch (err) {
       const e2 = toApiError(err);
@@ -88,35 +140,138 @@ export default function Account({ loaderData }: Route.ComponentProps) {
   };
 
   return (
-    <div className="max-w-2xl">
-      <PageHeader title={t("account.title")} description={<>{t("users.username")} <strong className="num">{me.username}</strong> · {labels.role(me.role)}</>} />
-      <div className="grid gap-6">
-        <Panel title={t("account.info")} description={t("account.infoHint")}>
+    <div>
+      <PageHeader title={t("account.title")} />
+      <div className="mb-6">
+        <SectionTabs idBase="account" label={t("account.title")} tabs={tabs} active={active} onSelect={select} />
+      </div>
+      <div>
+        {section("info", <Panel title={t("account.info")} description={t(canRename ? "account.infoHintSuper" : "account.infoHint")}>
           <form onSubmit={saveInfo} className="grid gap-4">
             {infoError && <ErrorNote>{infoError}</ErrorNote>}
-            <Field label={t("users.col.name")} required>{(id) => <Input id={id} autoComplete="name" value={info.name} onChange={(e) => setInfo({ ...info, name: e.target.value })} />}</Field>
+            <div className="grid items-start gap-4 sm:grid-cols-2">
+            <Field label={t("users.col.name")} required>
+              {(id) => (
+                <Input
+                  id={id}
+                  autoComplete="name"
+                  value={info.name}
+                  onChange={(e) => setInfo({ ...info, name: e.target.value })}
+                />
+              )}
+            </Field>
+            <Field label={t("users.username")} required={canRename} hint={t(canRename ? "account.usernameHint" : "users.usernameSuperOnly")}>
+              {(id, d) => (
+                <Input
+                  id={id}
+                  aria-describedby={d}
+                  className="num"
+                  dir="ltr"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  disabled={!canRename}
+                  value={info.username}
+                  onChange={(e) => setInfo({ ...info, username: e.target.value.toLowerCase().replace(/\s/g, "") })}
+                />
+              )}
+            </Field>
+            </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t("pos.phone")} hint={t("users.phoneHint")}>
-                {(id, d) => <Input id={id} aria-describedby={d} type="tel" inputMode="tel" autoComplete="tel" className="num" dir="ltr" value={info.phone} onChange={(e) => setInfo({ ...info, phone: e.target.value })} />}
+                {(id, d) => (
+                  <Input
+                    id={id}
+                    aria-describedby={d}
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    className="num"
+                    dir="ltr"
+                    value={info.phone}
+                    onChange={(e) => setInfo({ ...info, phone: e.target.value })}
+                  />
+                )}
               </Field>
               <Field label={t("users.email")} hint={t("users.emailHint")}>
-                {(id, d) => <Input id={id} aria-describedby={d} type="email" dir="ltr" autoComplete="email" value={info.email} onChange={(e) => setInfo({ ...info, email: e.target.value })} />}
+                {(id, d) => (
+                  <Input
+                    id={id}
+                    aria-describedby={d}
+                    type="email"
+                    dir="ltr"
+                    autoComplete="email"
+                    value={info.email}
+                    onChange={(e) => setInfo({ ...info, email: e.target.value })}
+                  />
+                )}
               </Field>
             </div>
-            <div><Button type="submit" variant="primary" busy={infoBusy} pristine={!infoDirty} disabled={!info.name.trim()}>{t("common.save")}</Button></div>
+            <div>
+              <Button
+                type="submit"
+                variant="primary"
+                busy={infoBusy}
+                pristine={!infoDirty}
+                disabled={!info.name.trim() || (canRename && info.username.trim().length < 3)}
+              >
+                {t("common.save")}
+              </Button>
+            </div>
           </form>
-        </Panel>
-        <Panel title={t("account.passwordTitle")} description={t("account.passwordHint")}>
+        </Panel>)}
+        {section("password", <Panel title={t("account.passwordTitle")} description={t("account.passwordHint")}>
           <form onSubmit={change} className="grid gap-4">
             {error && <ErrorNote>{error}</ErrorNote>}
             <input type="text" autoComplete="username" value={me.username} readOnly hidden />
-            <Field label={t("account.current")}>{(id) => <Input id={id} type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />}</Field>
-            <Field label={t("account.new")}>{(id) => <Input id={id} type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />}</Field>
-            <Field label={t("account.confirm")}>{(id) => <Input id={id} type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />}</Field>
-            <div><Button type="submit" variant="primary" busy={busy} disabled={!current || next.length < 12}>{t("account.change")}</Button></div>
+            <div className="grid gap-4">
+              <Field label={t("account.current")}>
+                {(id) => (
+                  <Input
+                    id={id}
+                    type="password"
+                    autoComplete="current-password"
+                    value={current}
+                    onChange={(e) => setCurrent(e.target.value)}
+                  />
+                )}
+              </Field>
+              <Field label={t("account.new")}>
+                {(id) => (
+                  <Input
+                    id={id}
+                    type="password"
+                    autoComplete="new-password"
+                    value={next}
+                    onChange={(e) => setNext(e.target.value)}
+                  />
+                )}
+              </Field>
+              <Field label={t("account.confirm")}>
+                {(id) => (
+                  <Input
+                    id={id}
+                    type="password"
+                    autoComplete="new-password"
+                    value={confirm}
+                    onChange={(e) => setConfirm(e.target.value)}
+                  />
+                )}
+              </Field>
+            </div>
+            <div>
+              <Button
+                type="submit"
+                variant="primary"
+                busy={busy}
+                disabled={!current || next.length < 12}
+              >
+                {t("account.change")}
+              </Button>
+            </div>
           </form>
-        </Panel>
-        {me.permissions.includes("orders:read") && (
+        </Panel>)}
+        {showAlerts && section("alerts",
           <Panel title={t("account.alerts")} description={t("account.alertsHint")}>
             <Switch
               label={t("account.sound")}
@@ -124,12 +279,18 @@ export default function Account({ loaderData }: Route.ComponentProps) {
               checked={!alerts.muted}
               onChange={alerts.toggleMute}
             />
-          </Panel>
+          </Panel>,
         )}
-        <TwoFactorPanel username={me.username} enabledAt={profile.totpEnabledAt} onChange={() => revalidator.revalidate()} />
-        <Panel title={t("account.sessions")} description={t("account.sessionsHint")}>
-          <Button variant="danger" onClick={logoutAll}>{t("account.logoutAll")}</Button>
-        </Panel>
+        {section("totp", <TwoFactorPanel
+          username={me.username}
+          enabledAt={profile.totpEnabledAt}
+          onChange={() => revalidator.revalidate()}
+        />)}
+        {section("sessions", <Panel title={t("account.sessions")} description={t("account.sessionsHint")}>
+          <Button variant="danger" onClick={logoutAll}>
+            {t("account.logoutAll")}
+          </Button>
+        </Panel>)}
       </div>
     </div>
   );

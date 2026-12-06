@@ -40,6 +40,13 @@ export async function create(by: AuthUser, input: { username: string; name: stri
   });
 }
 
+/** Login names are the super-admin's to change: their own (Mon compte) and everyone else's. */
+function assertMayRename(by: AuthUser, current: string, next: string | undefined) {
+  if (next !== undefined && next !== current && by.role !== "SUPER_ADMIN") {
+    throw new AppError(403, "USERNAME_SUPER_ADMIN", "Seul le super-admin peut changer un identifiant de connexion");
+  }
+}
+
 async function loadManageable(by: AuthUser, id: string) {
   const target = await prisma.user.findUnique({ where: { id } });
   if (!target) throw notFound("Utilisateur introuvable");
@@ -49,6 +56,7 @@ async function loadManageable(by: AuthUser, id: string) {
 
 export async function update(by: AuthUser, id: string, input: { username?: string; name?: string; role?: Role; isActive?: boolean } & Contact, ip?: string) {
   const target = await loadManageable(by, id);
+  assertMayRename(by, target.username, input.username);
   await assertFree(input, id);
   if (input.role && !canManageRole(by.role, input.role)) throw forbidden();
   if (id === by.id && (input.role !== undefined || input.isActive === false)) {
@@ -95,11 +103,17 @@ export async function profile(userId: string) {
   return prisma.user.findUniqueOrThrow({ where: { id: userId }, select: publicUser });
 }
 
-export async function updateProfile(userId: string, input: { name?: string } & Contact, ip?: string) {
-  await assertFree(input, userId);
+export async function updateProfile(by: AuthUser, sessionId: string, input: { name?: string; username?: string } & Contact, ip?: string) {
+  const userId = by.id;
   const before = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  assertMayRename(by, before.username, input.username);
+  await assertFree(input, userId);
   return prisma.$transaction(async (tx) => {
     const user = await tx.user.update({ where: { id: userId }, data: input, select: publicUser });
+    // A new login name signs the other devices out (they sign in again with it); this one stays in.
+    if (input.username && input.username !== before.username) {
+      await tx.session.deleteMany({ where: { userId, id: { not: sessionId } } });
+    }
     await audit(tx, { userId, action: "user.profile", entity: "User", entityId: userId, diff: diffOf(before, input), ip });
     return user;
   });

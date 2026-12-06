@@ -598,7 +598,6 @@
     "mismatch": "Les deux nouveaux mots de passe ne correspondent pas.",
     "passwordChanged": "Mot de passe modifié. Vos autres appareils ont été déconnectés.",
     "info": "Mes informations",
-    "infoHint": "Votre identifiant et votre rôle ne peuvent être changés que par un autre administrateur.",
     "passwordTitle": "Changer le mot de passe",
     "passwordHint": "12 caractères minimum, avec des lettres et des chiffres.",
     "current": "Mot de passe actuel",
@@ -611,7 +610,10 @@
     "soundHint": "Deux notes douces quand une commande arrive sur le site.",
     "sessions": "Sessions",
     "sessionsHint": "Déconnecte ce navigateur et tous vos autres appareils (téléphone, caisse…).",
-    "logoutAll": "Se déconnecter partout"
+    "logoutAll": "Se déconnecter partout",
+    "infoHint": "Seul le super-admin peut changer votre identifiant de connexion ; votre rôle est changé par un administrateur.",
+    "infoHintSuper": "Votre rôle ne peut être changé que par un autre super-admin.",
+    "usernameHint": "Après le changement, vos autres appareils sont déconnectés : reconnectez-les avec le nouvel identifiant. 3 à 32 caractères : lettres, chiffres, point, tiret."
   },
   "totp": {
     "tooMany": "Trop de tentatives. Patientez 15 minutes avant de réessayer.",
@@ -710,9 +712,7 @@
     "intro": "Textes d’information du site, en français et en arabe.",
     "new": "Nouvelle page",
     "empty": "Aucune page",
-    "updated": "modifiée le",
     "review": "À relire",
-    "published": "Publiée",
     "draft": "Brouillon"
   },
   "delivery": {
@@ -949,10 +949,7 @@
     "savedDraft": "Brouillon enregistré.",
     "deleteConfirm": "Supprimer définitivement « {{name}} » ?",
     "deleted": "Page supprimée.",
-    "viewFr": "Voir en français",
-    "viewAr": "Voir en arabe",
     "draftNote": "(brouillon : visible seulement une fois publiée)",
-    "all": "Toutes les pages",
     "reviewNote": "Texte rédigé automatiquement : relisez-le (surtout les conditions de retour et la confidentialité) puis enregistrez pour retirer la mention « À relire ».",
     "titleFr": "Titre",
     "bodyFr": "Contenu",
@@ -1276,6 +1273,7 @@
     "phoneHint": "Mobile : 05, 06 ou 07. Optionnel.",
     "email": "Email",
     "emailHint": "Optionnel, pour information.",
-    "totpBody": "À faire si son téléphone est perdu ; la personne pourra la réactiver dans « Mon compte »."
+    "totpBody": "À faire si son téléphone est perdu ; la personne pourra la réactiver dans « Mon compte ».",
+    "usernameSuperOnly": "Seul le super-admin peut changer l’identifiant de connexion."
   }
 }
