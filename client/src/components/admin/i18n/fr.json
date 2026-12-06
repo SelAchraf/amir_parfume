@@ -67,7 +67,8 @@
       "keep": "Continuer la saisie"
     },
     "errorsIn": "{{count}} erreur(s)",
-    "filled": "rempli"
+    "filled": "rempli",
+    "unsaved": "modifications non enregistrées"
   },
   "enum": {
     "gender": {
@@ -876,8 +877,6 @@
       "title": "Articles",
       "edit": "Modifier les articles",
       "product": "Produit",
-      "price": "Prix",
-      "qty": "Qté",
       "removed": "retiré du catalogue",
       "available": "{{count}} disponible(s)",
       "qtyOf": "Quantité {{name}}",
@@ -888,7 +887,11 @@
       "inStock": "{{count}} dispo",
       "out": "Rupture",
       "hint": "Les articles déjà commandés gardent leur prix ; les ajouts prennent le prix actuel. Le stock réservé suit les quantités.",
-      "save": "Enregistrer les articles"
+      "save": "Enregistrer les articles",
+      "count": "{{count}} article(s)",
+      "editing": "Modification des articles",
+      "emptyTitle": "Plus aucun article",
+      "emptyBody": "Une commande garde au moins un article : l’enregistrement est bloqué. Ajoutez un article ci-dessous, ou annulez la commande depuis « Statut »."
     },
     "sum": {
       "subtotal": "Sous-total",
@@ -905,7 +908,8 @@
       "notAllowed": "Votre rôle ne permet pas d’aller plus loin sur cette commande.",
       "closed": "Commande clôturée.",
       "note": "Note (facultatif)",
-      "apply": "Valider : {{status}}"
+      "apply": "Valider : {{status}}",
+      "unsavedItems": "Les articles modifiés ne sont pas enregistrés. Continuer garde la liste d’origine."
     },
     "customer": {
       "saved": "Coordonnées enregistrées.",
@@ -913,8 +917,6 @@
       "titleWeb": "Client et livraison",
       "whatsapp": "Bonjour, c’est Amir Parfume au sujet de votre commande {{number}}.",
       "noPhone": "Sans téléphone (vente au comptoir)",
-      "handed": "Remis en boutique",
-      "handedBy": "Remis en boutique par {{name}}",
       "sheet": "Modifier le client et la livraison",
       "name": "Nom",
       "phone": "Téléphone mobile",
@@ -925,7 +927,21 @@
       "address": "Adresse",
       "fee": "Frais de livraison (DA)",
       "feeHint": "Pré-rempli avec le tarif de la wilaya ; modifiable (geste commercial, tarif négocié).",
-      "note": "Note du client"
+      "note": "Note du client",
+      "copyPhone": "Copier le numéro",
+      "phoneCopied": "Numéro copié.",
+      "copyAddress": "Copier l’adresse",
+      "addressCopied": "Adresse copiée.",
+      "orders": "Ses commandes",
+      "modes": {
+        "HOME": "À domicile",
+        "DESK": "Au bureau",
+        "PICKUP": "Remis en boutique"
+      },
+      "feeShort": "Frais de livraison",
+      "soldBy": "Vendu par {{name}}",
+      "locked": "Commande « {{status}} » : les coordonnées ne sont plus modifiables.",
+      "noRight": "Votre rôle permet de consulter les coordonnées, pas de les modifier."
     },
     "ship": {
       "saved": "Suivi enregistré.",
@@ -936,7 +952,16 @@
       "carrierPlaceholderShort": "Ex. : Yalidine",
       "tracking": "N° de suivi",
       "save": "Enregistrer le suivi",
-      "none": "Aucun suivi saisi."
+      "none": "Aucun suivi saisi.",
+      "empty": "À remplir quand le colis part, au passage en « Expédiée ».",
+      "copy": "Copier le n° de suivi",
+      "copied": "N° de suivi copié.",
+      "shippedAt": "Expédiée le",
+      "deliveredAt": "Livrée le",
+      "returnedAt": "Retournée le",
+      "editLabel": "Modifier le suivi",
+      "locked": "Commande « {{status}} » : le suivi n’est plus modifiable.",
+      "noRight": "Votre rôle permet de consulter le suivi, pas de le modifier."
     },
     "phone": {
       "unblocked": "Numéro débloqué.",
@@ -958,15 +983,36 @@
     },
     "timeline": {
       "title": "Historique",
-      "move": "{{from}} → {{to}}",
       "auto": "Automatique",
       "call": "Appel : {{outcome}}",
-      "callBack": "Appel : {{outcome}} (rappel {{at}})"
+      "filter": "Filtrer l’historique",
+      "show": {
+        "all": "Tout",
+        "status": "Statuts",
+        "call": "Appels"
+      },
+      "today": "Aujourd’hui",
+      "yesterday": "Hier",
+      "created": "Commande créée",
+      "to": "vers",
+      "empty": "Aucun événement enregistré."
     },
     "callNow": "Appeler",
     "callback": {
       "due": "Rappel à faire · {{at}}",
       "later": "Rappel prévu · {{at}}"
+    },
+    "tabs": "Détail de la commande",
+    "copy": {
+      "failed": "Copie impossible. Sélectionnez le texte et copiez-le à la main."
+    },
+    "calls": {
+      "count": "{{count}} appel(s)",
+      "last": "dernier : {{outcome}},",
+      "none": "Aucun appel enregistré pour cette commande.",
+      "result": "Résultat de l’appel",
+      "past": "Appels déjà passés",
+      "callback": "Rappel prévu :"
     }
   },
   "orders": {

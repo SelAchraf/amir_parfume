@@ -33,6 +33,12 @@ const P = {
   "chevron-end": "M9.5 6l6 6-6 6",
   // Opens a menu below: vertical, so never mirrored.
   "chevron-down": "M6 9.5l6 6 6-6",
+  // Directional: mirrored by the caller, like the chevrons.
+  "arrow-end": "M4.5 12h15M13.5 6l6 6-6 6",
+  phone: "M5 3.5h3.8l1.8 4.6-2.3 1.5a12.5 12.5 0 0 0 6.1 6.1l1.5-2.3 4.6 1.8V19a1.5 1.5 0 0 1-1.5 1.5A15.5 15.5 0 0 1 3.5 5 1.5 1.5 0 0 1 5 3.5z",
+  copy: "M8.5 8.5h11v11h-11zM15.5 8.5v-4h-11v11h4",
+  pencil: "M4.5 19.5l1-4.5L16 4.5l3.5 3.5L9 18.5zM13.5 7l3.5 3.5",
+  note: "M4 5h16v11.5h-8.5L7.5 20v-3.5H4zM8 9h8M8 12.5h5",
   logout: "M10 4H5.5v16H10M14 8l4 4-4 4M18 12H9.5",
   // A script glyph beside a Latin A: the usual « translate » sign, not tied to either language.
   translate: "M3.5 5.5h9M8 3.5v2M10.5 5.5c-.8 3.2-3 5.8-6 7.5M5.5 8.5c1.2 2 3 3.6 5.5 4.6M12.5 20.5l4-9.5 4 9.5M14 17h5",

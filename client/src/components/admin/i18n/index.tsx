@@ -120,6 +120,7 @@ function formatters(locale: AdminLocale) {
   const dateTime = new Intl.DateTimeFormat(tag, { dateStyle: "medium", timeStyle: "short", hourCycle: "h23", timeZone: ALGIERS });
   const short = new Intl.DateTimeFormat(tag, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: ALGIERS });
   const time = new Intl.DateTimeFormat(tag, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: ALGIERS });
+  const day = new Intl.DateTimeFormat(tag, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: ALGIERS });
   // Latin digits and the same grouping as prices in both languages (Algeria writes 0–9).
   const dec = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
   return {
@@ -131,6 +132,8 @@ function formatters(locale: AdminLocale) {
     dateTime: (iso: string | null) => (iso ? dateTime.format(new Date(iso)) : "—"),
     short: (iso: string | null) => (iso ? short.format(new Date(iso)) : "—"),
     time: (iso: string) => time.format(new Date(iso)),
+    /** « vendredi 4 décembre 2026 » */
+    day: (iso: string) => day.format(new Date(iso)),
   };
 }
 

@@ -1,11 +1,16 @@
-import { useState } from "react";
-import { Link, useRevalidator } from "react-router";
+import { useState, type ReactNode } from "react";
+import { Link, useLocation, useNavigation, useRevalidator, useSearchParams, type ShouldRevalidateFunctionArgs } from "react-router";
 import type { Route } from "./+types/order";
 import { blacklist, catalog, delivery, orders, toApiError } from "~/services/admin";
 import { whatsappLink } from "~/lib/phone";
-import { Badge, Button, ErrorNote, Field, Input, Num, PageHeader, Panel, Select, Sheet, Textarea, cx, useToast, buttonClass, SheetCancel, NUM_COL } from "~/components/admin/ui";
-import { CallForm, CallbackBadge } from "~/components/admin/call-form";
+import { Badge, Button, ErrorNote, Field, Input, Num, PageHeader, Panel, SectionTabs, Select, Sheet, Textarea, cx, useConfirmDiscard, useToast, buttonClass, sectionPanelProps, SheetCancel, type SectionTab } from "~/components/admin/ui";
+import { CallbackBadge } from "~/components/admin/call-form";
+import { Thumb } from "~/components/admin/catalog-table";
+import { CopyButton } from "~/components/admin/copy-button";
+import { AdminIcon } from "~/components/admin/icons";
 import { STATUS_TONE } from "~/components/admin/labels";
+import { CallPanel, PhoneHistoryLine, Timeline } from "~/components/admin/order-history";
+import { CALLABLE, HOLDING, courierAddress, orderTabs, reachedAt, resolveTab, type OrderTab } from "~/components/admin/order-view";
 import { adminT, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import type { Commune, OrderDetail, OrderStatus, ProductRow, Wilaya } from "~/types/admin";
 import { useCan } from "./layout";
@@ -17,21 +22,77 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   return { order: await orders.get(params.id) };
 }
 
-const HOLDING: OrderStatus[] = ["NOUVELLE", "CONFIRMEE", "PREPAREE"];
-/** Calls that can still confirm or cancel; once shipped, the outcome buttons would mean nothing. */
-const CALLABLE: OrderStatus[] = ["NOUVELLE", "CONFIRMEE", "PREPAREE"];
+/** Switching tabs only changes `?tab=`: no need to fetch the order again. */
+export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  return currentUrl.pathname === nextUrl.pathname && currentUrl.search !== nextUrl.search ? false : defaultShouldRevalidate;
+}
 
+/** Focus an element once React has rendered the change that made it available (or removed the focused one). */
+const focusSoon = (id: string, options?: FocusOptions) => requestAnimationFrame(() => document.getElementById(id)?.focus(options));
+
+/** Keyed by order: following a link to another order must not carry over half-edited items or forms. */
 export default function Order({ loaderData }: Route.ComponentProps) {
-  const [order, setOrder] = useState<{ from: OrderDetail; current: OrderDetail }>({ from: loaderData.order, current: loaderData.order });
+  return <OrderPage key={loaderData.order.id} loaded={loaderData.order} />;
+}
+
+function OrderPage({ loaded }: { loaded: OrderDetail }) {
+  const [order, setOrder] = useState<{ from: OrderDetail; current: OrderDetail }>({ from: loaded, current: loaded });
   // A revalidation (new loader data) wins over the local copy.
-  const o = order.from === loaderData.order ? order.current : loaderData.order;
-  const update = (next: OrderDetail) => setOrder({ from: loaderData.order, current: next });
+  const o = order.from === loaded ? order.current : loaded;
+  const update = (next: OrderDetail) => setOrder({ from: loaded, current: next });
   const can = useCan();
   const writable = can("orders:write");
   const editableLines = writable && o.source === "WEB" && HOLDING.includes(o.status);
   const editableCustomer = writable && o.source === "WEB" && HOLDING.includes(o.status);
   const { t, fmt } = useAdminI18n();
   const labels = useLabels();
+
+  // The item editor's state lives here, so its tab can show that it has unsaved changes.
+  const [draft, setDraft] = useState<ItemsDraft | null>(null);
+  const itemsDirty = useDirty(draft?.start ?? null, draft?.lines ?? null).dirty && editableLines;
+
+  const hasCall = (x: OrderDetail) => CALLABLE.includes(x.status) && can("orders:confirm");
+  const [, setParams] = useSearchParams();
+  const location = useLocation();
+  const { location: pending } = useNavigation();
+  // Show the chosen tab at once: the shell re-checks the session on every navigation, and that request can be slow.
+  const search = pending?.pathname === location.pathname ? pending.search : location.search;
+  const tab = resolveTab(new URLSearchParams(search).get("tab"), hasCall(o));
+  const select = (id: OrderTab) => {
+    // Navigating to the same URL counts as a reload and would fetch the order again.
+    if (id === tab) return;
+    setParams((prev) => {
+      const p = new URLSearchParams(prev);
+      p.set("tab", id);
+      return p;
+    }, { replace: true, preventScrollReset: true });
+  };
+  const TABS: Record<OrderTab, Omit<SectionTab<OrderTab>, "id">> = {
+    articles: { label: t("order.items.title"), count: o.items.reduce((n, i) => n + i.qty, 0), dirty: itemsDirty },
+    appel: { label: t("order.callTitle"), count: o.callAttempts.length },
+    historique: { label: t("order.timeline.title"), count: o.statusEvents.length + o.callAttempts.length },
+  };
+  // Every panel stays mounted (only hidden): a half-edited list or a half-filled call note survives a tab switch.
+  const panel = (id: OrderTab, node: ReactNode) => (
+    <div {...sectionPanelProps("order", id, tab)} tabIndex={0} className="focus-visible:outline-offset-4">
+      {node}
+    </div>
+  );
+  const showHistory = () => {
+    select("historique");
+    focusSoon("order-tab-historique");
+  };
+  /** A call that moved the order shows what was recorded; after any other call the agent stays on the call. */
+  const onCall = (next: OrderDetail) => {
+    update(next);
+    if (next.status !== o.status || !hasCall(next)) showHistory();
+    else focusSoon("order-panel-appel", { preventScroll: true });
+  };
+  const onStatus = (next: OrderDetail) => {
+    update(next);
+    if (hasCall(o) && !hasCall(next)) showHistory();
+    else focusSoon("order-status", { preventScroll: true });
+  };
 
   return (
     <div>
@@ -71,33 +132,24 @@ export default function Order({ loaderData }: Route.ComponentProps) {
       )}
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(320px,1fr)]">
-        <div className="grid gap-5">
-          <Items order={o} editable={editableLines} onSaved={update} />
-          {CALLABLE.includes(o.status) && can("orders:confirm") && (
-            <Panel title={t("order.callTitle")} description={t("order.callHint")}>
-              <div className="grid gap-4">
-                {o.phoneNormalized && (
-                  // The call itself (D-009, D-057): tap-to-call on a phone, WhatsApp with the order number.
-                  <div className="flex flex-wrap items-center gap-2">
-                    <a href={`tel:${o.phoneNormalized}`} className={cx(buttonClass("primary", "lg"), "flex-1 sm:flex-none")}>
-                      {t("order.callNow")} <span className="num whitespace-nowrap" dir="ltr">{o.phoneDisplay}</span>
-                    </a>
-                    <a href={whatsappLink(o.phoneNormalized, t("order.customer.whatsapp", { number: o.number }))} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "lg")}>
-                      WhatsApp
-                    </a>
-                    {o.nextCallAt && <CallbackBadge at={o.nextCallAt} />}
-                  </div>
-                )}
-                <CallForm orderId={o.id} onDone={update} />
-              </div>
-            </Panel>
-          )}
-          <Timeline order={o} />
+        <div className="grid min-w-0 grid-cols-1 gap-5">
+          <SectionTabs idBase="order" label={t("order.tabs")} tabs={orderTabs(hasCall(o)).map((id) => ({ id, ...TABS[id] }))} active={tab} onSelect={select} />
+          {panel("articles", <Items order={o} editable={editableLines} draft={editableLines ? draft : null} setDraft={setDraft} dirty={itemsDirty} onSaved={update} />)}
+          {hasCall(o) && panel("appel", <CallPanel order={o} onDone={onCall} />)}
+          {panel("historique", <Timeline order={o} />)}
         </div>
-        <div className="grid gap-5">
-          <StatusPanel key={o.status} order={o} onSaved={update} />
-          <Customer order={o} editable={editableCustomer} onSaved={update} />
-          <Shipment key={`${o.carrierName}|${o.trackingNumber}`} order={o} editable={writable && !["LIVREE", "RETOURNEE", "ANNULEE"].includes(o.status)} onSaved={update} />
+        <div className="grid min-w-0 grid-cols-1 gap-5">
+          <div id="order-status" tabIndex={-1} className="focus-visible:outline-offset-4">
+            {/* Keyed on the shipment too: its fields must start from what « Expédition » last saved. */}
+            <StatusPanel key={`${o.status}|${o.carrierName}|${o.trackingNumber}`} order={o} itemsDirty={itemsDirty} onSaved={onStatus} />
+          </div>
+          <Customer order={o} editable={editableCustomer} writable={writable} onSaved={update} />
+          {/* A counter sale is handed over in the shop: never shipped. */}
+          {o.source === "WEB" && (
+            <div id="order-ship" tabIndex={-1} className="focus-visible:outline-offset-4">
+              <Shipment key={`${o.carrierName}|${o.trackingNumber}`} order={o} writable={writable} onSaved={update} />
+            </div>
+          )}
           {o.phoneNormalized && <SamePhone order={o} canBlock={writable} />}
         </div>
       </div>
@@ -107,29 +159,37 @@ export default function Order({ loaderData }: Route.ComponentProps) {
 
 // ───────────── Items ─────────────
 
-type Line = { variantId: string; qty: number; label: string; name: string; unitPriceDa: number; max: number };
+type Line = { variantId: string; qty: number; label: string; name: string; image: string | null; unitPriceDa: number; max: number };
+type ItemsDraft = { start: Line[]; lines: Line[] };
 
-function Items({ order: o, editable, onSaved }: { order: OrderDetail; editable: boolean; onSaved: (o: OrderDetail) => void }) {
+function Items({ order: o, editable, draft, setDraft, dirty, onSaved }: {
+  order: OrderDetail; editable: boolean; draft: ItemsDraft | null; setDraft: (d: ItemsDraft | null) => void; dirty: boolean; onSaved: (o: OrderDetail) => void;
+}) {
   const toast = useToast();
   const { t, fmt, pick } = useAdminI18n();
   const labels = useLabels();
-  const [lines, setLines] = useState<Line[] | null>(null);
-  const [startLines, setStartLines] = useState<Line[] | null>(null);
-  const linesDirty = useDirty(startLines, lines).dirty;
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState("");
   const [results, setResults] = useState<ProductRow[]>([]);
+  const lines = draft?.lines ?? null;
+  const setLines = (next: Line[]) => draft && setDraft({ ...draft, lines: next });
 
   const start = () => {
     const first: Line[] = o.items
-        .filter((i) => i.variantId && i.variant)
-        .map((i) => ({
-          variantId: i.variantId as string, qty: i.qty, label: i.variantLabelSnapshot, name: i.productNameSnapshot, unitPriceDa: i.unitPriceDa,
-          // This order already holds its own units, so they count as available to it.
-          max: (i.variant ? i.variant.stock - i.variant.reserved : 0) + i.qty,
-        }));
-    setStartLines(first);
-    setLines(first);
+      .filter((i) => i.variantId && i.variant)
+      .map((i) => ({
+        variantId: i.variantId as string, qty: i.qty, label: i.variantLabelSnapshot, name: i.productNameSnapshot, image: i.variant?.product.images[0]?.url ?? null, unitPriceDa: i.unitPriceDa,
+        // This order already holds its own units, so they count as available to it.
+        max: (i.variant ? i.variant.stock - i.variant.reserved : 0) + i.qty,
+      }));
+    setDraft({ start: first, lines: first });
+    focusSoon("order-lines", { preventScroll: true });
+  };
+  const close = () => {
+    setDraft(null);
+    setResults([]);
+    setSearch("");
+    focusSoon("order-items-edit", { preventScroll: true });
   };
   const find = async () => {
     if (search.trim().length < 2) return;
@@ -145,9 +205,7 @@ function Items({ order: o, editable, onSaved }: { order: OrderDetail; editable: 
     try {
       onSaved(await orders.setItems(o.id, lines.map(({ variantId, qty }) => ({ variantId, qty }))));
       toast("success", t("order.items.saved"));
-      setLines(null);
-      setResults([]);
-      setSearch("");
+      close();
     } catch (err) {
       toast("error", toApiError(err).message);
     } finally {
@@ -156,71 +214,80 @@ function Items({ order: o, editable, onSaved }: { order: OrderDetail; editable: 
   };
   const total = lines ? lines.reduce((s, l) => s + l.unitPriceDa * l.qty, 0) : o.subtotalDa;
 
+  const empty = lines?.length === 0;
+
   return (
-    <Panel
-      title={t("order.items.title")}
-      actions={editable && !lines && <Button size="sm" onClick={start}>{t("order.items.edit")}</Button>}
-    >
+    <Panel>
+      <div className="mb-2 flex min-h-8 flex-wrap items-center justify-between gap-3">
+        <h2 className="font-sans text-[15px] font-bold">{lines ? t("order.items.editing") : t("order.items.count", { count: o.items.reduce((n, i) => n + i.qty, 0) })}</h2>
+        {editable && !lines && (
+          <Button id="order-items-edit" size="sm" onClick={start}>
+            <AdminIcon name="pencil" className="size-4" />
+            {t("order.items.edit")}
+          </Button>
+        )}
+      </div>
       {!lines ? (
-        <table className="w-full text-sm">
-          <thead className="text-encre-2 text-xs">
-            <tr>
-              <th className="pb-2 text-start font-semibold">{t("order.items.product")}</th>
-              <th className={cx(NUM_COL, "hidden pb-2 font-semibold sm:table-cell")}>{t("order.items.price")}</th>
-              <th className={cx(NUM_COL, "ps-3 pb-2 font-semibold")}>{t("order.items.qty")}</th>
-              <th className={cx(NUM_COL, "pb-2 font-semibold")}>{t("orders.col.total")}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-trait divide-y">
-            {o.items.map((i) => (
-              <tr key={i.id}>
-                <td className="py-2.5 pe-3">
-                  <span className="flex items-center gap-3">
-                    <span className="bg-poudre size-10 shrink-0 overflow-hidden rounded-xs">
-                      {i.variant?.product.images[0] && <img src={i.variant.product.images[0].url} alt="" width={40} height={40} className="size-full object-cover" />}
-                    </span>
-                    <span>
-                      {i.variant ? <Link to={`/admin/produits/${i.variant.product.id}`} className="font-semibold no-underline hover:underline">{i.productNameSnapshot}</Link> : <span className="font-semibold">{i.productNameSnapshot}</span>}
-                      <span className="text-encre-2 num block text-xs">
-                        {i.variantLabelSnapshot}
-                        <span className="hidden sm:inline">{i.variant ? ` · ${i.variant.sku}` : ""}</span>
-                        {!i.variant && ` · ${t("order.items.removed")}`}
-                      </span>
-                    </span>
-                  </span>
-                </td>
-                <td className={cx(NUM_COL, "hidden py-2.5 sm:table-cell")}><Num>{fmt.money(i.unitPriceDa)}</Num></td>
-                <td className={cx(NUM_COL, "num ps-3 py-2.5")}>{i.qty}</td>
-                <td className={cx(NUM_COL, "ps-3 py-2.5 font-semibold")}><Num>{fmt.money(i.lineTotalDa)}</Num></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ul className="divide-trait divide-y text-sm">
+          {o.items.map((i) => (
+            <li key={i.id} className="flex items-start gap-3 py-3">
+              <Thumb src={i.variant?.product.images[0]?.url} name={i.productNameSnapshot} />
+              <div className="min-w-0 flex-1">
+                {i.variant ? <Link to={`/admin/produits/${i.variant.product.id}`} className="font-semibold no-underline hover:underline">{i.productNameSnapshot}</Link> : <span className="font-semibold">{i.productNameSnapshot}</span>}
+                <p className="text-encre-2 flex flex-wrap gap-x-3 text-xs">
+                  <Num>{i.variantLabelSnapshot}</Num>
+                  {i.variant ? <Num className="min-w-0 break-words">{i.variant.sku}</Num> : <span>{t("order.items.removed")}</span>}
+                </p>
+                <p className="mt-0.5">{/* Nested run: « دج » next to the quantity would otherwise reorder it. */}<Num><Num>{fmt.money(i.unitPriceDa)}</Num> × {i.qty}</Num></p>
+              </div>
+              <Num className="font-semibold whitespace-nowrap">{fmt.money(i.lineTotalDa)}</Num>
+            </li>
+          ))}
+        </ul>
       ) : (
-        <div className="grid gap-4">
-          <ul className="divide-trait divide-y">
-            {lines.map((l, idx) => (
-              <li key={l.variantId} className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
-                <span className="min-w-0 flex-1">
-                  <span className="font-semibold">{l.name}</span> <span className="text-encre-2 num">{l.label}</span>
-                  <span className="text-encre-2 num block text-xs"><Num>{fmt.money(l.unitPriceDa)}</Num> · {t("order.items.available", { count: l.max })}</span>
-                </span>
-                <Input
-                  type="number"
-                  min={1}
-                  max={Math.min(50, l.max)}
-                  value={l.qty}
-                  aria-label={t("order.items.qtyOf", { name: `${l.name} ${l.label}` })}
-                  onChange={(e) => setLines(lines.map((x, j) => (j === idx ? { ...x, qty: Math.max(1, Math.trunc(Number(e.target.value) || 1)) } : x)))}
-                  className="num w-20 text-end"
-                />
-                <Button size="sm" variant="ghost" onClick={() => setLines(lines.filter((_, j) => j !== idx))} disabled={lines.length === 1}>
-                  {t("order.items.remove")}
-                </Button>
-              </li>
-            ))}
-          </ul>
-          <div className="border-trait grid gap-2 rounded-xs border p-3">
+        <div className="grid grid-cols-1 gap-4">
+          {empty ? (
+            <div id="order-lines" tabIndex={-1} role="status" className="bg-avis-fond rounded-xs px-4 py-3 text-sm">
+              <p className="font-semibold">{t("order.items.emptyTitle")}</p>
+              <p id="order-items-empty" className="mt-1">{t("order.items.emptyBody")}</p>
+            </div>
+          ) : (
+            <ul id="order-lines" tabIndex={-1} aria-label={t("order.items.editing")} className="divide-trait divide-y">
+              {lines.map((l, idx) => (
+                <li key={l.variantId} className="flex flex-wrap items-center gap-3 py-3 text-sm">
+                  <Thumb src={l.image} name={l.name} />
+                  <div className="min-w-40 flex-1">
+                    <span className="font-semibold">{l.name}</span> <Num className="text-encre-2">{l.label}</Num>
+                    <p className="text-encre-2 text-xs"><Num>{fmt.money(l.unitPriceDa)}</Num> · <span className="num">{t("order.items.available", { count: l.max })}</span></p>
+                  </div>
+                  <div className="flex flex-1 items-center justify-end gap-2 sm:flex-none">
+                    <Input
+                      type="number"
+                      min={1}
+                      max={Math.min(50, l.max)}
+                      value={l.qty}
+                      aria-label={t("order.items.qtyOf", { name: `${l.name} ${l.label}` })}
+                      onChange={(e) => setLines(lines.map((x, j) => (j === idx ? { ...x, qty: Math.max(1, Math.trunc(Number(e.target.value) || 1)) } : x)))}
+                      className="num w-20 text-end"
+                    />
+                    <Num className="min-w-20 text-end font-semibold whitespace-nowrap">{fmt.money(l.unitPriceDa * l.qty)}</Num>
+                    <Button
+                      variant="ghost"
+                      className="px-2"
+                      aria-label={`${t("order.items.remove")} ${l.name} ${l.label}`}
+                      onClick={() => {
+                        setLines(lines.filter((_, j) => j !== idx));
+                        focusSoon("order-lines", { preventScroll: true });
+                      }}
+                    >
+                      {t("order.items.remove")}
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="border-trait grid grid-cols-1 gap-2 rounded-xs border p-3">
             <form
               className="flex gap-2"
               onSubmit={(e) => {
@@ -228,7 +295,7 @@ function Items({ order: o, editable, onSaved }: { order: OrderDetail; editable: 
                 void find();
               }}
             >
-              <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("order.items.addPlaceholder")} aria-label={t("order.items.addLabel")} />
+              <Input id="order-items-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("order.items.addPlaceholder")} aria-label={t("order.items.addLabel")} className="min-w-0 flex-1" />
               <Button type="submit">{t("order.items.find")}</Button>
             </form>
             {results.length > 0 && (
@@ -243,8 +310,14 @@ function Items({ order: o, editable, onSaved }: { order: OrderDetail; editable: 
                           <button
                             type="button"
                             disabled={avail <= 0}
-                            onClick={() => setLines([...lines, { variantId: v.id, qty: 1, name: `${p.brand.name} ${pick(p.nameFr, p.nameAr)}`, label: `${v.concentration ? `${labels.concentration(v.concentration)} ` : ""}${fmt.size(v.size, v.sizeUnit)}`, unitPriceDa: v.priceDa, max: avail }])}
-                            className="hover:bg-papier flex w-full items-center justify-between gap-3 rounded-xs px-2 py-1.5 text-start text-sm disabled:opacity-50"
+                            onClick={() => {
+                              setLines([...lines, {
+                                variantId: v.id, qty: 1, name: `${p.brand.name} ${pick(p.nameFr, p.nameAr)}`, image: p.images[0]?.url ?? null,
+                                label: `${v.concentration ? `${labels.concentration(v.concentration)} ` : ""}${fmt.size(v.size, v.sizeUnit)}`, unitPriceDa: v.priceDa, max: avail,
+                              }]);
+                              focusSoon("order-items-search", { preventScroll: true });
+                            }}
+                            className="hover:bg-papier flex min-h-10 w-full items-center justify-between gap-3 rounded-xs px-2 py-1.5 text-start text-sm disabled:opacity-50"
                           >
                             <span>
                               {p.brand.name} {pick(p.nameFr, p.nameAr)} <Num className="text-encre-2">{fmt.size(v.size, v.sizeUnit)}</Num>
@@ -258,30 +331,46 @@ function Items({ order: o, editable, onSaved }: { order: OrderDetail; editable: 
               </ul>
             )}
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <span className="text-encre-2 me-auto text-xs">{t("order.items.hint")}</span>
-            <Button variant="ghost" onClick={() => setLines(null)}>{t("common.cancel")}</Button>
-            <Button variant="primary" busy={busy} pristine={!linesDirty} onClick={save}>{t("order.items.save")}</Button>
-          </div>
         </div>
       )}
-      <dl className="border-trait mt-4 grid gap-1 border-t pt-3 text-sm sm:ms-auto sm:max-w-xs">
-        <div className="flex justify-between"><dt className="text-encre-2">{t("order.sum.subtotal")}</dt><dd><Num>{fmt.money(total)}</Num></dd></div>
-        {o.source === "WEB" && <div className="flex justify-between"><dt className="text-encre-2">{t("order.sum.delivery", { mode: labels.deliveryMode(o.deliveryMode) })}</dt><dd><Num>{fmt.money(o.deliveryFeeDa)}</Num></dd></div>}
-        {o.discountDa > 0 && <div className="flex justify-between"><dt className="text-encre-2">{t("order.sum.discount")}</dt><dd><Num>−{fmt.money(o.discountDa)}</Num></dd></div>}
-        <div className="flex justify-between text-base font-bold"><dt>{t(o.source === "WEB" ? "order.sum.toCollect" : "order.sum.collected")}</dt><dd><Num>{fmt.money(total - o.discountDa + o.deliveryFeeDa)}</Num></dd></div>
+      <dl className="border-trait mt-4 grid gap-1.5 border-t pt-4 text-sm sm:ms-auto sm:max-w-xs">
+        <Sum label={t("order.sum.subtotal")}>{fmt.money(total)}</Sum>
+        {o.source === "WEB" && <Sum label={t("order.sum.delivery", { mode: labels.deliveryMode(o.deliveryMode) })}>{fmt.money(o.deliveryFeeDa)}</Sum>}
+        {o.discountDa > 0 && <Sum label={t("order.sum.discount")}>−{fmt.money(o.discountDa)}</Sum>}
+        <div className="border-trait mt-1.5 flex items-baseline justify-between gap-4 border-t pt-2.5 font-bold">
+          <dt className="text-base">{t(o.source === "WEB" ? "order.sum.toCollect" : "order.sum.collected")}</dt>
+          <dd className="text-end text-xl"><Num>{fmt.money(total - o.discountDa + o.deliveryFeeDa)}</Num></dd>
+        </div>
       </dl>
+      {lines && (
+        <>
+          <p className="text-encre-2 mt-4 text-xs text-pretty">{t("order.items.hint")}</p>
+          {/* Phones: the bar stays at the bottom of the screen while the panel is in view. */}
+          <div className="border-trait bg-nacre sticky bottom-0 z-10 -mx-5 mt-4 -mb-5 flex justify-end gap-2 rounded-b-xs border-t px-5 py-3 sm:static">
+            <Button variant="ghost" disabled={busy} onClick={close}>{t("common.cancel")}</Button>
+            <Button variant="primary" busy={busy} pristine={!dirty} disabled={empty} aria-describedby={empty ? "order-items-empty" : undefined} onClick={save}>{t("order.items.save")}</Button>
+          </div>
+        </>
+      )}
     </Panel>
   );
 }
 
+const Sum = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="flex justify-between gap-4">
+    <dt className="text-encre-2">{label}</dt>
+    <dd className="text-end"><Num>{children}</Num></dd>
+  </div>
+);
+
 // ───────────── Status ─────────────
 
-function StatusPanel({ order: o, onSaved }: { order: OrderDetail; onSaved: (o: OrderDetail) => void }) {
+function StatusPanel({ order: o, itemsDirty, onSaved }: { order: OrderDetail; itemsDirty: boolean; onSaved: (o: OrderDetail) => void }) {
   const can = useCan();
   const toast = useToast();
   const { t } = useAdminI18n();
   const labels = useLabels();
+  const askDiscard = useConfirmDiscard();
   const [target, setTarget] = useState<OrderStatus | null>(null);
   const [note, setNote] = useState("");
   const [reason, setReason] = useState("");
@@ -293,6 +382,8 @@ function StatusPanel({ order: o, onSaved }: { order: OrderDetail; onSaved: (o: O
 
   const go = async () => {
     if (!target) return;
+    // The item editor may be in a hidden tab: leaving the editable statuses would drop its changes unseen.
+    if (itemsDirty && !HOLDING.includes(target) && !(await askDiscard(t("order.status.unsavedItems")))) return;
     setBusy(true);
     try {
       const next = await orders.setStatus(o.id, {
@@ -361,9 +452,9 @@ function StatusPanel({ order: o, onSaved }: { order: OrderDetail; onSaved: (o: O
 
 // ───────────── Customer ─────────────
 
-function Customer({ order: o, editable, onSaved }: { order: OrderDetail; editable: boolean; onSaved: (o: OrderDetail) => void }) {
+function Customer({ order: o, editable, writable, onSaved }: { order: OrderDetail; editable: boolean; writable: boolean; onSaved: (o: OrderDetail) => void }) {
   const toast = useToast();
-  const { t, pick } = useAdminI18n();
+  const { t, fmt, pick } = useAdminI18n();
   const labels = useLabels();
   const [open, setOpen] = useState(false);
   const [wilayas, setWilayas] = useState<Omit<Wilaya, "_count">[]>([]);
@@ -374,6 +465,7 @@ function Customer({ order: o, editable, onSaved }: { order: OrderDetail; editabl
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const web = o.source === "WEB";
   const edit = async () => {
     const current = {
       customerName: o.customerName, phone: o.phoneDisplay, wilayaCode: o.wilayaCode ?? 16, communeId: o.communeId ?? 0,
@@ -420,35 +512,64 @@ function Customer({ order: o, editable, onSaved }: { order: OrderDetail; editabl
   };
 
   return (
-    <Panel title={t(o.source === "BOUTIQUE" ? "order.customer.title" : "order.customer.titleWeb")} actions={editable && <Button size="sm" onClick={edit}>{t("common.edit")}</Button>}>
-      <dl className="grid gap-3 text-sm">
+    <Panel
+      title={t(web ? "order.customer.titleWeb" : "order.customer.title")}
+      actions={editable && (
+        <Button size="sm" aria-label={t("order.customer.sheet")} onClick={edit}>
+          <AdminIcon name="pencil" className="size-4" />
+          {t("common.edit")}
+        </Button>
+      )}
+    >
+      <div className="grid gap-4 text-sm">
         <div>
-          <dt className="text-encre-2 text-xs">{t("order.customer.title")}</dt>
-          <dd className="font-semibold">{o.customerName}</dd>
+          <h3 className="font-sans text-base font-bold break-words"><bdi>{o.customerName}</bdi></h3>
           {o.phoneNormalized ? (
-          <dd className="mt-1 flex flex-wrap gap-3">
-            <a href={`tel:${o.phoneNormalized}`} className="num font-semibold" dir="ltr">{o.phoneDisplay}</a>
-            <a href={whatsappLink(o.phoneNormalized, t("order.customer.whatsapp", { number: o.number }))} target="_blank" rel="noopener noreferrer" className="text-accent font-semibold">WhatsApp</a>
-          </dd>
+            <>
+              <div className="flex flex-wrap items-center gap-x-1">
+                <a href={`tel:${o.phoneNormalized}`} className="num inline-flex min-h-10 items-center text-[15px] font-semibold" dir="ltr">{o.phoneDisplay}</a>
+                <CopyButton text={o.phoneDisplay} label={t("order.customer.copyPhone")} done={t("order.customer.phoneCopied")} />
+              </div>
+              <div className="flex flex-wrap gap-x-4">
+                <a href={whatsappLink(o.phoneNormalized, t("order.customer.whatsapp", { number: o.number }))} target="_blank" rel="noopener noreferrer" className="text-accent inline-flex min-h-8 items-center font-semibold">WhatsApp</a>
+                <Link to={`/admin/commandes?q=${encodeURIComponent(o.phoneDisplay)}`} className="text-accent inline-flex min-h-8 items-center font-semibold">{t("order.customer.orders")}</Link>
+              </div>
+            </>
           ) : (
-            <dd className="text-encre-2">{t("order.customer.noPhone")}</dd>
+            <p className="text-encre-2 mt-1">{t("order.customer.noPhone")}</p>
           )}
         </div>
-        <div>
-          <dt className="text-encre-2 text-xs">{labels.deliveryMode(o.deliveryMode)}</dt>
-          <dd>
-            {o.source === "BOUTIQUE" ? (o.seller ? t("order.customer.handedBy", { name: o.seller.name }) : t("order.customer.handed")) : o.wilaya ? <><span className="num">{o.wilaya.code}</span> {pick(o.wilaya.nameFr, o.wilaya.nameAr)}</> : "—"}
-            {o.commune ? `${t("common.listSep")}${pick(o.commune.nameFr, o.commune.nameAr)}` : ""}
-            {o.address && <span className="block">{o.address}</span>}
-          </dd>
+        <div className="border-trait grid justify-items-start gap-2 border-t pt-4">
+          <Badge>{t(`order.customer.modes.${web ? o.deliveryMode : "PICKUP"}`)}</Badge>
+          {web ? (
+            <>
+              <div>
+                <p className="font-semibold">{o.wilaya ? <><Num>{o.wilaya.code}</Num> {pick(o.wilaya.nameFr, o.wilaya.nameAr)}</> : "—"}</p>
+                {o.commune && <p>{pick(o.commune.nameFr, o.commune.nameAr)}</p>}
+                {o.address && <p className="mt-1 break-words whitespace-pre-line"><bdi>{o.address}</bdi></p>}
+              </div>
+              <CopyButton showLabel text={courierAddress(o)} label={t("order.customer.copyAddress")} done={t("order.customer.addressCopied")} />
+              <p className="flex w-full justify-between gap-4">
+                <span className="text-encre-2">{t("order.customer.feeShort")}</span> <Num className="font-semibold">{fmt.money(o.deliveryFeeDa)}</Num>
+              </p>
+            </>
+          ) : (
+            o.seller && <p>{t("order.customer.soldBy", { name: o.seller.name })}</p>
+          )}
         </div>
         {o.note && (
-          <div>
-            <dt className="text-encre-2 text-xs">{t("order.customer.note")}</dt>
-            <dd className="bg-avis-fond rounded-xs px-3 py-2">{o.note}</dd>
+          <div className="bg-avis-fond flex gap-2.5 rounded-xs px-3 py-2.5">
+            <AdminIcon name="note" className="text-avis mt-px size-5 shrink-0" />
+            <div className="min-w-0">
+              <p className="text-avis text-[13px] font-semibold">{t("order.customer.note")}</p>
+              <p className="mt-0.5 break-words whitespace-pre-line"><bdi>{o.note}</bdi></p>
+            </div>
           </div>
         )}
-      </dl>
+        {web && !editable && (
+          <p className="text-encre-2 text-xs">{HOLDING.includes(o.status) && !writable ? t("order.customer.noRight") : t("order.customer.locked", { status: labels.orderStatus(o.status) })}</p>
+        )}
+      </div>
       <Sheet
         open={open}
         onClose={() => setOpen(false)}
@@ -511,53 +632,96 @@ function Customer({ order: o, editable, onSaved }: { order: OrderDetail; editabl
 
 // ───────────── Shipment ─────────────
 
-function Shipment({ order: o, editable, onSaved }: { order: OrderDetail; editable: boolean; onSaved: (o: OrderDetail) => void }) {
+const FINAL: readonly OrderStatus[] = ["LIVREE", "RETOURNEE", "ANNULEE"];
+
+function Shipment({ order: o, writable, onSaved }: { order: OrderDetail; writable: boolean; onSaved: (o: OrderDetail) => void }) {
   const toast = useToast();
-  const { t } = useAdminI18n();
+  const { t, fmt } = useAdminI18n();
+  const labels = useLabels();
   const [carrier, setCarrier] = useState(o.carrierName ?? "");
   const [tracking, setTracking] = useState(o.trackingNumber ?? "");
   const [busy, setBusy] = useState(false);
   const { dirty } = useDirty({ carrier: o.carrierName, tracking: o.trackingNumber }, { carrier, tracking });
-  if (o.source !== "WEB") return null;
+  const closed = FINAL.includes(o.status);
+  const editable = writable && !closed;
+  const filled = Boolean(o.carrierName || o.trackingNumber);
+  // Nothing recorded yet: the fields are there straight away. Otherwise « Modifier » opens them.
+  const [opened, setOpened] = useState(false);
+  const editing = editable && (opened || !filled);
+  const dates = ([["shippedAt", "EXPEDIEE"], ["deliveredAt", "LIVREE"], ["returnedAt", "RETOURNEE"]] as const).flatMap(([key, status]) => {
+    const at = reachedAt(o, status);
+    return at ? [{ key, at }] : [];
+  });
+
   const save = async () => {
     setBusy(true);
     try {
       onSaved(await orders.update(o.id, { carrierName: carrier, trackingNumber: tracking }));
       toast("success", t("order.ship.saved"));
+      focusSoon("order-ship", { preventScroll: true });
     } catch (err) {
       toast("error", toApiError(err).message);
     } finally {
       setBusy(false);
     }
   };
+  const cancel = () => {
+    setCarrier(o.carrierName ?? "");
+    setTracking(o.trackingNumber ?? "");
+    setOpened(false);
+    focusSoon("order-ship", { preventScroll: true });
+  };
   return (
-    <Panel title={t("order.ship.title")} description={t("order.ship.hint")}>
-      {editable ? (
-        <div className="grid gap-3">
-          <Field label={t("order.ship.carrier")}>{(id) => <Input id={id} value={carrier} onChange={(e) => setCarrier(e.target.value)} placeholder={t("order.ship.carrierPlaceholder")} />}</Field>
-          <Field label={t("order.ship.tracking")}>{(id) => <Input id={id} value={tracking} onChange={(e) => setTracking(e.target.value)} />}</Field>
-          <div><Button size="sm" busy={busy} pristine={!dirty} onClick={save}>{t("order.ship.save")}</Button></div>
-        </div>
-      ) : (
-        <p className="text-sm">{o.carrierName || o.trackingNumber ? <>{o.carrierName ?? "—"} · <span className="num">{o.trackingNumber ?? "—"}</span></> : <span className="text-encre-2">{t("order.ship.none")}</span>}</p>
+    <Panel
+      title={t("order.ship.title")}
+      description={editable ? t("order.ship.hint") : undefined}
+      actions={editable && !editing && (
+        <Button size="sm" aria-label={t("order.ship.editLabel")} onClick={() => setOpened(true)}>
+          <AdminIcon name="pencil" className="size-4" />
+          {t("common.edit")}
+        </Button>
       )}
+    >
+      <div className="grid gap-3 text-sm">
+        {!filled && <p className="text-encre-2">{t(closed ? "order.ship.none" : "order.ship.empty")}</p>}
+        {editing && (
+          <>
+            <Field label={t("order.ship.carrier")}>{(id) => <Input id={id} autoFocus={opened} value={carrier} onChange={(e) => setCarrier(e.target.value)} placeholder={t("order.ship.carrierPlaceholder")} />}</Field>
+            <Field label={t("order.ship.tracking")}>{(id) => <Input id={id} value={tracking} onChange={(e) => setTracking(e.target.value)} />}</Field>
+            <div className="flex gap-2">
+              <Button size="sm" busy={busy} pristine={!dirty} onClick={save}>{t("order.ship.save")}</Button>
+              {filled && <Button size="sm" variant="ghost" disabled={busy} onClick={cancel}>{t("common.cancel")}</Button>}
+            </div>
+          </>
+        )}
+        {((filled && !editing) || dates.length > 0) && (
+          <dl className="grid gap-2">
+            {filled && !editing && (
+              <>
+                <div>
+                  <dt className="text-encre-2 text-xs">{t("order.ship.carrier")}</dt>
+                  <dd className="font-semibold break-words"><bdi>{o.carrierName || "—"}</bdi></dd>
+                </div>
+                <div>
+                  <dt className="text-encre-2 text-xs">{t("order.ship.tracking")}</dt>
+                  <dd className="flex items-center gap-1">
+                    <Num className="min-w-0 text-[15px] font-semibold break-all">{o.trackingNumber || "—"}</Num>
+                    {o.trackingNumber && <CopyButton text={o.trackingNumber} label={t("order.ship.copy")} done={t("order.ship.copied")} />}
+                  </dd>
+                </div>
+              </>
+            )}
+            {dates.map((d) => (
+              <div key={d.key} className="flex flex-wrap justify-between gap-x-4">
+                <dt className="text-encre-2">{t(`order.ship.${d.key}`)}</dt>
+                <dd><span className="num">{fmt.dateTime(d.at)}</span></dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {!editable && <p className="text-encre-2 text-xs">{closed ? t("order.ship.locked", { status: labels.orderStatus(o.status) }) : t("order.ship.noRight")}</p>}
+      </div>
     </Panel>
-  );
-}
-
-// ───────────── Calls: callback and the number's history ─────────────
-
-/** What this number did before: orders, delivered, returned (in red: the agent should know), cancelled. */
-function PhoneHistoryLine({ history: h }: { history: OrderDetail["phoneHistory"] }) {
-  const { t } = useAdminI18n();
-  if (h.total === 0) return <p className="mb-3 text-sm font-semibold">{t("order.phone.firstOrder")}</p>;
-  return (
-    <p className="mb-3 text-sm">
-      <span className="num font-semibold">{t("order.phone.histOrders", { count: h.total })}</span>
-      <span className="num"> · {t("order.phone.histDelivered", { count: h.delivered })}</span>
-      {h.returned > 0 && <strong className="text-alerte num"> · {t("order.phone.histReturned", { count: h.returned })}</strong>}
-      {h.cancelled > 0 && <span className="num"> · {t("order.phone.histCancelled", { count: h.cancelled })}</span>}
-    </p>
   );
 }
 
@@ -592,7 +756,7 @@ function SamePhone({ order: o, canBlock }: { order: OrderDetail; canBlock: boole
           {t("order.phone.blockedSince")} <span className="num">{fmt.short(o.blacklist.createdAt)}</span>{o.blacklist.reason ? `${t("order.phone.colon")}${o.blacklist.reason}` : ""}
         </p>
       )}
-      <PhoneHistoryLine history={o.phoneHistory} />
+      <div className="mb-3"><PhoneHistoryLine history={o.phoneHistory} /></div>
       {o.otherOrders.length === 0 ? (
         <p className="text-encre-2 text-sm">{t("order.phone.noOther")}</p>
       ) : (
@@ -625,44 +789,6 @@ function SamePhone({ order: o, canBlock }: { order: OrderDetail; canBlock: boole
           )}
         </div>
       )}
-    </Panel>
-  );
-}
-
-// ───────────── History ─────────────
-
-function Timeline({ order: o }: { order: OrderDetail }) {
-  const { t, fmt } = useAdminI18n();
-  const labels = useLabels();
-  type Entry = { at: string; title: string; who: string | null; note: string | null };
-  const entries: Entry[] = [
-    ...o.statusEvents.map((e) => ({
-      at: e.createdAt,
-      title: e.fromStatus ? t("order.timeline.move", { from: labels.orderStatus(e.fromStatus), to: labels.orderStatus(e.toStatus) }) : labels.orderStatus(e.toStatus),
-      who: e.user?.name ?? (e.fromStatus ? t("order.timeline.auto") : null),
-      note: e.note,
-    })),
-    ...o.callAttempts.map((c) => ({
-      at: c.createdAt,
-      title: c.callbackAt ? t("order.timeline.callBack", { outcome: labels.callOutcome(c.outcome), at: fmt.short(c.callbackAt) }) : t("order.timeline.call", { outcome: labels.callOutcome(c.outcome) }),
-      who: c.agent?.name ?? null,
-      note: c.note,
-    })),
-  ].sort((a, b) => b.at.localeCompare(a.at));
-  return (
-    <Panel title={t("order.timeline.title")}>
-      <ol className="grid gap-3 text-sm">
-        {entries.map((e, i) => (
-          <li key={i} className="grid grid-cols-[7.5rem_1fr] gap-3">
-            <span className="num text-encre-2 text-xs leading-5">{fmt.short(e.at)}</span>
-            <span>
-              <span className="font-semibold">{e.title}</span>
-              {e.who && <span className="text-encre-2"> · {e.who}</span>}
-              {e.note && <span className="text-encre-2 block">{e.note}</span>}
-            </span>
-          </li>
-        ))}
-      </ol>
     </Panel>
   );
 }

@@ -570,3 +570,16 @@
 - Owner request: both row buttons open the shared confirm dialog (danger style for deactivation). FR + AR labels.
 - **Checks** (headless Chrome, `/api/v1` stubbed): FR and AR at 1280 and 360 px; cancelling sends nothing, confirming sends one PATCH. Impeccable detector source scan: no findings.
 - `pnpm check`: green. Not committed (AGENTS.md rule 11).
+
+## 2026-12-06 — Order page: tabs, call panel, timeline, customer and shipment cards
+- Client only; no server, API or schema change, no new dependency.
+- **Files:** `pages/admin/order.tsx`; new `components/admin/order-view.ts` (pure logic + tests), `order-history.tsx` (`CallPanel`, `Timeline`), `copy-button.tsx`; `ui.tsx` (`SectionTab` gains optional `count` and `dirty`), `icons.tsx` (arrow-end, phone, copy, pencil, note), `i18n` (`fmt.day`, FR + AR keys), `call-form.tsx` (outcome buttons on one row only from 2xl: « Pas de réponse » touched its border at 1280).
+- **Tabs:** « Articles » / « Appel de confirmation » / « Historique » in `?tab=`, default « Appel » when callable with `orders:confirm`, else « Articles »; unknown or unavailable values fall back. Panels stay mounted. Switching does not refetch the order, and the tab shows at once even if the session check is slow.
+- **After a call or status change:** a call that changes the status, or anything that ends the calls, opens « Historique » with focus on its tab. Other calls keep the agent on the call panel.
+- **« Appel » after a confirming call:** the tab stays, because « Confirmée » and « Préparée » are callable under the existing condition, which the brief asked to keep. It goes away on « Expédiée » or « Annulée ».
+- **Shipment wording:** the server accepts « Expédiée » without carrier or tracking, so the empty state says when to fill them in, not that they are required.
+- **Copied address:** French place names in both languages, like the delivery note (D-054).
+- **Also fixed:** following a link to another order kept the previous order's item draft (the page is now keyed by order); tracking saved in « Expédition » was overwritten with blanks by « Marquer expédiée » (its fields kept their old values); shipping or cancelling from « Statut » with unsaved item edits now asks first.
+- **Checks** (headless Chrome on the dev server, `/api/v1` stubbed): Nouvelle, Expédiée (with and without tracking), Livrée, Annulée with reason, BOUTIQUE, 17-entry history, in FR and AR at 1280 and 360 px. No page overflow at 360, `dir="rtl"`, arrows mirrored, Home/End, deep links and fallbacks, item draft and call note survive a tab switch, focus after calls and status changes, save bar sticky at 360, copy buttons checked against the clipboard.
+- **Impeccable audit** (`order.tsx`, `ui.tsx`, `order-history.tsx`, `copy-button.tsx`, `call-form.tsx`, `icons.tsx`): detector source scan (regex rules only), no findings; own review of the screenshots. Accessibility 4/4, performance 4/4, responsive 3/4 (in French at 360 px the tab bar scrolls sideways), theming 4/4, anti-patterns 4/4: **19/20**. Fixed on the way: item editor wider than 360 px, Arabic dates and « price × qty » scrambled by a forced LTR run, Bodoni figures unreadable at 13 px.
+- `pnpm check`: green (client 57 tests, 9 new; server 332 tests; lint, typecheck, `pnpm audit --prod`: no known vulnerabilities). Not committed (AGENTS.md rule 11).

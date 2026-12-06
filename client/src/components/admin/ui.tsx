@@ -258,7 +258,7 @@ export function useActiveInView<T extends HTMLElement>(active: string) {
   return barRef;
 }
 
-export type SectionTab<K extends string> = { id: K; label: string; errors?: number; done?: boolean };
+export type SectionTab<K extends string> = { id: K; label: string; errors?: number; done?: boolean; /** Quiet figure after the label. */ count?: number; /** Unsaved input in this tab: a dot, named for screen readers. */ dirty?: boolean };
 
 /**
  * Tabs that switch between parts of one page (WAI-ARIA tablist): one tab stop, arrows move and
@@ -297,6 +297,12 @@ export function SectionTabs<K extends string>({ idBase, label, tabs, active, onS
             className={tabClass(on)}
           >
             {x.label}
+            {x.count !== undefined && <Num className="text-encre-2 text-xs font-semibold">{x.count}</Num>}
+            {x.dirty && (
+              <span className="bg-avis size-2 rounded-full" title={t("common.unsaved")}>
+                <span className="sr-only">{t("common.unsaved")}</span>
+              </span>
+            )}
             {x.errors ? (
               <span className="bg-alerte text-nacre num inline-grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[11px] leading-none font-bold">
                 {x.errors}

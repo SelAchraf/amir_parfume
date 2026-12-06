@@ -214,3 +214,11 @@
 - [ ] **Owner:** set a new password for a demo account from « Modifier » and sign in with it
 - [x] « Désactiver » / « Activer » button back on each row (owner request)
 - [x] Confirmation before « Désactiver » / « Activer » on the row (owner request)
+
+## Order page: tabs and clearer cards ✅ (awaiting owner review)
+- [x] « Articles » / « Appel de confirmation » / « Historique » tabs (`?tab=`, counts, unsaved marker, focus after a call)
+- [x] Items list and editor, call panel with context and past attempts, timeline by day with filter
+- [x] « Client et livraison » and « Expédition »: copy buttons, dates, reasons when locked; FR + AR; tests
+- [ ] **Owner:** on a new demo order, log « Pas de réponse », then « Confirmée »; edit the items and switch tabs; copy the address into a message; also in « العربية » on a phone
+- [ ] **Owner:** decide whether « Appel » should disappear once the order is « Confirmée » (today it stays until « Expédiée »)
+- [ ] **Owner:** decide whether carrier and tracking should be required for « Expédiée » (today the server accepts it without them)

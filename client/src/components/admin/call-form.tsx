@@ -49,7 +49,7 @@ export function CallForm({ orderId, onDone, compact }: { orderId: string; onDone
 
   return (
     <div className="grid gap-3">
-      <div className={cx("grid gap-2", compact ? "grid-cols-2 sm:grid-cols-5" : "grid-cols-2 sm:grid-cols-3 xl:grid-cols-5")}>
+      <div className={cx("grid gap-2", compact ? "grid-cols-2 sm:grid-cols-5" : "grid-cols-2 sm:grid-cols-3 2xl:grid-cols-5")}>
         <Button variant="primary" className="col-span-2 sm:col-span-1" busy={busy === "CONFIRMEE"} disabled={!!busy} onClick={() => send("CONFIRMEE")}>
           {t("call.btn.confirmed")}
         </Button>
