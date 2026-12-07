@@ -244,3 +244,10 @@
 - [ ] **Owner:** Yves Saint Laurent shows the « Saint Laurent Paris » house logo (the only free one); keep it or go back to the text tile
 - [ ] **Owner:** product photos — no freely licensed source exists; get the supplier's or brands' press files, or use the in-store guide (`IMAGE_PLAN.md`)
 - [ ] **Later (design decision):** show note pictures on product pages and logos on the storefront brands page
+
+## Product photos and logos from the brands' own websites (D-069) ✅ (awaiting owner review)
+- [x] `official` sources in `images:fetch` (brand-domain check, credits), tests
+- [x] 3 products × 2 photos (Afnan 9 PM, Supremacy Collector's Edition, Armaf CDNIM); logos Afnan, Armaf, Rasasi
+- [ ] **Owner:** run `SEED_DEMO=true … pnpm --filter server db:seed` and look at those three product pages and « Marques »
+- [ ] **Owner:** for the other 19 products, get the supplier's press files (Lattafa, Ard Al Zaafaran, Maison Alhambra, Al Haramain, Rasasi, Dior, YSL, Gaultier, Creed, 4711) or shoot them in store; or name the official domains to open next (e.g. Creed, Al Haramain, 4711 moved)
+- [ ] **Later (design):** brand photos have their own grey/white ground; decide whether to cut them out for the light stage

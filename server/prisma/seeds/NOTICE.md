@@ -11,3 +11,6 @@ Delivery **fees and delays** are placeholders by zone, not from the dataset (D-0
 Brand logos and note pictures in `client/public/catalog/` come from **Wikimedia Commons** under the
 licence of each file (public domain, CC0, CC BY or CC BY-SA). Author, licence and source per file:
 `image-credits.json` and `client/public/catalog/CREDITS.md` (D-068).
+
+Product photos and some logos in `client/public/catalog/` come from each **brand's own website** (D-069),
+credited as « Official brand image » with the page they come from.

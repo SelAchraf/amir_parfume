@@ -15,19 +15,22 @@
     "slug": "afnan",
     "name": "Afnan",
     "country": "Émirats arabes unis",
-    "sort": 3
+    "sort": 3,
+    "logo": "catalog/brands/afnan.png"
   },
   {
     "slug": "armaf",
     "name": "Armaf",
     "country": "Émirats arabes unis",
-    "sort": 4
+    "sort": 4,
+    "logo": "catalog/brands/armaf.png"
   },
   {
     "slug": "rasasi",
     "name": "Rasasi",
     "country": "Émirats arabes unis",
-    "sort": 5
+    "sort": 5,
+    "logo": "catalog/brands/rasasi.png"
   },
   {
     "slug": "al-haramain",

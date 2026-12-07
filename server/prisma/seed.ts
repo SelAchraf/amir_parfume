@@ -268,8 +268,13 @@ async function seedDemoProducts() {
           width: img.width,
           height: img.height,
           sort,
-          altFr: `${p.nameFr}, flacon (visuel provisoire)`,
-          altAr: `${p.nameAr ?? p.nameFr}، صورة مؤقتة`,
+          // Bare file names are the placeholders in perfumes/; others are the brand's own photos (D-069).
+          altFr: p.images[sort]?.includes("/")
+            ? `${p.nameFr}, flacon`
+            : `${p.nameFr}, flacon (visuel provisoire)`,
+          altAr: p.images[sort]?.includes("/")
+            ? `${p.nameAr ?? p.nameFr}، القارورة`
+            : `${p.nameAr ?? p.nameFr}، صورة مؤقتة`,
         })),
       });
       await tx.productNote.deleteMany({ where: { productId: product.id } });

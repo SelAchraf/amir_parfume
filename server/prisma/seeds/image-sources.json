@@ -1,5 +1,5 @@
 {
-  "_note": "Wikimedia Commons file per seed record, downloaded by `pnpm --filter server images:fetch` into client/public/catalog (D-068). Free licences only; credits in image-credits.json.",
+  "_note": "Wikimedia Commons file per seed record (free licences only, D-068), and under `official` pictures from each brand's own website, limited to the domains in `officialSites` (D-069). Downloaded by `pnpm --filter server images:fetch` into client/public/catalog; credits in image-credits.json.",
   "brands": {
     "dior": "File:Dior Logo 2022.svg",
     "yves-saint-laurent": "File:Logo of Yves Saint Laurent SAS.svg",
@@ -44,5 +44,64 @@
     "ambroxan": "File:Ambergris, Skagway Museum.JPG",
     "miel": "File:Runny hunny.jpg"
   },
-  "products": {}
+  "products": {},
+  "officialSites": {
+    "afnan": [
+      "afnan.com"
+    ],
+    "armaf": [
+      "armaf.com"
+    ],
+    "rasasi": [
+      "rasasi.com"
+    ]
+  },
+  "official": {
+    "brands": {
+      "afnan": {
+        "url": "https://afnan.com/cdn/shop/files/blye_afnan_logo.png?v=1727709400",
+        "page": "https://afnan.com/"
+      },
+      "armaf": {
+        "url": "https://armaf.com/cdn/shop/files/Armaf_Black_Logo-removebg-preview_1.png?v=1765219631",
+        "page": "https://armaf.com/"
+      },
+      "rasasi": {
+        "url": "https://www.rasasi.com/img/BrandLogos/Rasasi.png",
+        "page": "https://www.rasasi.com/"
+      }
+    },
+    "products": {
+      "afnan-9-pm": [
+        {
+          "url": "https://afnan.com/cdn/shop/files/9PM-Product-01_ac1d61da-68bc-4cf8-8086-8cdc3accfbdf.jpg?v=1727709082&width=1080",
+          "page": "https://afnan.com/products/9-pm"
+        },
+        {
+          "url": "https://afnan.com/cdn/shop/files/03_9PM_4a939ec1-6ca1-4efb-9943-2956a7cf1311.jpg?v=1727709082&width=1080",
+          "page": "https://afnan.com/products/9-pm"
+        }
+      ],
+      "afnan-supremacy-collectors-edition": [
+        {
+          "url": "https://afnan.com/cdn/shop/files/SupremacyCollectionsEditionFront_Gray.png?v=1729755757&width=1080",
+          "page": "https://afnan.com/products/supremacy-collectors-edition"
+        },
+        {
+          "url": "https://afnan.com/cdn/shop/files/Untitled_design_66.png?v=1731326555&width=1080",
+          "page": "https://afnan.com/products/supremacy-collectors-edition"
+        }
+      ],
+      "armaf-club-de-nuit-intense-man": [
+        {
+          "url": "https://armaf.com/cdn/shop/files/Intense_Man_Bottle-2_copy.jpg?v=1779824613&width=1080",
+          "page": "https://armaf.com/products/club-de-nuit-intense-man-4"
+        },
+        {
+          "url": "https://armaf.com/cdn/shop/files/Intense_Group-1_copy.jpg?v=1779824642&width=1080",
+          "page": "https://armaf.com/products/club-de-nuit-intense-man-4"
+        }
+      ]
+    }
+  }
 }
