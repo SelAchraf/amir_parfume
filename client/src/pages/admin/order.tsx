@@ -2,7 +2,6 @@ import { useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigation, useRevalidator, useSearchParams, type ShouldRevalidateFunctionArgs } from "react-router";
 import type { Route } from "./+types/order";
 import { blacklist, catalog, delivery, orders, toApiError } from "~/services/admin";
-import { whatsappLink } from "~/lib/phone";
 import { Badge, Button, ErrorNote, Field, Input, Num, PageHeader, Panel, SectionTabs, Select, Sheet, Textarea, cx, useConfirmDiscard, useToast, buttonClass, sectionPanelProps, SheetCancel, type SectionTab } from "~/components/admin/ui";
 import { CallbackBadge } from "~/components/admin/call-form";
 import { Thumb } from "~/components/admin/catalog-table";
@@ -10,7 +9,7 @@ import { CopyButton } from "~/components/admin/copy-button";
 import { AdminIcon } from "~/components/admin/icons";
 import { STATUS_TONE } from "~/components/admin/labels";
 import { CallPanel, PhoneHistoryLine, Timeline } from "~/components/admin/order-history";
-import { CALLABLE, HOLDING, courierAddress, orderTabs, reachedAt, resolveTab, type OrderTab } from "~/components/admin/order-view";
+import { CALLABLE, HOLDING, orderTabs, reachedAt, resolveTab, type OrderTab } from "~/components/admin/order-view";
 import { adminT, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import type { Commune, OrderDetail, OrderStatus, ProductRow, Wilaya } from "~/types/admin";
 import { useCan } from "./layout";
@@ -65,7 +64,7 @@ function OrderPage({ loaded }: { loaded: OrderDetail }) {
       const p = new URLSearchParams(prev);
       p.set("tab", id);
       return p;
-    }, { replace: true, preventScrollReset: true });
+    }, { replace: true, preventScrollReset: true, state: location.state as unknown });
   };
   const TABS: Record<OrderTab, Omit<SectionTab<OrderTab>, "id">> = {
     articles: { label: t("order.items.title"), count: o.items.reduce((n, i) => n + i.qty, 0), dirty: itemsDirty },
@@ -96,6 +95,11 @@ function OrderPage({ loaded }: { loaded: OrderDetail }) {
 
   return (
     <div>
+      {/* Back to the list as it was left: the orders page passes its filters and page number along. */}
+      <Link to={{ pathname: "/admin/commandes", search: (location.state as { ordersSearch?: string } | null)?.ordersSearch ?? "" }} className={cx(buttonClass("ghost", "sm"), "-ms-2 mb-3 gap-1 px-2")}>
+        <AdminIcon name="chevron-start" className="size-4 rtl:-scale-x-100" />
+        {t("orders.title")}
+      </Link>
       <PageHeader
         // Order numbers are data: Manrope tabular figures (Bodoni's hairline hyphen disappears at this size).
         title={<span className="num font-sans text-[1.75rem] font-bold tracking-tight">{o.number}</span>}
@@ -452,6 +456,17 @@ function StatusPanel({ order: o, itemsDirty, onSaved }: { order: OrderDetail; it
 
 // ───────────── Customer ─────────────
 
+/** « Label : value » row; the fixed label column lines the values up across the card's two lists. */
+function Info({ label, children }: { label: string; children: ReactNode }) {
+  const { t } = useAdminI18n();
+  return (
+    <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3">
+      <dt className="text-encre-2">{t("order.customer.labelled", { label })}</dt>
+      <dd className="font-semibold break-words">{children}</dd>
+    </div>
+  );
+}
+
 function Customer({ order: o, editable, writable, onSaved }: { order: OrderDetail; editable: boolean; writable: boolean; onSaved: (o: OrderDetail) => void }) {
   const toast = useToast();
   const { t, fmt, pick } = useAdminI18n();
@@ -522,41 +537,32 @@ function Customer({ order: o, editable, writable, onSaved }: { order: OrderDetai
       )}
     >
       <div className="grid gap-4 text-sm">
-        <div>
-          <h3 className="font-sans text-base font-bold break-words"><bdi>{o.customerName}</bdi></h3>
-          {o.phoneNormalized ? (
-            <>
-              <div className="flex flex-wrap items-center gap-x-1">
-                <a href={`tel:${o.phoneNormalized}`} className="num inline-flex min-h-10 items-center text-[15px] font-semibold" dir="ltr">{o.phoneDisplay}</a>
-                <CopyButton text={o.phoneDisplay} label={t("order.customer.copyPhone")} done={t("order.customer.phoneCopied")} />
-              </div>
-              <div className="flex flex-wrap gap-x-4">
-                <a href={whatsappLink(o.phoneNormalized, t("order.customer.whatsapp", { number: o.number }))} target="_blank" rel="noopener noreferrer" className="text-accent inline-flex min-h-8 items-center font-semibold">WhatsApp</a>
-                <Link to={`/admin/commandes?q=${encodeURIComponent(o.phoneDisplay)}`} className="text-accent inline-flex min-h-8 items-center font-semibold">{t("order.customer.orders")}</Link>
-              </div>
-            </>
-          ) : (
-            <p className="text-encre-2 mt-1">{t("order.customer.noPhone")}</p>
-          )}
-        </div>
-        <div className="border-trait grid justify-items-start gap-2 border-t pt-4">
-          <Badge>{t(`order.customer.modes.${web ? o.deliveryMode : "PICKUP"}`)}</Badge>
+        <dl className="grid gap-2.5">
+          <Info label={t("order.customer.name")}><bdi>{o.customerName}</bdi></Info>
+          <Info label={t("order.customer.number")}>
+            {o.phoneNormalized ? (
+              <a href={`tel:${o.phoneNormalized}`} className="num" dir="ltr">{o.phoneDisplay}</a>
+            ) : (
+              <span className="text-encre-2 font-normal">{t("order.customer.noPhone")}</span>
+            )}
+          </Info>
+        </dl>
+        <dl className="border-trait grid gap-2.5 border-t pt-4">
+          <Info label={t("order.customer.mode")}>{t(`order.customer.modes.${web ? o.deliveryMode : "PICKUP"}`)}</Info>
           {web ? (
             <>
-              <div>
-                <p className="font-semibold">{o.wilaya ? <><Num>{o.wilaya.code}</Num> {pick(o.wilaya.nameFr, o.wilaya.nameAr)}</> : "—"}</p>
-                {o.commune && <p>{pick(o.commune.nameFr, o.commune.nameAr)}</p>}
-                {o.address && <p className="mt-1 break-words whitespace-pre-line"><bdi>{o.address}</bdi></p>}
+              <Info label={t("orders.wilaya")}>{o.wilaya ? <><Num>{o.wilaya.code}</Num> {pick(o.wilaya.nameFr, o.wilaya.nameAr)}</> : "—"}</Info>
+              {o.commune && <Info label={t("order.customer.commune")}>{pick(o.commune.nameFr, o.commune.nameAr)}</Info>}
+              {o.address && <Info label={t("order.customer.address")}><bdi className="whitespace-pre-line">{o.address}</bdi></Info>}
+              <div className="bg-accent-fond mt-1.5 flex flex-wrap items-center justify-between gap-x-4 rounded-xs px-3 py-2.5">
+                <dt className="font-semibold">{t("order.customer.labelled", { label: t("order.customer.feeShort") })}</dt>
+                <dd className="text-accent text-lg font-bold"><Num>{fmt.money(o.deliveryFeeDa)}</Num></dd>
               </div>
-              <CopyButton showLabel text={courierAddress(o)} label={t("order.customer.copyAddress")} done={t("order.customer.addressCopied")} />
-              <p className="flex w-full justify-between gap-4">
-                <span className="text-encre-2">{t("order.customer.feeShort")}</span> <Num className="font-semibold">{fmt.money(o.deliveryFeeDa)}</Num>
-              </p>
             </>
           ) : (
-            o.seller && <p>{t("order.customer.soldBy", { name: o.seller.name })}</p>
+            o.seller && <Info label={t("order.customer.seller")}><bdi>{o.seller.name}</bdi></Info>
           )}
-        </div>
+        </dl>
         {o.note && (
           <div className="bg-avis-fond flex gap-2.5 rounded-xs px-3 py-2.5">
             <AdminIcon name="note" className="text-avis mt-px size-5 shrink-0" />

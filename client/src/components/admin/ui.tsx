@@ -327,15 +327,15 @@ export const sectionPanelProps = (idBase: string, id: string, active: string) =>
 });
 
 // Status tones (D-052): each one its own hue, none of them the rose accent, so "error" never reads as "brand".
-const BADGE = {
+export const TONE_CLASS = {
   neutral: "bg-papier text-encre-2 border-trait",
   success: "bg-succes-fond text-succes border-succes/25",
   warning: "bg-avis-fond text-avis border-avis/25",
   danger: "bg-alerte-fond text-alerte border-alerte/25",
   info: "bg-info-fond text-info border-info/25",
 } as const;
-export function Badge({ tone = "neutral", children }: { tone?: keyof typeof BADGE; children: ReactNode }) {
-  return <span className={cx("inline-flex items-center rounded-xs border px-1.5 py-0.5 text-micro leading-tight font-semibold whitespace-nowrap", BADGE[tone])}>{children}</span>;
+export function Badge({ tone = "neutral", children }: { tone?: keyof typeof TONE_CLASS; children: ReactNode }) {
+  return <span className={cx("inline-flex items-center rounded-xs border px-1.5 py-0.5 text-micro leading-tight font-semibold whitespace-nowrap", TONE_CLASS[tone])}>{children}</span>;
 }
 
 export function EmptyState({ title, body, action }: { title: string; body?: ReactNode; action?: ReactNode }) {

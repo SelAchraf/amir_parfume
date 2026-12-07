@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OrderDetail } from "~/types/admin";
-import { courierAddress, filterHistory, groupByDay, historyOf, orderTabs, reachedAt, resolveTab } from "./order-view";
+import { filterHistory, groupByDay, historyOf, orderTabs, reachedAt, resolveTab } from "./order-view";
 
 type Event = OrderDetail["statusEvents"][number];
 const ev = (id: string, createdAt: string, fromStatus: Event["fromStatus"], toStatus: Event["toStatus"]): Event => ({ id, createdAt, fromStatus, toStatus, note: null, user: null });
@@ -58,19 +58,5 @@ describe("order history", () => {
   it("finds when a status was last reached", () => {
     expect(reachedAt(o, "CONFIRMEE")).toBe("2026-12-06T09:00:00.000Z");
     expect(reachedAt(o, "EXPEDIEE")).toBeNull();
-  });
-});
-
-describe("address copied for the courier", () => {
-  const wilaya = { code: 16, nameFr: "Alger", nameAr: "الجزائر", homeFeeDa: 400, deskFeeDa: 300 };
-  const commune = { id: 1, nameFr: "Mohammadia", nameAr: "المحمدية", postCode: null };
-  it("has one item per line", () => {
-    expect(courierAddress({ customerName: " Yasmine B. ", phoneDisplay: "0661 23 45 67", address: "Cité 5 Juillet\nBt 12", commune, wilaya })).toBe(
-      "Yasmine B.\n0661 23 45 67\nCité 5 Juillet\nBt 12\nMohammadia\n16 Alger",
-    );
-  });
-  it("skips what is missing (office delivery has no street address)", () => {
-    expect(courierAddress({ customerName: "Yasmine", phoneDisplay: "0661 23 45 67", address: null, commune, wilaya })).toBe("Yasmine\n0661 23 45 67\nMohammadia\n16 Alger");
-    expect(courierAddress({ customerName: "Yasmine", phoneDisplay: "", address: " ", commune: null, wilaya: null })).toBe("Yasmine");
   });
 });

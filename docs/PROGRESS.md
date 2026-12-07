@@ -583,3 +583,32 @@
 - **Checks** (headless Chrome on the dev server, `/api/v1` stubbed): Nouvelle, Expédiée (with and without tracking), Livrée, Annulée with reason, BOUTIQUE, 17-entry history, in FR and AR at 1280 and 360 px. No page overflow at 360, `dir="rtl"`, arrows mirrored, Home/End, deep links and fallbacks, item draft and call note survive a tab switch, focus after calls and status changes, save bar sticky at 360, copy buttons checked against the clipboard.
 - **Impeccable audit** (`order.tsx`, `ui.tsx`, `order-history.tsx`, `copy-button.tsx`, `call-form.tsx`, `icons.tsx`): detector source scan (regex rules only), no findings; own review of the screenshots. Accessibility 4/4, performance 4/4, responsive 3/4 (in French at 360 px the tab bar scrolls sideways), theming 4/4, anti-patterns 4/4: **19/20**. Fixed on the way: item editor wider than 360 px, Arabic dates and « price × qty » scrambled by a forced LTR run, Bodoni figures unreadable at 13 px.
 - `pnpm check`: green (client 57 tests, 9 new; server 332 tests; lint, typecheck, `pnpm audit --prod`: no known vulnerabilities). Not committed (AGENTS.md rule 11).
+
+## 2026-12-07 — Order page: back link to « Commandes »
+- Owner request: link above the order number, same style as the product page. Opened from the list, it goes back to the same filters and page number (router state, kept across tab switches); opened from elsewhere, it goes to the full list.
+- **Checks** (headless Chrome, `/api/v1` stubbed): FR and AR at 1280 and 360 px; filters restored, chevron mirrored in RTL, no page overflow. Impeccable detector source scan: no findings.
+- `pnpm check`: green. Not committed (AGENTS.md rule 11).
+
+## 2026-12-07 — Order page: labelled « Client et livraison » card
+- Owner request: every value has a label (« Numéro : … »); WhatsApp link, phone copy button and « Copier l’adresse » removed from the card. « Ses commandes » stays. WhatsApp is still in « Appel de confirmation ».
+- Removed with them: `courierAddress` and its 2 tests, `CopyButton`'s `showLabel`, 5 i18n keys.
+- **Checks** (headless Chrome, `/api/v1` stubbed): FR and AR at 1280 and 360 px, long address wraps, no page overflow. Impeccable detector source scan: no findings.
+- `pnpm check`: green (client 55 tests, server 332). Not committed (AGENTS.md rule 11).
+
+## 2026-12-07 — Order page: « Frais de livraison » highlighted
+- Owner request: the fee is a tinted band (`accent-fond`) with a larger accent amount at the end of the delivery list; « Ses commandes » removed from the card.
+- **Checks** (headless Chrome, `/api/v1` stubbed): FR and AR at 1280 and 360 px, no page overflow. Impeccable detector source scan: no findings.
+- `pnpm check`: green. Not committed (AGENTS.md rule 11).
+
+## 2026-12-07 — Order page: « Appeler » and « WhatsApp » removed from the call tab
+- Owner request. The number in « Client et livraison » is still a `tel:` link; no WhatsApp link is left on the order page. Their 2 i18n keys are gone too.
+- **Checks** (headless Chrome, `/api/v1` stubbed): FR and AR at 1280 and 360 px, no page overflow. Impeccable detector source scan: no findings.
+- `pnpm check`: green. Not committed (AGENTS.md rule 11).
+
+## 2026-12-07 — Order page: clearer « Historique »
+- Owner request. Display only: same entries, order and grouping by day.
+- Each status has its own icon and tone (check, boxes, truck, return…); calls are round and toned by outcome. New status in bold, then who and the previous status (« avant : … ») on a second line, time at the end of the row. Day headings have a rule and the full date next to « Aujourd’hui » / « Hier ».
+- Filters show counts and are hidden when there is only one kind of entry. Notes are on a tinted ground, also in « Appels déjà passés »: the « » marks broke around French text in Arabic.
+- `ui.tsx` exports the badge tones as `TONE_CLASS`; icons `check`, `close`, `return` added, `arrow-end` removed.
+- **Checks** (headless Chrome, `/api/v1` stubbed): 8 entries over 4 days, FR and AR at 1280 and 360 px, filters, icons mirrored in RTL, no page overflow. Impeccable polish pass; detector source scan: no findings.
+- `pnpm check`: green. Not committed (AGENTS.md rule 11).

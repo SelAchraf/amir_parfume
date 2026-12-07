@@ -1,6 +1,6 @@
 import type { OrderDetail, OrderStatus } from "~/types/admin";
 
-/** Pure logic of the order page: which tab is shown, the history's grouping, the text copied for the courier. */
+/** Pure logic of the order page: which tab is shown, the history's grouping. */
 
 /** Reserved stock, editable lines and customer: until the parcel leaves. */
 export const HOLDING: readonly OrderStatus[] = ["NOUVELLE", "CONFIRMEE", "PREPAREE"];
@@ -57,12 +57,3 @@ export function groupByDay(entries: HistoryEntry[], now: number): HistoryDay[] {
 /** When the order last reached a status, from its history. */
 export const reachedAt = (o: Pick<OrderDetail, "statusEvents">, status: OrderStatus): string | null =>
   o.statusEvents.filter((e) => e.toStatus === status).sort((a, b) => time(b.createdAt) - time(a.createdAt))[0]?.createdAt ?? null;
-
-// ───────────── Courier ─────────────
-/** Name, phone, address, commune, wilaya, one per line. Place names in French, like the delivery note (D-054). */
-export function courierAddress(o: Pick<OrderDetail, "customerName" | "phoneDisplay" | "address" | "commune" | "wilaya">): string {
-  return [o.customerName, o.phoneDisplay, o.address, o.commune?.nameFr, o.wilaya && `${o.wilaya.code} ${o.wilaya.nameFr}`]
-    .map((x) => x?.trim())
-    .filter(Boolean)
-    .join("\n");
-}

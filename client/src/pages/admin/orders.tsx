@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { Form, Link, useNavigation, useSearchParams } from "react-router";
+import { Form, Link, useLocation, useNavigation, useSearchParams } from "react-router";
 import type { Route } from "./+types/orders";
 import { delivery, orders, ORDER_EXPORT_LIMIT } from "~/services/admin";
 import { ExportMenu } from "~/components/admin/export-menu";
@@ -28,6 +28,7 @@ const TABS: (OrderStatus | "")[] = ["", "NOUVELLE", "CONFIRMEE", "PREPAREE", "EX
 export default function Orders({ loaderData }: Route.ComponentProps) {
   const { list, wilayas, params: current } = loaderData;
   const [params, setParams] = useSearchParams();
+  const { search } = useLocation();
   const navigation = useNavigation();
   const can = useCan();
   const { t, fmt, pick } = useAdminI18n();
@@ -152,7 +153,7 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
               {list.items.map((o) => (
                 <tr key={o.id} className="hover:bg-papier">
                   <td className="px-3 py-2.5">
-                    <Link to={`/admin/commandes/${o.id}`} className="num font-semibold no-underline hover:underline">{o.number}</Link>
+                    <Link to={`/admin/commandes/${o.id}`} state={{ ordersSearch: search }} className="num font-semibold no-underline hover:underline">{o.number}</Link>
                     <span className="text-encre-2 block text-xs">
                       <span className="num">{fmt.short(o.createdAt)}</span> · {labels.source(o.source)}
                     </span>

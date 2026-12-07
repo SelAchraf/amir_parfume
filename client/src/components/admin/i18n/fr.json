@@ -915,7 +915,6 @@
       "saved": "Coordonnées enregistrées.",
       "title": "Client",
       "titleWeb": "Client et livraison",
-      "whatsapp": "Bonjour, c’est Amir Parfume au sujet de votre commande {{number}}.",
       "noPhone": "Sans téléphone (vente au comptoir)",
       "sheet": "Modifier le client et la livraison",
       "name": "Nom",
@@ -928,18 +927,15 @@
       "fee": "Frais de livraison (DA)",
       "feeHint": "Pré-rempli avec le tarif de la wilaya ; modifiable (geste commercial, tarif négocié).",
       "note": "Note du client",
-      "copyPhone": "Copier le numéro",
-      "phoneCopied": "Numéro copié.",
-      "copyAddress": "Copier l’adresse",
-      "addressCopied": "Adresse copiée.",
-      "orders": "Ses commandes",
       "modes": {
         "HOME": "À domicile",
         "DESK": "Au bureau",
         "PICKUP": "Remis en boutique"
       },
+      "number": "Numéro",
+      "seller": "Vendu par",
+      "labelled": "{{label}} :",
       "feeShort": "Frais de livraison",
-      "soldBy": "Vendu par {{name}}",
       "locked": "Commande « {{status}} » : les coordonnées ne sont plus modifiables.",
       "noRight": "Votre rôle permet de consulter les coordonnées, pas de les modifier."
     },
@@ -994,10 +990,9 @@
       "today": "Aujourd’hui",
       "yesterday": "Hier",
       "created": "Commande créée",
-      "to": "vers",
+      "before": "avant : {{status}}",
       "empty": "Aucun événement enregistré."
     },
-    "callNow": "Appeler",
     "callback": {
       "due": "Rappel à faire · {{at}}",
       "later": "Rappel prévu · {{at}}"

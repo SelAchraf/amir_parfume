@@ -2,8 +2,8 @@ import { AdminIcon } from "./icons";
 import { buttonClass, cx, useToast } from "./ui";
 import { useAdminI18n } from "./i18n";
 
-/** Copies `text`. Icon only by default (`label` is its name); `showLabel` writes the label next to the icon. */
-export function CopyButton({ text, label, done, showLabel }: { text: string; label: string; done: string; showLabel?: boolean }) {
+/** Copies `text`. Icon only; `label` is its accessible name. */
+export function CopyButton({ text, label, done }: { text: string; label: string; done: string }) {
   const toast = useToast();
   const { t } = useAdminI18n();
   const copy = async () => {
@@ -16,9 +16,8 @@ export function CopyButton({ text, label, done, showLabel }: { text: string; lab
     }
   };
   return (
-    <button type="button" onClick={copy} aria-label={showLabel ? undefined : label} title={showLabel ? undefined : label} className={cx(buttonClass(showLabel ? "secondary" : "ghost", "sm"), !showLabel && "size-10 px-0")}>
+    <button type="button" onClick={copy} aria-label={label} title={label} className={cx(buttonClass("ghost", "sm"), "size-10 px-0")}>
       <AdminIcon name="copy" className="size-4" />
-      {showLabel && label}
     </button>
   );
 }

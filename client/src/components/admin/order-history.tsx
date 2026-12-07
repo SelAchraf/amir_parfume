@@ -1,12 +1,11 @@
-import { useEffect, useState, type ReactNode } from "react";
-import type { OrderDetail } from "~/types/admin";
-import { whatsappLink } from "~/lib/phone";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
+import type { CallOutcome, OrderDetail, OrderStatus } from "~/types/admin";
 import { CallForm, CallbackBadge } from "./call-form";
 import { AdminIcon, type AdminIconName } from "./icons";
 import { useAdminI18n, useLabels } from "./i18n";
 import { STATUS_TONE } from "./labels";
 import { filterHistory, groupByDay, historyOf, newestCalls, type HistoryEntry, type HistoryFilter } from "./order-view";
-import { Badge, Num, Panel, buttonClass, cx } from "./ui";
+import { Badge, Num, Panel, TONE_CLASS, cx } from "./ui";
 
 /** What this number did before: orders, delivered, returned (in red: the agent should know), cancelled. */
 export function PhoneHistoryLine({ history: h }: { history: OrderDetail["phoneHistory"] }) {
@@ -28,16 +27,16 @@ function DateText({ at, className }: { at: string; className?: string }) {
   return <bdi className={cx("num whitespace-nowrap", className)}>{fmt.short(at)}</bdi>;
 }
 
-/** A note someone typed, quoted. */
+/** A note someone typed, set apart by its ground: quote marks break around French text in the Arabic admin. */
 const Quote = ({ children }: { children: string }) => (
-  <p className="text-encre-2 mt-1 break-words whitespace-pre-line">
-    {"«\u00a0"}<bdi>{children}</bdi>{"\u00a0»"}
+  <p className="bg-papier mt-2 w-fit max-w-[65ch] rounded-xs px-3 py-2 break-words whitespace-pre-line">
+    <bdi>{children}</bdi>
   </p>
 );
 
 // ───────────── « Appel de confirmation » ─────────────
 
-/** Everything for the call on one panel (D-009, D-057): dial, what to know first, the outcome, the earlier attempts. */
+/** Everything for the call on one panel (D-009, D-057): what to know first, the outcome, the earlier attempts. */
 export function CallPanel({ order: o, onDone }: { order: OrderDetail; onDone: (o: OrderDetail) => void }) {
   const { t } = useAdminI18n();
   const labels = useLabels();
@@ -48,20 +47,7 @@ export function CallPanel({ order: o, onDone }: { order: OrderDetail; onDone: (o
       <h2 className="sr-only">{t("order.callTitle")}</h2>
       <div className="grid gap-5">
         <div className="grid gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            {o.phoneNormalized && (
-              <>
-                <a href={`tel:${o.phoneNormalized}`} className={cx(buttonClass("primary", "lg"), "flex-1 sm:flex-none")}>
-                  <AdminIcon name="phone" className="size-5" />
-                  {t("order.callNow")} <Num className="whitespace-nowrap">{o.phoneDisplay}</Num>
-                </a>
-                <a href={whatsappLink(o.phoneNormalized, t("order.customer.whatsapp", { number: o.number }))} target="_blank" rel="noopener noreferrer" className={cx(buttonClass("secondary", "lg"), "flex-1 sm:flex-none")}>
-                  WhatsApp
-                </a>
-              </>
-            )}
-            {o.nextCallAt && <CallbackBadge at={o.nextCallAt} />}
-          </div>
+          {o.nextCallAt && <div><CallbackBadge at={o.nextCallAt} /></div>}
           <div className="grid gap-1">
             <PhoneHistoryLine history={o.phoneHistory} />
             <p className="text-encre-2 text-sm">
@@ -113,6 +99,13 @@ export function CallPanel({ order: o, onDone }: { order: OrderDetail; onDone: (o
 
 const FILTERS: HistoryFilter[] = ["all", "status", "call"];
 
+type Tone = keyof typeof TONE_CLASS;
+const STATUS_ICON: Record<OrderStatus, AdminIconName> = {
+  NOUVELLE: "orders", CONFIRMEE: "check-circle", PREPAREE: "boxes", EXPEDIEE: "truck", LIVREE: "check", RETOURNEE: "return", ANNULEE: "close",
+};
+/** Same meaning as the status tones: red only for what needs attention (D-052). */
+const CALL_TONE: Record<CallOutcome, Tone> = { CONFIRMEE: "info", RAPPELER: "warning", PAS_DE_REPONSE: "neutral", ANNULEE: "neutral", FAUX_NUMERO: "danger" };
+
 export function Timeline({ order: o }: { order: OrderDetail }) {
   const { t, fmt } = useAdminI18n();
   const [filter, setFilter] = useState<HistoryFilter>("all");
@@ -122,91 +115,105 @@ export function Timeline({ order: o }: { order: OrderDetail }) {
     const id = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(id);
   }, []);
-  const days = groupByDay(filterHistory(historyOf(o), filter), now);
+  const all = historyOf(o);
+  // Only one kind of entry: nothing to filter.
+  const mixed = o.statusEvents.length > 0 && o.callAttempts.length > 0;
+  const days = groupByDay(filterHistory(all, mixed ? filter : "all"), now);
   return (
     <Panel>
       <h2 className="sr-only">{t("order.timeline.title")}</h2>
-      <div role="group" aria-label={t("order.timeline.filter")} className="border-trait-fort inline-flex overflow-hidden rounded-xs border">
-        {FILTERS.map((f) => (
-          <button
-            key={f}
-            type="button"
-            aria-pressed={filter === f}
-            onClick={() => setFilter(f)}
-            className={cx(
-              "h-10 px-4 text-sm font-semibold transition-colors duration-150 ease-expo focus-visible:outline-offset-[-4px]",
-              filter === f ? "bg-encre text-nacre" : "bg-nacre text-encre-2 hover:bg-poudre hover:text-encre",
-            )}
-          >
-            {t(`order.timeline.show.${f}`)}
-          </button>
+      {mixed && (
+        <div role="group" aria-label={t("order.timeline.filter")} className="border-trait-fort mb-6 inline-flex overflow-hidden rounded-xs border">
+          {FILTERS.map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={filter === f}
+              onClick={() => setFilter(f)}
+              className={cx(
+                "inline-flex h-10 items-center gap-1.5 px-3 text-sm font-semibold transition-colors duration-150 ease-expo focus-visible:outline-offset-[-4px] sm:px-4",
+                filter === f ? "bg-encre text-nacre" : "bg-nacre text-encre-2 hover:bg-poudre hover:text-encre",
+              )}
+            >
+              {t(`order.timeline.show.${f}`)} <span className="num text-xs font-medium">{filterHistory(all, f).length}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {days.length === 0 && <p className="text-encre-2 text-sm">{t("order.timeline.empty")}</p>}
+      <div className="grid gap-7">
+        {days.map((d) => (
+          <section key={d.key}>
+            <h3 className="border-trait flex flex-wrap items-baseline gap-x-2 border-b pb-2 font-sans text-sm font-bold">
+              {d.day && <span>{t(`order.timeline.${d.day}`)}</span>}
+              <span className={cx("inline-block first-letter:uppercase", d.day && "text-encre-2 text-[13px] font-medium")}>{fmt.day(d.at)}</span>
+            </h3>
+            <ol className="mt-4">
+              {d.entries.map((e, i) => (
+                <Entry key={`${e.kind}-${e.id}`} entry={e} source={o.source} last={i === d.entries.length - 1} />
+              ))}
+            </ol>
+          </section>
         ))}
       </div>
-      {days.length === 0 && <p className="text-encre-2 mt-5 text-sm">{t(filter === "call" ? "order.calls.none" : "order.timeline.empty")}</p>}
-      {days.map((d) => (
-        <section key={d.key} className="mt-5">
-          <h3 className="font-sans text-[13px] font-bold">{d.day ? t(`order.timeline.${d.day}`) : fmt.day(d.at)}</h3>
-          <ol className="mt-3">
-            {d.entries.map((e, i) => (
-              <Entry key={`${e.kind}-${e.id}`} entry={e} source={o.source} last={i === d.entries.length - 1} />
-            ))}
-          </ol>
-        </section>
-      ))}
     </Panel>
   );
 }
 
-/** Time, marker, text. A status change is a square with an arrow, a call a round handset: told apart without colour. */
+/** Marker, what happened, then who; the time at the end. A status is a square, a call a circle: told apart without colour. */
 function Entry({ entry: e, source, last }: { entry: HistoryEntry; source: OrderDetail["source"]; last: boolean }) {
   const { t, fmt } = useAdminI18n();
   const labels = useLabels();
   let icon: AdminIconName;
+  let tone: Tone;
   let title: ReactNode;
-  let who: string | null;
+  let meta: (string | null | undefined)[];
   let note: string | null;
   if (e.kind === "call") {
-    icon = "phone";
-    title = <span className="font-semibold">{t("order.timeline.call", { outcome: labels.callOutcome(e.call.outcome) })}</span>;
-    who = e.call.agent?.name ?? null;
+    icon = e.call.outcome === "FAUX_NUMERO" ? "phone-off" : "phone";
+    tone = CALL_TONE[e.call.outcome];
+    title = t("order.timeline.call", { outcome: labels.callOutcome(e.call.outcome) });
+    meta = [e.call.agent?.name];
     note = e.call.note;
   } else {
     const { fromStatus: from, toStatus: to, user } = e.event;
-    icon = from ? "arrow-end" : source === "WEB" ? "orders" : "shop";
-    title = (
-      <span className="inline-flex flex-wrap items-center gap-1.5">
-        {from ? (
-          <>
-            <Badge tone={STATUS_TONE[from]}>{labels.orderStatus(from)}</Badge>
-            <AdminIcon name="arrow-end" className="text-encre-2 size-3.5 rtl:-scale-x-100" />
-            <span className="sr-only">{t("order.timeline.to")}</span>
-          </>
-        ) : (
-          <span className="font-semibold">{t("order.timeline.created")}</span>
-        )}
-        <Badge tone={STATUS_TONE[to]}>{labels.orderStatus(to)}</Badge>
-      </span>
-    );
-    who = user?.name ?? (from ? t("order.timeline.auto") : null);
+    tone = STATUS_TONE[to];
     note = e.event.note;
+    if (from) {
+      icon = STATUS_ICON[to];
+      title = labels.orderStatus(to);
+      meta = [user?.name ?? t("order.timeline.auto"), t("order.timeline.before", { status: labels.orderStatus(from) })];
+    } else {
+      icon = source === "WEB" ? "orders" : "shop";
+      title = <>{t("order.timeline.created")} <Badge tone={tone}>{labels.orderStatus(to)}</Badge></>;
+      meta = [t(source === "WEB" ? "order.fromWeb" : "order.fromShop"), user?.name];
+    }
   }
+  const details = meta.filter(Boolean);
   return (
-    <li className="grid grid-cols-[2.5rem_1.75rem_minmax(0,1fr)] gap-x-3 text-sm">
-      <Num className="text-encre-2 pt-1 text-xs leading-5">{fmt.time(e.at)}</Num>
+    <li className="grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-x-3 text-sm">
       <span aria-hidden className="flex flex-col items-center">
-        <span className={cx("border-trait-fort grid size-7 shrink-0 place-items-center border", e.kind === "call" ? "bg-poudre rounded-full" : "bg-nacre rounded-xs")}>
-          <AdminIcon name={icon} className={cx("size-4", icon === "arrow-end" && "rtl:-scale-x-100")} />
+        <span className={cx("grid size-8 shrink-0 place-items-center border", TONE_CLASS[tone], e.kind === "call" ? "rounded-full" : "rounded-xs")}>
+          <AdminIcon name={icon} className={cx("size-4.5", (icon === "return" || icon === "truck") && "rtl:-scale-x-100")} />
         </span>
-        {!last && <span className="bg-trait w-px flex-1" />}
+        {!last && <span className="bg-trait my-1 w-px flex-1" />}
       </span>
-      <div className={cx("min-w-0 pt-1", last ? "pb-1" : "pb-5")}>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          {title}
-          {who && <bdi className="text-encre-2">{who}</bdi>}
-        </div>
-        {e.kind === "call" && e.call.callbackAt && <p className="text-encre-2">{t("order.calls.callback")} <DateText at={e.call.callbackAt} /></p>}
+      <div className={cx("min-w-0", !last && "pb-6")}>
+        <p className="flex flex-wrap items-center gap-x-2 leading-5 font-bold">{title}</p>
+        {details.length > 0 && (
+          <p className="text-encre-2 text-[13px] leading-5">
+            {details.map((x, i) => <Fragment key={i}>{i > 0 && " · "}<bdi>{x}</bdi></Fragment>)}
+          </p>
+        )}
+        {e.kind === "call" && e.call.callbackAt && (
+          <p className="mt-1 flex items-center gap-1.5 text-[13px]">
+            <AdminIcon name="clock" className="size-4 shrink-0" />
+            <span>{t("order.calls.callback")} <DateText at={e.call.callbackAt} /></span>
+          </p>
+        )}
         {note && <Quote>{note}</Quote>}
       </div>
+      <time dateTime={e.at} className="text-encre-2 text-[13px] leading-5"><Num>{fmt.time(e.at)}</Num></time>
     </li>
   );
 }
