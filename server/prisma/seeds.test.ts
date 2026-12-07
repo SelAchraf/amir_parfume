@@ -241,6 +241,32 @@ describe("demo seed in the database (D-065)", () => {
   );
 
   it(
+    "fills brand logos and note images once, and keeps a picture uploaded by staff (D-068)",
+    async () => {
+      await runSeed({ NODE_ENV: "test" });
+      expect(await prisma.brand.findUniqueOrThrow({ where: { slug: "dior" } })).toMatchObject({
+        logoUrl: "/catalog/brands/dior.svg",
+        logoPublicId: null,
+      });
+      expect(await prisma.brand.findUniqueOrThrow({ where: { slug: "lattafa" } })).toMatchObject({
+        logoUrl: null,
+      });
+      expect((await prisma.note.findUniqueOrThrow({ where: { slug: "oud" } })).imageUrl).toBe(
+        "/catalog/notes/oud.jpg",
+      );
+      const staff = "https://res.cloudinary.com/demo/image/upload/amir/brands/creed.png";
+      await prisma.brand.update({ where: { slug: "creed" }, data: { logoUrl: staff } });
+      await prisma.note.update({ where: { slug: "rose" }, data: { imageUrl: null } });
+      await runSeed({ NODE_ENV: "test" });
+      expect((await prisma.brand.findUniqueOrThrow({ where: { slug: "creed" } })).logoUrl).toBe(staff);
+      expect((await prisma.note.findUniqueOrThrow({ where: { slug: "rose" } })).imageUrl).toBe(
+        "/catalog/notes/rose.jpg",
+      );
+    },
+    SEED,
+  );
+
+  it(
     "creates the demo staff and orders once: a second run changes nothing",
     async () => {
       const owner = await prisma.user.create({

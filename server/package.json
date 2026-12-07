@@ -15,6 +15,7 @@
     "db:seed": "tsx --env-file-if-exists=.env prisma/seed.ts",
     "user:recover": "tsx --env-file-if-exists=.env prisma/user-recover.ts",
     "docs:catalog": "tsx --env-file-if-exists=.env scripts/docs-catalog.ts",
+    "images:fetch": "tsx scripts/fetch-catalog-images.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

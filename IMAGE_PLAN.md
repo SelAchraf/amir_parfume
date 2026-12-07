@@ -8,7 +8,8 @@ Product photos are covered by D-014 (gathered after the build from a source with
 | Hero flacon | Home hero | transparent PNG or WebP, ≥ 1600 px tall, lit from above | photo of a featured bottle in the shop, cut out | needed |
 | Category tiles | Home, category pages | 1:1 and 2:1, bottle cut out on a transparent background (sits on the light stage, D-051) | one representative bottle per category | needed (8) |
 | Boutique | Home "La boutique", Contact | 4:3, real shop interior (daylight or warm interior light suits the light storefront, D-051) | owner's phone, landscape, lights on | needed |
-| Brand logos | Brands page | monochrome SVG | **text wordmarks only** until each brand's own press assets are obtained | text for now |
+| Brand logos | Brands page | monochrome SVG | Wikimedia Commons where a free file exists (D-068): Dior, Saint Laurent, Jean Paul Gaultier, Creed; text wordmarks for the others until their press assets are obtained | 4 of 13 (admin only for now) |
+| Note pictures | admin notes table | 800 px JPEG | Wikimedia Commons, free licences, credits in `client/public/catalog/CREDITS.md` (D-068) | 36 of 36 |
 
 ## In-store photo guide (short)
 - White or pale card behind and under the bottle, soft daylight from a window or one diffused lamp above and slightly in front. A plain pale ground cuts out cleanly to a transparent PNG for the light stage (D-051).

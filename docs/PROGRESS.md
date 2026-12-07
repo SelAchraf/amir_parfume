@@ -627,3 +627,14 @@
 - **Impeccable audit:** detector source scan (regex rules only) on the 11 changed UI files: no findings. Live scan of `/recherche?q=oud`: one, `cream-palette`, which is the chosen Atelier Rosé background (D-051). Own review of three 360 px screenshots (header search FR, `/recherche` AR, Caisse AR). Open: with the header panel open on `/recherche`, two search fields show, kept in sync.
 - **Performance:** storefront JS 163.6 KB gzip at most (home, search, product; FR and AR; budget 170), no admin code in it.
 - `pnpm check`: green (client 69 tests, 14 new; server 332; `pnpm audit --prod`: no known vulnerabilities). Not committed (AGENTS.md rule 11).
+
+## 2026-12-07 — Brand logos and note pictures from Wikimedia Commons (D-068)
+- Owner request: brands, notes and products had no pictures; « no scraping » (D-014, D-056) replaced by D-068.
+- **Source:** Wikimedia Commons only, free licences only (public domain, CC0, CC BY, CC BY-SA), each file picked by hand from search results and checked on contact sheets (true *Jasminum sambac*, not « crape jasmine »; Atlas cedar rather than logging photos…).
+- **Script:** `server/scripts/fetch-catalog-images.ts` (`pnpm --filter server images:fetch`) reads `seeds/image-sources.json` and writes `client/public/catalog/` (6.9 MB), `seeds/image-credits.json` and `catalog/CREDITS.md` (author, licence, source). It refuses non-free licences and SVGs with active content, and only fetches new or changed entries.
+- **Result:** 36/36 notes; logos for Dior, Saint Laurent, Jean Paul Gaultier, Creed. None on Commons for the 8 Gulf houses and 4711 (they keep the letter tile). **No product photos:** none of the 22 demo perfumes has a freely licensed photo; placeholders stay.
+- **Seed:** `brands.json` `logo`, `notes.json` `image`; set only where the record has none, so staff uploads are kept; uploaded to Cloudinary when `CLOUDINARY_URL` is set. `seed-images.ts` takes paths under `client/public` (bare names still mean `perfumes/`) and reads real sizes from the credits.
+- **Also fixed:** admin table thumbnails (`Thumb`) were an inline span, so tall pictures stretched their row; now a fixed 40 px square.
+- **Checks:** real seed on a fresh database (4 logos, 36 note images; re-run keeps a staff logo). Admin « Notes olfactives » and « Marques » on `pnpm dev`: FR at 1280 and 360 px, AR at 1280 px (`dir="rtl"`, no overflow), no broken images. Impeccable audit not run (the skill is not available in this session); the only UI change is one class on `Thumb`.
+- **Environment:** the session's network allowed only package registries; a personal cloud environment « amir_parfume » now also allows `commons.wikimedia.org`, `upload.wikimedia.org` and `thumb.wikimedia.org`.
+- `pnpm check`: green (client 69 tests; server 340, 8 new; `pnpm audit --prod`: no known vulnerabilities). Not committed (AGENTS.md rule 11).

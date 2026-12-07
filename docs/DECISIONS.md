@@ -63,6 +63,7 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - French is the default, Arabic is full RTL, no English. URLs: `/` = FR (default), `/ar/...` = Arabic. hreflang `fr-DZ`, `ar-DZ`, x-default → FR.
 
 ## D-014 — Product photos (Accepted with caution)
+*Amended by D-068: pictures may now be fetched automatically from Wikimedia Commons, free licences only.*
 - **Context:** The owner has no photos and plans to have them scraped from another website after the build.
 - **Decision:** Not done now. When it comes up, check first that the source allows reuse: brand press kits or the supplier's official assets are fine; another shop's own photos are not. Images are re-uploaded to Cloudinary, never hotlinked. A short photo guide for in-store shots is included as a fallback.
 - Demo seed images until then: neutral placeholders in `client/public/perfumes/`.
@@ -305,7 +306,7 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - **Requested by the owner** for the notes table (image | Note | Produits | actions).
 - **Decision:** `Note` gains `imagePublicId` and `imageUrl` (migration `20261203151930_note_image`, nullable, nothing to backfill). `POST /admin/catalog/notes/:id/image` uploads one picture with the same pipeline as brand logos (`catalog:write`, multer 5 MB, image types, magic-byte check, signed Cloudinary upload to `amir/notes`, audit `note.image`). The previous picture is deleted from storage on replace, and `DELETE /admin/catalog/notes/:id/image` (`note.image_delete`) and deleting the note remove it too.
 - **Admin-only:** the shop's queries pick note fields explicitly (`slug`, `nameFr`, `nameAr`), so the picture never reaches the storefront. A test checks the public product response. Showing notes with pictures on product pages would be a separate decision (design, weight, licence of each picture).
-- **No scraping (D-014):** pictures come only from a manual upload by staff; nothing is fetched from another site.
+- ~~**No scraping (D-014):** pictures come only from a manual upload by staff; nothing is fetched from another site.~~ Replaced by D-068 at the owner's request: the seed fills note images from Wikimedia Commons; staff uploads still win.
 - **Attributes api:** the admin list now returns `productCount`, the number of distinct products using any value of the attribute (one SQL `COUNT(DISTINCT)`), used by the attributes table and by the delete guard.
 
 ## D-057 — The call queue page is removed; the order page carries the call workflow (2026-12-04)
@@ -400,3 +401,12 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 **Decision:** the row shows plain text (contacts are no longer links), « Modifier », and « Désactiver » / « Activer » depending on the account state (restored at the owner's request the same day). The « Modifier » sheet holds the details, role, new password, active switch and 2FA removal. Everything is saved by « Enregistrer », except 2FA removal, which keeps its own confirmation and endpoint.
 - The manager types the new password (same policy as at creation); `PATCH /admin/users/:id` accepts `password`. It signs the person out, unlocks the account and is audited as `user.reset_password`, never with its value. `POST /admin/users/:id/reset-password` (generated password) is removed.
 - `password` on your own account is refused (`SELF_CHANGE`): « Mon compte » asks for the current one.
+
+## D-068 — Catalogue pictures fetched from Wikimedia Commons (2026-12-07)
+- **Replaces the « no scraping » rule** of D-014 and D-056, at the owner's request (brands, notes and products had no pictures).
+- **Source: Wikimedia Commons only**, because each file there carries a machine-readable licence. Kept: public domain, CC0, CC BY, CC BY-SA. Refused by the script: NC, ND, GFDL-only and anything else. Other shops' photos and the brands' own product shots are still not used: their reuse is not allowed (D-014 stands for those).
+- **How:** `server/prisma/seeds/image-sources.json` names one Commons file per record, chosen by hand from search results and checked by eye. `pnpm --filter server images:fetch` downloads them to `client/public/catalog/{brands,notes,products}/<slug>.<ext>` (bitmaps 800 px wide, SVG as is) and writes author, licence and source to `seeds/image-credits.json` and `client/public/catalog/CREDITS.md`. CC BY and CC BY-SA require that credit. Run again, it only fetches new or changed entries (`--force` for all). Behind a proxy: `NODE_USE_ENV_PROXY=1`.
+- **SVG safety:** logos are served from the shop's own domain, so an SVG with a script, event handler, `foreignObject`, entity or outside link is refused.
+- **Seed:** `brands.json` gains `logo` and `notes.json` gains `image` (paths under `client/public`). The seed sets them only where the record has no picture, so a picture uploaded by staff is never replaced. With `CLOUDINARY_URL` set they are uploaded to Cloudinary (`amir/seed/brands|notes/…`), as D-014 asks. Otherwise the local path is stored.
+- **What was found (2026-12-07):** all 36 notes (photos of the raw material); logos for Dior, Saint Laurent, Jean Paul Gaultier and Creed (public domain, under the threshold of originality; still trademarks, used here only to name the brand sold). **No logo** on Commons for Lattafa, Ard Al Zaafaran, Afnan, Armaf, Rasasi, Al Haramain, Maison Alhambra, French Avenue or 4711. **No product photo** with a free licence for any of the 22 demo products: they keep the placeholders in `client/public/perfumes/`.
+- **Still admin-only:** note images are not sent to the storefront (D-056), and the storefront brands page does not draw logos yet. Showing either is a separate design decision.

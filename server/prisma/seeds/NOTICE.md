@@ -7,3 +7,7 @@ with numbering from décret présidentiel n° 26-206 (59 Aflou … 69 El Abiodh 
 Cross-checked against me-yasserzaouag/algeria-wilayas-communes (identical counts and numbering) on 2026-12-02.
 
 Delivery **fees and delays** are placeholders by zone, not from the dataset (D-023).
+
+Brand logos and note pictures in `client/public/catalog/` come from **Wikimedia Commons** under the
+licence of each file (public domain, CC0, CC BY or CC BY-SA). Author, licence and source per file:
+`image-credits.json` and `client/public/catalog/CREDITS.md` (D-068).
