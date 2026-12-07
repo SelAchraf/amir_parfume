@@ -12,6 +12,7 @@ import { pathToFileURL } from "node:url";
 import { prisma } from "../src/lib/prisma.js";
 import { hashPassword } from "../src/lib/password.js";
 import type { Concentration, Gender, NoteLayer, SizeUnit } from "../src/generated/prisma/client.js";
+import { cloudinarySettings, isMovableSeedPicture } from "../src/lib/cloudinary-config.js";
 import { seedImage } from "./lib/seed-images.js";
 import { demoConfig, seedDemoOrders, seedDemoUsers, type SeedEnv } from "./lib/demo-seed.js";
 
@@ -129,23 +130,39 @@ async function seedDelivery() {
   return { wilayas: wilayas.length, communes: communes.length };
 }
 
+/**
+ * Pictures are only added where none is set, so a picture uploaded by staff is kept. With Cloudinary
+ * configured, a picture placed by an earlier seed (a local path, or a `…/seed/` folder other than
+ * `<CLOUDINARY_FOLDER>/seed/`, such as the pre-D-070 `amir/seed/`) is moved there too.
+ */
+export function seedPictureReplaceable(url: string | null, publicId: string | null): boolean {
+  if (!url) return true;
+  const settings = cloudinarySettings(process.env);
+  if (!settings) return false;
+  if (publicId) return isMovableSeedPicture(publicId, settings.folder);
+  return url.startsWith("/catalog/") || url.startsWith("/perfumes/");
+}
+
 async function seedCatalogReference() {
-  for (const c of read<CategorySeed[]>("categories.json")) {
-    const img = await seedImage(c.image, "categories");
-    const { image: _image, ...data } = c;
-    await prisma.category.upsert({
-      where: { slug: c.slug },
-      create: { ...data, imageUrl: img.url, imagePublicId: img.publicId },
-      update: {},
+  for (const { image, ...data } of read<CategorySeed[]>("categories.json")) {
+    const row = await prisma.category.findUnique({
+      where: { slug: data.slug },
+      select: { imageUrl: true, imagePublicId: true },
     });
+    if (!row) {
+      const img = await seedImage(image, "categories");
+      await prisma.category.create({ data: { ...data, imageUrl: img.url, imagePublicId: img.publicId } });
+    } else if (seedPictureReplaceable(row.imageUrl, row.imagePublicId)) {
+      const img = await seedImage(image, "categories");
+      await prisma.category.update({
+        where: { slug: data.slug },
+        data: { imageUrl: img.url, imagePublicId: img.publicId },
+      });
+    }
   }
-  // Pictures are only added where none is set, so a logo or image uploaded by staff is kept.
-  // With Cloudinary configured, a local picture placed by an earlier seed is moved there too.
-  const replaceable = (url: string | null, publicId: string | null) =>
-    !url || (Boolean(process.env.CLOUDINARY_URL) && !publicId && url.startsWith("/catalog/"));
   for (const { logo, ...b } of read<BrandSeed[]>("brands.json")) {
     const row = await prisma.brand.upsert({ where: { slug: b.slug }, create: b, update: {} });
-    if (logo && replaceable(row.logoUrl, row.logoPublicId)) {
+    if (logo && seedPictureReplaceable(row.logoUrl, row.logoPublicId)) {
       const img = await seedImage(logo, "brands");
       await prisma.brand.update({
         where: { id: row.id },
@@ -159,7 +176,7 @@ async function seedCatalogReference() {
       create: n,
       update: { nameFr: n.nameFr, nameAr: n.nameAr },
     });
-    if (image && replaceable(row.imageUrl, row.imagePublicId)) {
+    if (image && seedPictureReplaceable(row.imageUrl, row.imagePublicId)) {
       const img = await seedImage(image, "notes");
       await prisma.note.update({
         where: { id: row.id },

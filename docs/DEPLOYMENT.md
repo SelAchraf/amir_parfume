@@ -33,7 +33,7 @@ It installs the packages, sets the timezone to Africa/Algiers and turns on autom
 /srv/amir/shared/.env.backup
 /srv/amir/backups/         encrypted dumps
 ```
-**`.env.api`**: `DATABASE_URL`, `SESSION_SECRET` (`openssl rand -base64 48`), `INTERNAL_API_KEY` (`openssl rand -hex 32`, **same value** in `.env.web`), `CORS_ORIGINS=https://<domain>`, `PUBLIC_SITE_URL=https://<domain>`, `CLOUDINARY_URL`, `SUPERADMIN_USERNAME`, `SUPERADMIN_NAME`, `SUPERADMIN_PASSWORD` (first seed only, then remove it), `SEED_DEMO=false`. `TRUST_PROXY` stays at its default of 1 (nginx). systemd sets `HOST=127.0.0.1` and `NODE_ENV=production`.
+**`.env.api`**: `DATABASE_URL`, `SESSION_SECRET` (`openssl rand -base64 48`), `INTERNAL_API_KEY` (`openssl rand -hex 32`, **same value** in `.env.web`), `CORS_ORIGINS=https://<domain>`, `PUBLIC_SITE_URL=https://<domain>`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER=amir_parfume` (D-070), `SUPERADMIN_USERNAME`, `SUPERADMIN_NAME`, `SUPERADMIN_PASSWORD` (first seed only, then remove it), `SEED_DEMO=false`. `TRUST_PROXY` stays at its default of 1 (nginx). systemd sets `HOST=127.0.0.1` and `NODE_ENV=production`.
 
 **`.env.web`**: `API_INTERNAL_URL=http://127.0.0.1:4000`, `VITE_PUBLIC_SITE_URL=https://<domain>` (baked into the build: canonical URLs, hreflang, sitemap and whether HSTS is sent), `INTERNAL_API_KEY`. Never set `SITE_NOINDEX` in production.
 

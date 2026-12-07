@@ -169,7 +169,7 @@ Tables not drawn above: `Page` (CMS, FR/AR sanitized HTML, `needsReview`), `Sett
 
 ## 6. Image pipeline
 
-Admin upload → multer (memory, 5 MB, images only, magic-byte check) → Cloudinary **signed** upload (folder `amir/products/<id>`) → `publicId`, width and height stored → the client builds URLs with `lib/image.ts`: `f_auto,q_auto,c_limit,w_{w}` plus a `srcset` of 320 / 480 / 768 / 1080 / 1440 and a blurred placeholder (`e_blur:1000,q_1,w_24`). Images are never served by the API server.
+Admin upload → multer (memory, 5 MB, images only, magic-byte check) → Cloudinary **signed** upload (folder `<CLOUDINARY_FOLDER>/products/<id>`, default `amir_parfume`, read by `lib/cloudinary-config.ts`, D-070) → `publicId`, width and height stored → the client builds URLs with `lib/image.ts`: `f_auto,q_auto,c_limit,w_{w}` plus a `srcset` of 320 / 480 / 768 / 1080 / 1440 and a blurred placeholder (`e_blur:1000,q_1,w_24`). Images are never served by the API server.
 
 ## 7. Caching
 

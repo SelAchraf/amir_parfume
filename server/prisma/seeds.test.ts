@@ -279,19 +279,36 @@ describe("demo seed in the database (D-065)", () => {
         width: 800,
         height: 600,
       })) as unknown as typeof cloudinary.uploader.upload);
-      process.env.CLOUDINARY_URL = "cloudinary://key:secret@demo";
+      // A picture from a seed run before D-070 (old « amir/seed/ » folder) is moved too.
+      await prisma.note.update({
+        where: { slug: "rose" },
+        data: { imageUrl: "https://res.cloudinary.com/demo/image/upload/amir/seed/notes/rose", imagePublicId: "amir/seed/notes/rose" },
+      });
+      const cloud = {
+        CLOUDINARY_CLOUD_NAME: "demo",
+        CLOUDINARY_API_KEY: "key",
+        CLOUDINARY_API_SECRET: "secret",
+        CLOUDINARY_FOLDER: "amir_parfume",
+      };
+      Object.assign(process.env, cloud);
       try {
         await runSeed({ NODE_ENV: "test" });
       } finally {
-        delete process.env.CLOUDINARY_URL;
+        for (const k of Object.keys(cloud)) Reflect.deleteProperty(process.env, k);
       }
       expect(await prisma.brand.findUniqueOrThrow({ where: { slug: "dior" } })).toMatchObject({
-        logoUrl: "https://res.cloudinary.com/demo/image/upload/amir/seed/brands/dior",
-        logoPublicId: "amir/seed/brands/dior",
+        logoUrl: "https://res.cloudinary.com/demo/image/upload/amir_parfume/seed/brands/dior",
+        logoPublicId: "amir_parfume/seed/brands/dior",
       });
       expect((await prisma.note.findUniqueOrThrow({ where: { slug: "oud" } })).imagePublicId).toBe(
-        "amir/seed/notes/oud",
+        "amir_parfume/seed/notes/oud",
       );
+      expect((await prisma.note.findUniqueOrThrow({ where: { slug: "rose" } })).imagePublicId).toBe(
+        "amir_parfume/seed/notes/rose",
+      );
+      expect(
+        (await prisma.category.findUniqueOrThrow({ where: { slug: "orientaux" } })).imagePublicId,
+      ).toBe("amir_parfume/seed/categories/b2");
       // creed carries a staff upload from the previous test
       expect((await prisma.brand.findUniqueOrThrow({ where: { slug: "creed" } })).logoUrl).toBe(
         "https://res.cloudinary.com/demo/image/upload/amir/brands/creed.png",

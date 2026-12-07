@@ -647,3 +647,9 @@
 - **Seed:** `brands.json` (3 logos), `demo-products.json` (3 products point at `catalog/products/…`); alt text drops « (visuel provisoire) » for real photos.
 - **Checks:** demo seed on a fresh database (6 product photos, 7 brand logos). Storefront `/parfum/afnan-9-pm` FR 1280 px and `/ar/parfum/armaf-club-de-nuit-intense-man` 360 px RTL: no broken images, no overflow. Photos keep their own grey/white ground on the light stage. Impeccable audit not run (skill not available in this session; no UI code changed).
 - **Environment:** the official domains above (and `cdn.shopify.com`) were added to the « amir_parfume » cloud environment.
+
+## 2026-12-07 — Cloudinary root folder `amir_parfume` (D-070)
+- Owner request: all of the site's pictures under one Cloudinary folder named `amir_parfume`.
+- Owner follow-up: the account and folder are set in the env as `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER` (default `amir_parfume`); `CLOUDINARY_URL` still accepted. `server/src/lib/cloudinary-config.ts` reads them for admin uploads (`<folder>/<kind>`) and the seed (`<folder>/seed/<kind>`); a half-filled account, a bad folder name or a malformed URL stop startup with a clear message. Seed pictures under another root's `seed/` folder are moved when the folder changes.
+- With Cloudinary set, the seed now also moves its earlier pictures (local paths, old `amir/seed/`) for categories, brands and notes; staff uploads are kept. Tests: legacy note moved, category moved, staff logo kept (upload mocked); settings parsing and env errors (6 new).
+- `pnpm check`: green (client 69, server 349). Not run against a real Cloudinary account (no key in this session).

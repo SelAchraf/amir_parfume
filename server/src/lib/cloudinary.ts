@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { v2 as cloudinary, type UploadApiResponse } from "cloudinary";
 import { env } from "../config/env.js";
+import { cloudinaryOptions, cloudinarySettings } from "./cloudinary-config.js";
 import { AppError } from "./errors.js";
 
 export type StoredImage = { url: string; publicId: string | null; width: number; height: number };
@@ -12,7 +13,10 @@ export type StoredImage = { url: string; publicId: string | null; width: number;
 const DEV_UPLOAD_DIR =
   env.NODE_ENV === "test" ? resolve(tmpdir(), "amir-test-uploads") : resolve(import.meta.dirname, "../../../client/public/uploads");
 
-export const cloudinaryEnabled = () => Boolean(env.CLOUDINARY_URL);
+const settings = cloudinarySettings(env);
+if (settings) cloudinary.config(cloudinaryOptions(settings));
+
+export const cloudinaryEnabled = () => settings !== null;
 
 /**
  * Signed upload (API secret server-side). Cloudinary re-encodes the image; we keep publicId + size.
@@ -22,7 +26,7 @@ export async function storeImage(buffer: Buffer, folder: string, ext: string, di
   if (cloudinaryEnabled()) {
     const res = await new Promise<UploadApiResponse>((ok, fail) => {
       cloudinary.uploader
-        .upload_stream({ folder: `amir/${folder}`, resource_type: "image", overwrite: false, unique_filename: true }, (err, out) =>
+        .upload_stream({ folder: `${settings?.folder}/${folder}`, resource_type: "image", overwrite: false, unique_filename: true }, (err, out) =>
           err || !out ? fail(err ?? new Error("upload failed")) : ok(out),
         )
         .end(buffer);
