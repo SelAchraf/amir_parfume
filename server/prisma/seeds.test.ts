@@ -278,7 +278,12 @@ describe("demo seed in the database (D-065)", () => {
         public_id: opts?.public_id,
         width: 800,
         height: 600,
+        // Dynamic-folder account where an earlier run left the file in Home ("").
+        asset_folder: "",
       })) as unknown as typeof cloudinary.uploader.upload);
+      const move = vi
+        .spyOn(cloudinary.api, "update")
+        .mockResolvedValue({} as Awaited<ReturnType<typeof cloudinary.api.update>>);
       // A picture from a seed run before D-070 (old « amir/seed/ » folder) is moved too.
       await prisma.note.update({
         where: { slug: "rose" },
@@ -314,6 +319,12 @@ describe("demo seed in the database (D-065)", () => {
         "https://res.cloudinary.com/demo/image/upload/amir/brands/creed.png",
       );
       expect(upload).not.toHaveBeenCalledWith(expect.stringMatching(/creed\.svg$/), expect.anything());
+      expect(upload).toHaveBeenCalledWith(
+        expect.stringMatching(/dior\.svg$/),
+        expect.objectContaining({ public_id: "amir_parfume/seed/brands/dior", asset_folder: "amir_parfume/seed/brands" }),
+      );
+      expect(move).toHaveBeenCalledWith("amir_parfume/seed/brands/dior", { asset_folder: "amir_parfume/seed/brands" });
+      move.mockRestore();
       upload.mockRestore();
     },
     SEED,
