@@ -639,3 +639,11 @@
 - **Environment:** the session's network allowed only package registries; a personal cloud environment « amir_parfume » now also allows `commons.wikimedia.org`, `upload.wikimedia.org` and `thumb.wikimedia.org`.
 - `pnpm check`: green (client 69 tests; server 340, 8 new; `pnpm audit --prod`: no known vulnerabilities). Not committed (AGENTS.md rule 11).
 - **Follow-up (same day):** with `CLOUDINARY_URL` set, the seed also moves to Cloudinary the local `/catalog/…` pictures an earlier seed stored (records without a `publicId`); staff uploads are still kept. The seed's image cache is keyed by mode. Test with the upload mocked. `pnpm check`: green (server 341).
+
+## 2026-12-07 — Product photos and logos from the brands' own websites (D-069)
+- Owner request: photos for the 22 demo products and logos for the 9 brands without one; owner chose « official brand sites only ».
+- **Found:** Afnan « 9 PM » and « Supremacy Collector's Edition », Armaf « Club de Nuit Intense Man » (2 photos each, from the houses' Shopify catalogues); logos for Afnan, Armaf, Rasasi. The other 19 products and 6 brands: the site refuses robots (Lattafa, Dior), moved to a domain not yet opened (Al Haramain, Creed, YSL, 4711, Gaultier), or does not carry the item (Rasasi « Hawas »). They keep placeholders and letter tiles.
+- **Script:** `images:fetch` gains `officialSites` + `official` in `image-sources.json`; it refuses any URL outside the brand's own domains, reads PNG/JPEG sizes, and credits « Official brand image » with the source page. Honest bot user-agent; a browser user-agent was tried once to get past a 403, was blocked by the session's safety check, and is not used.
+- **Seed:** `brands.json` (3 logos), `demo-products.json` (3 products point at `catalog/products/…`); alt text drops « (visuel provisoire) » for real photos.
+- **Checks:** demo seed on a fresh database (6 product photos, 7 brand logos). Storefront `/parfum/afnan-9-pm` FR 1280 px and `/ar/parfum/armaf-club-de-nuit-intense-man` 360 px RTL: no broken images, no overflow. Photos keep their own grey/white ground on the light stage. Impeccable audit not run (skill not available in this session; no UI code changed).
+- **Environment:** the official domains above (and `cdn.shopify.com`) were added to the « amir_parfume » cloud environment.

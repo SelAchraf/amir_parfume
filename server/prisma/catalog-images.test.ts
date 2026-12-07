@@ -1,7 +1,14 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { type Credit, isFreeLicense, isSafeSvg, plainText } from "../scripts/fetch-catalog-images.js";
+import {
+  type Credit,
+  imageSize,
+  isFreeLicense,
+  isOfficialHost,
+  isSafeSvg,
+  plainText,
+} from "../scripts/fetch-catalog-images.js";
 import { seedImagePath } from "./lib/seed-images.js";
 
 const seeds = (name: string): unknown =>
@@ -9,24 +16,53 @@ const seeds = (name: string): unknown =>
 const PUBLIC = resolve(import.meta.dirname, "../../client/public");
 
 const credits = seeds("image-credits.json") as Record<string, Credit>;
-const sources = seeds("image-sources.json") as Record<"brands" | "notes" | "products", Record<string, string>>;
+const sources = seeds("image-sources.json") as Record<"brands" | "notes" | "products", Record<string, string>> & {
+  officialSites: Record<string, string[]>;
+};
+const { products } = seeds("demo-products.json") as { products: { slug: string; brand: string; images: string[] }[] };
+const OFFICIAL = "Official brand image";
 const brands = seeds("brands.json") as { slug: string; logo?: string }[];
 const notes = seeds("notes.json") as { slug: string; image?: string }[];
 
 describe("catalogue pictures (D-068)", () => {
-  it("every brand logo and note image in the seed exists, is credited and freely licensed", () => {
-    const paths = [...brands.map((b) => b.logo), ...notes.map((n) => n.image)].filter(
-      (p): p is string => Boolean(p),
-    );
-    expect(paths.length).toBeGreaterThan(0);
-    for (const p of paths) {
+  it("every seed picture exists and is credited: Commons with a free licence, or the brand's own site", () => {
+    const owner = new Map<string, string>();
+    for (const b of brands) if (b.logo) owner.set(b.logo, b.slug);
+    for (const n of notes) if (n.image) owner.set(n.image, "");
+    for (const p of products) for (const f of p.images) if (f.includes("/")) owner.set(f, p.brand);
+    expect(owner.size).toBeGreaterThan(40);
+    for (const [p, brand] of owner) {
       expect(existsSync(resolve(PUBLIC, p)), p).toBe(true);
       const c = credits[p];
       expect(c, `${p} has no credit`).toBeDefined();
-      expect(isFreeLicense(c!.license), `${p}: ${c!.license}`).toBe(true);
       expect(c!.author.length).toBeGreaterThan(0);
-      expect(c!.source).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+      if (c!.license === OFFICIAL) {
+        // D-069: only the house's own website, never another shop.
+        expect(isOfficialHost([c!.file, c!.source], sources.officialSites[brand] ?? []), p).toBe(true);
+      } else {
+        expect(isFreeLicense(c!.license), `${p}: ${c!.license}`).toBe(true);
+        expect(c!.source).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+      }
     }
+  });
+
+  it("accepts only the brand's own domains for official pictures", () => {
+    expect(isOfficialHost(["https://afnan.com/cdn/a.png", "https://www.afnan.com/p"], ["afnan.com"])).toBe(true);
+    expect(isOfficialHost(["https://notafnan.com/a.png"], ["afnan.com"])).toBe(false);
+    expect(isOfficialHost(["https://cdn.shopify.com/s/files/a.png"], ["afnan.com"])).toBe(false);
+    expect(isOfficialHost(["http://afnan.com/a.png"], ["afnan.com"])).toBe(false);
+    expect(isOfficialHost(["not a url"], ["afnan.com"])).toBe(false);
+  });
+
+  it("reads PNG and JPEG sizes", () => {
+    const png = Buffer.alloc(32);
+    png.writeUInt32BE(0x89504e47, 0);
+    png.writeUInt32BE(640, 16);
+    png.writeUInt32BE(480, 20);
+    expect(imageSize(png)).toEqual({ width: 640, height: 480 });
+    const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x01, 0xe0, 0x02, 0x80, 0x03]);
+    expect(imageSize(jpg)).toEqual({ width: 640, height: 480 });
+    expect(imageSize(Buffer.from("nope"))).toBeNull();
   });
 
   it("every source points at a known seed record", () => {

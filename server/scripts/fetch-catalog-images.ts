@@ -1,8 +1,11 @@
 /**
- * Downloads the catalogue pictures listed in prisma/seeds/image-sources.json from Wikimedia Commons
- * into client/public/catalog/<kind>/<slug>.<ext> (D-068).
+ * Downloads the catalogue pictures listed in prisma/seeds/image-sources.json into
+ * client/public/catalog/<kind>/<slug>.<ext> (D-068, D-069).
  *
- * Only freely licensed files are kept (public domain, CC0, CC BY, CC BY-SA): anything else is refused.
+ * Two sources:
+ * - Wikimedia Commons: only freely licensed files are kept (public domain, CC0, CC BY, CC BY-SA).
+ * - `official`: a brand's own pictures (bottle shots, logo) taken from that brand's own website,
+ *   listed in `officialSites`. Any other host is refused, so no other shop's photo can slip in.
  * Author, licence and source of every file are written to prisma/seeds/image-credits.json and
  * client/public/catalog/CREDITS.md, which CC BY / CC BY-SA require.
  *
@@ -15,7 +18,17 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
 export type Kind = "brands" | "notes" | "products";
-type Sources = Record<Kind, Record<string, string>>;
+/** One picture from a brand's own website: the file, and the page it is shown on. */
+export type OfficialImage = { url: string; page: string };
+type Sources = Record<Kind, Record<string, string>> & {
+  /** Brand slug → the brand's own domains (CDN hosts of those sites included). */
+  officialSites?: Record<string, string[]>;
+  official?: {
+    brands?: Record<string, OfficialImage>;
+    /** Product slug (starts with its brand slug) → its pictures, in display order. */
+    products?: Record<string, OfficialImage[]>;
+  };
+};
 export type Credit = {
   file: string;
   source: string;
@@ -56,6 +69,39 @@ export function plainText(html: string): string {
  */
 export function isSafeSvg(svg: string): boolean {
   return !/<script|<foreignObject|<!ENTITY|\son[a-z]+\s*=|javascript:|(?:xlink:)?href\s*=\s*["']\s*(?!#|data:image\/)/i.test(svg);
+}
+
+/** True when every URL is on one of the brand's own domains (or a subdomain of one). */
+export function isOfficialHost(urls: string[], domains: string[]): boolean {
+  return urls.every((u) => {
+    let host: string;
+    try {
+      const url = new URL(u);
+      if (url.protocol !== "https:") return false;
+      host = url.hostname;
+    } catch {
+      return false;
+    }
+    return domains.some((d) => host === d || host.endsWith(`.${d}`));
+  });
+}
+
+/** Pixel size of a PNG or JPEG, read from its header. */
+export function imageSize(bytes: Buffer): { width: number; height: number } | null {
+  if (bytes.length > 24 && bytes.readUInt32BE(0) === 0x89504e47)
+    return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+  if (bytes[0] === 0xff && bytes[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < bytes.length) {
+      if (bytes[i] !== 0xff) return null;
+      const marker = bytes[i + 1] ?? 0;
+      const len = bytes.readUInt16BE(i + 2);
+      if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker))
+        return { width: bytes.readUInt16BE(i + 7), height: bytes.readUInt16BE(i + 5) };
+      i += 2 + len;
+    }
+  }
+  return null;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -160,6 +206,55 @@ async function main() {
     }
   }
 
+  // Pictures from the brands' own websites (D-069).
+  const sites = sources.officialSites ?? {};
+  const brandOf = (slug: string) =>
+    Object.keys(sites)
+      .filter((b) => slug === b || slug.startsWith(`${b}-`))
+      .sort((a, b) => b.length - a.length)[0];
+  const officialJobs: { kind: Kind; slug: string; path: string; img: OfficialImage }[] = [];
+  for (const [slug, img] of Object.entries(sources.official?.brands ?? {}))
+    officialJobs.push({ kind: "brands", slug, path: `catalog/brands/${slug}`, img });
+  for (const [slug, imgs] of Object.entries(sources.official?.products ?? {}))
+    imgs.forEach((img, i) =>
+      officialJobs.push({ kind: "products", slug, path: `catalog/products/${slug}-${i + 1}`, img }),
+    );
+  for (const { kind, slug, path: stem, img } of officialJobs) {
+    const known = [...credits].find(([p]) => p.startsWith(`${stem}.`));
+    if (!force && known && existsSync(resolve(PUBLIC, known[0])) && known[1].file === img.url) continue;
+    try {
+      const brand = brandOf(slug);
+      if (!brand) throw new Error("no official site listed for this brand");
+      const domains = sites[brand] ?? [];
+      if (!isOfficialHost([img.url, img.page], domains))
+        throw new Error(`not on the brand's own site (${domains.join(", ")})`);
+      const res = await get(img.url);
+      const ext = EXT[(res.headers.get("content-type") ?? "").split(";")[0]?.trim() ?? ""];
+      if (!ext || ext === "svg" || ext === "webp") throw new Error("not a PNG or JPEG");
+      const bytes = Buffer.from(await res.arrayBuffer());
+      const size = imageSize(bytes);
+      if (!size) throw new Error("unreadable image");
+      const path = `${stem}.${ext}`;
+      mkdirSync(dirname(resolve(PUBLIC, path)), { recursive: true });
+      writeFileSync(resolve(PUBLIC, path), bytes);
+      if (known && known[0] !== path) credits.delete(known[0]);
+      credits.set(path, {
+        file: img.url,
+        source: img.page,
+        author: new URL(img.page).hostname.replace(/^www\./, ""),
+        license: "Official brand image",
+        licenseUrl: null,
+        ...size,
+      });
+      fetched++;
+      process.stdout.write(`✓ ${path}  (official, ${kind})\n`);
+      await sleep(1000);
+    } catch (e) {
+      failed++;
+      console.error(`✗ official ${kind}/${slug}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
   const sorted = Object.fromEntries([...credits].sort(([a], [b]) => a.localeCompare(b)));
   writeFileSync(creditsPath, JSON.stringify(sorted, null, 2) + "\n");
   writeFileSync(resolve(PUBLIC, "catalog/CREDITS.md"), creditsMarkdown(sorted));
@@ -171,7 +266,8 @@ export function creditsMarkdown(credits: Record<string, Credit>): string {
   const cell = (s: string) => s.replace(/\|/g, "\\|");
   return (
     "# Image credits\n\n" +
-    "Pictures in this folder come from Wikimedia Commons and are reused under the licence shown.\n" +
+    "Pictures in this folder come from Wikimedia Commons, reused under the licence shown, or from\n" +
+    "the brand's own website (« Official brand image »: the house's own bottle shots and logos).\n" +
     "Generated by `pnpm --filter server images:fetch` from `server/prisma/seeds/image-sources.json`. " +
     "Do not edit by hand.\n\n" +
     "| File | Author | Licence | Source |\n|---|---|---|---|\n" +

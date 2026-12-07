@@ -278,7 +278,7 @@
       "isNew": true,
       "isBestSeller": true,
       "isFeatured": false,
-      "images": ["b3.png"],
+      "images": ["catalog/products/afnan-9-pm-1.jpg", "catalog/products/afnan-9-pm-2.jpg"],
       "notes": {
         "TOP": ["pomme", "cannelle", "lavande"],
         "HEART": ["fleur-doranger"],
@@ -317,7 +317,7 @@
       "isNew": false,
       "isBestSeller": true,
       "isFeatured": false,
-      "images": ["b4.png"],
+      "images": ["catalog/products/armaf-club-de-nuit-intense-man-1.jpg", "catalog/products/armaf-club-de-nuit-intense-man-2.jpg"],
       "notes": {
         "TOP": ["ananas", "citron", "pomme"],
         "HEART": ["bouleau", "jasmin"],
@@ -688,7 +688,7 @@
       "isNew": true,
       "isBestSeller": false,
       "isFeatured": false,
-      "images": ["b4.png"],
+      "images": ["catalog/products/afnan-supremacy-collectors-edition-1.jpg", "catalog/products/afnan-supremacy-collectors-edition-2.png"],
       "notes": {
         "TOP": ["bergamote", "pomme"],
         "HEART": ["cuir", "patchouli"],
