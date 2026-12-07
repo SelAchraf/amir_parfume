@@ -612,3 +612,18 @@
 - `ui.tsx` exports the badge tones as `TONE_CLASS`; icons `check`, `close`, `return` added, `arrow-end` removed.
 - **Checks** (headless Chrome, `/api/v1` stubbed): 8 entries over 4 days, FR and AR at 1280 and 360 px, filters, icons mirrored in RTL, no page overflow. Impeccable polish pass; detector source scan: no findings.
 - `pnpm check`: green. Not committed (AGENTS.md rule 11).
+
+## 2026-12-07 — Live search on every search bar
+- Owner request: results follow the typing (300 ms pause), no Enter needed. Enter and the buttons still work and search at once. Client only, no new dependency.
+- **Shared code:** `lib/use-debounced-callback.ts` (the timer) and `lib/use-live-search.ts` (`useLiveSearch`, `useLatestParams`, `useIsLeaving`). A callback with `cancel()` rather than a debounced value, because Enter has to drop the waiting search. The URL search fields are uncontrolled, so results never touch focus, caret or Android composition; they are only rewritten when `q` changes from outside (back, « Tout afficher »).
+- **URL:** `q` trimmed, 80 characters at most, removed when empty; `page` dropped, other filters kept; replace navigation. The header pushes one entry when it first opens `/recherche`. Storefront minimum: 2 characters.
+- **A click during a search:** a filter clicked while a search loads keeps the search, and the reverse. A search still waiting when a link is clicked does not call the user back.
+- **Storefront:** the header panel stays open while typing and closes on Enter (focus back on its button). On `/recherche` the field is now above the title, which grows with the text and would have pushed it down; the breadcrumb says « Recherche ».
+- **Admin:** orders, products, stock, brands, notes, blocked numbers, and « Ajouter un article » on the order page (not in the brief's list; it now also says when nothing matches). Lists dim while loading; `ListStatus` announces the count.
+- **Caisse:** name suggestions from 2 characters. Digits only never trigger them, and Enter cancels them, so scanning is unchanged. Late answers are dropped.
+- **Left alone:** Livraison already filters live; Activité has no text filter.
+- **Also fixed:** searching from inside the site listed the whole catalogue whatever the text. React Router 8 gives loaders the raw `/recherche.data` address, which the listing loader did not recognise; only full page loads worked. It now uses the `url` argument (regression test). Going back after a filter on a listing could also show the newer filters as ticked. `/recherche` was 4 px too wide at 360 px in French.
+- **Checks** (headless Chrome, dev server): storefront on the real API, FR and AR at 360 px, FR at 1280: one history entry, caret kept when typing in the middle, field does not move, 80-character text wraps, no page overflow. Orders, products, stock, brands and Caisse (`/api/v1` stubbed) at the same sizes; order page at 360 px, FR and AR. Server-rendered `/recherche?q=…` filters without JS. No console errors. Notes and blocked numbers share the brands code and were not opened.
+- **Impeccable audit:** detector source scan (regex rules only) on the 11 changed UI files: no findings. Live scan of `/recherche?q=oud`: one, `cream-palette`, which is the chosen Atelier Rosé background (D-051). Own review of three 360 px screenshots (header search FR, `/recherche` AR, Caisse AR). Open: with the header panel open on `/recherche`, two search fields show, kept in sync.
+- **Performance:** storefront JS 163.6 KB gzip at most (home, search, product; FR and AR; budget 170), no admin code in it.
+- `pnpm check`: green (client 69 tests, 14 new; server 332; `pnpm audit --prod`: no known vulnerabilities). Not committed (AGENTS.md rule 11).

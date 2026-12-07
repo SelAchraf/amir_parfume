@@ -3,6 +3,8 @@ import { Link } from "react-router";
 import type { Route } from "./+types/pos";
 import { pos, toApiError } from "~/services/admin";
 import { isAlgerianMobile } from "~/lib/phone";
+import { useDebouncedCallback } from "~/lib/use-debounced-callback";
+import { SEARCH_MAX } from "~/lib/use-live-search";
 import { Badge, Button, Check, ErrorNote, Field, Input, Num, PageHeader, Sheet, cx } from "~/components/admin/ui";
 import { PrintableReceipt, printReceipt } from "~/components/admin/receipt";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
@@ -88,8 +90,39 @@ export default function Pos() {
     cartRef.current = cart;
   }, [cart]);
 
-  const add = useCallback((item: PosItem) => {
+  // Suggestions while a name is typed. The number grows whenever the list on screen is no longer wanted
+  // (more typing, Enter, an item added), so a late answer never opens over the next scan.
+  const suggestNo = useRef(0);
+  const suggest = async () => {
+    const q = scan.trim();
+    const no = ++suggestNo.current;
+    const found = await pos.search(q).catch(() => null);
+    if (!found || no !== suggestNo.current) return;
+    setResults(found);
+    setFlash({ tone: "ok", text: t("common.results", { count: found.length }) });
+  };
+  const typing = useDebouncedCallback(() => void suggest());
+  const { cancel: cancelTyping } = typing;
+  const hideResults = useCallback(() => {
+    cancelTyping();
+    suggestNo.current++;
     setResults([]);
+  }, [cancelTyping]);
+  const onScanChange = (value: string) => {
+    setScan(value);
+    cancelTyping();
+    suggestNo.current++;
+    const name = value.trim();
+    // Digits only is a barcode: Enter looks it up. A scanner also presses Enter long before the delay ends.
+    if (name.length >= 2 && /\D/.test(name)) typing.run();
+    else if (results.length > 0) {
+      setResults([]);
+      setFlash(null); // it counted that list
+    }
+  };
+
+  const add = useCallback((item: PosItem) => {
+    hideResults();
     const c = cartRef.current;
     const current = c.find((l) => l.item.variantId === item.variantId)?.qty ?? 0;
     if (current + 1 > item.available) {
@@ -100,12 +133,14 @@ export default function Pos() {
     cartRef.current = next;
     setCart(next);
     setFlash({ tone: "ok", text: t("pos.flash.added", { name: `${item.name} ${item.label}`, price: fmt.money(item.priceDa) }) });
-  }, [t, fmt]);
+  }, [t, fmt, hideResults]);
 
   const submitScan = async () => {
     const code = scan.trim();
     setScan("");
+    hideResults();
     if (!code) return;
+    const no = suggestNo.current;
     try {
       add(await pos.lookup(code));
     } catch (err) {
@@ -116,6 +151,7 @@ export default function Pos() {
         const found = await pos.search(code).catch(() => []);
         if (found.length === 1 && found[0]) return add(found[0]);
         if (found.length > 1) {
+          if (no !== suggestNo.current) return; // already typing or scanning the next item
           setResults(found);
           return setFlash({ tone: "ok", text: t("pos.flash.many", { count: found.length, code }) });
         }
@@ -136,7 +172,7 @@ export default function Pos() {
     setDone(null);
     setError(null);
     setFlash(null);
-    setResults([]);
+    hideResults();
     setTimeout(focusScan, 0);
   };
 
@@ -181,7 +217,7 @@ export default function Pos() {
         e.preventDefault();
         void checkoutRef.current();
       } else if (e.key === "Escape") {
-        setResults([]);
+        hideResults();
       } else if (!isTyping(document.activeElement) && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (document.querySelector("[data-pos-done]")) {
           if (e.key === "p" || e.key === "P") {
@@ -198,7 +234,7 @@ export default function Pos() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [salesOpen]);
+  }, [salesOpen, hideResults]);
 
   return (
     <div>
@@ -241,7 +277,8 @@ export default function Pos() {
                 id="pos-scan"
                 ref={scanRef}
                 value={scan}
-                onChange={(e) => setScan(e.target.value)}
+                onChange={(e) => onScanChange(e.target.value)}
+                maxLength={SEARCH_MAX}
                 autoFocus
                 autoComplete="off"
                 spellCheck={false}

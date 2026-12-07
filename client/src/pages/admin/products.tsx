@@ -1,9 +1,9 @@
 import { Fragment, useState } from "react";
-import { Form, Link, useNavigate, useNavigation, useRevalidator, useSearchParams } from "react-router";
+import { Form, Link, useNavigate, useRevalidator } from "react-router";
 import type { Route } from "./+types/products";
 import { Trans } from "react-i18next";
 import { catalog, toApiError } from "~/services/admin";
-import { Badge, Button, EmptyState, Input, Num, PageHeader, Select, useConfirm, useToast, cx, buttonClass, Pager } from "~/components/admin/ui";
+import { Badge, Button, EmptyState, Num, PageHeader, Select, useConfirm, useToast, cx, buttonClass, Pager, ListSearchInput, ListStatus, useListParams, useListSearch } from "~/components/admin/ui";
 import { ADMIN_PAGE_SIZE } from "~/components/admin/list-page";
 import { ROW, RowActions, TD_NUM, TH_NUM } from "~/components/admin/catalog-table";
 import { GENDER_KEYS, PRODUCT_STATUS_KEYS, adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
@@ -40,13 +40,13 @@ export default function Products({ loaderData }: Route.ComponentProps) {
   const { list, categories, brands } = loaderData;
   const { t, fmt, pick } = useAdminI18n();
   const labels = useLabels();
-  const [params, setParams] = useSearchParams();
+  const { params, setParams, setParam, loading } = useListParams();
+  const search = useListSearch();
   const can = useCan();
   const toast = useToast();
   const confirm = useConfirm();
   const navigate = useNavigate();
   const revalidator = useRevalidator();
-  const navigation = useNavigation();
   // Selection belongs to the list it was made on: a new page or filter starts empty.
   const [selection, setSelection] = useState<{ list: unknown; ids: Set<string> }>({ list, ids: new Set() });
   const selected = selection.list === list ? selection.ids : new Set<string>();
@@ -56,14 +56,6 @@ export default function Products({ loaderData }: Route.ComponentProps) {
   const [busy, setBusy] = useState(false);
   const writable = can("catalog:write");
 
-
-  const setParam = (k: string, v: string) => {
-    const next = new URLSearchParams(params);
-    if (v) next.set(k, v);
-    else next.delete(k);
-    if (k !== "page") next.delete("page");
-    setParams(next, { preventScrollReset: true });
-  };
   const allOnPage = list.items.length > 0 && list.items.every((p) => selected.has(p.id));
   const toggleAll = () => setSelected(allOnPage ? new Set() : new Set(list.items.map((p) => p.id)));
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -95,7 +87,6 @@ export default function Products({ loaderData }: Route.ComponentProps) {
     }
   };
 
-  const loading = navigation.state === "loading" && navigation.location.pathname === "/admin/produits";
   const filtered = FILTERS.some((k) => k !== "page" && k !== "sort" && params.get(k));
 
   return (
@@ -113,8 +104,8 @@ export default function Products({ loaderData }: Route.ComponentProps) {
         }
       />
 
-      <Form role="search" className="mb-4 grid gap-2 sm:grid-cols-[minmax(200px,1.5fr)_repeat(5,minmax(0,1fr))]" onSubmit={(e) => { e.preventDefault(); setParam("q", String(new FormData(e.currentTarget).get("q") ?? "").trim()); }}>
-        <Input name="q" type="search" placeholder={t("products.searchPlaceholder")} defaultValue={params.get("q") ?? ""} aria-label={t("common.search")} />
+      <Form role="search" className="mb-4 grid gap-2 sm:grid-cols-[minmax(200px,1.5fr)_repeat(5,minmax(0,1fr))]" onSubmit={search.onSubmit}>
+        <ListSearchInput search={search} placeholder={t("products.searchPlaceholder")} label={t("common.search")} />
         <Select aria-label={t("products.status")} value={params.get("status") ?? ""} onChange={(e) => setParam("status", e.target.value)}>
           <option value="">{t("products.allStatuses")}</option>
           {PRODUCT_STATUS_KEYS.map((v) => <option key={v} value={v}>{labels.productStatus(v)}</option>)}
@@ -137,6 +128,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
           <option value="name">{t("products.sortName")}</option>
         </Select>
       </Form>
+      <ListStatus total={list.total} />
 
       {writable && selected.size > 0 && (
         <div className="bg-accent-fond border-accent/30 text-encre mb-3 flex flex-wrap items-center gap-3 rounded-xs border px-4 py-2.5 text-sm" role="region" aria-label={t("products.bulkRegion")}>

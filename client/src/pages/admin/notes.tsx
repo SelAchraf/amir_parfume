@@ -4,7 +4,7 @@ import type { Route } from "./+types/notes";
 import { catalog, toApiError } from "~/services/admin";
 import type { Note } from "~/types/admin";
 import { imageUrl } from "~/lib/image";
-import { Button, EmptyState, ErrorNote, Field, Input, ListSearch, PageHeader, Pager, Sheet, cx, useListParams, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
+import { Button, EmptyState, ErrorNote, Field, Input, ListSearch, ListStatus, PageHeader, Pager, Sheet, cx, useListParams, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
 import { listQuery, pastLastPage } from "~/components/admin/list-page";
 import { ROW, RowActions, TABLE, TD_NUM, TH, TH_NUM, Thumb } from "~/components/admin/catalog-table";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
@@ -36,7 +36,7 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
   const { t, pick } = useAdminI18n();
   const revalidator = useRevalidator();
   const { list, q } = loaderData;
-  const { setParams, setParam } = useListParams();
+  const { setParams, setParam, loading } = useListParams();
   const [editing, setEditing] = useState<Draft | null>(null);
   // What the sheet opened with: Save stays off until the draft differs from it.
   const [opened, setOpened] = useState<Draft | null>(null);
@@ -128,7 +128,8 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
         actions={writable && <Button variant="primary" onClick={() => open(blank)}>{t("notes.new")}</Button>}
       />
       <ListSearch placeholder={t("notes.search")} />
-      <div className="border-trait bg-nacre relative overflow-x-auto rounded-xs border">
+      <ListStatus total={list.total} />
+      <div className={cx("border-trait bg-nacre relative overflow-x-auto rounded-xs border transition-opacity", loading && "opacity-60")}>
         {list.items.length === 0 ? (
           q ? (
             <EmptyState title={t("notes.noMatch", { q })} action={<Button onClick={() => setParams(new URLSearchParams())}>{t("common.clearSearch")}</Button>} />

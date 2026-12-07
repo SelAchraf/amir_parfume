@@ -1,10 +1,10 @@
 import { Fragment } from "react";
-import { Form, Link, useLocation, useNavigation, useSearchParams } from "react-router";
+import { Form, Link, useLocation } from "react-router";
 import type { Route } from "./+types/orders";
 import { delivery, orders, ORDER_EXPORT_LIMIT } from "~/services/admin";
 import { ExportMenu } from "~/components/admin/export-menu";
 import { formatAlgerianMobile } from "~/lib/phone";
-import { Badge, Button, EmptyState, Input, Num, PageHeader, Select, cx, tabBarClass, tabClass, useActiveInView, NUM_COL, Pager } from "~/components/admin/ui";
+import { Badge, Button, EmptyState, Input, Num, PageHeader, Select, cx, tabBarClass, tabClass, useActiveInView, NUM_COL, Pager, ListSearchInput, ListStatus, useListParams, useListSearch } from "~/components/admin/ui";
 import { ADMIN_PAGE_SIZE } from "~/components/admin/list-page";
 import { IN_FLIGHT, STATUS_TONE } from "~/components/admin/labels";
 import { adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
@@ -27,13 +27,12 @@ const TABS: (OrderStatus | "")[] = ["", "NOUVELLE", "CONFIRMEE", "PREPAREE", "EX
 
 export default function Orders({ loaderData }: Route.ComponentProps) {
   const { list, wilayas, params: current } = loaderData;
-  const [params, setParams] = useSearchParams();
+  const { params, setParams, setParam, loading } = useListParams();
+  const listSearch = useListSearch();
   const { search } = useLocation();
-  const navigation = useNavigation();
   const can = useCan();
   const { t, fmt, pick } = useAdminI18n();
   const labels = useLabels();
-  const loading = navigation.state === "loading" && navigation.location.pathname === "/admin/commandes";
   const status = params.get("status") ?? "";
   /** Several statuses at once (`?status=CONFIRMEE,PREPAREE,EXPEDIEE`, from the dashboard) show as one extra, selected tab. */
   const group = status.includes(",") ? status.split(",").filter((s): s is OrderStatus => s in STATUS_TONE) : null;
@@ -46,13 +45,6 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
   const all = Object.values(list.statusCounts).reduce((a, b) => a + (b ?? 0), 0);
   const filtered = FILTERS.some((k) => k !== "page" && k !== "status" && params.get(k));
 
-  const setParam = (k: string, v: string) => {
-    const next = new URLSearchParams(params);
-    if (v) next.set(k, v);
-    else next.delete(k);
-    if (k !== "page") next.delete("page");
-    setParams(next, { preventScrollReset: true });
-  };
   const { page: _p, ...exportParams } = current;
 
   return (
@@ -107,12 +99,9 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
       <Form
         role="search"
         className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(240px,2fr)_repeat(3,minmax(0,1fr))_auto_auto]"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setParam("q", String(new FormData(e.currentTarget).get("q") ?? "").trim());
-        }}
+        onSubmit={listSearch.onSubmit}
       >
-        <Input name="q" type="search" placeholder={t("orders.searchPlaceholder")} defaultValue={params.get("q") ?? ""} aria-label={t("orders.searchLabel")} />
+        <ListSearchInput search={listSearch} placeholder={t("orders.searchPlaceholder")} label={t("orders.searchLabel")} />
         <Select aria-label={t("orders.source")} value={params.get("source") ?? ""} onChange={(e) => setParam("source", e.target.value)}>
           <option value="">{t("orders.allSources")}</option>
           <option value="WEB">{labels.source("WEB")}</option>
@@ -129,6 +118,7 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
         <Input type="date" aria-label={t("common.from")} value={params.get("from") ?? ""} onChange={(e) => setParam("from", e.target.value)} className="lg:w-38" />
         <Input type="date" aria-label={t("common.to")} value={params.get("to") ?? ""} onChange={(e) => setParam("to", e.target.value)} className="lg:w-38" />
       </Form>
+      <ListStatus total={list.total} />
 
       <div className={cx("border-trait bg-nacre overflow-x-auto rounded-xs border transition-opacity", loading && "opacity-60")}>
         {list.items.length === 0 ? (

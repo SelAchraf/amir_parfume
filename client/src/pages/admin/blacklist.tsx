@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useRevalidator } from "react-router";
 import type { Route } from "./+types/blacklist";
 import { blacklist, toApiError } from "~/services/admin";
-import { Button, EmptyState, ErrorNote, Field, Input, ListSearch, PageHeader, Pager, Panel, useListParams, useToast } from "~/components/admin/ui";
+import { Button, EmptyState, ErrorNote, Field, Input, ListSearch, ListStatus, cx, PageHeader, Pager, Panel, useListParams, useToast } from "~/components/admin/ui";
 import { listQuery, pastLastPage } from "~/components/admin/list-page";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { isAlgerianMobile } from "~/lib/phone";
@@ -19,7 +19,7 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
 
 export default function Blacklist({ loaderData }: Route.ComponentProps) {
   const { list, q } = loaderData;
-  const { setParams, setParam } = useListParams();
+  const { setParams, setParam, loading } = useListParams();
   const toast = useToast();
   const { t, fmt } = useAdminI18n();
   const revalidator = useRevalidator();
@@ -77,7 +77,8 @@ export default function Blacklist({ loaderData }: Route.ComponentProps) {
         </Panel>
         <div>
         <ListSearch placeholder={t("blacklist.search")} />
-        <div className="border-trait bg-nacre rounded-xs border">
+        <ListStatus total={list.total} />
+        <div className={cx("border-trait bg-nacre rounded-xs border transition-opacity", loading && "opacity-60")}>
           {list.items.length === 0 ? (
             q ? (
               <EmptyState title={t("blacklist.noMatch", { q })} action={<Button onClick={() => setParams(new URLSearchParams())}>{t("common.clearSearch")}</Button>} />

@@ -7,6 +7,7 @@ import { translator } from "~/lib/i18n/translate";
 import { localizePath, unlocalizePath } from "~/lib/paths";
 import { breadcrumbJsonLd, buildMeta, jsonLd, pageTitle } from "~/lib/seo";
 import { useLocale } from "~/lib/use-locale";
+import { SEARCH_MAX, useIsLeaving, useLatestParams, useLiveSearch } from "~/lib/use-live-search";
 import { useShell } from "~/app/locale-boundary";
 import { Icon } from "~/components/store/icons";
 import { ProductCard } from "~/components/product/product-card";
@@ -23,8 +24,8 @@ type Ctx =
   | { kind: "brand"; brand: Brand }
   | { kind: "search"; q: string };
 
-export async function loader({ request, params }: Route.LoaderArgs) {
-  const url = new URL(request.url);
+/** `url`, not `request.url`: in-app navigations request `/recherche.data`, which would not match below. */
+export async function loader({ url, params }: Route.LoaderArgs) {
   const locale = localeFromPath(url.pathname);
   const path = unlocalizePath(url.pathname);
   const query: Record<string, string | number | undefined> = { pageSize: 24 };
@@ -132,7 +133,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
   const { t, locale, pick, path } = useLocale();
   const { nav } = useShell();
   const navigation = useNavigation();
-  const [currentParams, setParams] = useSearchParams();
+  const [, setParams] = useSearchParams();
   const [sheet, setSheet] = useState(false);
   const title = titleOf(ctx, locale, (k, o) => String(t(k, o ?? {})));
   const description =
@@ -146,16 +147,13 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
   const loading =
     navigation.state === "loading" && navigation.location?.pathname === location.pathname;
   // …and show the filters in their new state right away (optimistic), not after the data arrives.
-  const [pending, setPending] = useState<{ from: string; next: URLSearchParams } | null>(null);
-  const params =
-    pending && pending.from === currentParams.toString() ? pending.next : currentParams;
+  const params = useLatestParams();
 
-  const update = (mutate: (p: URLSearchParams) => void) => {
+  const update = (mutate: (p: URLSearchParams) => void, replace = false) => {
     const next = new URLSearchParams(params);
     mutate(next);
     next.delete("page");
-    setPending({ from: currentParams.toString(), next });
-    setParams(next, { preventScrollReset: true });
+    setParams(next, { preventScrollReset: true, replace });
   };
   const toggleIn = (key: string, value: string) =>
     update((p) => {
@@ -196,24 +194,35 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
           </li>
           <li aria-hidden>/</li>
           <li aria-current="page" className="text-prune">
-            {title}
+            {ctx.kind === "search" ? t("search.title") : title}
           </li>
         </ol>
       </nav>
-      <header className="mb-8 grid gap-3">
-        <h1 className="font-display opsz-60 text-[clamp(2.4rem,6vw,4.25rem)] leading-[1.02]">
+      <header className="mb-8 grid grid-cols-1 gap-3">
+        {/* Above the title, which grows with the search: the field must not move while typing. */}
+        {ctx.kind === "search" && (
+          <SearchBox
+            q={ctx.q}
+            onSearch={(q) => update((p) => (q ? p.set("q", q) : p.delete("q")), true)}
+          />
+        )}
+        <h1 className="font-display opsz-60 text-[clamp(2.4rem,6vw,4.25rem)] leading-[1.02] wrap-anywhere">
           {title}
         </h1>
         {description && <p className="text-brume max-w-[60ch]">{description}</p>}
-        {ctx.kind === "search" && <SearchBox initial={ctx.q} />}
       </header>
+      {/* Always mounted, so the first results of a search are announced too. */}
+      <p role="status" aria-live="polite" className="sr-only">
+        {ctx.kind === "search" && `${title} `}
+        {listing && t("listing.count", { count: listing.total })}
+      </p>
 
       {!listing ? (
         <p className="text-brume">{t("search.empty")}</p>
       ) : (
         <>
           <div className="border-ligne mb-6 flex flex-wrap items-center justify-between gap-3 border-y py-3">
-            <p className="num text-brume text-sm" aria-live="polite">
+            <p className="num text-brume text-sm">
               {t("listing.count", { count: listing.total })}
             </p>
             <div className="flex items-center gap-2">
@@ -311,23 +320,30 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
   );
 }
 
-function SearchBox({ initial }: { initial: string }) {
+function SearchBox({ q, onSearch }: { q: string; onSearch: (q: string) => void }) {
   const { t } = useLocale();
-  const [, setParams] = useSearchParams();
-  const submit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
-    setParams(q ? { q } : {});
-  };
+  const leaving = useIsLeaving();
+  const { input, onChange, onSubmit } = useLiveSearch({
+    q,
+    min: 2,
+    onSearch: (next, submitted) => {
+      if (!leaving || submitted) onSearch(next);
+    },
+  });
   return (
-    <form role="search" onSubmit={submit} className="mt-2 flex max-w-xl gap-2">
+    <form role="search" onSubmit={onSubmit} className="mb-3 flex max-w-xl gap-2">
       <input
+        ref={input}
         type="search"
         name="q"
-        defaultValue={initial}
+        defaultValue={q}
+        onChange={onChange}
+        minLength={2}
+        maxLength={SEARCH_MAX}
+        autoComplete="off"
         placeholder={t("search.placeholder")}
         aria-label={t("nav.search")}
-        className="field h-12 flex-1 px-3 outline-none"
+        className="field h-12 min-w-0 flex-1 px-3 outline-none"
       />
       <button
         type="submit"

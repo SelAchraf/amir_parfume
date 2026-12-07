@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
-import { Form, useSearchParams, type Blocker } from "react-router";
+import { Form, useLocation, useNavigation, useSearchParams, type Blocker } from "react-router";
+import { SEARCH_MAX, useIsLeaving, useLatestParams, useLiveSearch } from "~/lib/use-live-search";
 import { useAdminI18n } from "./i18n";
 import { useModalLayer } from "./use-modal-layer";
 import { AdminIcon } from "./icons";
@@ -352,44 +353,62 @@ export function EmptyState({ title, body, action }: { title: string; body?: Reac
 /** List filters live in the URL. Changing anything but `page` goes back to page 1. */
 export function useListParams() {
   const [params, setParams] = useSearchParams();
+  const latest = useLatestParams();
+  const { pathname } = useLocation();
+  const navigation = useNavigation();
   const setParam = useCallback(
-    (k: string, v: string) => {
-      const next = new URLSearchParams(params);
+    (k: string, v: string, replace = false) => {
+      const next = new URLSearchParams(latest);
       if (v) next.set(k, v);
       else next.delete(k);
       if (k !== "page") next.delete("page");
-      setParams(next, { preventScrollReset: true });
+      setParams(next, { preventScrollReset: true, replace });
     },
-    [params, setParams],
+    [latest, setParams],
   );
-  return { params, setParams, setParam };
+  /** This same list is loading with other params: dim it. */
+  const loading = navigation.state === "loading" && navigation.location.pathname === pathname;
+  return { params, setParams, setParam, loading };
 }
 
-/** Search box for a list: submits `q` to the URL (Enter), clearing it shows the whole list again. */
-export function ListSearch({ placeholder, className }: { placeholder: string; className?: string }) {
+/** The `q` field of a list page: filters while typing, at once on Enter, without adding history entries. */
+export function ListSearchInput({ placeholder, label = placeholder, search }: { placeholder: string; label?: string; search: ReturnType<typeof useListSearch> }) {
+  const { input, onChange, q } = search;
+  return <Input ref={input} name="q" type="search" defaultValue={q} onChange={onChange} maxLength={SEARCH_MAX} autoComplete="off" placeholder={placeholder} aria-label={label} />;
+}
+/** State for `ListSearchInput`; `onSubmit` goes on the form around it. */
+export function useListSearch() {
   const { params, setParam } = useListParams();
+  const leaving = useIsLeaving();
   const q = params.get("q") ?? "";
+  const live = useLiveSearch({
+    q,
+    onSearch: (next, submitted) => {
+      if (!leaving || submitted) setParam("q", next, true);
+    },
+  });
+  return { ...live, q };
+}
+
+/** Search box for a list without other filters. */
+export function ListSearch({ placeholder, className }: { placeholder: string; className?: string }) {
+  const search = useListSearch();
   return (
-    <Form
-      role="search"
-      className={cx("mb-3 max-w-sm", className)}
-      onSubmit={(e) => {
-        e.preventDefault();
-        setParam("q", String(new FormData(e.currentTarget).get("q") ?? "").trim());
-      }}
-    >
-      <Input
-        key={q}
-        name="q"
-        type="search"
-        defaultValue={q}
-        placeholder={placeholder}
-        aria-label={placeholder}
-        onChange={(e) => {
-          if (e.target.value === "" && q) setParam("q", "");
-        }}
-      />
+    <Form role="search" className={cx("mb-3 max-w-sm", className)} onSubmit={search.onSubmit}>
+      <ListSearchInput search={search} placeholder={placeholder} />
     </Form>
+  );
+}
+
+/** Tells screen readers how many rows the list now has, and for which search. */
+export function ListStatus({ total }: { total: number }) {
+  const { t } = useAdminI18n();
+  const q = useListParams().params.get("q");
+  return (
+    <p role="status" aria-live="polite" className="sr-only">
+      {q && `${q}${t("order.phone.colon")}`}
+      {t("common.results", { count: total })}
+    </p>
   );
 }
 

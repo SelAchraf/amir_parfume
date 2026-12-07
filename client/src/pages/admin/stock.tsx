@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Form, Link, useNavigation, useRevalidator, useSearchParams } from "react-router";
+import { Form, Link, useRevalidator } from "react-router";
 import type { Route } from "./+types/stock";
 import { catalog, stock, toApiError } from "~/services/admin";
-import { Badge, Button, EmptyState, ErrorNote, Field, Input, Num, PageHeader, Select, Sheet, cx, useToast, SheetCancel, NUM_COL, tabBarClass, tabClass, Pager } from "~/components/admin/ui";
+import { Badge, Button, EmptyState, ErrorNote, Field, Input, Num, PageHeader, Select, Sheet, cx, useToast, SheetCancel, NUM_COL, tabBarClass, tabClass, Pager, ListSearchInput, ListStatus, useListParams, useListSearch } from "~/components/admin/ui";
 import { ADMIN_PAGE_SIZE } from "~/components/admin/list-page";
 import { adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import type { StockMovement, StockReason, StockRow } from "~/types/admin";
@@ -24,24 +24,16 @@ const STOCK_REASON_KEYS: StockReason[] = ["RECEPTION", "CASSE", "INVENTAIRE", "R
 
 export default function Stock({ loaderData }: Route.ComponentProps) {
   const { list, categories } = loaderData;
-  const [params, setParams] = useSearchParams();
-  const navigation = useNavigation();
+  const { params, setParam, loading } = useListParams();
+  const search = useListSearch();
   const can = useCan();
   const { t, pick } = useAdminI18n();
   const labels = useLabels();
   const writable = can("stock:write");
   const [adjusting, setAdjusting] = useState<StockRow | null>(null);
   const [history, setHistory] = useState<{ row: StockRow | null } | null>(null);
-  const loading = navigation.state === "loading" && navigation.location.pathname === "/admin/stock";
   const filter = params.get("filter") ?? "all";
 
-  const setParam = (k: string, v: string) => {
-    const next = new URLSearchParams(params);
-    if (v) next.set(k, v);
-    else next.delete(k);
-    if (k !== "page") next.delete("page");
-    setParams(next, { preventScrollReset: true });
-  };
 
   return (
     <div>
@@ -71,12 +63,9 @@ export default function Stock({ loaderData }: Route.ComponentProps) {
       <Form
         role="search"
         className="mb-4 grid gap-2 sm:grid-cols-[minmax(240px,2fr)_minmax(0,1fr)_minmax(0,1fr)]"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setParam("q", String(new FormData(e.currentTarget).get("q") ?? "").trim());
-        }}
+        onSubmit={search.onSubmit}
       >
-        <Input name="q" type="search" placeholder={t("stock.searchPlaceholder")} defaultValue={params.get("q") ?? ""} aria-label={t("stock.searchLabel")} />
+        <ListSearchInput search={search} placeholder={t("stock.searchPlaceholder")} label={t("stock.searchLabel")} />
         <Select aria-label={t("stock.category")} value={params.get("categoryId") ?? ""} onChange={(e) => setParam("categoryId", e.target.value)}>
           <option value="">{t("stock.allCategories")}</option>
           {categories.map((c) => <option key={c.id} value={c.id}>{pick(c.nameFr, c.nameAr)}</option>)}
@@ -86,6 +75,7 @@ export default function Stock({ loaderData }: Route.ComponentProps) {
           <option value="available">{t("stock.sortAvailable")}</option>
         </Select>
       </Form>
+      <ListStatus total={list.total} />
 
       <div className={cx("border-trait bg-nacre relative overflow-x-auto rounded-xs border transition-opacity", loading && "opacity-60")}>
         {list.items.length === 0 ? (

@@ -227,3 +227,11 @@
 - [x] « Frais de livraison » highlighted, « Ses commandes » removed (owner request)
 - [x] « Appeler » and « WhatsApp » removed from the call tab (owner request)
 - [x] « Historique » redrawn: icon and tone per status, counts on the filters, clearer notes (owner request)
+
+## Live search on every search bar ✅ (awaiting owner review)
+- [x] Shared debounce + live search hooks, tests (typing, page reset, replace, filters kept, late answers)
+- [x] Storefront header and `/recherche`; in-app search results fixed (they listed the whole catalogue)
+- [x] Admin lists, « Ajouter un article » on the order page, name suggestions in Caisse
+- [x] Dimmed results while loading, announced counts, FR + AR, 360 px and RTL checked
+- [ ] **Owner:** on a phone, type in the header search without pressing Enter, then go back once; also in « عربي »
+- [ ] **Owner:** in Caisse, type a perfume name, then scan a few items in a row with the real scanner

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigation, useRevalidator, useSearchParams, type ShouldRevalidateFunctionArgs } from "react-router";
 import type { Route } from "./+types/order";
 import { blacklist, catalog, delivery, orders, toApiError } from "~/services/admin";
@@ -13,6 +13,8 @@ import { CALLABLE, HOLDING, orderTabs, reachedAt, resolveTab, type OrderTab } fr
 import { adminT, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import type { Commune, OrderDetail, OrderStatus, ProductRow, Wilaya } from "~/types/admin";
 import { useCan } from "./layout";
+import { useDebouncedCallback } from "~/lib/use-debounced-callback";
+import { SEARCH_MAX } from "~/lib/use-live-search";
 import { useDirty } from "~/components/admin/use-dirty";
 
 export const meta: Route.MetaFunction = ({ loaderData }) => [{ title: `${loaderData?.order.number ?? adminT("order.title")} — Amir Parfume` }];
@@ -174,7 +176,10 @@ function Items({ order: o, editable, draft, setDraft, dirty, onSaved }: {
   const labels = useLabels();
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState("");
-  const [results, setResults] = useState<ProductRow[]>([]);
+  /** null: nothing searched yet. */
+  const [results, setResults] = useState<ProductRow[] | null>(null);
+  // Each search gets a number; an answer that is no longer the latest is dropped.
+  const searchNo = useRef(0);
   const lines = draft?.lines ?? null;
   const setLines = (next: Line[]) => draft && setDraft({ ...draft, lines: next });
 
@@ -191,18 +196,26 @@ function Items({ order: o, editable, draft, setDraft, dirty, onSaved }: {
   };
   const close = () => {
     setDraft(null);
-    setResults([]);
+    typing.cancel();
+    searchNo.current++;
+    setResults(null);
     setSearch("");
     focusSoon("order-items-edit", { preventScroll: true });
   };
   const find = async () => {
-    if (search.trim().length < 2) return;
+    const q = search.trim();
+    if (q.length === 1) return;
+    const no = ++searchNo.current;
+    if (!q) return setResults(null);
     try {
-      setResults((await catalog.products({ q: search.trim(), status: "ACTIVE", pageSize: 8 })).items);
+      const { items } = await catalog.products({ q, status: "ACTIVE", pageSize: 8 });
+      if (no === searchNo.current) setResults(items);
     } catch (err) {
-      toast("error", toApiError(err).message);
+      if (no === searchNo.current) toast("error", toApiError(err).message);
     }
   };
+  const typing = useDebouncedCallback(() => void find());
+  const choices = results?.flatMap((p) => p.variants.filter((v) => v.isActive && !lines?.some((l) => l.variantId === v.id)).map((v) => ({ p, v }))) ?? [];
   const save = async () => {
     if (!lines) return;
     setBusy(true);
@@ -296,42 +309,42 @@ function Items({ order: o, editable, draft, setDraft, dirty, onSaved }: {
               className="flex gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
+                typing.cancel();
                 void find();
               }}
             >
-              <Input id="order-items-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("order.items.addPlaceholder")} aria-label={t("order.items.addLabel")} className="min-w-0 flex-1" />
+              <Input id="order-items-search" type="search" value={search} onChange={(e) => { setSearch(e.target.value); typing.run(); }} maxLength={SEARCH_MAX} autoComplete="off" placeholder={t("order.items.addPlaceholder")} aria-label={t("order.items.addLabel")} className="min-w-0 flex-1" />
               <Button type="submit">{t("order.items.find")}</Button>
             </form>
-            {results.length > 0 && (
+            <p role="status" aria-live="polite" className={results && choices.length === 0 ? "text-encre-2 text-sm" : "sr-only"}>
+              {results && (choices.length > 0 ? t("common.results", { count: choices.length }) : t("order.items.noMatch"))}
+            </p>
+            {choices.length > 0 && (
               <ul className="grid gap-1">
-                {results.flatMap((p) =>
-                  p.variants
-                    .filter((v) => v.isActive && !lines.some((l) => l.variantId === v.id))
-                    .map((v) => {
-                      const avail = v.stock - v.reserved;
-                      return (
-                        <li key={v.id}>
-                          <button
-                            type="button"
-                            disabled={avail <= 0}
-                            onClick={() => {
-                              setLines([...lines, {
-                                variantId: v.id, qty: 1, name: `${p.brand.name} ${pick(p.nameFr, p.nameAr)}`, image: p.images[0]?.url ?? null,
-                                label: `${v.concentration ? `${labels.concentration(v.concentration)} ` : ""}${fmt.size(v.size, v.sizeUnit)}`, unitPriceDa: v.priceDa, max: avail,
-                              }]);
-                              focusSoon("order-items-search", { preventScroll: true });
-                            }}
-                            className="hover:bg-papier flex min-h-10 w-full items-center justify-between gap-3 rounded-xs px-2 py-1.5 text-start text-sm disabled:opacity-50"
-                          >
-                            <span>
-                              {p.brand.name} {pick(p.nameFr, p.nameAr)} <Num className="text-encre-2">{fmt.size(v.size, v.sizeUnit)}</Num>
-                            </span>
-                            <span className="num text-encre-2 text-xs whitespace-nowrap">{avail > 0 ? <><Num>{fmt.money(v.priceDa)}</Num> · {t("order.items.inStock", { count: avail })}</> : t("order.items.out")}</span>
-                          </button>
-                        </li>
-                      );
-                    }),
-                )}
+                {choices.map(({ p, v }) => {
+                  const avail = v.stock - v.reserved;
+                  return (
+                    <li key={v.id}>
+                      <button
+                        type="button"
+                        disabled={avail <= 0}
+                        onClick={() => {
+                          setLines([...lines, {
+                            variantId: v.id, qty: 1, name: `${p.brand.name} ${pick(p.nameFr, p.nameAr)}`, image: p.images[0]?.url ?? null,
+                            label: `${v.concentration ? `${labels.concentration(v.concentration)} ` : ""}${fmt.size(v.size, v.sizeUnit)}`, unitPriceDa: v.priceDa, max: avail,
+                          }]);
+                          focusSoon("order-items-search", { preventScroll: true });
+                        }}
+                        className="hover:bg-papier flex min-h-10 w-full items-center justify-between gap-3 rounded-xs px-2 py-1.5 text-start text-sm disabled:opacity-50"
+                      >
+                        <span>
+                          {p.brand.name} {pick(p.nameFr, p.nameAr)} <Num className="text-encre-2">{fmt.size(v.size, v.sizeUnit)}</Num>
+                        </span>
+                        <span className="num text-encre-2 text-xs whitespace-nowrap">{avail > 0 ? <><Num>{fmt.money(v.priceDa)}</Num> · {t("order.items.inStock", { count: avail })}</> : t("order.items.out")}</span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>

@@ -4,7 +4,7 @@ import type { Route } from "./+types/brands";
 import { catalog, toApiError } from "~/services/admin";
 import type { Brand } from "~/types/admin";
 import { imageUrl } from "~/lib/image";
-import { Badge, Button, Check, EmptyState, ErrorNote, Field, Input, ListSearch, PageHeader, Pager, Sheet, Textarea, cx, useListParams, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
+import { Badge, Button, Check, EmptyState, ErrorNote, Field, Input, ListSearch, ListStatus, PageHeader, Pager, Sheet, Textarea, cx, useListParams, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
 import { listQuery, pastLastPage } from "~/components/admin/list-page";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
@@ -34,7 +34,7 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
   const { t } = useAdminI18n();
   const revalidator = useRevalidator();
   const { list, q } = loaderData;
-  const { setParams, setParam } = useListParams();
+  const { setParams, setParam, loading } = useListParams();
   const [editing, setEditing] = useState<Draft | null>(null);
   // What the sheet opened with: Save stays off until the draft differs from it.
   const [opened, setOpened] = useState<Draft | null>(null);
@@ -107,7 +107,8 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
         actions={writable && <Button variant="primary" onClick={() => open(blank)}>{t("brands.new")}</Button>}
       />
       <ListSearch placeholder={t("brands.search")} />
-      <div className="border-trait bg-nacre relative overflow-x-auto rounded-xs border">
+      <ListStatus total={list.total} />
+      <div className={cx("border-trait bg-nacre relative overflow-x-auto rounded-xs border transition-opacity", loading && "opacity-60")}>
         {list.items.length === 0 ? (
           q ? (
             <EmptyState title={t("brands.noMatch", { q })} action={<Button onClick={() => setParams(new URLSearchParams())}>{t("common.clearSearch")}</Button>} />
