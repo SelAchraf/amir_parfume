@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CLOUDINARY_FOLDER_PATTERN, missingCloudinaryParts } from "../lib/cloudinary-config.js";
 
 const csv = z
   .string()
@@ -24,12 +25,30 @@ export const envSchema = z.object({
   CORS_ORIGINS: csv,
   PUBLIC_SITE_URL: z.url(),
   SESSION_SECRET: z.string().min(32, "SESSION_SECRET must be at least 32 characters"),
-  CLOUDINARY_URL: z.string().startsWith("cloudinary://").optional(),
+  /** Cloudinary account (D-070): the three parts below, or the older single CLOUDINARY_URL. */
+  CLOUDINARY_CLOUD_NAME: z.string().trim().optional(),
+  CLOUDINARY_API_KEY: z.string().trim().optional(),
+  CLOUDINARY_API_SECRET: z.string().trim().optional(),
+  /** Root folder of every picture in Cloudinary; default amir_parfume. */
+  CLOUDINARY_FOLDER: z
+    .string()
+    .trim()
+    .transform((s) => s.replace(/^\/+|\/+$/g, ""))
+    .refine((s) => s === "" || CLOUDINARY_FOLDER_PATTERN.test(s), "letters, digits, _ and - only, folders separated by /")
+    .optional(),
+  CLOUDINARY_URL: z
+    .string()
+    .trim()
+    .refine((s) => s === "" || /^cloudinary:\/\/[^:@/]+:[^@/]+@[^/?#]+$/.test(s), 'must look like "cloudinary://<api_key>:<api_secret>@<cloud_name>"')
+    .optional(),
   SUPERADMIN_USERNAME: z.string().regex(/^[a-z0-9][a-z0-9._-]{2,31}$/).optional(),
   SUPERADMIN_EMAIL: z.email().optional(),
   SUPERADMIN_NAME: z.string().min(1).optional(),
   SUPERADMIN_PASSWORD: z.string().min(12).optional(),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
+}).superRefine((e, ctx) => {
+  for (const key of missingCloudinaryParts(e))
+    ctx.addIssue({ code: "custom", path: [key], message: "missing: CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET go together" });
 });
 
 export type Env = z.infer<typeof envSchema>;

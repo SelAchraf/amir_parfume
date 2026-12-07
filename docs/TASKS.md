@@ -251,3 +251,8 @@
 - [ ] **Owner:** run `SEED_DEMO=true … pnpm --filter server db:seed` and look at those three product pages and « Marques »
 - [ ] **Owner:** for the other 19 products, get the supplier's press files (Lattafa, Ard Al Zaafaran, Maison Alhambra, Al Haramain, Rasasi, Dior, YSL, Gaultier, Creed, 4711) or shoot them in store; or name the official domains to open next (e.g. Creed, Al Haramain, 4711 moved)
 - [ ] **Later (design):** brand photos have their own grey/white ground; decide whether to cut them out for the light stage
+
+## Cloudinary root folder `amir_parfume` (D-070) ✅ (awaiting owner review)
+- [x] Account + folder from the env (`CLOUDINARY_CLOUD_NAME`, `_API_KEY`, `_API_SECRET`, `_FOLDER`), used by uploads and seed; seed moves its own earlier pictures
+- [ ] **Owner:** fill the four `CLOUDINARY_*` lines in `server/.env` (see `.env.example`), run the seed and check the `amir_parfume` folder in the Cloudinary console; then delete the old `amir/seed` folder there if it exists
+- [ ] **Owner:** pictures you uploaded by hand under `amir/…` stay there; re-upload them in the admin if you want them under `amir_parfume`

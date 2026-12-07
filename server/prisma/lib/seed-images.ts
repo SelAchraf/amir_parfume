@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { v2 as cloudinary } from "cloudinary";
+import { cloudinaryOptions, cloudinarySettings } from "../../src/lib/cloudinary-config.js";
 
 /**
  * Seed pictures live in client/public: demo placeholders in perfumes/ (800×1000), and the
@@ -28,12 +29,14 @@ function sizeOf(path: string): { width: number; height: number } {
 }
 
 /**
- * Returns a picture for a seed record. With CLOUDINARY_URL set, the file is uploaded once
+ * Returns a picture for a seed record. With Cloudinary configured (D-070), the file is uploaded once
+ * to `<CLOUDINARY_FOLDER>/seed/<folder>/`
  * (stable public_id, so re-seeding does not duplicate it); otherwise the local path is used.
  */
 export async function seedImage(file: string, folder: SeedFolder): Promise<SeedImage> {
   const path = seedImagePath(file);
-  const key = `${process.env.CLOUDINARY_URL ? "cloud" : "local"}:${folder}/${path}`;
+  const settings = cloudinarySettings(process.env);
+  const key = `${settings ? `cloud:${settings.folder}` : "local"}:${folder}/${path}`;
   const hit = cache.get(key);
   if (hit) return hit;
 
@@ -41,8 +44,9 @@ export async function seedImage(file: string, folder: SeedFolder): Promise<SeedI
   if (!existsSync(local)) throw new Error(`Seed image not found: ${local}`);
 
   let image: SeedImage = { url: `/${path}`, publicId: null, ...sizeOf(path) };
-  if (process.env.CLOUDINARY_URL) {
-    const publicId = `amir/seed/${folder}/${basename(path).replace(/\.[a-z]+$/i, "")}`;
+  if (settings) {
+    cloudinary.config(cloudinaryOptions(settings));
+    const publicId = `${settings.folder}/seed/${folder}/${basename(path).replace(/\.[a-z]+$/i, "")}`;
     const res = await cloudinary.uploader.upload(local, {
       public_id: publicId,
       overwrite: false,
