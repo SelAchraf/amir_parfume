@@ -33,7 +33,7 @@ function sizeOf(path: string): { width: number; height: number } {
  */
 export async function seedImage(file: string, folder: SeedFolder): Promise<SeedImage> {
   const path = seedImagePath(file);
-  const key = `${folder}/${path}`;
+  const key = `${process.env.CLOUDINARY_URL ? "cloud" : "local"}:${folder}/${path}`;
   const hit = cache.get(key);
   if (hit) return hit;
 

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { v2 as cloudinary } from "cloudinary";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { lineTotal, sumDa } from "../src/lib/money.js";
 import { verifyPassword } from "../src/lib/password.js";
@@ -262,6 +263,41 @@ describe("demo seed in the database (D-065)", () => {
       expect((await prisma.note.findUniqueOrThrow({ where: { slug: "rose" } })).imageUrl).toBe(
         "/catalog/notes/rose.jpg",
       );
+    },
+    SEED,
+  );
+
+  it(
+    "with Cloudinary, moves the local seed pictures there and still keeps staff uploads (D-068)",
+    async () => {
+      const upload = vi.spyOn(cloudinary.uploader, "upload").mockImplementation((async (
+        _file: string,
+        opts?: { public_id?: string },
+      ) => ({
+        secure_url: `https://res.cloudinary.com/demo/image/upload/${opts?.public_id}`,
+        public_id: opts?.public_id,
+        width: 800,
+        height: 600,
+      })) as unknown as typeof cloudinary.uploader.upload);
+      process.env.CLOUDINARY_URL = "cloudinary://key:secret@demo";
+      try {
+        await runSeed({ NODE_ENV: "test" });
+      } finally {
+        delete process.env.CLOUDINARY_URL;
+      }
+      expect(await prisma.brand.findUniqueOrThrow({ where: { slug: "dior" } })).toMatchObject({
+        logoUrl: "https://res.cloudinary.com/demo/image/upload/amir/seed/brands/dior",
+        logoPublicId: "amir/seed/brands/dior",
+      });
+      expect((await prisma.note.findUniqueOrThrow({ where: { slug: "oud" } })).imagePublicId).toBe(
+        "amir/seed/notes/oud",
+      );
+      // creed carries a staff upload from the previous test
+      expect((await prisma.brand.findUniqueOrThrow({ where: { slug: "creed" } })).logoUrl).toBe(
+        "https://res.cloudinary.com/demo/image/upload/amir/brands/creed.png",
+      );
+      expect(upload).not.toHaveBeenCalledWith(expect.stringMatching(/creed\.svg$/), expect.anything());
+      upload.mockRestore();
     },
     SEED,
   );

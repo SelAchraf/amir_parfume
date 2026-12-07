@@ -140,9 +140,12 @@ async function seedCatalogReference() {
     });
   }
   // Pictures are only added where none is set, so a logo or image uploaded by staff is kept.
+  // With Cloudinary configured, a local picture placed by an earlier seed is moved there too.
+  const replaceable = (url: string | null, publicId: string | null) =>
+    !url || (Boolean(process.env.CLOUDINARY_URL) && !publicId && url.startsWith("/catalog/"));
   for (const { logo, ...b } of read<BrandSeed[]>("brands.json")) {
     const row = await prisma.brand.upsert({ where: { slug: b.slug }, create: b, update: {} });
-    if (logo && !row.logoUrl) {
+    if (logo && replaceable(row.logoUrl, row.logoPublicId)) {
       const img = await seedImage(logo, "brands");
       await prisma.brand.update({
         where: { id: row.id },
@@ -156,7 +159,7 @@ async function seedCatalogReference() {
       create: n,
       update: { nameFr: n.nameFr, nameAr: n.nameAr },
     });
-    if (image && !row.imageUrl) {
+    if (image && replaceable(row.imageUrl, row.imagePublicId)) {
       const img = await seedImage(image, "notes");
       await prisma.note.update({
         where: { id: row.id },
