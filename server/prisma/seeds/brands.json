@@ -51,25 +51,29 @@
     "slug": "dior",
     "name": "Dior",
     "country": "France",
-    "sort": 20
+    "sort": 20,
+    "logo": "catalog/brands/dior.svg"
   },
   {
     "slug": "yves-saint-laurent",
     "name": "Yves Saint Laurent",
     "country": "France",
-    "sort": 21
+    "sort": 21,
+    "logo": "catalog/brands/yves-saint-laurent.svg"
   },
   {
     "slug": "jean-paul-gaultier",
     "name": "Jean Paul Gaultier",
     "country": "France",
-    "sort": 22
+    "sort": 22,
+    "logo": "catalog/brands/jean-paul-gaultier.svg"
   },
   {
     "slug": "creed",
     "name": "Creed",
     "country": "France",
-    "sort": 30
+    "sort": 30,
+    "logo": "catalog/brands/creed.svg"
   },
   {
     "slug": "4711",

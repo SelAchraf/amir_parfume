@@ -235,3 +235,12 @@
 - [x] Dimmed results while loading, announced counts, FR + AR, 360 px and RTL checked
 - [ ] **Owner:** on a phone, type in the header search without pressing Enter, then go back once; also in « عربي »
 - [ ] **Owner:** in Caisse, type a perfume name, then scan a few items in a row with the real scanner
+
+## Catalogue pictures from Wikimedia Commons (D-068) ✅ (awaiting owner review)
+- [x] Fetch script with licence filter, SVG check and credits; `images:fetch`; tests
+- [x] 36 note pictures, 4 brand logos in `client/public/catalog/`, wired into the seed (staff uploads kept)
+- [x] Admin thumbnails keep a fixed square
+- [ ] **Owner:** run `pnpm --filter server db:seed`, then look through « Notes olfactives » and « Marques »; swap any picture you dislike by changing its file in `seeds/image-sources.json` and running `images:fetch`
+- [ ] **Owner:** Yves Saint Laurent shows the « Saint Laurent Paris » house logo (the only free one); keep it or go back to the text tile
+- [ ] **Owner:** product photos — no freely licensed source exists; get the supplier's or brands' press files, or use the in-store guide (`IMAGE_PLAN.md`)
+- [ ] **Later (design decision):** show note pictures on product pages and logos on the storefront brands page

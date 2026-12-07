@@ -58,7 +58,7 @@ export function Thumb({ src, name, fit = "cover" }: { src: string | null | undef
     );
   }
   return (
-    <span className={cx("size-10 shrink-0 overflow-hidden rounded-xs", fit === "contain" ? "border-trait bg-nacre border p-1" : "bg-poudre")}>
+    <span className={cx("block size-10 shrink-0 overflow-hidden rounded-xs", fit === "contain" ? "border-trait bg-nacre border p-1" : "bg-poudre")}>
       <img src={imageUrl(src, 80)} alt="" width={40} height={40} loading="lazy" decoding="async" className={cx("size-full", fit === "contain" ? "object-contain" : "object-cover")} />
     </span>
   );

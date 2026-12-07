@@ -50,7 +50,8 @@ type CategorySeed = {
   /** D-061: Inspirés and Orientaux. Absent = false. */
   allowsInspiredBy?: boolean;
 };
-type BrandSeed = { slug: string; name: string; country: string; sort: number };
+/** `logo` / `image`: path under client/public, filled by `images:fetch` (D-068). */
+type BrandSeed = { slug: string; name: string; country: string; sort: number; logo?: string };
 type AttributeSeed = {
   slug: string;
   nameFr: string;
@@ -60,7 +61,7 @@ type AttributeSeed = {
   sort: number;
   values: { slug: string; labelFr: string; labelAr: string }[];
 };
-type NoteSeed = { slug: string; nameFr: string; nameAr: string };
+type NoteSeed = { slug: string; nameFr: string; nameAr: string; image?: string };
 type PageSeed = {
   slug: string;
   titleFr: string;
@@ -138,15 +139,30 @@ async function seedCatalogReference() {
       update: {},
     });
   }
-  for (const b of read<BrandSeed[]>("brands.json")) {
-    await prisma.brand.upsert({ where: { slug: b.slug }, create: b, update: {} });
+  // Pictures are only added where none is set, so a logo or image uploaded by staff is kept.
+  for (const { logo, ...b } of read<BrandSeed[]>("brands.json")) {
+    const row = await prisma.brand.upsert({ where: { slug: b.slug }, create: b, update: {} });
+    if (logo && !row.logoUrl) {
+      const img = await seedImage(logo, "brands");
+      await prisma.brand.update({
+        where: { id: row.id },
+        data: { logoUrl: img.url, logoPublicId: img.publicId },
+      });
+    }
   }
-  for (const n of read<NoteSeed[]>("notes.json")) {
-    await prisma.note.upsert({
+  for (const { image, ...n } of read<NoteSeed[]>("notes.json")) {
+    const row = await prisma.note.upsert({
       where: { slug: n.slug },
       create: n,
       update: { nameFr: n.nameFr, nameAr: n.nameAr },
     });
+    if (image && !row.imageUrl) {
+      const img = await seedImage(image, "notes");
+      await prisma.note.update({
+        where: { id: row.id },
+        data: { imageUrl: img.url, imagePublicId: img.publicId },
+      });
+    }
   }
   for (const a of read<AttributeSeed[]>("attributes.json")) {
     const { values, ...attr } = a;

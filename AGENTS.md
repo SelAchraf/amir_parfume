@@ -19,6 +19,7 @@ pnpm workspaces · `client/`: React + Vite + TS, React Router (framework mode, S
 | `SEED_DEMO=true SEED_DEMO_PASSWORD=... pnpm --filter server db:seed` | same, plus demo products, the five `demo.*` staff accounts (that password) and 40 demo orders (D-065); refused when `NODE_ENV=production` |
 | `pnpm --filter server db:generate` | regenerate the Prisma client |
 | `pnpm docs:catalog` | regenerate `docs/catalog/*.md` |
+| `pnpm --filter server images:fetch` | download the brand and note pictures listed in `seeds/image-sources.json` from Wikimedia Commons, with credits (D-068; `NODE_USE_ENV_PROXY=1` behind a proxy) |
 | `pnpm --filter server user:recover -- --username <u>` | owner recovery (server shell only) |
 | `client/scripts/subset-fonts.sh` | rebuild the WOFF2 font subsets |
 

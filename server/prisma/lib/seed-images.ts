@@ -1,32 +1,48 @@
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { basename, resolve } from "node:path";
 import { v2 as cloudinary } from "cloudinary";
 
-/** Demo/placeholder pictures live in client/public/perfumes (800×1000). */
+/**
+ * Seed pictures live in client/public: demo placeholders in perfumes/ (800×1000), and the
+ * Wikimedia Commons pictures of brands and notes in catalog/ (D-068, sizes in image-credits.json).
+ */
 const PUBLIC_DIR = resolve(import.meta.dirname, "../../../client/public");
+const CREDITS = resolve(import.meta.dirname, "../seeds/image-credits.json");
 
 export type SeedImage = { url: string; publicId: string | null; width: number; height: number };
+export type SeedFolder = "products" | "categories" | "brands" | "notes";
 
 const cache = new Map<string, SeedImage>();
+let sizes: Record<string, { width: number; height: number }> | undefined;
+
+/** A bare file name (« b4.png ») is a placeholder in perfumes/; anything else is relative to client/public. */
+export function seedImagePath(file: string): string {
+  return file.includes("/") ? file : `perfumes/${file}`;
+}
+
+function sizeOf(path: string): { width: number; height: number } {
+  sizes ??= existsSync(CREDITS)
+    ? (JSON.parse(readFileSync(CREDITS, "utf8")) as Record<string, { width: number; height: number }>)
+    : {};
+  return sizes[path] ?? { width: 800, height: 1000 };
+}
 
 /**
  * Returns a picture for a seed record. With CLOUDINARY_URL set, the file is uploaded once
- * (stable public_id, so re-seeding does not duplicate it); otherwise the local /perfumes path is used.
+ * (stable public_id, so re-seeding does not duplicate it); otherwise the local path is used.
  */
-export async function seedImage(
-  file: string,
-  folder: "products" | "categories" | "brands",
-): Promise<SeedImage> {
-  const key = `${folder}/${file}`;
+export async function seedImage(file: string, folder: SeedFolder): Promise<SeedImage> {
+  const path = seedImagePath(file);
+  const key = `${folder}/${path}`;
   const hit = cache.get(key);
   if (hit) return hit;
 
-  const local = resolve(PUBLIC_DIR, "perfumes", file);
+  const local = resolve(PUBLIC_DIR, path);
   if (!existsSync(local)) throw new Error(`Seed image not found: ${local}`);
 
-  let image: SeedImage = { url: `/perfumes/${file}`, publicId: null, width: 800, height: 1000 };
+  let image: SeedImage = { url: `/${path}`, publicId: null, ...sizeOf(path) };
   if (process.env.CLOUDINARY_URL) {
-    const publicId = `amir/seed/${folder}/${file.replace(/\.[a-z]+$/i, "")}`;
+    const publicId = `amir/seed/${folder}/${basename(path).replace(/\.[a-z]+$/i, "")}`;
     const res = await cloudinary.uploader.upload(local, {
       public_id: publicId,
       overwrite: false,
