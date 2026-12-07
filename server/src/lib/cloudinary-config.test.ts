@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseEnv } from "../config/env.js";
-import { cloudinarySettings, isMovableSeedPicture, missingCloudinaryParts } from "./cloudinary-config.js";
+import { cloudinarySettings, isSeedPicture, missingCloudinaryParts } from "./cloudinary-config.js";
 
 const base = {
   DATABASE_URL: "postgresql://u:p@localhost:5432/db",
@@ -52,11 +52,11 @@ describe("Cloudinary settings (D-070)", () => {
     expect(() => parseEnv({ ...base, CLOUDINARY_URL: "", CLOUDINARY_FOLDER: "" })).not.toThrow();
   });
 
-  it("moves seed pictures from another folder, never staff uploads", () => {
-    expect(isMovableSeedPicture("amir/seed/notes/oud", "amir_parfume")).toBe(true);
-    expect(isMovableSeedPicture("old_root/seed/brands/dior", "amir_parfume")).toBe(true);
-    expect(isMovableSeedPicture("amir_parfume/seed/notes/oud", "amir_parfume")).toBe(false);
-    expect(isMovableSeedPicture("amir/brands/abc123", "amir_parfume")).toBe(false);
-    expect(isMovableSeedPicture("amir_parfume/products/42/xyz", "amir_parfume")).toBe(false);
+  it("recognises seed pictures, never staff uploads", () => {
+    expect(isSeedPicture("amir/seed/notes/oud")).toBe(true);
+    expect(isSeedPicture("amir_parfume/seed/brands/dior")).toBe(true);
+    expect(isSeedPicture("amir/brands/abc123")).toBe(false);
+    expect(isSeedPicture("amir_parfume/products/42/xyz")).toBe(false);
+    expect(isSeedPicture("amir_parfume/products/seed/notes/x/y")).toBe(false);
   });
 });

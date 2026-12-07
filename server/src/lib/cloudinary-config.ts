@@ -44,10 +44,10 @@ export function cloudinaryOptions(settings: CloudinarySettings) {
 }
 
 /**
- * True when a stored public id belongs to an earlier seed run in another folder (the pre-D-070
- * `amir/seed/`, or a root folder changed since), so the seed may move it to `<folder>/seed/`.
+ * True when a stored public id was placed by the seed (`…/seed/<kind>/…`), in this folder or an
+ * older one such as the pre-D-070 `amir/seed/`. The seed may upload it again to put it in
+ * `<folder>/seed/<kind>` and in the matching Media Library folder. Staff uploads never match.
  */
-export function isMovableSeedPicture(publicId: string, folder: string): boolean {
-  if (publicId.startsWith(`${folder}/seed/`)) return false;
-  return /(^|\/)seed\/(products|categories|brands|notes)\//.test(publicId);
+export function isSeedPicture(publicId: string): boolean {
+  return /(^|\/)seed\/(products|categories|brands|notes)\/[^/]+$/.test(publicId);
 }

@@ -46,12 +46,20 @@ export async function seedImage(file: string, folder: SeedFolder): Promise<SeedI
   let image: SeedImage = { url: `/${path}`, publicId: null, ...sizeOf(path) };
   if (settings) {
     cloudinary.config(cloudinaryOptions(settings));
-    const publicId = `${settings.folder}/seed/${folder}/${basename(path).replace(/\.[a-z]+$/i, "")}`;
+    const assetFolder = `${settings.folder}/seed/${folder}`;
+    const publicId = `${assetFolder}/${basename(path).replace(/\.[a-z]+$/i, "")}`;
+    // `asset_folder` places the file in the Media Library on accounts with dynamic folders, where
+    // the slashes of the public id do not (D-070); fixed-folder accounts follow the public id.
     const res = await cloudinary.uploader.upload(local, {
       public_id: publicId,
+      asset_folder: assetFolder,
       overwrite: false,
       resource_type: "image",
     });
+    // A file already uploaded by an earlier run (overwrite: false) keeps its old place: move it.
+    const current: unknown = (res as { asset_folder?: unknown }).asset_folder;
+    if (typeof current === "string" && current !== assetFolder)
+      await cloudinary.api.update(res.public_id, { asset_folder: assetFolder });
     image = { url: res.secure_url, publicId: res.public_id, width: res.width, height: res.height };
   }
   cache.set(key, image);

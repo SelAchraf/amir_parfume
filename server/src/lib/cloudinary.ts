@@ -26,7 +26,7 @@ export async function storeImage(buffer: Buffer, folder: string, ext: string, di
   if (cloudinaryEnabled()) {
     const res = await new Promise<UploadApiResponse>((ok, fail) => {
       cloudinary.uploader
-        .upload_stream({ folder: `${settings?.folder}/${folder}`, resource_type: "image", overwrite: false, unique_filename: true }, (err, out) =>
+        .upload_stream({ folder: `${settings?.folder}/${folder}`, asset_folder: `${settings?.folder}/${folder}`, resource_type: "image", overwrite: false, unique_filename: true }, (err, out) =>
           err || !out ? fail(err ?? new Error("upload failed")) : ok(out),
         )
         .end(buffer);

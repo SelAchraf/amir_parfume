@@ -12,7 +12,7 @@ import { pathToFileURL } from "node:url";
 import { prisma } from "../src/lib/prisma.js";
 import { hashPassword } from "../src/lib/password.js";
 import type { Concentration, Gender, NoteLayer, SizeUnit } from "../src/generated/prisma/client.js";
-import { cloudinarySettings, isMovableSeedPicture } from "../src/lib/cloudinary-config.js";
+import { cloudinarySettings, isSeedPicture } from "../src/lib/cloudinary-config.js";
 import { seedImage } from "./lib/seed-images.js";
 import { demoConfig, seedDemoOrders, seedDemoUsers, type SeedEnv } from "./lib/demo-seed.js";
 
@@ -132,14 +132,14 @@ async function seedDelivery() {
 
 /**
  * Pictures are only added where none is set, so a picture uploaded by staff is kept. With Cloudinary
- * configured, a picture placed by an earlier seed (a local path, or a `…/seed/` folder other than
- * `<CLOUDINARY_FOLDER>/seed/`, such as the pre-D-070 `amir/seed/`) is moved there too.
+ * configured, every picture placed by a seed (a local path, or a `…/seed/<kind>/` public id, including
+ * the pre-D-070 `amir/seed/`) is uploaded again, which puts it in `<CLOUDINARY_FOLDER>/seed/<kind>`
+ * and moves it to that Media Library folder if an earlier run left it elsewhere.
  */
 export function seedPictureReplaceable(url: string | null, publicId: string | null): boolean {
   if (!url) return true;
-  const settings = cloudinarySettings(process.env);
-  if (!settings) return false;
-  if (publicId) return isMovableSeedPicture(publicId, settings.folder);
+  if (!cloudinarySettings(process.env)) return false;
+  if (publicId) return isSeedPicture(publicId);
   return url.startsWith("/catalog/") || url.startsWith("/perfumes/");
 }
 
