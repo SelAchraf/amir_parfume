@@ -21,6 +21,17 @@ export function seedImagePath(file: string): string {
   return file.includes("/") ? file : `perfumes/${file}`;
 }
 
+/**
+ * Cloudinary name of a seed file, without extension. Files in a product's own folder
+ * (`catalog/products/<slug>/<file>`, D-071) keep that folder, so they never reuse the id of an older
+ * `catalog/products/<file>` with the same file name; every other path keeps its bare file name.
+ */
+export function seedPublicName(path: string): string {
+  const sub = /^catalog\/products\/([^/]+)\/[^/]+$/.exec(path);
+  const name = basename(path).replace(/\.[a-z]+$/i, "");
+  return sub ? `${sub[1]}/${name}` : name;
+}
+
 function sizeOf(path: string): { width: number; height: number } {
   sizes ??= existsSync(CREDITS)
     ? (JSON.parse(readFileSync(CREDITS, "utf8")) as Record<string, { width: number; height: number }>)
@@ -47,7 +58,7 @@ export async function seedImage(file: string, folder: SeedFolder): Promise<SeedI
   if (settings) {
     cloudinary.config(cloudinaryOptions(settings));
     const assetFolder = `${settings.folder}/seed/${folder}`;
-    const publicId = `${assetFolder}/${basename(path).replace(/\.[a-z]+$/i, "")}`;
+    const publicId = `${assetFolder}/${seedPublicName(path)}`;
     // `asset_folder` places the file in the Media Library on accounts with dynamic folders, where
     // the slashes of the public id do not (D-070); fixed-folder accounts follow the public id.
     const res = await cloudinary.uploader.upload(local, {

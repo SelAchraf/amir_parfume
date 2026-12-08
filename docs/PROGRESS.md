@@ -660,3 +660,10 @@
 - Missing: Bakhoor Dirham and Amber Oud huile (no Fragrantica entry).
 - `demo-products.json` and the seed are not wired to the new folders yet; the older D-069 files at the folder root are untouched.
 - `pnpm check`: not run (no code changed).
+
+## 2026-12-08 — Demo products use the Fragrantica pictures (D-071)
+- `demo-products.json`: 20 products point at `catalog/products/<slug>/…` (Sauvage has 2 pictures). Bakhoor Dirham and Amber Oud huile keep their placeholders. The D-069 brand photos of 3 products are replaced (files kept).
+- Credits: 21 entries in `image-credits.json`, `CREDITS.md` regenerated with a line about D-071. The credits test accepts the Fragrantica licence only for product-folder files from fragrantica.com / fimgs.net.
+- `seed-images.ts`: new `seedPublicName()` keeps the product folder in the Cloudinary id, so a new file never collides with an older one of the same name; test added.
+- Demo seed run against a local Postgres without Cloudinary: every product gets its new local picture.
+- `pnpm check`: green (client 69, server 350).
