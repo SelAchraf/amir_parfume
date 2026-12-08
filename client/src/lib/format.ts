@@ -30,3 +30,6 @@ export function discountPercent(
   if (compareAt == null || compareAt <= price) return null;
   return Math.floor(((compareAt - price) / compareAt) * 100);
 }
+
+/** French spacing: a no-break space before : ; ! ? » and after «, so a sign never starts a line. Safe on sanitized CMS HTML. */
+export const frenchSpaces = (s: string) => s.replace(/ (?=[:;!?»])/g, "\u00a0").replace(/« /g, "«\u00a0");

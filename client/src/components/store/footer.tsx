@@ -7,12 +7,12 @@ import { HoursTable } from "./hours";
 export function Footer({ settings }: { settings: Settings }) {
   const { t, path, locale } = useLocale();
   const s = settings.store;
-  const col = "text-prune mb-4 micro";
-  const link = "text-brume hover:text-prune no-underline";
+  const col = "text-prune micro mb-2 font-sans! lg:mb-3";
+  const link = "text-brume hover:text-prune inline-flex min-h-11 min-w-11 items-center no-underline lg:min-h-8";
   return (
     <footer className="border-ligne text-brume mt-24 border-t text-sm">
-      <div className="mx-auto grid max-w-330 gap-10 px-4 py-16 sm:px-8 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1.3fr]">
-        <div>
+      <div className="mx-auto grid max-w-330 grid-cols-2 gap-x-6 gap-y-10 px-4 py-16 sm:px-8 lg:grid-cols-[1.3fr_1fr_1fr_1.3fr]">
+        <div className="max-lg:col-span-2">
           <img src="/brand/logo-horizontal-light.svg" alt="Amir Parfume" width={140} height={51} className="h-12 w-auto" loading="lazy" />
           <p className="mt-4 max-w-[34ch]">{t("footer.about")}</p>
           {s && (
@@ -25,7 +25,7 @@ export function Footer({ settings }: { settings: Settings }) {
         </div>
         <div>
           <h2 className={col}>{t("footer.shop")}</h2>
-          <ul className="grid gap-2">
+          <ul className="grid">
             <li><Link to={path("/parfums/homme")} className={link}>{t("nav.homme")}</Link></li>
             <li><Link to={path("/parfums/femme")} className={link}>{t("nav.femme")}</Link></li>
             <li><Link to={path("/parfums/mixte")} className={link}>{t("nav.mixte")}</Link></li>
@@ -35,7 +35,7 @@ export function Footer({ settings }: { settings: Settings }) {
         </div>
         <div>
           <h2 className={col}>{t("footer.help")}</h2>
-          <ul className="grid gap-2">
+          <ul className="grid">
             <li><Link to={path("/suivi")} className={link}>{t("nav.track")}</Link></li>
             <li><Link to={path("/page/livraison-retours")} className={link}>{t("footer.delivery")}</Link></li>
             <li><Link to={path("/page/faq")} className={link}>{t("footer.faq")}</Link></li>
@@ -44,14 +44,14 @@ export function Footer({ settings }: { settings: Settings }) {
             {s && <li><a href={whatsappLink(s.whatsapp)} className={link}>WhatsApp</a></li>}
           </ul>
         </div>
-        <div>
+        <div className="max-lg:col-span-2">
           <h2 className={col}>{t("hours.title")}</h2>
           {settings.hours && <HoursTable hours={settings.hours} className="text-sm" />}
         </div>
       </div>
-      <div className="border-ligne mx-auto flex max-w-330 flex-wrap justify-between gap-4 border-t px-4 py-6 sm:px-8">
+      <div className="border-ligne mx-auto flex max-w-330 flex-wrap items-center justify-between gap-x-4 border-t px-4 py-4 sm:px-8">
         <span>{t("footer.rights", { year: new Date().getFullYear() })}</span>
-        <span className="flex flex-wrap gap-4">
+        <span className="flex flex-wrap gap-x-4">
           <Link to={path("/page/cgv")} className={link}>{t("footer.terms")}</Link>
           <Link to={path("/page/confidentialite")} className={link}>{t("footer.privacy")}</Link>
           {settings.socials?.instagram && <a href={settings.socials.instagram} className={link} rel="noopener">Instagram</a>}

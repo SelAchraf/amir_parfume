@@ -1,0 +1,19 @@
+import { describe, expect, it } from "vitest";
+import type { Card } from "~/types/store";
+import { brandJsonLd, itemListJsonLd } from "./seo";
+
+const logo = "https://res.cloudinary.com/demo/image/upload/v1/amir_parfume/brands/dior.svg";
+const card = (over: Partial<Card>) => ({ slug: "lattafa-khamrah", nameFr: "Khamrah", nameAr: "خمرة", brand: { slug: "lattafa", name: "Lattafa" }, images: [], ...over }) as unknown as Card;
+
+describe("structured data pictures", () => {
+  it("gives a brand its logo, and leaves it out when there is none", () => {
+    expect(brandJsonLd({ name: "Dior", logoUrl: logo }, "/marques/dior")).toMatchObject({ "@type": "Brand", logo, image: logo });
+    expect(brandJsonLd({ name: "Dior", logoUrl: null }, "/marques/dior")).not.toHaveProperty("image");
+  });
+  it("lists products with localized links, absolute photos and positions that continue across pages", () => {
+    const photo = { url: "/catalog/products/khamrah.jpg", width: 800, height: 800, altFr: null, altAr: null };
+    const ld = itemListJsonLd("Lattafa", { items: [card({ images: [photo] }), card({ slug: "x", nameAr: null })], page: 2, pageSize: 24, total: 26 }, "ar");
+    expect(ld.itemListElement[0]).toMatchObject({ position: 25, name: "Lattafa خمرة", url: expect.stringMatching(/\/ar\/parfum\/lattafa-khamrah$/), image: expect.stringMatching(/^http.*khamrah\.jpg$/) });
+    expect(ld.itemListElement[1]).not.toHaveProperty("image");
+  });
+});

@@ -251,11 +251,11 @@ export async function product(slug: string) {
     where: { slug },
     include: {
       category: { select: { slug: true, nameFr: true, nameAr: true, isActive: true, allowsInspiredBy: true } },
-      brand: { select: { slug: true, name: true, country: true, isActive: true } },
+      brand: { select: { slug: true, name: true, country: true, logoUrl: true, isActive: true } },
       inspiredBy: { select: { slug: true, nameFr: true, nameAr: true, status: true, deletedAt: true } },
       images: { orderBy: { sort: "asc" }, select: { url: true, width: true, height: true, altFr: true, altAr: true } },
       variants: { where: { isActive: true }, orderBy: { sort: "asc" } },
-      notes: { orderBy: [{ layer: "asc" }, { sort: "asc" }], select: { layer: true, note: { select: { slug: true, nameFr: true, nameAr: true } } } },
+      notes: { orderBy: [{ layer: "asc" }, { sort: "asc" }], select: { layer: true, note: { select: { slug: true, nameFr: true, nameAr: true, imageUrl: true } } } },
       attributes: { select: { attributeValue: { select: { slug: true, labelFr: true, labelAr: true, sort: true, attribute: { select: { slug: true, nameFr: true, nameAr: true, sort: true } } } } } },
     },
   });
@@ -291,7 +291,7 @@ export async function product(slug: string) {
     seoTitleFr: p.seoTitleFr, seoTitleAr: p.seoTitleAr, seoDescFr: p.seoDescFr, seoDescAr: p.seoDescAr,
     isNew: p.isNew, isBestSeller: p.isBestSeller,
     category: { slug: p.category.slug, nameFr: p.category.nameFr, nameAr: p.category.nameAr },
-    brand: { slug: p.brand.slug, name: p.brand.name, country: p.brand.country },
+    brand: { slug: p.brand.slug, name: p.brand.name, country: p.brand.country, logoUrl: p.brand.logoUrl },
     // D-061: no « Inspiré de » block (nor its notice) outside the categories that allow it.
     inspiredBy: p.inspiredByName && p.category.allowsInspiredBy
       ? { name: p.inspiredByName, slug: p.inspiredBy && !p.inspiredBy.deletedAt && p.inspiredBy.status === "ACTIVE" ? p.inspiredBy.slug : null }
@@ -308,8 +308,9 @@ export async function product(slug: string) {
   };
 }
 
-function groupNotes(rows: { layer: "TOP" | "HEART" | "BASE"; note: { slug: string; nameFr: string; nameAr: string } }[]) {
-  const out: Record<"TOP" | "HEART" | "BASE", { slug: string; nameFr: string; nameAr: string }[]> = { TOP: [], HEART: [], BASE: [] };
+type PublicNote = { slug: string; nameFr: string; nameAr: string; imageUrl: string | null };
+function groupNotes(rows: { layer: "TOP" | "HEART" | "BASE"; note: PublicNote }[]) {
+  const out: Record<"TOP" | "HEART" | "BASE", PublicNote[]> = { TOP: [], HEART: [], BASE: [] };
   for (const r of rows) out[r.layer].push(r.note);
   return out;
 }

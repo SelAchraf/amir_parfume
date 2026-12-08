@@ -1,4 +1,4 @@
-import type { Dictionary } from "./index";
+import type { Dictionary, Locale } from "./index";
 
 /** "a.b.c" lookup with {{var}} interpolation; returns the key when it is missing. */
 export function makeT(dict: Dictionary) {
@@ -7,6 +7,9 @@ export function makeT(dict: Dictionary) {
     return typeof raw === "string" ? raw.replace(/\{\{(\w+)\}\}/g, (_, k: string) => String(opts[k] ?? "")) : key;
   };
 }
+
+/** The dictionary key for a number, as i18next picks it: "listing.count" → "listing.count_few". */
+export const pluralKey = (key: string, count: number, locale: Locale) => `${key}_${new Intl.PluralRules(locale).select(count)}`;
 
 type MatchLike = { handle?: unknown } | undefined;
 

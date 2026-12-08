@@ -62,6 +62,7 @@ export async function flyTo(source: Element | null, target: Element | null, orig
     width: `${size}px`,
     height: `${size}px`,
     objectFit: "contain",
+    mixBlendMode: "multiply", // photos on a white ground, as on the stage
     pointerEvents: "none",
     zIndex: "60",
     willChange: "transform, opacity",

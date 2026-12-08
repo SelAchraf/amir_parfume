@@ -58,10 +58,10 @@ export function AddToCart({ product, compact, onSelect }: { product: Product; co
                 type="button"
                 aria-pressed={x.id === v.id}
                 onClick={() => choose(x.id)}
-                className={`border-ligne-forte text-brume hover:border-prune hover:text-prune aria-pressed:border-accent aria-pressed:bg-nacre aria-pressed:text-accent aria-pressed:shadow-[inset_0_0_0_1px_var(--color-accent)] aria-pressed:font-semibold min-w-16 rounded-xs border px-3 text-[0.8125rem] transition-colors ${compact ? "h-10" : "h-11"} ${x.available <= 0 ? "line-through decoration-1" : ""}`}
+                className={`border-ligne-forte text-brume hover:border-prune hover:text-prune aria-pressed:border-accent aria-pressed:bg-nacre aria-pressed:text-accent aria-pressed:shadow-[inset_0_0_0_1px_var(--color-accent)] aria-pressed:font-semibold min-w-16 rounded-xs border px-3 text-[0.8125rem] transition-colors min-h-11 ${x.available <= 0 ? "line-through decoration-1" : ""}`}
               >
                 <span className="num">{size(x.size, x.sizeUnit)}</span>
-                {!compact && x.concentration && product.variants.some((y) => y.concentration !== x.concentration) && <span className="ms-1 text-xs">{t(`concentration.${x.concentration}`)}</span>}
+                {x.concentration && product.variants.some((y) => y.concentration !== x.concentration) && <span className="ms-1 text-xs">{t(`concentration.${x.concentration}`)}</span>}
               </button>
             ))}
           </div>
@@ -99,14 +99,14 @@ export function AddToCart({ product, compact, onSelect }: { product: Product; co
         >
           {added ? <><Icon name="check" className="size-4.5" /> {t("product.added")}</> : t("product.addToCart")}
         </button>
-        {wa && (
+        {compact && wa && (
           <a href={wa} target="_blank" rel="noopener" aria-label={t("product.orderWhatsapp")} title={t("product.orderWhatsapp")} className="btn-ghost size-12 shrink-0">
             <Icon name="chat" />
           </a>
         )}
       </div>
       {!compact && wa && (
-        <a href={wa} target="_blank" rel="noopener" className="text-brume hover:text-prune inline-flex items-center gap-2 text-sm">
+        <a href={wa} target="_blank" rel="noopener" className="text-brume hover:text-prune inline-flex min-h-11 items-center gap-2 justify-self-start text-sm">
           <Icon name="chat" className="size-4" /> {t("product.orderWhatsapp")}
         </a>
       )}

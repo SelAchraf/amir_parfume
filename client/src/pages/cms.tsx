@@ -4,6 +4,7 @@ import { followMoves, store } from "~/services/store";
 import { localeFromPath } from "~/lib/i18n";
 import { translator } from "~/lib/i18n/translate";
 import { buildMeta, jsonLd, pageTitle } from "~/lib/seo";
+import { frenchSpaces } from "~/lib/format";
 import { useLocale } from "~/lib/use-locale";
 import { useShell } from "~/app/locale-boundary";
 import { HoursTable } from "~/components/store/hours";
@@ -48,13 +49,13 @@ export default function Cms({ loaderData }: Route.ComponentProps) {
   const dtf = new Intl.DateTimeFormat(locale === "ar" ? "ar-DZ" : "fr-FR", { dateStyle: "long", timeZone: "Africa/Algiers" });
   const s = settings.store;
   return (
-    <article className="mx-auto max-w-3xl px-4 pt-8 pb-16 sm:px-8 lg:pt-12">
-      <h1 className="font-display opsz-60 text-[clamp(2.4rem,6vw,4rem)] leading-[1.02]">{locale === "ar" ? page.titleAr : page.titleFr}</h1>
+    <article className="mx-auto min-h-[60svh] max-w-330 px-4 pt-8 pb-16 sm:px-8 lg:pt-12 *:max-w-176">
+      <h1 className="font-display opsz-60 text-[clamp(2.4rem,6vw,4rem)] leading-[1.02] rtl:leading-[1.5]">{locale === "ar" ? page.titleAr : page.titleFr}</h1>
       <p className="text-brume mt-3 text-sm">{t("cms.updated", { date: dtf.format(new Date(page.updatedAt)) })}</p>
       <div
         className="prose-amir mt-10"
         // Sanitized on the server with an allow-list (SECURITY.md).
-        dangerouslySetInnerHTML={{ __html: html }}
+        dangerouslySetInnerHTML={{ __html: locale === "fr" ? frenchSpaces(html) : html }}
       />
       {page.slug === "contact" && s && (
         <div className="mt-12 grid gap-10">

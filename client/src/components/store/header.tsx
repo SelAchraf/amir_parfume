@@ -47,36 +47,36 @@ export function Header({ categories }: { categories: Category[] }) {
 
   return (
     <header className="bg-creme/85 border-ligne sticky top-0 z-30 border-b backdrop-blur-md backdrop-saturate-150">
-      <div className="mx-auto flex h-16 max-w-330 items-center gap-3 px-4 sm:px-8 lg:gap-6">
-        <button type="button" className="hover:bg-poudre grid size-10 place-items-center rounded-xs lg:hidden" aria-expanded={menu} aria-controls="site-menu" aria-label={t("nav.menu")} onClick={() => setMenu((m) => !m)}>
+      <div className="mx-auto flex h-16 max-w-330 items-center gap-1 px-4 sm:gap-3 sm:px-8 lg:gap-6">
+        <button type="button" className="hover:bg-poudre -ms-2.5 grid size-11 shrink-0 place-items-center rounded-xs lg:hidden" aria-expanded={menu} aria-controls="site-menu" aria-label={t("nav.menu")} onClick={() => setMenu((m) => !m)}>
           <Icon name={menu ? "close" : "menu"} />
         </button>
-        <Link to={path("/")} className="shrink-0" aria-label={t("nav.home")}>
+        <Link to={path("/")} className="flex h-11 shrink-0 items-center" aria-label={t("nav.home")}>
           <img src="/brand/logo-horizontal-light.svg" alt="Amir Parfume" width={126} height={46} className="h-10 w-auto sm:h-11" />
         </Link>
         <nav aria-label={t("nav.main")} className="hidden min-w-0 lg:block">
           <ul className="flex gap-5 text-sm">
             {links.map((l) => (
               <li key={l.to}>
-                <NavLink to={path(l.to)} prefetch="intent" className={({ isActive }) => `py-1.5 whitespace-nowrap no-underline transition-colors ${isActive ? "text-prune" : "text-brume hover:text-prune"}`}>
+                <NavLink to={path(l.to)} prefetch="intent" className={({ isActive }) => `inline-flex min-h-11 items-center whitespace-nowrap no-underline transition-colors ${isActive ? "text-prune" : "text-brume hover:text-prune"}`}>
                   {l.label}
                 </NavLink>
               </li>
             ))}
           </ul>
         </nav>
-        <div className="ms-auto flex items-center gap-1">
-          <Link to={alternatePath(pathname, other)} lang={other} hrefLang={other === "ar" ? "ar-DZ" : "fr-DZ"} aria-label={t("nav.switchLanguageLabel")} className="border-ligne text-brume hover:text-prune hover:border-ligne-forte me-1 rounded-xs border px-2.5 py-1.5 text-[0.8125rem] no-underline">
+        <div className="ms-auto -me-2.5 flex items-center">
+          <Link to={alternatePath(pathname, other)} lang={other} hrefLang={other === "ar" ? "ar-DZ" : "fr-DZ"} aria-label={t("nav.switchLanguageLabel")} className="border-ligne text-brume hover:text-prune hover:border-ligne-forte relative me-1 min-w-11 rounded-xs border px-2.5 text-center py-1.5 text-[0.8125rem] no-underline after:absolute after:inset-x-0 after:-inset-y-1.5">
             {t("nav.switchLanguage")}
           </Link>
-          <button ref={searchToggle} type="button" className="hover:bg-poudre grid size-10 place-items-center rounded-xs" aria-label={t("nav.search")} aria-expanded={search} onClick={() => setSearch((s) => !s)}>
+          <button ref={searchToggle} type="button" className="hover:bg-poudre grid size-11 place-items-center rounded-xs" aria-label={t("nav.search")} aria-expanded={search} onClick={() => setSearch((s) => !s)}>
             <Icon name="search" />
           </button>
-          <Link to={path("/favoris")} className="hover:bg-poudre relative hidden size-10 place-items-center rounded-xs sm:grid" aria-label={t("nav.wishlist")}>
+          <Link to={path("/favoris")} className="hover:bg-poudre relative hidden size-11 place-items-center rounded-xs sm:grid" aria-label={t("nav.wishlist")}>
             <Icon name="heart" />
             {wish.items.length > 0 && <span className="bg-prune absolute inset-e-2 top-2 size-1.5 rounded-full" aria-hidden />}
           </Link>
-          <button type="button" className="hover:bg-poudre relative grid size-10 place-items-center rounded-xs" aria-label={t("nav.cartCount", { count: cart.count })} onClick={cart.openDrawer} data-cart-target>
+          <button type="button" className="hover:bg-poudre relative grid size-11 place-items-center rounded-xs" aria-label={t("nav.cartCount", { count: cart.count })} onClick={cart.openDrawer} data-cart-target>
             <Icon name="bag" />
             {cart.count > 0 && <span className="bg-accent text-on-accent num absolute inset-e-0.5 top-1 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-bold">{cart.count}</span>}
           </button>

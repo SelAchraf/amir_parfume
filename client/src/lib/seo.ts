@@ -1,5 +1,6 @@
 import type { Locale } from "./i18n";
-import { alternatePath } from "./paths";
+import type { Listing } from "~/types/store";
+import { alternatePath, localizePath } from "./paths";
 
 export const SITE_URL =
   (import.meta.env.VITE_PUBLIC_SITE_URL as string | undefined) ?? "http://localhost:5173";
@@ -91,3 +92,27 @@ export function breadcrumbJsonLd(items: { name: string; path: string }[]) {
     itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.name, item: absUrl(it.path) })),
   };
 }
+
+/** A house, with its logo when there is one. */
+export const brandJsonLd = (b: { name: string; logoUrl: string | null }, path: string) => ({
+  "@context": "https://schema.org",
+  "@type": "Brand",
+  name: b.name,
+  url: absUrl(path),
+  ...(b.logoUrl ? { logo: absUrl(b.logoUrl), image: absUrl(b.logoUrl) } : {}),
+});
+
+/** The perfumes shown on a listing page, with their first photo. */
+export const itemListJsonLd = (name: string, listing: Pick<Listing, "items" | "page" | "pageSize" | "total">, locale: Locale) => ({
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name,
+  numberOfItems: listing.total,
+  itemListElement: listing.items.map((c, i) => ({
+    "@type": "ListItem",
+    position: (listing.page - 1) * listing.pageSize + i + 1,
+    url: absUrl(localizePath(`/parfum/${c.slug}`, locale)),
+    name: `${c.brand.name} ${locale === "ar" && c.nameAr ? c.nameAr : c.nameFr}`,
+    ...(c.images[0] ? { image: absUrl(c.images[0].url) } : {}),
+  })),
+});

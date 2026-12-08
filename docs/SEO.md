@@ -36,6 +36,7 @@ The product URL drops the gender segment that ยง9.3 suggested (`/parfums/homme/โ
 - `Product` + `Offer` (priceCurrency DZD, price, availability, url, itemCondition New, seller). One Offer per variant through `AggregateOffer` when several sizes exist.
 - `AggregateRating`: **never** (no reviews, D-012)
 - `BreadcrumbList` on listing and product pages
+- `ItemList` (product links, names, photos) on unfiltered listings; `Brand` with its logo on brand pages and inside `Product`
 - `Organization` + `Store` (name Amir Parfume, address Mohammadia 16131 Alger DZ, geo 36.7267615 / 3.1525325, telephone +213540567653, `openingHoursSpecification` from settings, sameAs Instagram and TikTok)
 - `FAQPage` on the FAQ page
 

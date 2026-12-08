@@ -39,8 +39,8 @@ export default function Track() {
   };
   const field = "field num h-12 w-full px-3 outline-none";
   return (
-    <div className="mx-auto max-w-3xl px-4 pt-8 pb-16 sm:px-8 lg:pt-12">
-      <h1 className="font-display opsz-60 text-[clamp(2.4rem,6vw,4rem)] leading-[1.02]">{t("track.title")}</h1>
+    <div className="mx-auto min-h-[60svh] max-w-330 px-4 pt-8 pb-16 sm:px-8 lg:pt-12 *:max-w-176">
+      <h1 className="font-display opsz-60 text-[clamp(2.4rem,6vw,4rem)] leading-[1.02] rtl:leading-[1.5]">{t("track.title")}</h1>
       <p className="text-brume mt-3">{t("track.lede")}</p>
       <form onSubmit={submit} className="mt-8 grid items-end gap-4 sm:grid-cols-[1fr_1fr_auto]">
         <div className="grid gap-1.5">

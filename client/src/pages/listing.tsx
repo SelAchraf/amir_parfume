@@ -1,15 +1,20 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Breadcrumbs } from "~/components/store/breadcrumbs";
+import { EmptyState } from "~/components/store/empty-state";
+import { frenchSpaces } from "~/lib/format";
 import { Link, data, useLocation, useNavigation, useSearchParams } from "react-router";
 import type { Route } from "./+types/listing";
 import { followMoves, store } from "~/services/store";
 import { localeFromPath, type Locale } from "~/lib/i18n";
-import { translator } from "~/lib/i18n/translate";
+import { pluralKey, translator } from "~/lib/i18n/translate";
 import { localizePath, unlocalizePath } from "~/lib/paths";
-import { breadcrumbJsonLd, buildMeta, jsonLd, pageTitle } from "~/lib/seo";
+import { brandJsonLd, breadcrumbJsonLd, buildMeta, itemListJsonLd, jsonLd, pageTitle } from "~/lib/seo";
 import { useLocale } from "~/lib/use-locale";
 import { SEARCH_MAX, useIsLeaving, useLatestParams, useLiveSearch } from "~/lib/use-live-search";
 import { useShell } from "~/app/locale-boundary";
 import { Icon } from "~/components/store/icons";
+import { BrandLogo } from "~/components/store/brand-logo";
+import { Picture } from "~/components/ui/picture";
 import { ProductCard } from "~/components/product/product-card";
 import type { Attribute, Brand, Category, Gender, Listing } from "~/types/store";
 
@@ -107,11 +112,12 @@ export function meta({ loaderData: d, location, matches }: Route.MetaArgs) {
           : (c.brand.seoDescFr ?? c.brand.descriptionFr)
         : null;
   const count = d.listing?.total ?? 0;
+  const products = t(pluralKey("listing.count", count, locale), { count });
   const description =
     seoDesc ??
     (locale === "ar"
-      ? `${title}: ${count} عطر. الدفع عند الاستلام والتوصيل إلى 69 ولاية.`
-      : `${title} : ${count} parfum(s). Paiement à la livraison, livraison dans les 69 wilayas.`);
+      ? `${title}: ${products}. الدفع عند الاستلام والتوصيل إلى 69 ولاية.`
+      : `${title} : ${products}. Paiement à la livraison, livraison dans les 69 wilayas.`);
   const crumbs = [
     { name: t("nav.home"), path: localizePath("/", locale) },
     { name: title, path: location.pathname },
@@ -123,14 +129,17 @@ export function meta({ loaderData: d, location, matches }: Route.MetaArgs) {
       pathname: location.pathname, // canonical = the unfiltered listing
       locale,
       noindex: d.filtered || c.kind === "search",
+      image: (c.kind === "category" && c.category.imageUrl) || undefined,
     }),
     jsonLd(breadcrumbJsonLd(crumbs)),
+    ...(c.kind === "brand" ? [jsonLd(brandJsonLd(c.brand, location.pathname))] : []),
+    ...(d.listing?.items.length && !d.filtered && c.kind !== "search" ? [jsonLd(itemListJsonLd(title, d.listing, locale))] : []),
   ];
 }
 
 export default function ListingPage({ loaderData }: Route.ComponentProps) {
   const { ctx, listing } = loaderData;
-  const { t, locale, pick, path } = useLocale();
+  const { t, locale, pick } = useLocale();
   const { nav } = useShell();
   const navigation = useNavigation();
   const [, setParams] = useSearchParams();
@@ -142,6 +151,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
       : ctx.kind === "brand"
         ? pick(ctx.brand.descriptionFr ?? "", ctx.brand.descriptionAr)
         : "";
+  const categoryImage = ctx.kind === "category" ? ctx.category.imageUrl : null;
   const location = useLocation();
   // Dim the grid while a filter change for this same page is loading…
   const loading =
@@ -185,20 +195,15 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="mx-auto max-w-330 px-4 pt-8 pb-16 sm:px-8 lg:pt-12">
-      <nav aria-label={t("listing.breadcrumbs")} className="text-brume mb-5 text-[0.8125rem]">
-        <ol className="flex flex-wrap gap-2">
-          <li>
-            <Link to={path("/")} className="text-brume hover:text-prune no-underline">
-              {t("nav.home")}
-            </Link>
-          </li>
-          <li aria-hidden>/</li>
-          <li aria-current="page" className="text-prune">
-            {ctx.kind === "search" ? t("search.title") : title}
-          </li>
-        </ol>
-      </nav>
-      <header className="mb-8 grid grid-cols-1 gap-3">
+      <Breadcrumbs current={ctx.kind === "search" ? t("search.title") : title} />
+      <header
+        className={
+          categoryImage
+            ? "mb-8 grid items-center gap-5 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:gap-10"
+            : "mb-8 flex items-center justify-between gap-6"
+        }
+      >
+        <div className="grid min-w-0 flex-1 grid-cols-1 gap-3">
         {/* Above the title, which grows with the search: the field must not move while typing. */}
         {ctx.kind === "search" && (
           <SearchBox
@@ -206,10 +211,15 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
             onSearch={(q) => update((p) => (q ? p.set("q", q) : p.delete("q")), true)}
           />
         )}
-        <h1 className="font-display opsz-60 text-[clamp(2.4rem,6vw,4.25rem)] leading-[1.02] wrap-anywhere">
+        <h1 className="font-display opsz-60 text-[clamp(2.4rem,6vw,4.25rem)] leading-[1.02] rtl:leading-[1.5] wrap-anywhere">
           {title}
         </h1>
-        {description && <p className="text-brume max-w-[60ch]">{description}</p>}
+        {description && <p className="text-brume max-w-[60ch]">{locale === "fr" ? frenchSpaces(description) : description}</p>}
+        </div>
+        {categoryImage && <Picture preset="category-hero" src={categoryImage} alt="" priority />}
+        {ctx.kind === "brand" && ctx.brand.logoUrl && (
+          <BrandLogo brand={ctx.brand} sizes="(min-width: 640px) 208px, 112px" className="w-28 sm:w-52" />
+        )}
       </header>
       {/* Always mounted, so the first results of a search are announced too. */}
       <p role="status" aria-live="polite" className="sr-only">
@@ -219,17 +229,20 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
 
       {!listing ? (
         <p className="text-brume">{t("search.empty")}</p>
+      ) : listing.total === 0 && activeCount === 0 ? (
+        // No filter to remove: the sort and filter bar would be dead controls.
+        <EmptyState title={t("listing.noMatch")} text={t("listing.noMatchHint")} />
       ) : (
         <>
           <div className="border-ligne mb-6 flex flex-wrap items-center justify-between gap-3 border-y py-3">
             <p className="num text-brume text-sm">
               {t("listing.count", { count: listing.total })}
             </p>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 max-sm:w-full">
               <button
                 type="button"
                 onClick={() => setSheet(true)}
-                className="btn-ghost h-10 px-3 lg:hidden text-sm"
+                className="btn-ghost h-11 px-4 text-sm lg:hidden"
               >
                 <Icon name="filter" className="size-4.5" /> {t("listing.filter")}
                 {activeCount > 0 && (
@@ -249,7 +262,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
                     e.target.value === "new" ? p.delete("sort") : p.set("sort", e.target.value),
                   )
                 }
-                className="field h-10 px-3 text-sm"
+                className="field h-11 min-w-0 px-3 text-base max-sm:flex-1 lg:text-sm"
               >
                 <option value="new">{t("listing.sortNew")}</option>
                 <option value="popular">{t("listing.sortPopular")}</option>
@@ -266,7 +279,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
                   <button
                     type="button"
                     onClick={clearAll}
-                    className="text-brume hover:text-prune justify-self-start text-sm underline"
+                    className="text-brume hover:text-prune min-h-11 justify-self-start text-sm underline"
                   >
                     {t("listing.clear")}
                   </button>
@@ -296,7 +309,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
                   <ul className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 xl:grid-cols-3">
                     {listing.items.map((c, i) => (
                       <li key={c.id}>
-                        <ProductCard card={c} priority={i < 2} />
+                        <ProductCard card={c} priority={i === 0 && !categoryImage} />
                       </li>
                     ))}
                   </ul>
@@ -378,24 +391,22 @@ function Filters({ ctx, listing, attributes, brands, params, toggleIn, update }:
     const shown = options.filter((o) => o.count > 0 || sel.has(o.value));
     if (!shown.length) return null;
     return (
-      <details key={key} open className="border-ligne group border-b py-3">
-        <summary className="micro text-prune flex cursor-pointer list-none items-center justify-between py-1">
+      <details key={key} open className="border-ligne group border-b py-1 lg:py-2">
+        <summary className="micro text-prune flex cursor-pointer min-h-11 list-none items-center justify-between lg:min-h-9">
           {title}
-          <Icon
-            name="plus"
-            className="text-brume size-3.5 transition-transform group-open:rotate-45"
-          />
+          <Icon name="plus" className="text-brume size-4 group-open:hidden" />
+          <Icon name="minus" className="text-brume hidden size-4 group-open:block" />
         </summary>
-        <ul className="mt-2 grid gap-0.5">
+        <ul className="mb-2 grid lg:gap-0.5">
           {shown.map((o) => (
             <li key={o.value}>
-              <label className="hover:text-prune text-brume has-checked:text-prune flex cursor-pointer items-center justify-between gap-3 py-1.5 text-sm">
+              <label className="hover:text-prune text-brume has-checked:text-prune flex cursor-pointer items-center min-h-11 justify-between gap-3 py-1.5 text-sm lg:min-h-0">
                 <span className="flex items-center gap-2.5">
                   <input
                     type="checkbox"
                     checked={sel.has(o.value)}
                     onChange={() => toggleIn(key, o.value)}
-                    className="accent-accent size-4"
+                    className="accent-accent size-4.5 lg:size-4"
                   />
                   {o.label}
                 </span>
@@ -475,7 +486,7 @@ function Filters({ ctx, listing, attributes, brands, params, toggleIn, update }:
           o.count > 0 || params.get(o.key) ? (
             <label
               key={o.key}
-              className="text-brume hover:text-prune has-checked:text-prune flex cursor-pointer items-center justify-between gap-3 py-1.5 text-sm"
+              className="text-brume hover:text-prune has-checked:text-prune flex cursor-pointer items-center min-h-11 justify-between gap-3 py-1.5 text-sm lg:min-h-0"
             >
               <span className="flex items-center gap-2.5">
                 <input
@@ -484,7 +495,7 @@ function Filters({ ctx, listing, attributes, brands, params, toggleIn, update }:
                   onChange={(e) =>
                     update((p) => (e.target.checked ? p.set(o.key, "1") : p.delete(o.key)))
                   }
-                  className="accent-accent size-4"
+                  className="accent-accent size-4.5 lg:size-4"
                 />
                 {o.label}
               </span>
@@ -521,7 +532,7 @@ function PriceFilter({
       else p.delete("priceMax");
     });
   };
-  const input = "field num h-10 w-full px-2 text-sm outline-none";
+  const input = "field num h-11 w-full min-w-0 [appearance:textfield] px-2 text-base outline-none lg:text-sm [&::-webkit-inner-spin-button]:appearance-none";
   return (
     <form onSubmit={apply} className="border-ligne grid gap-2 border-b py-3">
       <span className="micro text-prune">{t("listing.price")}</span>
@@ -551,7 +562,7 @@ function PriceFilter({
         />
         <button
           type="submit"
-          className="btn-ghost h-10 px-3 text-sm"
+          className="btn-ghost h-11 px-3 text-sm"
         >
           {t("listing.apply")}
         </button>
@@ -594,7 +605,7 @@ function FilterSheet({
           <button
             type="button"
             onClick={onClose}
-            className="grid size-10 place-items-center"
+            className="hover:bg-poudre -me-2.5 grid size-11 place-items-center rounded-xs"
             aria-label={t("nav.close")}
           >
             <Icon name="close" />
@@ -606,7 +617,7 @@ function FilterSheet({
             <button
               type="button"
               onClick={onClear}
-              className="border-ligne h-12 rounded-xs border px-4 text-sm"
+              className="btn-ghost h-12 px-4"
             >
               {t("listing.clear")}
             </button>

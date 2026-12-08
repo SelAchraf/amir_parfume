@@ -7,12 +7,15 @@ import { translator } from "~/lib/i18n/translate";
 import { localizePath } from "~/lib/paths";
 import { absUrl, breadcrumbJsonLd, buildMeta, jsonLd, pageTitle } from "~/lib/seo";
 import { formatSize } from "~/lib/format";
-import { imageUrl } from "~/lib/image";
 import { useLocale } from "~/lib/use-locale";
 import { useAddToCart } from "~/features/cart/fly";
+import { BrandLogo } from "~/components/store/brand-logo";
 import { Icon } from "~/components/store/icons";
 import { AddToCart, defaultVariant } from "~/components/product/add-to-cart";
-import { StageImage } from "~/components/product/stage-image";
+import { Gallery } from "~/components/product/gallery";
+import { Breadcrumbs } from "~/components/store/breadcrumbs";
+import { frenchSpaces } from "~/lib/format";
+import { Picture } from "~/components/ui/picture";
 import { ProductCard } from "~/components/product/product-card";
 import type { Card, Product, Wilaya } from "~/types/store";
 
@@ -45,7 +48,7 @@ export function meta({ loaderData: d, location, matches }: Route.MetaArgs) {
     name: `${p.brand.name} ${name}`,
     image: p.images.map((i) => absUrl(i.url)),
     description: (locale === "ar" ? p.descriptionAr : p.descriptionFr) ?? description,
-    brand: { "@type": "Brand", name: p.brand.name },
+    brand: { "@type": "Brand", name: p.brand.name, ...(p.brand.logoUrl ? { logo: absUrl(p.brand.logoUrl), image: absUrl(p.brand.logoUrl) } : {}) },
     category: locale === "ar" ? p.category.nameAr : p.category.nameFr,
     offers:
       p.variants.length > 1
@@ -72,7 +75,7 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
 }
 
 function ProductView({ product: p }: { product: Product }) {
-  const { t, pick, path, price, size } = useLocale();
+  const { t, locale, pick, path, price, size } = useLocale();
   const addToCart = useAddToCart();
   const name = pick(p.nameFr, p.nameAr);
   const description = pick(p.descriptionFr ?? "", p.descriptionAr);
@@ -98,25 +101,23 @@ function ProductView({ product: p }: { product: Product }) {
 
   return (
     <div className="mx-auto max-w-330 px-4 pt-6 pb-16 sm:px-8 lg:pt-10">
-      <nav aria-label={t("listing.breadcrumbs")} className="text-brume mb-6 text-[0.8125rem]">
-        <ol className="flex flex-wrap gap-2">
-          <li><Link to={path("/")} className="text-brume hover:text-prune no-underline">{t("nav.home")}</Link></li>
-          <li aria-hidden>/</li>
-          <li><Link to={path(`/rayon/${p.category.slug}`)} className="text-brume hover:text-prune no-underline">{pick(p.category.nameFr, p.category.nameAr)}</Link></li>
-          <li aria-hidden>/</li>
-          <li aria-current="page" className="text-prune">{name}</li>
-        </ol>
-      </nav>
+      <Breadcrumbs links={[{ to: `/rayon/${p.category.slug}`, label: pick(p.category.nameFr, p.category.nameAr) }]} current={name} />
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
+      <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-14">
         <Gallery product={p} name={name} />
 
         <div className="grid content-start gap-6">
           <header className="grid gap-2">
-            <h1 dir="auto" className="font-display opsz-60 text-[clamp(2.4rem,5vw,3.75rem)] leading-[1.02] rtl:text-right">{name}</h1>
-            <p className="text-brume text-sm">
-              <Link to={path(`/marques/${p.brand.slug}`)} className="text-prune font-semibold no-underline hover:underline">{p.brand.name}</Link> · {t(`gender.${p.gender}`)} · {pick(p.category.nameFr, p.category.nameAr)}
-              {v?.concentration && <> · {t(`concentration.${v.concentration}`)}</>}
+            <h1 dir="auto" className="font-display opsz-60 text-[clamp(2.4rem,5vw,3.75rem)] leading-[1.02] rtl:leading-[1.5] rtl:text-right">{name}</h1>
+            <p className="text-brume flex flex-wrap items-center gap-x-3 text-sm">
+              <Link to={path(`/marques/${p.brand.slug}`)} className="text-prune inline-flex min-h-11 items-center gap-3 font-semibold no-underline hover:underline">
+                {p.brand.logoUrl && <BrandLogo brand={p.brand} sizes="72px" className="w-18" />}
+                {p.brand.name}
+              </Link>
+              <span>
+                {t(`gender.${p.gender}`)} · {pick(p.category.nameFr, p.category.nameAr)}
+                {v?.concentration && <> · {t(`concentration.${v.concentration}`)}</>}
+              </span>
             </p>
             {(p.isNew || p.isBestSeller) && (
               <p className="flex gap-2">
@@ -135,7 +136,7 @@ function ProductView({ product: p }: { product: Product }) {
 
           {p.inspiredBy && (
             <section className="bg-nacre border-accent/40 grid gap-2 border p-5" aria-label={t("inspired.label")}>
-              <span className="micro text-accent">{t("inspired.label")}</span>
+              <span className="text-accent text-sm font-semibold">{t("inspired.label")}</span>
               {p.inspiredBy.slug ? (
                 <Link to={path(`/parfum/${p.inspiredBy.slug}`)} className="font-display opsz-24 text-xl">{p.inspiredBy.name}</Link>
               ) : (
@@ -156,7 +157,7 @@ function ProductView({ product: p }: { product: Product }) {
           {description && (
             <section aria-labelledby="h-desc">
               <h2 id="h-desc" className="font-display opsz-40 text-3xl">{t("product.description")}</h2>
-              <p className="text-brume mt-4 max-w-[65ch] leading-relaxed whitespace-pre-line">{description}</p>
+              <p className="text-brume mt-4 max-w-[65ch] leading-relaxed whitespace-pre-line">{locale === "fr" ? frenchSpaces(description) : description}</p>
             </section>
           )}
         </div>
@@ -179,57 +180,6 @@ function ProductView({ product: p }: { product: Product }) {
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function Gallery({ product: p, name }: { product: Product; name: string }) {
-  const { t } = useLocale();
-  const [index, setIndex] = useState(0);
-  const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const img = p.images[index];
-  const alt = (i: number) => `${p.brand.name} ${name}${p.images.length > 1 ? ` – ${t("product.photo", { n: i + 1 })}` : ""}`;
-  return (
-    <div className="grid gap-3 lg:sticky lg:top-24 lg:self-start">
-      <button
-        type="button"
-        onClick={() => dialog.current?.showModal()}
-        onPointerMove={(e) => {
-          if (e.pointerType !== "mouse") return;
-          const r = e.currentTarget.getBoundingClientRect();
-          setZoom({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
-        }}
-        onPointerLeave={() => setZoom(null)}
-        aria-label={t("product.zoom")}
-        className="stage relative block aspect-4/5 cursor-zoom-in overflow-hidden"
-      >
-        <StageImage
-          img={img}
-          alt={alt(index)}
-          sizes="(min-width: 1024px) 55vw, 100vw"
-          priority
-          flySource
-          className="absolute inset-0 size-full object-contain p-[6%] transition-transform duration-300"
-        />
-        {zoom && img && (
-          <span aria-hidden className="absolute inset-0 hidden bg-no-repeat lg:block" style={{ backgroundImage: `url(${imageUrl(img.url, 1440)})`, backgroundSize: "180%", backgroundPosition: `${zoom.x}% ${zoom.y}%` }} />
-        )}
-      </button>
-      {p.images.length > 1 && (
-        <ul className="flex gap-2 overflow-x-auto">
-          {p.images.map((im, i) => (
-            <li key={im.url}>
-              <button type="button" onClick={() => setIndex(i)} aria-pressed={i === index} aria-label={t("product.photo", { n: i + 1 })} className="stage aria-pressed:outline-accent block size-18 overflow-hidden rounded-xs outline outline-transparent">
-                <img src={imageUrl(im.url, 160)} alt="" width={72} height={72} className="size-full object-contain p-1" loading="lazy" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <dialog ref={dialog} aria-label={alt(index)} onClick={() => dialog.current?.close()} className="stage m-0 h-dvh max-h-none w-full max-w-none p-0 backdrop:bg-prune/45">
-        {img && <img src={imageUrl(img.url, 1440)} alt={alt(index)} className="size-full cursor-zoom-out object-contain p-4" />}
-      </dialog>
     </div>
   );
 }
@@ -263,7 +213,7 @@ function Indicators({ product: p }: { product: Product }) {
               ) : (
                 <span className="flex flex-wrap gap-1.5">
                   {a.values.map((x) => (
-                    <Link key={x.slug} to={`${path("/parfums")}?${a.slug}=${x.slug}`} className="border-ligne-forte hover:border-prune hover:bg-nacre rounded-xs border px-2 py-0.5 text-sm no-underline transition-colors">
+                    <Link key={x.slug} to={`${path("/parfums")}?${a.slug}=${x.slug}`} className="border-ligne-forte hover:border-prune hover:bg-nacre inline-flex items-center rounded-xs border px-2.5 py-0.5 text-sm no-underline transition-colors pointer-coarse:min-h-11 pointer-coarse:px-3">
                       {pick(x.labelFr, x.labelAr)}
                     </Link>
                   ))}
@@ -277,25 +227,46 @@ function Indicators({ product: p }: { product: Product }) {
   );
 }
 
+/** The pictures grow from head to base: the base is what stays on the skin longest. */
+const NOTE_SIZE = { TOP: ["size-14", "56px"], HEART: ["size-16", "64px"], BASE: ["size-18", "72px"] } as const;
+
 function Pyramid({ product: p }: { product: Product }) {
   const { t, pick } = useLocale();
   const tiers = (["TOP", "HEART", "BASE"] as const).filter((l) => p.notes[l].length);
+  // Phones: three roomy columns, four only when a tier needs them.
+  const cols = tiers.some((l) => p.notes[l].length > 3) ? "grid-cols-3 min-[360px]:grid-cols-4" : "grid-cols-3";
   return (
     <section aria-labelledby="h-pyr">
       <h2 id="h-pyr" className="font-display opsz-40 text-3xl">{t("product.pyramid")}</h2>
       <p className="text-brume mt-2 text-sm">{t("product.pyramidHint")}</p>
-      <ol className="mt-6 grid gap-2">
-        {tiers.map((layer, i) => (
-          <li key={layer} className="grid gap-1.5 md:grid-cols-[7.5rem_1fr] md:items-center md:gap-4">
-            <span className="text-brume text-[0.8125rem]">{t(`product.${layer}`)}</span>
-            <span
-              className={`border-ligne flex flex-wrap gap-x-3 gap-y-1 border px-4 py-3 md:mx-(--inset) ${layer === "BASE" ? "bg-nacre" : ""}`}
-              style={{ "--inset": `${(tiers.length - 1 - i) * 8}%` } as React.CSSProperties}
-            >
-              {p.notes[layer].map((n) => <span key={n.slug} className="font-display opsz-24 text-lg">{pick(n.nameFr, n.nameAr)}</span>)}
-            </span>
-          </li>
-        ))}
+      <ol className="divide-ligne border-ligne mt-6 divide-y border-y">
+        {tiers.map((layer) => {
+          const [box, sizes] = NOTE_SIZE[layer];
+          return (
+            <li key={layer} className="grid gap-3 py-5 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:items-center sm:gap-4">
+              <h3 className="text-brume font-sans text-sm font-medium">{t(`product.${layer}`)}</h3>
+              <ul className={`grid ${cols} gap-x-1 gap-y-4 sm:flex sm:flex-wrap sm:gap-x-3`}>
+                {p.notes[layer].map((n) => {
+                  const name = pick(n.nameFr, n.nameAr);
+                  return (
+                    <li key={n.slug} className="grid grid-cols-1 content-start justify-items-center gap-2 text-center sm:w-22">
+                      <Picture
+                        preset="note-chip"
+                        src={n.imageUrl}
+                        alt=""
+                        sizes={sizes}
+                        className={`bg-nacre ring-ligne rounded-full ring-1 ${box}`}
+                        imgClassName="mix-blend-multiply"
+                        fallback={<span className="font-display opsz-24 text-xl">{name.charAt(0)}</span>}
+                      />
+                      <span className="max-w-full text-[0.8125rem] leading-tight wrap-break-word hyphens-auto sm:text-sm">{name}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </li>
+          );
+        })}
       </ol>
     </section>
   );
@@ -312,14 +283,14 @@ function DeliveryEstimate() {
   const w = wilayas?.find((x) => String(x.code) === code);
   return (
     <section className="grid gap-3" aria-labelledby="h-deliv">
-      <h2 id="h-deliv" className="text-[0.9375rem] font-semibold">{t("product.deliveryEstimate")}</h2>
+      <h2 id="h-deliv" className="font-sans text-[0.9375rem] font-semibold">{t("product.deliveryEstimate")}</h2>
       <select
         value={code}
         onFocus={load}
         onPointerDown={load}
         onChange={(e) => setCode(e.target.value)}
         aria-label={t("product.chooseWilaya")}
-        className="field h-11 px-3 text-sm"
+        className="field h-12 px-3"
       >
         <option value="">{t("product.chooseWilaya")}</option>
         {(wilayas ?? []).map((x) => <option key={x.code} value={x.code}>{String(x.code).padStart(2, "0")} · {pick(x.nameFr, x.nameAr)}</option>)}
@@ -346,8 +317,8 @@ function Rail({ title, cards }: { title: string; cards: Card[] }) {
   return (
     <section className="border-ligne mt-16 border-t pt-12" aria-label={title}>
       <h2 className="font-display opsz-40 text-3xl">{title}</h2>
-      <ul className="mt-8 grid auto-cols-[62%] grid-flow-col gap-4 overflow-x-auto pb-2 sm:auto-cols-[38%] lg:auto-cols-auto lg:grid-flow-row lg:grid-cols-4">
-        {cards.slice(0, 4).map((c) => <li key={c.id}><ProductCard card={c} /></li>)}
+      <ul className="mt-8 no-scrollbar -mx-4 grid snap-x auto-cols-[62%] scroll-px-4 grid-flow-col gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:scroll-px-0 sm:px-0 sm:auto-cols-[38%] lg:auto-cols-auto lg:grid-flow-row lg:grid-cols-4">
+        {cards.slice(0, 4).map((c) => <li key={c.id} className="snap-start"><ProductCard card={c} /></li>)}
       </ul>
     </section>
   );

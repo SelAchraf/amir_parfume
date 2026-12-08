@@ -56,6 +56,21 @@ describe("catalog", () => {
     expect((await get(`/products?q=${encodeURIComponent("خمرة")}`).expect(200)).body.total).toBe(1);
   });
 
+  it("gives the product page its brand's logo, without brand internals", async () => {
+    expect((await get("/products/lattafa-asad").expect(200)).body.brand).toEqual({ slug: "lattafa", name: "Lattafa", country: null, logoUrl: null });
+    await prisma.brand.update({ where: { slug: "lattafa" }, data: { logoUrl: "https://img.test/lattafa.png" } });
+    expect((await get("/products/lattafa-asad").expect(200)).body.brand.logoUrl).toBe("https://img.test/lattafa.png");
+  });
+
+  it("gives each note its picture, or null, and nothing else", async () => {
+    const base = async () => (await get("/products/lattafa-khamrah").expect(200)).body.notes.BASE;
+    const oud = await prisma.note.findFirstOrThrow({ where: { nameFr: "Oud" } });
+    const note = { slug: oud.slug, nameFr: oud.nameFr, nameAr: oud.nameAr };
+    expect(await base()).toEqual([{ ...note, imageUrl: null }]);
+    await prisma.note.update({ where: { id: oud.id }, data: { imageUrl: "https://img.test/oud.jpg" } });
+    expect(await base()).toEqual([{ ...note, imageUrl: "https://img.test/oud.jpg" }]);
+  });
+
   it("hides « Inspiré de » on a category that does not allow it (D-061)", async () => {
     expect((await get("/products/lattafa-asad").expect(200)).body.inspiredBy).toEqual({ name: "Sauvage Elixir — Dior", slug: null });
     // Leftover data on a Niche product: no block, no card label, no search hit.
@@ -165,6 +180,18 @@ describe("checkout", () => {
 });
 
 describe("tracking", () => {
+  it("gives each line the product's first photo, or null, and no catalogue internals", async () => {
+    const { body } = await order().expect(201);
+    const track = () => request(app).post("/api/v1/store/orders/track").send({ number: body.number, phone: "0661234567" }).expect(200);
+    const line = { productNameSnapshot: "Lattafa Khamrah", variantLabelSnapshot: "EDP 100 ml", qty: 1, lineTotalDa: 6900 };
+    await prisma.productImage.deleteMany({ where: { productId: fx.khamrah.id } });
+    expect((await track()).body.items).toEqual([{ ...line, image: null }]);
+    await prisma.productImage.createMany({
+      data: [["second", 1], ["first", 0]].map(([n, sort]) => ({ productId: fx.khamrah.id, url: `https://img.test/${n}.jpg`, width: 800, height: 1000, sort: Number(sort) })),
+    });
+    expect((await track()).body.items).toEqual([{ ...line, image: "https://img.test/first.jpg" }]);
+  });
+
   it("needs the number and the matching phone; never echoes the phone", async () => {
     const { body } = await order().expect(201);
     const track = (number: string, phone: string) => request(app).post("/api/v1/store/orders/track").send({ number, phone });

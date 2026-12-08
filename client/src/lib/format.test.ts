@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { discountPercent, formatDA, formatSize } from "./format";
+import { discountPercent, formatDA, formatSize, frenchSpaces } from "./format";
 
 describe("formatDA", () => {
   it("groups thousands with a narrow no-break space", () => {
@@ -23,5 +23,12 @@ describe("discountPercent", () => {
     expect(discountPercent(4200, 4900)).toBe(14);
     expect(discountPercent(4900, 4200)).toBeNull();
     expect(discountPercent(4900, null)).toBeNull();
+  });
+});
+
+describe("frenchSpaces", () => {
+  it("ties French punctuation to its word and leaves tags and links alone", () => {
+    expect(frenchSpaces("du Golfe : « Oud » ?")).toBe("du Golfe : « Oud » ?");
+    expect(frenchSpaces('<a href="/a?b=1">Oui</a>')).toBe('<a href="/a?b=1">Oui</a>');
   });
 });

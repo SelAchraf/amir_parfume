@@ -25,11 +25,11 @@ export type Listing = {
 };
 
 export type ProductVariant = { id: string; concentration: Concentration | null; size: number; sizeUnit: SizeUnit; priceDa: number; compareAtDa: number | null; discountPercent: number | null; available: number };
-export type NoteRef = { slug: string; nameFr: string; nameAr: string };
+export type NoteRef = { slug: string; nameFr: string; nameAr: string; imageUrl: string | null };
 export type Product = {
   id: string; slug: string; nameFr: string; nameAr: string | null; gender: Gender; descriptionFr: string | null; descriptionAr: string | null;
   seoTitleFr: string | null; seoTitleAr: string | null; seoDescFr: string | null; seoDescAr: string | null; isNew: boolean; isBestSeller: boolean;
-  category: { slug: string; nameFr: string; nameAr: string }; brand: { slug: string; name: string; country: string | null };
+  category: { slug: string; nameFr: string; nameAr: string }; brand: { slug: string; name: string; country: string | null; logoUrl: string | null };
   inspiredBy: { name: string; slug: string | null } | null; images: Img[]; variants: ProductVariant[];
   notes: Record<"TOP" | "HEART" | "BASE", NoteRef[]>;
   attributes: { slug: string; nameFr: string; nameAr: string; values: { slug: string; labelFr: string; labelAr: string }[] }[];
@@ -65,6 +65,6 @@ export type Tracked = {
   number: string; status: OrderStatus; createdAt: string; deliveryMode: "HOME" | "DESK" | "PICKUP"; carrierName: string | null; trackingNumber: string | null;
   subtotalDa: number; deliveryFeeDa: number; discountDa: number; totalDa: number;
   wilaya: { nameFr: string; nameAr: string; delayMinDays: number; delayMaxDays: number } | null; commune: { nameFr: string; nameAr: string } | null;
-  items: { productNameSnapshot: string; variantLabelSnapshot: string; qty: number; lineTotalDa: number }[];
+  items: { image: string | null; productNameSnapshot: string; variantLabelSnapshot: string; qty: number; lineTotalDa: number }[];
   statusEvents: { toStatus: OrderStatus; createdAt: string }[];
 };

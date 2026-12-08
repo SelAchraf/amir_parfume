@@ -4,18 +4,21 @@ import { storage } from "../storage";
 
 /** Local wishlist (D-012): card snapshots in localStorage, no account needed. */
 const KEY = "amir.wishlist.v1";
-type Ctx = { items: Card[]; has: (id: string) => boolean; toggle: (card: Card) => void };
+type Ctx = { items: Card[]; ready: boolean; has: (id: string) => boolean; toggle: (card: Card) => void };
 const WishCtx = createContext<Ctx | null>(null);
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<Card[]>([]);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setItems(storage.get<Card[]>(KEY, []));
+    setReady(true);
   }, []);
   const value = useMemo<Ctx>(
     () => ({
       items,
+      ready,
       has: (id) => items.some((c) => c.id === id),
       toggle: (card) =>
         setItems((prev) => {
@@ -24,7 +27,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
           return next;
         }),
     }),
-    [items],
+    [items, ready],
   );
   return <WishCtx.Provider value={value}>{children}</WishCtx.Provider>;
 }

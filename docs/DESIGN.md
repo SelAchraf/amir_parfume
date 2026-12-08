@@ -59,18 +59,22 @@ Arabic: no uppercase, no letter-spacing, line height 1.3 for display, sizes abou
 
 - 4 px base: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128. Section padding clamps from 64 to 128 px.
 - Gutter clamp(16px, 4vw, 48px), max width 1320 px. Mobile-first and verified at 360 px.
-- Radius: **0** on images and tiles, **2 px** on buttons, inputs and chips (chips in direction B are pills). Nothing over-rounded.
+- Touch targets: 44 px on phones and tablets (the box may look smaller; padding or a pseudo-element extends it). Text inputs are 16 px there, so iOS does not zoom.
+- The display serif starts at 18 px; smaller headings (footer, « Estimer la livraison ») use the sans. Large Arabic titles take a 1.5 line height: 1.02 is for Latin only.
+- Every page starts on the same inline-start edge; reading pages cap their text at 44 rem.
+- Empty pages use `EmptyState`: one sentence, one button, four departments with photos.
+- Radius: **0** on images and tiles (one exception: note pictures in the olfactory pyramid are circles, 56 / 64 / 72 px from head to base, hairline ring, name underneath), **2 px** on buttons, inputs and chips (chips in direction B are pills). Nothing over-rounded.
 - Hairlines (1 px `--ligne`) structure the page rather than cards with shadows. Asymmetric grids: the lead product spans 2×2, and family and category lists are typographic.
 
 ## 5. Components (in the mockups)
 
 Announcement bar · sticky header (cream at 85 % with a backdrop blur so content passes softly under it, 64 px; functional, not decoration) · FR/عربي switch · icon buttons (40 px targets, authored 1.5 px stroke icons) · primary and ghost buttons (48 px) · size chips (`aria-pressed`) · price (now / was / −% badge) · product card (daylight stage, BRAND micro, Bodoni name, concentration · size, price) · tabs (accent underline) · trust ledger · family index · « Inspiré de » pairing · category mosaic or list · brand marquee (with a pause button, WCAG 2.2.2) · hours table (today highlighted) · footer.
 
-Product stage (`@utility stage`): a radial gradient from `--nacre` (centre, upper third) to `--poudre` (edges), plus a faint floor ellipse in 7 % `--prune` at 90 % height so a cut-out without its own shadow still stands on something. On hover the flacon rises 6 px and scales 1.02. The hero flacon gets `drop-shadow-flacon` (20 % prune). Real photos are shot on a pale card and cut out on a transparent background (IMAGE_PLAN.md).
+Product stage (`@utility stage`): a radial gradient from `--nacre` (centre, upper third) to `--poudre` (edges), plus a faint floor ellipse in 7 % `--prune` at 90 % height so a cut-out without its own shadow still stands on something. On hover the flacon rises 6 px and scales 1.02. Photos on a white ground are multiplied into the stage, so no white box shows; the hero flacon has no drop shadow, which would outline that box (D-072). Real photos are shot on a pale card and cut out on a transparent background (IMAGE_PLAN.md).
 
 Buttons: one pair, `btn-primary` (accent fill, deeper on hover, 1 px press) and `btn-ghost` (`ligne-forte` border, ink border and nacre fill on hover). Fields: `field` (nacre fill, `ligne-forte` border, accent border on focus). Selected chips and delivery options: accent border with a 1 px inner accent ring and nacre fill. Dialog backdrops: 45 % prune, never black.
 
-Category mosaic: the lead tile spans 2×2; the last tile stretches over whatever the final row leaves empty, so the grid never ends in blank cells. Families index sits on a `--poudre` band.
+Category mosaic: photo tiles with the name on a nacre caption below, never over the picture; a tall lead tile with six tiles beside it on desktop, two per row on phones, and the last row always fills its width. Brand logos sit in a 2:1 box, whole, in their own colours, multiplied into the ground. Families index sits on a `--poudre` band.
 
 ## 6. Motion
 

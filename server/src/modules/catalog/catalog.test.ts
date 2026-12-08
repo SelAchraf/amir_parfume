@@ -294,7 +294,7 @@ describe("images", () => {
 });
 
 describe("notes and attributes for the admin tables (D-056)", () => {
-  it("uploads, replaces and removes a note image; the shop never sees it", async () => {
+  it("uploads, replaces and removes a note image; the shop gets its URL only", async () => {
     const up = (n: string) =>
       s.agent.post(`/api/v1/admin/catalog/notes/${oud}/image`).set("X-CSRF-Token", s.csrf).attach("images", PNG, { filename: n, contentType: "image/png" });
     const first = (await up("oud.png").expect(200)).body;
@@ -314,8 +314,8 @@ describe("notes and attributes for the admin tables (D-056)", () => {
 
     const p = (await s.post("/api/v1/admin/catalog/products", product({ status: "ACTIVE" })).expect(201)).body;
     const shop = await s.agent.get(`/api/v1/store/products/${p.slug}`).expect(200);
-    expect(shop.body.notes).toBeTruthy();
-    expect(JSON.stringify(shop.body)).not.toContain("imageUrl\":\"/uploads/notes");
+    expect(shop.body.notes.BASE[0]).toMatchObject({ slug: "oud", imageUrl: second.imageUrl });
+    expect(JSON.stringify(shop.body)).not.toContain("imagePublicId");
 
     const removed = (await s.del(`/api/v1/admin/catalog/notes/${oud}/image`).expect(200)).body;
     expect(removed).toMatchObject({ imageUrl: null, imagePublicId: null });

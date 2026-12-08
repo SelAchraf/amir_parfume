@@ -18,7 +18,8 @@
     "search": "Rechercher",
     "wishlist": "Favoris",
     "cart": "Panier",
-    "cartCount": "Panier, {{count}} article(s)",
+    "cartCount_one": "Panier, {{count}} article",
+    "cartCount_other": "Panier, {{count}} articles",
     "menu": "Menu",
     "close": "Fermer",
     "track": "Suivre ma commande",
@@ -60,7 +61,6 @@
     "directions": "Itinéraire",
     "writeWhatsapp": "Écrire sur WhatsApp",
     "today": "aujourd’hui",
-    "products": "{{count}} parfum(s)",
     "pauseBrands": "Mettre le défilement des marques en pause",
     "playBrands": "Relancer le défilement des marques"
   },
@@ -113,7 +113,8 @@
   "listing": {
     "titleAll": "Tous les parfums",
     "titleGender": "Parfums {{gender}}",
-    "count": "{{count}} parfum(s)",
+    "count_one": "{{count}} parfum",
+    "count_other": "{{count}} parfums",
     "filters": "Filtres",
     "filter": "Filtrer",
     "clear": "Tout effacer",
@@ -132,9 +133,12 @@
     "apply": "Appliquer",
     "inStock": "En stock uniquement",
     "promo": "En promotion",
-    "showResults": "Voir les {{count}} résultats",
+    "showResults_one": "Voir {{count}} résultat",
+    "showResults_other": "Voir les {{count}} résultats",
     "empty": "Aucun parfum ne correspond à ces filtres.",
     "emptyHint": "Retirez un filtre ou élargissez la recherche.",
+    "noMatch": "Aucun parfum trouvé.",
+    "noMatchHint": "Vérifiez l’orthographe, ou cherchez une marque ou une note : Lattafa, vanille, oud.",
     "prev": "Précédente",
     "next": "Suivante",
     "page": "Page {{page}} sur {{pages}}",
@@ -142,8 +146,7 @@
   },
   "brands": {
     "title": "Marques",
-    "lede": "Les maisons disponibles en boutique et en ligne.",
-    "count": "{{count}} parfum(s)"
+    "lede": "Les maisons disponibles en boutique et en ligne."
   },
   "product": {
     "size": "Contenance",
@@ -174,6 +177,9 @@
     "alsoLike": "Vous aimerez aussi",
     "zoom": "Agrandir l’image",
     "photo": "Photo {{n}}",
+    "photos": "Photos du parfum",
+    "photoPrev": "Photo précédente",
+    "photoNext": "Photo suivante",
     "cod": "Paiement à la livraison, vérifiez votre colis avant de payer.",
     "share": "Partager"
   },
@@ -190,7 +196,8 @@
     "remove": "Retirer",
     "viewCart": "Voir le panier",
     "unavailable": "N’est plus disponible",
-    "notEnough": "Plus que {{count}} disponible(s)",
+    "notEnough_one": "Plus que {{count}} disponible",
+    "notEnough_other": "Plus que {{count}} disponibles",
     "cod": "Paiement à la livraison"
   },
   "checkout": {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import type { Route } from "./+types/checkout";
 import { apiMessage, store } from "~/services/store";
 import { localeFromPath } from "~/lib/i18n";
@@ -10,6 +10,9 @@ import { useLocale } from "~/lib/use-locale";
 import { useCart } from "~/features/cart/cart";
 import { useQuote } from "~/features/cart/use-quote";
 import { Icon } from "~/components/store/icons";
+import { Picture } from "~/components/ui/picture";
+import { EmptyState } from "~/components/store/empty-state";
+import { LineSkeleton } from "~/components/ui/skeleton";
 import type { Commune } from "~/types/store";
 import { LAST_ORDER_KEY } from "~/features/cart/last-order";
 
@@ -118,10 +121,9 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
 
   if (cart.ready && cart.lines.length === 0) {
     return (
-      <div className="mx-auto grid max-w-330 justify-items-start gap-4 px-4 py-24 sm:px-8">
-        <h1 className="font-display opsz-60 text-5xl">{t("checkout.title")}</h1>
-        <p className="text-brume">{t("checkout.emptyCart")}</p>
-        <Link to={path("/parfums")} className="btn-primary h-12 px-6">{t("cart.emptyCta")}</Link>
+      <div className="mx-auto min-h-[calc(100svh-6.5rem)] max-w-330 px-4 pt-8 pb-16 sm:px-8 lg:pt-12">
+        <h1 className="font-display opsz-60 text-[clamp(2.4rem,6vw,4rem)] leading-[1.02] rtl:leading-[1.5]">{t("checkout.title")}</h1>
+        <EmptyState text={t("checkout.emptyCart")} />
       </div>
     );
   }
@@ -132,9 +134,9 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
   const desc = (k: keyof Errors) => (errors[k] ? `e-${k}` : undefined);
 
   return (
-    <div className="mx-auto max-w-330 px-4 pt-8 pb-16 sm:px-8 lg:pt-12">
-      <h1 className="font-display opsz-60 text-[clamp(2.4rem,6vw,4rem)] leading-[1.02]">{t("checkout.title")}</h1>
-      <p className="text-brume mt-3 flex items-center gap-2"><Icon name="cash" className="text-accent size-5" /> {t("checkout.lede")}</p>
+    <div className="mx-auto min-h-[calc(100svh-6.5rem)] max-w-330 px-4 pt-8 pb-16 sm:px-8 lg:pt-12">
+      <h1 className="font-display opsz-60 text-[clamp(2.4rem,6vw,4rem)] leading-[1.02] rtl:leading-[1.5]">{t("checkout.title")}</h1>
+      <p className="text-brume mt-3 flex items-center gap-2"><Icon name="cash" className="text-accent size-5 shrink-0" /> {t("checkout.lede")}</p>
 
       <form onSubmit={submit} noValidate className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="grid content-start gap-10">
@@ -217,13 +219,16 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
         <aside aria-label={t("checkout.summary")} className="lg:sticky lg:top-24 lg:self-start">
           <div className="border-ligne grid gap-4 border p-5 sm:p-6">
             <h2 className="font-display opsz-24 text-2xl">{t("checkout.summary")}</h2>
+            {/* Lines and totals appear together once the saved cart is read: nothing is pushed down. */}
+            {!cart.ready ? <LineSkeleton tile="size-16" /> : <>
             <ul className="divide-ligne divide-y">
               {cart.lines.map((l) => {
                 const q = quote?.lines.find((x) => x.variantId === l.variantId);
                 const total = q && !q.unavailable ? q.lineTotalDa : l.display.priceDa * l.qty;
                 return (
-                  <li key={l.variantId} className="flex justify-between gap-4 py-3 text-sm">
-                    <span>
+                  <li key={l.variantId} className="flex gap-3 py-3 text-sm">
+                    <span className="stage block size-16 shrink-0 self-start rounded-xs"><Picture preset="product-thumb" src={(q && !q.unavailable && q.image) || l.display.image} alt="" sizes="64px" /></span>
+                    <span className="min-w-0 flex-1">
                       <span className="num text-brume">{l.qty} × </span>
                       {l.display.brand} {pick(l.display.nameFr, l.display.nameAr)}
                       <span className="text-brume block text-[0.8125rem]">{l.display.label}</span>
@@ -238,12 +243,13 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
             <dl className="border-ligne grid gap-2 border-t pt-4 text-sm">
               <div className="flex justify-between"><dt>{t("cart.subtotal")}</dt><dd className="num">{price(quote?.subtotalDa ?? cart.lines.reduce((s, l) => s + l.display.priceDa * l.qty, 0))}</dd></div>
               <div className="flex justify-between"><dt>{t("cart.delivery")}</dt><dd className="num">{quote?.delivery?.available ? price(quote.deliveryFeeDa) : t("checkout.free")}</dd></div>
-              <div className="border-ligne flex justify-between border-t pt-3 text-base font-semibold"><dt>{t("cart.total")}</dt><dd className="num">{price(quote?.totalDa ?? 0)}</dd></div>
+              <div className="border-ligne flex justify-between border-t pt-3 text-base font-semibold"><dt>{t("cart.total")}</dt><dd className="num">{price(quote?.totalDa ?? cart.lines.reduce((s, l) => s + l.display.priceDa * l.qty, 0))}</dd></div>
             </dl>
             <button type="submit" disabled={busy} className="btn-primary h-13 text-[0.9375rem]">
               {busy ? t("checkout.placing") : t("checkout.place")}
             </button>
             <p className="text-brume text-[0.8125rem]">{t("product.cod")}</p>
+            </>}
           </div>
         </aside>
       </form>

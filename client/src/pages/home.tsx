@@ -8,9 +8,11 @@ import { useLocale } from "~/lib/use-locale";
 import { whatsappLink } from "~/lib/phone";
 import { useShell } from "~/app/locale-boundary";
 import { Icon, type IconName } from "~/components/store/icons";
+import { BrandLogo } from "~/components/store/brand-logo";
 import { HoursTable } from "~/components/store/hours";
 import { ProductCard } from "~/components/product/product-card";
-import { StageImage } from "~/components/product/stage-image";
+import { Picture } from "~/components/ui/picture";
+import { pageEnter } from "~/components/motion/motion";
 import { AddToCart } from "~/components/product/add-to-cart";
 import type { Card } from "~/types/store";
 
@@ -46,7 +48,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       <Families families={home.families} />
       {home.inspired[0] && <Inspired card={home.inspired[0]} />}
       <Categories categories={home.categories} />
-      {home.brands.length > 0 && <BrandStrip brands={home.brands.map((b) => b.name)} />}
+      {home.brands.length > 0 && <BrandStrip brands={home.brands} />}
       <Visit />
     </>
   );
@@ -84,21 +86,21 @@ function Vitrine({ hero }: { hero: Route.ComponentProps["loaderData"]["home"]["h
   const description = hero ? pick(hero.descriptionFr ?? "", hero.descriptionAr) : "";
 
   return (
-    <section ref={ref} aria-labelledby="h1" className="border-ligne relative isolate overflow-hidden border-b">
+    <section ref={ref} aria-labelledby="h1" className="border-ligne bg-creme relative isolate overflow-hidden border-b">
       <div aria-hidden className="vitrine-light pointer-events-none absolute inset-0 -z-10" />
       <div className={`${WRAP} grid grid-cols-1 items-end gap-y-6 py-8 lg:min-h-[min(88svh,820px)] lg:grid-cols-12 lg:py-12`}>
         <h1
           id="h1"
-          className="font-display opsz-60 relative z-10 max-w-[13ch] text-[clamp(2.6rem,11vw,3.6rem)] leading-[1.02] lg:col-start-1 lg:col-end-13 lg:row-start-1 lg:self-start lg:pt-14 lg:text-[clamp(3.4rem,6.4vw,6rem)] [&_em]:text-accent [&_em]:not-italic"
+          className="font-display opsz-60 relative z-10 max-w-[13ch] text-[clamp(2.6rem,11vw,3.6rem)] leading-[1.02] rtl:leading-[1.5] lg:col-start-1 lg:col-end-13 lg:row-start-1 lg:self-start lg:pt-14 lg:text-[clamp(3.4rem,6.4vw,6rem)] [&_em]:text-accent [&_em]:not-italic"
           dangerouslySetInnerHTML={{ __html: t("home.heroTitle") }}
         />
         {hero && (
           <>
             <div
               ref={bottle}
-              className="relative mx-auto aspect-4/5 w-[68%] max-w-105 translate-y-(--py,0) lg:col-span-6 lg:col-start-6 lg:row-span-2 lg:row-start-1 lg:w-full lg:self-end"
+              className="relative mx-auto aspect-4/5 w-[68%] mix-blend-multiply max-w-105 translate-y-(--py,0) lg:col-span-6 lg:col-start-6 lg:row-span-2 lg:row-start-1 lg:w-full lg:self-end"
             >
-              <StageImage img={hero.images[0]} alt={`${hero.brand.name} ${name}`} sizes="(min-width: 1024px) 40vw, 70vw" priority flySource className="size-full object-contain drop-shadow-flacon" />
+              <Picture preset="product-stage" src={hero.images[0]?.url} source={hero.images[0]} alt={`${hero.brand.name} ${name}`} sizes="(min-width: 1024px) 420px, 62vw" priority flySource fill />
             </div>
             <div className="border-ligne bg-nacre relative z-10 grid gap-4 border p-5 sm:p-6 lg:col-span-5 lg:row-start-2 lg:max-w-105">
               <div className="flex items-baseline justify-between gap-4">
@@ -154,6 +156,7 @@ function Shop({ newest, best, promo }: { newest: Card[]; best: Card[]; promo: Ca
     { key: "promo", label: t("home.tabPromo"), items: promo },
   ].filter((x) => x.items.length > 0);
   const [active, setActive] = useState(tabs[0]?.key);
+  const panel = useRef<HTMLDivElement>(null);
   const current = tabs.find((x) => x.key === active) ?? tabs[0];
   if (!current) return null;
   const items = current.items.slice(0, 5);
@@ -161,8 +164,8 @@ function Shop({ newest, best, promo }: { newest: Card[]; best: Card[]; promo: Ca
     <section aria-labelledby="h-shop" className="py-16 lg:py-28">
       <div className={WRAP}>
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <h2 id="h-shop" className="font-display opsz-40 text-[clamp(1.9rem,4.2vw,3.25rem)] leading-tight">{t("home.shopTitle")}</h2>
-          <Link to={path("/parfums")} className="inline-flex items-center gap-2 text-sm">
+          <h2 id="h-shop" className="font-display opsz-40 text-[clamp(1.9rem,4.2vw,3.25rem)] leading-tight rtl:leading-[1.35]">{t("home.shopTitle")}</h2>
+          <Link to={path("/parfums")} className="inline-flex min-h-11 items-center gap-2 text-sm">
             {t("home.allPerfumes")} <Icon name="arrow" className="flip-rtl size-4" />
           </Link>
         </div>
@@ -174,14 +177,17 @@ function Shop({ newest, best, promo }: { newest: Card[]; best: Card[]; promo: Ca
               type="button"
               aria-selected={tab.key === current.key}
               aria-controls="shop-panel"
-              onClick={() => setActive(tab.key)}
-              className="aria-selected:border-accent aria-selected:text-prune text-brume hover:text-prune -mb-px border-b-2 border-transparent pb-3 text-sm font-medium whitespace-nowrap transition-colors sm:text-[0.9375rem]"
+              onClick={() => {
+                setActive(tab.key);
+                if (tab.key !== current.key && panel.current) pageEnter(panel.current);
+              }}
+              className="aria-selected:border-accent aria-selected:text-prune text-brume hover:text-prune -mb-px border-b-2 border-transparent min-h-11 min-w-11 text-sm font-medium whitespace-nowrap transition-colors sm:text-[0.9375rem]"
             >
               {tab.label}
             </button>
           ))}
         </div>
-        <div id="shop-panel" role="tabpanel" className="mt-8 grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 lg:grid-cols-4">
+        <div ref={panel} id="shop-panel" role="tabpanel" className="mt-8 grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 lg:grid-cols-4">
           {items.map((c, i) => (
             <div key={c.id} className={i === 0 ? "col-span-2 lg:row-span-2 lg:flex lg:flex-col" : ""}>
               <ProductCard card={c} large={i === 0} />
@@ -201,7 +207,7 @@ function Families({ families }: { families: { slug: string; labelFr: string; lab
     <section aria-labelledby="h-fam" className="bg-poudre py-16 lg:py-28">
       <div className={`${WRAP} grid gap-10 lg:grid-cols-[5fr_7fr]`}>
         <div>
-          <h2 id="h-fam" className="font-display opsz-40 text-[clamp(1.9rem,4.2vw,3.25rem)] leading-tight">{t("home.familiesTitle")}</h2>
+          <h2 id="h-fam" className="font-display opsz-40 text-[clamp(1.9rem,4.2vw,3.25rem)] leading-tight rtl:leading-[1.35]">{t("home.familiesTitle")}</h2>
           <p className="text-brume mt-4 max-w-[38ch]">{t("home.familiesBody")}</p>
         </div>
         <ul>
@@ -228,7 +234,7 @@ function Inspired({ card }: { card: Card }) {
   return (
     <section aria-labelledby="h-insp" className="py-16 lg:py-28">
       <div className={WRAP}>
-        <h2 id="h-insp" className="font-display opsz-40 text-[clamp(1.9rem,4.2vw,3.25rem)] leading-tight">{t("home.inspiredTitle")}</h2>
+        <h2 id="h-insp" className="font-display opsz-40 text-[clamp(1.9rem,4.2vw,3.25rem)] leading-tight rtl:leading-[1.35]">{t("home.inspiredTitle")}</h2>
         <p className="text-brume mt-4 max-w-[52ch]">{t("home.inspiredBody")}</p>
         <div className="mt-10 grid items-stretch gap-6 md:grid-cols-[1fr_auto_1fr]">
           <div className="border-ligne grid content-start gap-2 border p-6 sm:p-8">
@@ -252,9 +258,19 @@ function Inspired({ card }: { card: Card }) {
 }
 
 // ───────────── Category mosaic ─────────────
-// The lead tile takes 4 cells; the last tile stretches over whatever the final row of 4 leaves empty.
-const FILL = ["lg:col-span-1", "lg:col-span-4", "lg:col-span-3", "lg:col-span-2"];
-const lastFill = (n: number) => `${(n - 1) % 2 ? "col-span-2" : ""} ${FILL[(n + 3) % 4]}`;
+// Desktop, four columns: a tall lead tile with up to six tiles beside it (two per row); further tiles go in rows
+// of four, the last row sharing its width. Phones: the lead, then two per row. No blank cell either way.
+const LEAD_ROWS = ["lg:row-span-1", "lg:row-span-2", "lg:row-span-3"];
+const LAST_ROW = [[], ["lg:col-span-4"], ["lg:col-span-2", "lg:col-span-2"], ["", "", "lg:col-span-2"]];
+function tileSpan(i: number, n: number) {
+  const others = n - 1;
+  if (i === 0) return `col-span-2 row-span-2 ${LEAD_ROWS[Math.min(3, Math.max(1, Math.ceil(others / 2))) - 1]}`;
+  const phone = i === others && others % 2 ? "col-span-2" : "";
+  if (others <= 6) return phone; // an odd last tile spans the two columns beside the lead as well
+  const inLast = (others - 6) % 4;
+  const lg = i >= n - inLast ? LAST_ROW[inLast]?.[i - (n - inLast)] : "";
+  return `${phone} ${lg || (phone ? "lg:col-span-1" : "")}`;
+}
 function Categories({ categories }: { categories: Route.ComponentProps["loaderData"]["home"]["categories"] }) {
   const { t, pick, path } = useLocale();
   const list = categories.filter((c) => c.count > 0);
@@ -262,43 +278,59 @@ function Categories({ categories }: { categories: Route.ComponentProps["loaderDa
   return (
     <section aria-labelledby="h-cat" className="pb-16 lg:pb-28">
       <div className={WRAP}>
-        <h2 id="h-cat" className="font-display opsz-40 text-[clamp(1.9rem,4.2vw,3.25rem)] leading-tight">{t("home.categoriesTitle")}</h2>
-        <ul className="border-ligne mt-8 grid auto-rows-34 grid-cols-2 border-s border-t lg:auto-rows-45 lg:grid-cols-4">
-          {list.map((c, i) => (
-            <li key={c.slug} className={`border-ligne border-e border-b ${i === 0 ? "col-span-2 row-span-2" : ""} ${i > 0 && i === list.length - 1 ? lastFill(list.length) : ""}`}>
-              <Link to={path(`/rayon/${c.slug}`)} className="group bg-creme relative flex h-full flex-col overflow-hidden p-4 no-underline lg:p-6">
-                <span aria-hidden className="stage absolute inset-0 opacity-0 transition-opacity duration-320 group-hover:opacity-100" />
-                {c.imageUrl && (
-                  <img src={c.imageUrl} alt="" width={160} height={200} loading="lazy" className={`absolute inset-e-[6%] bottom-[-4%] h-[78%] w-auto object-contain transition-transform duration-640 group-hover:-translate-y-2 ${i === 0 ? "" : "opacity-80"}`} />
-                )}
-                <span className="relative grid gap-1">
-                  <h3 className={`font-display opsz-24 ${i === 0 ? "text-[clamp(2rem,3.4vw,2.75rem)]" : "text-lg lg:text-2xl"}`}>{pick(c.nameFr, c.nameAr)}</h3>
-                  <span className="text-brume text-[0.8125rem]">{t("home.products", { count: c.count })}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
+        <h2 id="h-cat" className="font-display opsz-40 text-[clamp(1.9rem,4.2vw,3.25rem)] leading-tight rtl:leading-[1.35]">{t("home.categoriesTitle")}</h2>
+        <ul className="mt-8 grid auto-rows-48 grid-cols-2 gap-3 sm:auto-rows-64 sm:gap-5 lg:auto-rows-60 lg:grid-cols-4">
+          {list.map((c, i) => {
+            const span = tileSpan(i, list.length);
+            return (
+              <li key={c.slug} className={span}>
+                <Link to={path(`/rayon/${c.slug}`)} className="group bg-nacre flex h-full flex-col no-underline">
+                  <span className="bg-poudre relative min-h-0 flex-1 overflow-hidden">
+                    <Picture
+                      preset={i === 0 ? "category-lead" : "category-tile"}
+                      src={c.imageUrl}
+                      alt=""
+                      sizes={i > 0 && span.includes("col-span") ? "(min-width: 1024px) 47vw, 92vw" : undefined}
+                      fill
+                      imgClassName="ease-expo transition-[scale] duration-640 group-hover:scale-[1.03]"
+                    />
+                  </span>
+                  <span className={`flex justify-between gap-x-3 px-3 py-2.5 sm:flex-row sm:items-baseline sm:px-4 sm:py-3 ${i === 0 ? "items-baseline" : "flex-col"}`}>
+                    <h3 className={`font-display opsz-24 group-hover:text-accent leading-tight transition-colors ${i === 0 ? "text-2xl sm:text-3xl" : "text-base sm:text-xl"}`}>{pick(c.nameFr, c.nameAr)}</h3>
+                    <span className="text-brume num text-[0.8125rem]">{t("listing.count", { count: c.count })}</span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </section>
   );
 }
 
-// ───────────── Brand marquee ─────────────
-function BrandStrip({ brands }: { brands: string[] }) {
-  const { t } = useLocale();
+// ───────────── Brand marquee: the houses' logos ─────────────
+function BrandStrip({ brands }: { brands: Route.ComponentProps["loaderData"]["home"]["brands"] }) {
+  const { t, path } = useLocale();
   // WCAG 2.2.2: a loop longer than 5 s gets a visible pause control (hover alone misses touch and keyboard).
   const [paused, setPaused] = useState(false);
-  const row = (hidden: boolean) =>
-    brands.map((b) => (
-      <span key={`${b}-${hidden}`} aria-hidden={hidden || undefined} className="font-display text-brume text-[clamp(1.4rem,3vw,2.1rem)] tracking-[0.08em] whitespace-nowrap uppercase [font-variation-settings:'opsz'_14]">
-        {b}
-      </span>
-    ));
+  // The second copy only fills the loop: hidden from keyboard and screen readers.
+  const row = (copy: boolean) => (
+    <ul aria-hidden={copy || undefined} className={`flex shrink-0 items-center gap-8 pe-8 sm:gap-14 sm:pe-14 ${copy ? "motion-reduce:hidden" : ""}`}>
+      {brands.map((b) => (
+        <li key={b.slug}>
+          <Link to={path(`/marques/${b.slug}`)} tabIndex={copy ? -1 : undefined} aria-label={b.name} className="block py-2 transition-opacity -outline-offset-2 hover:opacity-70">
+            <BrandLogo brand={b} sizes="(min-width: 640px) 144px, 112px" className="w-28 sm:w-36" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
   return (
-    <div aria-label={t("nav.brands")} className="border-ligne relative border-y">
-      <div className="overflow-hidden mask-[linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
-        <div className={`flex w-max animate-[marquee_38s_linear_infinite] gap-16 py-8 hover:[animation-play-state:paused] rtl:animate-[marquee-rtl_38s_linear_infinite] ${paused ? "[animation-play-state:paused]" : ""}`}>
+    <section aria-label={t("nav.brands")} className="border-ligne bg-creme isolate flex items-center gap-3 border-y pe-4 sm:pe-8">
+      {/* The mask isolates what is inside it, so the blend that melts the logos' white ground sits here. */}
+      <div className="no-scrollbar min-w-0 flex-1 overflow-hidden mix-blend-multiply mask-[linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)] motion-reduce:overflow-x-auto">
+        <div className={`flex w-max animate-[marquee_48s_linear_infinite] py-6 focus-within:[animation-play-state:paused] hover:[animation-play-state:paused] motion-reduce:animate-none rtl:animate-[marquee-rtl_48s_linear_infinite] motion-reduce:rtl:animate-none ${paused ? "[animation-play-state:paused]!" : ""}`}>
           {row(false)}
           {row(true)}
         </div>
@@ -308,11 +340,11 @@ function BrandStrip({ brands }: { brands: string[] }) {
         onClick={() => setPaused((p) => !p)}
         aria-pressed={paused}
         aria-label={t(paused ? "home.playBrands" : "home.pauseBrands")}
-        className="bg-creme/90 text-brume hover:text-prune border-ligne-forte absolute inset-e-4 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-xs border transition-colors motion-reduce:hidden sm:inset-e-8"
+        className="bg-creme text-brume hover:text-prune border-ligne-forte grid size-11 shrink-0 place-items-center rounded-xs border transition-colors motion-reduce:hidden"
       >
         <Icon name={paused ? "play" : "pause"} className="size-4" />
       </button>
-    </div>
+    </section>
   );
 }
 
@@ -326,7 +358,7 @@ function Visit() {
     <section aria-labelledby="h-visit" className="py-16 lg:py-28">
       <div className={`${WRAP} grid gap-12 lg:grid-cols-[6fr_5fr]`}>
         <div>
-          <h2 id="h-visit" className="font-display opsz-40 text-[clamp(1.9rem,4.2vw,3.25rem)] leading-tight">{t("home.visitTitle")}</h2>
+          <h2 id="h-visit" className="font-display opsz-40 text-[clamp(1.9rem,4.2vw,3.25rem)] leading-tight rtl:leading-[1.35]">{t("home.visitTitle")}</h2>
           <p className="text-brume mt-4 max-w-[46ch]">{t("home.visitBody")}</p>
           <p className="mt-5 flex items-start gap-3">
             <Icon name="pin" className="text-accent mt-1 size-5 shrink-0" />

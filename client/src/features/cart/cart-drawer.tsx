@@ -8,7 +8,7 @@ import { useQuote } from "./use-quote";
 
 /** Side drawer from the inline end (mirrors in RTL). Native <dialog>: focus trap + Escape for free. */
 export function CartDrawer() {
-  const { t, path, price } = useLocale();
+  const { t, locale, path, price } = useLocale();
   const cart = useCart();
   const { pathname } = useLocation();
   const ref = useRef<HTMLDialogElement>(null);
@@ -45,7 +45,7 @@ export function CartDrawer() {
       <div className="flex h-full flex-col">
         <header className="border-ligne flex items-center justify-between border-b px-5 py-4">
           <h2 className="opsz-24 font-display text-2xl">{t("cart.title")} <span className="num text-brume font-sans text-sm">({cart.count})</span></h2>
-          <button type="button" onClick={close} className="hover:bg-poudre grid size-10 place-items-center rounded-xs" aria-label={t("nav.close")}>
+          <button type="button" onClick={close} className="hover:bg-poudre -me-2.5 grid size-11 place-items-center rounded-xs" aria-label={t("nav.close")}>
             <Icon name="close" />
           </button>
         </header>
@@ -59,7 +59,7 @@ export function CartDrawer() {
             <div className="flex-1 overflow-y-auto px-5"><CartLines quote={quote} compact /></div>
             <footer className="border-ligne grid gap-3 border-t px-5 py-5">
               <div className="flex justify-between"><span>{t("cart.subtotal")}</span><span className="num font-semibold">{price(subtotal)}</span></div>
-              <p className="text-brume text-[0.8125rem]">{t("cart.delivery")} : {t("cart.deliveryLater")} · {t("cart.cod")}</p>
+              <p className="text-brume text-[0.8125rem]">{t("cart.delivery")}{locale === "ar" ? ": " : "\u00a0: "}{t("cart.deliveryLater")} · {t("cart.cod")}</p>
               <Link
                 to={path("/commande")}
                 aria-disabled={blocked || undefined}
@@ -68,7 +68,7 @@ export function CartDrawer() {
               >
                 {t("cart.checkout")}
               </Link>
-              <Link to={path("/panier")} className="text-brume hover:text-prune text-center text-sm">{t("cart.viewCart")}</Link>
+              <Link to={path("/panier")} className="text-brume hover:text-prune flex min-h-11 items-center justify-center text-sm">{t("cart.viewCart")}</Link>
             </footer>
           </>
         )}

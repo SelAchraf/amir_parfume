@@ -1,5 +1,6 @@
 import type { Tracked } from "~/types/store";
 import { useLocale } from "~/lib/use-locale";
+import { Picture } from "~/components/ui/picture";
 import { Icon } from "./icons";
 
 const FLOW = ["NOUVELLE", "CONFIRMEE", "PREPAREE", "EXPEDIEE", "LIVREE"] as const;
@@ -50,8 +51,9 @@ export function OrderSummary({ order }: { order: Tracked }) {
         <h2 id="h-items" className="font-display opsz-24 text-2xl">{t("track.items")}</h2>
         <ul className="divide-ligne mt-4 divide-y text-sm">
           {order.items.map((it, i) => (
-            <li key={i} className="flex justify-between gap-4 py-3">
-              <span><span className="num text-brume">{it.qty} × </span>{it.productNameSnapshot}<span className="text-brume block text-[0.8125rem]">{it.variantLabelSnapshot}</span></span>
+            <li key={i} className="flex gap-3 py-3">
+              <span className="stage block size-16 shrink-0 self-start rounded-xs"><Picture preset="product-thumb" src={it.image} alt="" sizes="64px" /></span>
+              <span className="min-w-0 flex-1"><span className="num text-brume">{it.qty} × </span>{it.productNameSnapshot}<span className="text-brume block text-[0.8125rem]">{it.variantLabelSnapshot}</span></span>
               <span className="num shrink-0">{price(it.lineTotalDa)}</span>
             </li>
           ))}

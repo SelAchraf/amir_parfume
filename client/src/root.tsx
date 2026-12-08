@@ -1,5 +1,4 @@
 import {
-  isRouteErrorResponse,
   Links,
   Meta,
   Outlet,
@@ -46,6 +45,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="theme-color" content="#f8f2ee" />
         <Meta />
         <Links />
+        {/* Arabic faces, only on Arabic pages: text and headings no longer reflow when they arrive. */}
+        {locale === "ar" &&
+          ["tajawal-regular", "amiri-bold"].map((f) => (
+            <link key={f} rel="preload" href={`/fonts/${f}.woff2`} as="font" type="font/woff2" crossOrigin="anonymous" />
+          ))}
       </head>
       <body>
         {children}
@@ -62,11 +66,9 @@ export default function App() {
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const ar = localeFromPath(useLocation().pathname) === "ar";
-  const status = isRouteErrorResponse(error) ? error.status : 500;
   return (
     <main className="mx-auto max-w-2xl px-4 py-24">
-      <p className="num text-brume text-sm">{status}</p>
-      <h1 className="mt-2 text-h2 opsz-40">{ar ? "حدث خطأ" : "Une erreur est survenue"}</h1>
+      <h1 className="text-h2 opsz-40">{ar ? "حدث خطأ" : "Une erreur est survenue"}</h1>
       <p className="text-brume mt-4">
         {ar ? "أعد المحاولة بعد قليل." : "Réessayez dans un instant."}
       </p>

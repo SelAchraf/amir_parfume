@@ -243,7 +243,7 @@
 - [ ] **Owner:** run `pnpm --filter server db:seed`, then look through « Notes olfactives » and « Marques »; swap any picture you dislike by changing its file in `seeds/image-sources.json` and running `images:fetch`
 - [ ] **Owner:** Yves Saint Laurent shows the « Saint Laurent Paris » house logo (the only free one); keep it or go back to the text tile
 - [ ] **Owner:** product photos — no freely licensed source exists; get the supplier's or brands' press files, or use the in-store guide (`IMAGE_PLAN.md`)
-- [ ] **Later (design decision):** show note pictures on product pages and logos on the storefront brands page
+- [x] **Later (design decision):** show note pictures on product pages and logos on the storefront brands page
 
 ## Product photos and logos from the brands' own websites (D-069) ✅ (awaiting owner review)
 - [x] `official` sources in `images:fetch` (brand-domain check, credits), tests
@@ -256,3 +256,19 @@
 - [x] Account + folder from the env (`CLOUDINARY_CLOUD_NAME`, `_API_KEY`, `_API_SECRET`, `_FOLDER`), used by uploads and seed; seed moves its own earlier pictures
 - [ ] **Owner:** fill the four `CLOUDINARY_*` lines in `server/.env` (see `.env.example`), run the seed and check the `amir_parfume` folder in the Cloudinary console; then delete the old `amir/seed` folder there if it exists
 - [ ] **Owner:** pictures you uploaded by hand under `amir/…` stay there; re-upload them in the admin if you want them under `amir_parfume`
+
+## Storefront pictures and polish (owner brief, 2026-12-08; D-072)
+- [x] **Step 1:** image presets, shared `<Picture>`, tests; cards, hero, gallery and cart lines moved to it
+- [ ] **Owner:** review step 1 on `pnpm dev` (home, `/parfums`, a product, the cart), also in « عربي »
+- [x] **Step 2:** product page gallery (swipe, thumbnails, RTL), cards, checkout, order summary, wishlist, search
+- [ ] **Owner:** review step 2 on a real phone: swipe the Sauvage photos, tap one, add to cart, open the checkout; also in « عربي »
+- [x] **Step 3:** brands (logos) and categories (tiles, listing header)
+- [ ] **Owner:** review step 3: home « Par rayon » and the logo strip, « Marques », a brand, a category; also in « عربي »
+- [ ] **Owner:** larger picture for the Bakhoor category (360 px wide, soft in its page header)
+- [x] **Step 4:** notes pyramid with pictures
+- [ ] **Owner:** review step 4: the pyramid on Khamrah, 9 PM and Fakhar Femme, on a phone and in « عربي »
+- [ ] **Owner:** note pictures that read poorly when small, to swap in « Notes olfactives »: tabac, notes marines, ambroxan, musc blanc, santal, cèdre
+- [x] **Step 5:** overall polish, JSON-LD images (done in step 3), full audit
+- [ ] **Owner:** review step 5 on a phone: menu, filters, empty cart, a search with no result, footer; also in « عربي »
+- [ ] **Owner:** read the new Arabic plurals and the « لم نجد أي عطر » message
+- [ ] **Owner:** larger photos for Sauvage (340 px) and Ana Abiyedh Rouge (188 px): they look soft on the product page

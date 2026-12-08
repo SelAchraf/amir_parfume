@@ -692,3 +692,53 @@
 - Removed `client/public/perfumes/` (5 placeholders) and the 6 old brand-site photos at the root of `catalog/products/`, with their sources in `image-sources.json` and their credits. Every other picture under `client/public` is used by the code, the seeds or the logo/favicon build.
 - Bakhoor Dirham has `images: []` until the owner adds a photo; the product card and page show the empty stage.
 - Demo seed on the local database: 22 product pictures, none under `/perfumes/`. `pnpm check`: green (client 69, server 350).
+
+## 2026-12-08 — Storefront pictures, step 1 of 5: presets and `<Picture>` (D-072)
+- Owner brief in five steps with a review after each. Direction (design-taste-frontend, within DESIGN.md): the real bottle leads, whole, on one light stage; no new look. Its new-page kit, dealt palettes and finish gate are not used.
+- **Before:** white photo rectangles on grey or coloured tiles (the blurred preview stayed visible), a boxed shadow behind the hero bottle, phones downloading 480 px files for 158 px cards. **After:** bottles stand on the stage; 320 px files for those cards at 2x. Captures in `docs/design/storefront-images/`.
+- Moved to `<Picture>`: product card (the second view fades in on hover instead of covering, and touch phones no longer download it), home hero, product gallery and thumbnails, cart lines. `StageImage` removed. Category tiles still use the raw files until step 3.
+- **Checks:** home, listing and product, FR + AR, at 360 / 768 / 1280: no broken image, no overflow, CLS 0 in French and at most 0.012 in Arabic (already there before; to look at in step 5). Cloudinary blocked: the flacon outline shows.
+- **Impeccable:** source scan 0 findings. Live scan of `/`, `/parfum/dior-sauvage`, `/ar/parfums`: `cream-palette` (D-051), `oversized-h1` (D-002) and `marquee` (brief §8), all owner choices.
+- **Performance:** initial JS really downloaded, gzip: home 161.2, listing 159.2, product 161.3 KB (budget 170; +1.5 KB in this step).
+- `pnpm check`: green (client 99, server 350).
+
+## 2026-12-08 — Storefront pictures, step 2 of 5: product page, cards, cart, orders (D-072)
+- **Product gallery** (`components/product/gallery.tsx`): scroll-snap track (swipe, mirrored in RTL), thumbnails beside the photo from 1024 px and under it below, full-screen view with close / previous / next and arrow keys. Alt text from `altFr` / `altAr`, else brand + name. Square stage on phones, so the name shows on the first screen. Hover zoom only on photos large enough for it, and only once the large file has loaded.
+- **Cards:** one link per card (the name, its hit area covers the card), 44 px heart, whole-card focus ring.
+- **Photos added** to the checkout summary, the confirmation and the tracking page. `POST /store/orders/track` items gain `image` (the product's first photo today, or null); test added.
+- **Found and fixed:** home size chips both reading « 100 ml » (EDT / EDP now named); « Ajouter au panier » on two lines at 360 px (the second WhatsApp button on the product page removed, the text link stays); Latin names in Times on Arabic pages; favourites flashing « vide » and the cart pushing the footer down on load (skeletons at the final size); squashed cash icon; long names cut in the cart; 36 px steppers now 44 px.
+- **Checks:** home, listing, product, search, cart, checkout, favourites at 360 / 768 / 1280, tracking at 360, FR + AR: no broken image, no overflow. Touch swipe tested in both directions (emulated Chrome, not a real phone). Layout shift: cart up to 0.32 before, 0 on load now; Arabic pages keep up to 0.019 from the font swap (step 5).
+- **Impeccable:** source scan 0 findings; live scan of 7 pages: only `cream-palette` (D-051).
+- **Performance:** initial JS gzip: / 161.3, /parfums 159.3, /parfum/dior-sauvage 162.4 KB (budget 170).
+- `pnpm check`: green (client 99, server 351).
+
+## 2026-12-08 — Storefront pictures, step 3 of 5: brands and categories (D-072)
+- **Brands:** `BrandLogo` (2:1 box, whole logo, white ground melted into the page, initial tile when missing) on « Marques », on each brand's listing header and beside the brand name on the product page. The home marquee shows the logos, each linking to its brand; it pauses on hover, keyboard focus and with its button, and becomes a swipeable row under reduced motion.
+- **Categories:** home tiles are full photos with the name on a nacre caption under them (readable on dark and light pictures alike): a tall lead tile and six equal ones on desktop, the lead then two per row on phones; other counts leave no blank cell. Category pages get a photo header (2:1, the LCP picture). New preset `category-lead` (1:1).
+- **API:** `GET /store/products/:slug` brand gains `logoUrl`; test added.
+- **SEO:** `Brand` JSON-LD with its logo and `ItemList` with product photos on unfiltered listings; the product's `brand` carries its logo; category pages share their own picture (`og:image`). Tests in `lib/seo.test.ts`.
+- **Checks:** home, category, product at 360 / 768 / 1280, « Marques » and a brand page at 360 / 1280, FR + AR: no broken image, no overflow, layout shift 0 to 0.003 except the Arabic font swap (up to 0.017, step 5).
+- **Impeccable:** source scan 0 findings; live scan of 5 pages: `cream-palette`, `marquee`, `oversized-h1`, all owner choices.
+- **Performance:** initial JS gzip: home 161.8, listing 159.9, product 162.7 KB (budget 170).
+- `pnpm check`: green (client 104, server 352).
+
+## 2026-12-08 — Storefront pictures, step 4 of 5: olfactory pyramid (D-072)
+- **Product page:** each note is a round picture with its name under it (FR / AR), in three ruled rows. Circles grow from head to base (56 / 64 / 72 px). Empty tiers are skipped; a missing or failed picture shows the note's initial. Before: names only.
+- **Phones:** three columns, four when a tier has four or more notes (three again below 360 px). Fixed on the way: a fourth note alone on a second row, « Pamplemousse » running into its neighbour, names out of line when one wraps. Known limit: in a four-column pyramid, « Pamplemousse » breaks over two lines at 360 px (no current product does this).
+- **API:** `GET /store/products/:slug` notes gain `imageUrl` only. New test; the D-056 test that kept the picture out of the shop now checks that the URL is there and `imagePublicId` is not.
+- **Checks:** product page at 360 / 768 / 1280 FR + AR and 320 FR: no broken image, no overflow, right widths served (56 to 168 px files). Layout shift 0 in FR; up to 0.017 in AR from the font swap (step 5).
+- **Impeccable:** source scan 0 findings; live scan: only `cream-palette` (D-051).
+- **Performance:** initial JS gzip: home 161.8, listing 159.9, product 162.9 KB (budget 170).
+- `pnpm check`: green (client 104, server 353).
+
+## 2026-12-08 — Storefront pictures, step 5 of 5: polish and full audit (D-073)
+- **Touch (before → after):** header buttons 40 → 44 px, language switch 35 → 45, breadcrumbs 18 → 44, home tabs 34 → 44, filter and sort 40 → 44, filter rows about 34 → 44, footer links 19 → 44. Left: cart line names (the 80 px picture beside them opens the same page).
+- **Layout:** cart summary no longer stretches on desktop; tracking, confirmation and CMS pages share the other pages' edge; menu and cart icons line up with the content; filter and sort fill the row on phones; footer lists sit side by side on phones; no overflow at 320 px.
+- **Typography:** footer headings and « Estimer la livraison » in the sans; CMS headings tighter; Arabic titles no longer run into the line below; no line starts with « : ».
+- **States:** `EmptyState` (cart, checkout, favourites, search); a search with no result no longer blames filters; filter groups show − / + instead of ×; text fields get a clearer focus; home tabs fade in (reduced motion respected).
+- **Rules:** the 404 / error number above the heading and the uppercase « Inspiré de » label on product pages are gone.
+- **Copy:** real plurals in French and Arabic (D-073).
+- **Checks:** home, listing, brands, product, cart, checkout, favourites, tracking at 360 and 1280, FR + AR: no broken image, no overflow, no console error. Layout shift on load: 0 at 360; under 0.002 at 1280. The cart at 1280 reads up to 0.016 when the script scrolls the page, 0 on load. Not exercised: placing an order.
+- **Impeccable:** source scan 0 findings; live scan of 10 pages: `cream-palette`, `marquee`, `oversized-h1`, all owner choices.
+- **Performance:** initial JS gzip: home 160.8, listing 160.2, product 162.3 KB (budget 170).
+- `pnpm check`: green (client 107, server 353).
