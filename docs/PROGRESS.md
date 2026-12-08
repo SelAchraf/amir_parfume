@@ -667,3 +667,10 @@
 - `seed-images.ts`: new `seedPublicName()` keeps the product folder in the Cloudinary id, so a new file never collides with an older one of the same name; test added.
 - Demo seed run against a local Postgres without Cloudinary: every product gets its new local picture.
 - `pnpm check`: green (client 69, server 350).
+
+## 2026-12-08 — Missing logos and product pictures (D-071)
+- Logos for Lattafa, Al Haramain, 4711 and French Avenue added to `image-sources.json` (`official.brands`, `officialSites`) and fetched with `images:fetch`; `brands.json` points at them.
+- Amber Oud huile: Parfumo picture of Al Haramain's « Amber » 12 ml oil; the credits test now accepts Parfumo files the same way as Fragrantica ones.
+- Not found: logos for Ard Al Zaafaran and Maison Alhambra, picture for Bakhoor Dirham (no reachable official site; Lattafa, Fragrantica pages and resellers are behind bot checks, not worked around).
+- `seeds.test.ts`: the « brand without a logo » example is now Ard Al Zaafaran.
+- `pnpm check`: green (client 69, server 350).

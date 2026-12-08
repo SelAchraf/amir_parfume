@@ -3,7 +3,8 @@
     "slug": "lattafa",
     "name": "Lattafa",
     "country": "Émirats arabes unis",
-    "sort": 1
+    "sort": 1,
+    "logo": "catalog/brands/lattafa.jpg"
   },
   {
     "slug": "ard-al-zaafaran",
@@ -36,7 +37,8 @@
     "slug": "al-haramain",
     "name": "Al Haramain",
     "country": "Émirats arabes unis",
-    "sort": 6
+    "sort": 6,
+    "logo": "catalog/brands/al-haramain.png"
   },
   {
     "slug": "maison-alhambra",
@@ -48,7 +50,8 @@
     "slug": "french-avenue",
     "name": "French Avenue",
     "country": "Émirats arabes unis",
-    "sort": 8
+    "sort": 8,
+    "logo": "catalog/brands/french-avenue.png"
   },
   {
     "slug": "dior",
@@ -82,6 +85,7 @@
     "slug": "4711",
     "name": "4711",
     "country": "Allemagne",
-    "sort": 23
+    "sort": 23,
+    "logo": "catalog/brands/4711.jpg"
   }
 ]
