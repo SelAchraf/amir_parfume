@@ -11,7 +11,8 @@
     "next": "Suivante",
     "showing": "Affichage de {{range}} sur {{total}}",
     "pageN": "Page {{page}}",
-    "results": "{{count}} résultat(s)",
+    "results": "{{count}} résultats",
+    "results_one": "{{count}} résultat",
     "pagination": "Pagination",
     "noChanges": "Aucune modification à enregistrer",
     "deleteConfirm": "Supprimer « {{name}} » ?",
@@ -20,7 +21,8 @@
     "slug": "Adresse",
     "slugHint": "Changer l’adresse redirige l’ancienne.",
     "products": "Produits",
-    "productsCount": "{{count}} produit(s)",
+    "productsCount": "{{count}} produits",
+    "productsCount_one": "{{count}} produit",
     "state": "État",
     "order": "Ordre",
     "displayOrder": "Ordre d’affichage",
@@ -67,9 +69,13 @@
       "confirm": "Abandonner",
       "keep": "Continuer la saisie"
     },
-    "errorsIn": "{{count}} erreur(s)",
+    "errorsIn": "{{count}} erreurs",
+    "errorsIn_one": "{{count}} erreur",
     "filled": "rempli",
-    "unsaved": "modifications non enregistrées"
+    "unsaved": "modifications non enregistrées",
+    "filters": "Filtres",
+    "choose": "Choisir…",
+    "retry": "Réessayer"
   },
   "enum": {
     "gender": {
@@ -214,7 +220,8 @@
     "legend": "Légende",
     "webValue": "Site : {{amount}}",
     "boutiqueValue": "Boutique : {{amount}}",
-    "sales": "{{count}} vente(s)",
+    "sales": "{{count}} ventes",
+    "sales_one": "{{count}} vente",
     "showFigures": "Voir les chiffres",
     "period": "Période",
     "salesCol": "Ventes",
@@ -222,7 +229,6 @@
     "million": "M"
   },
   "dashboard": {
-    "hello": "Bonjour {{name}}",
     "mineIn": "Vos ventes en boutique {{range}}.",
     "allIn": "Ventes encaissées {{range}}.",
     "byMonth": "Encaissé par mois",
@@ -238,7 +244,8 @@
     "now": {
       "toConfirm": "Commandes à confirmer",
       "pipeline": "Confirmé, pas encore livré",
-      "pipelineHint": "{{count}} commande(s) à encaisser, livraison comprise",
+      "pipelineHint": "{{count}} commandes à encaisser, livraison comprise",
+      "pipelineHint_one": "{{count}} commande à encaisser, livraison comprise",
       "low": "Contenances en stock bas",
       "drafts": "Brouillons à terminer"
     },
@@ -248,9 +255,11 @@
       "nothingBefore": "Rien sur la période précédente.",
       "vsBefore": "par rapport aux {{days}} jours précédents",
       "sales": "Ventes",
-      "units": "{{count}} article(s)",
+      "units": "{{count}} articles",
+      "units_one": "{{count}} article",
       "basket": "panier moyen",
-      "split": "Site / boutique"
+      "split": "Site / boutique",
+      "before": "Période précédente :"
     },
     "noSales": "Aucune vente encaissée sur cette période.",
     "product": "Produit",
@@ -283,8 +292,10 @@
   },
   "products": {
     "title": "Produits",
-    "count": "{{count}} produit(s)",
-    "countFiltered": "{{count}} produit(s) correspondant aux filtres",
+    "count": "{{count}} produits",
+    "count_one": "{{count}} produit",
+    "countFiltered": "{{count}} produits correspondent aux filtres",
+    "countFiltered_one": "{{count}} produit correspond aux filtres",
     "new": "Nouveau produit",
     "import": "Importer des produits",
     "searchPlaceholder": "Nom, marque, SKU ou code-barres",
@@ -301,11 +312,13 @@
     "sortCreated": "Créés récemment",
     "sortName": "Nom A → Z",
     "bulkRegion": "Actions groupées",
-    "selected": "{{count}} sélectionné(s)",
+    "selected": "{{count}} sélectionnés",
+    "selected_one": "{{count}} sélectionné",
     "action": "Action",
     "chooseAction": "Choisir une action…",
     "clearSelection": "Annuler la sélection",
-    "updated": "{{count}} produit(s) mis à jour.",
+    "updated": "{{count}} produits mis à jour.",
+    "updated_one": "{{count}} produit mis à jour.",
     "bulk": {
       "activate": "Mettre en ligne",
       "draft": "Repasser en brouillon",
@@ -394,10 +407,17 @@
     "manyChoices": "plusieurs choix",
     "sections": "Sections du produit",
     "inspiredByNotAllowed": "La catégorie « {{category}} » n’accepte pas « Inspiré de ». Effacez ce champ avant d’enregistrer.",
-    "inspiredByClear": "Effacer"
+    "inspiredByClear": "Effacer",
+    "brandMissing": "Choisissez une marque.",
+    "categoryMissing": "Choisissez une catégorie.",
+    "toComplete": "Il manque une information.",
+    "firstSize": "Première contenance",
+    "firstSizeHint": "Prix barré, alerte de stock et autres contenances : onglet « Contenances et prix ».",
+    "priceMissing": "Indiquez le prix."
   },
   "images": {
-    "added": "{{count}} image(s) ajoutée(s).",
+    "added": "{{count}} images ajoutées.",
+    "added_one": "{{count}} image ajoutée.",
     "deleteConfirm": "Supprimer cette image ?",
     "cover": "Couverture",
     "alt": "Texte alternatif",
@@ -429,7 +449,8 @@
     "deleteConfirm": "Supprimer la catégorie « {{name}} » ?",
     "editTitle": "Modifier « {{name}} »",
     "image": "Image de la catégorie",
-    "inUse": "Utilisée par {{count}} produit(s) : elle ne peut pas être supprimée. Masquez-la plutôt.",
+    "inUse": "Utilisée par {{count}} produits : elle ne peut pas être supprimée. Masquez-la plutôt.",
+    "inUse_one": "Utilisée par {{count}} produit : elle ne peut pas être supprimée. Masquez-la plutôt.",
     "allowsInspiredBy": "Accepte « Inspiré de »",
     "allowsInspiredByHint": "Ses produits peuvent citer le parfum original (Inspirés, Orientaux). Sinon le champ est masqué sur la fiche produit et refusé à l’enregistrement."
   },
@@ -451,7 +472,8 @@
     "descriptionFr": "Présentation (français)",
     "descriptionAr": "Présentation (arabe)",
     "logo": "Logo officiel",
-    "inUse": "Utilisée par {{count}} produit(s) : elle ne peut pas être supprimée. Masquez-la plutôt."
+    "inUse": "Utilisée par {{count}} produits : elle ne peut pas être supprimée. Masquez-la plutôt.",
+    "inUse_one": "Utilisée par {{count}} produit : elle ne peut pas être supprimée. Masquez-la plutôt."
   },
   "attributes": {
     "title": "Attributs",
@@ -476,14 +498,16 @@
     "filterableShort": "Filtre de la boutique",
     "valuesAfterSave": "Enregistrez l’attribut pour lui ajouter des valeurs.",
     "allValues": "Toutes les valeurs ({{count}})",
-    "inUse": "Utilisé par {{count}} produit(s) : retirez-le d’abord de ces produits.",
+    "inUse": "Utilisé par {{count}} produits : retirez-le d’abord de ces produits.",
+    "inUse_one": "Utilisé par {{count}} produit : retirez-le d’abord de ce produit.",
     "empty": "Aucun attribut",
     "emptyBody": "Créez par exemple « Famille olfactive », « Saison » ou « Sillage »."
   },
   "notes": {
     "title": "Notes olfactives",
     "description": "{{count}} notes dans la bibliothèque, utilisées pour les pyramides de tête, cœur et fond.",
-    "countFiltered": "{{count}} note(s) pour cette recherche.",
+    "countFiltered": "{{count}} notes pour cette recherche.",
+    "countFiltered_one": "{{count}} note pour cette recherche.",
     "addButton": "Ajouter",
     "added": "Note ajoutée.",
     "search": "Rechercher une note",
@@ -494,7 +518,8 @@
     "deleted": "Note supprimée.",
     "image": "Image",
     "note": "Note",
-    "inUse": "Utilisée par {{count}} produit(s) : retirez-la d’abord de ces pyramides.",
+    "inUse": "Utilisée par {{count}} produits : retirez-la d’abord de ces pyramides.",
+    "inUse_one": "Utilisée par {{count}} produit : retirez-la d’abord de sa pyramide.",
     "editTitle": "Modifier « {{name}} »",
     "removeImage": "Retirer l’image",
     "imageHint": "Visible seulement dans l’administration.",
@@ -724,7 +749,8 @@
   },
   "pages": {
     "title": "Pages",
-    "toReview": "{{count}} page(s) rédigée(s) automatiquement à relire avant publication.",
+    "toReview": "{{count}} pages rédigées automatiquement, à relire avant publication.",
+    "toReview_one": "{{count}} page rédigée automatiquement, à relire avant publication.",
     "intro": "Textes d’information du site, en français et en arabe.",
     "new": "Nouvelle page",
     "empty": "Aucune page",
@@ -734,16 +760,15 @@
   "delivery": {
     "title": "Frais de livraison",
     "leave": "Les frais modifiés et pas encore enregistrés seront perdus.",
-    "badDelay": "{{name}} : le délai minimum dépasse le maximum.",
-    "saved": "{{count}} wilaya(s) enregistrée(s).",
-    "bulkDone": "{{count}} wilaya(s) mises à jour.",
+    "saved": "{{count}} wilayas enregistrées.",
+    "saved_one": "{{count}} wilaya enregistrée.",
     "intro": "Tarifs affichés au client avant la commande et appliqués par le serveur. Les modifications sont visibles immédiatement sur le site.",
-    "saveCount": "Enregistrer {{count}} modification(s)",
+    "saveCount": "Enregistrer {{count}} modifications",
+    "saveCount_one": "Enregistrer {{count}} modification",
     "noChange": "Aucune modification",
     "filterPlaceholder": "Wilaya ou code",
     "filter": "Filtrer les wilayas",
     "bulk": "Modification groupée",
-    "selected": "{{count}} sélectionnée(s)",
     "field": "Champ",
     "f": {
       "homeFeeDa": "Tarif domicile",
@@ -770,7 +795,8 @@
     "homeFee": "Tarif domicile {{name}}",
     "deskFee": "Tarif stop-desk {{name}}",
     "minOf": "Délai minimum {{name}}",
-    "maxOf": "Délai maximum {{name}}"
+    "maxOf": "Délai maximum {{name}}",
+    "badDelayRow": "Le minimum dépasse le maximum."
   },
   "import": {
     "title": "Importer des produits",
@@ -879,7 +905,8 @@
       "edit": "Modifier les articles",
       "product": "Produit",
       "removed": "retiré du catalogue",
-      "available": "{{count}} disponible(s)",
+      "available": "{{count}} disponibles",
+      "available_one": "{{count}} disponible",
       "qtyOf": "Quantité {{name}}",
       "remove": "Retirer",
       "addPlaceholder": "Ajouter un article : nom, marque ou code-barres",
@@ -890,7 +917,8 @@
       "out": "Rupture",
       "hint": "Les articles déjà commandés gardent leur prix ; les ajouts prennent le prix actuel. Le stock réservé suit les quantités.",
       "save": "Enregistrer les articles",
-      "count": "{{count}} article(s)",
+      "count": "{{count}} articles",
+      "count_one": "{{count}} article",
       "editing": "Modification des articles",
       "emptyTitle": "Plus aucun article",
       "emptyBody": "Une commande garde au moins un article : l’enregistrement est bloqué. Ajoutez un article ci-dessous, ou annulez la commande depuis « Statut »."
@@ -906,7 +934,7 @@
       "done": "Commande passée en « {{status}} ».",
       "effectCancel": "Le stock réservé redevient disponible.",
       "effectShip": "Le stock réservé est déduit définitivement.",
-      "effectReturn": "Les articles reviennent en stock (produits scellés uniquement, D-010).",
+      "effectReturn": "Les articles reviennent en stock (produits scellés uniquement).",
       "notAllowed": "Votre rôle ne permet pas d’aller plus loin sur cette commande.",
       "closed": "Commande clôturée.",
       "note": "Note (facultatif)",
@@ -944,7 +972,7 @@
     "ship": {
       "saved": "Suivi enregistré.",
       "title": "Expédition",
-      "hint": "Saisie manuelle tant qu’aucun transporteur n’est relié (D-007). Le client voit ces informations sur la page Suivi.",
+      "hint": "Saisie manuelle tant qu’aucun transporteur n’est relié. Le client voit ces informations sur la page Suivi.",
       "carrier": "Transporteur",
       "carrierPlaceholder": "Ex. : Yalidine, ZR Express",
       "carrierPlaceholderShort": "Ex. : Yalidine",
@@ -974,10 +1002,14 @@
       "block": "Bloquer ce numéro",
       "blockAsk": "Bloquer ce numéro…",
       "firstOrder": "Premier achat avec ce numéro.",
-      "histOrders": "{{count}} autre(s) commande(s)",
-      "histDelivered": "{{count}} livrée(s)",
-      "histReturned": "{{count}} retournée(s)",
-      "histCancelled": "{{count}} annulée(s)"
+      "histOrders": "{{count}} autres commandes",
+      "histOrders_one": "{{count}} autre commande",
+      "histDelivered": "{{count}} livrées",
+      "histDelivered_one": "{{count}} livrée",
+      "histReturned": "{{count}} retournées",
+      "histReturned_one": "{{count}} retournée",
+      "histCancelled": "{{count}} annulées",
+      "histCancelled_one": "{{count}} annulée"
     },
     "timeline": {
       "title": "Historique",
@@ -1004,21 +1036,32 @@
       "failed": "Copie impossible. Sélectionnez le texte et copiez-le à la main."
     },
     "calls": {
-      "count": "{{count}} appel(s)",
+      "count": "{{count}} appels",
+      "count_one": "{{count}} appel",
       "last": "dernier : {{outcome}},",
       "none": "Aucun appel enregistré pour cette commande.",
       "result": "Résultat de l’appel",
       "past": "Appels déjà passés",
       "callback": "Rappel prévu :"
+    },
+    "next": {
+      "who": "Prochain appel :",
+      "left": "{{count}} commandes à appeler",
+      "left_one": "{{count}} commande à appeler",
+      "open": "Commande suivante",
+      "none": "Plus aucune commande à appeler pour le moment."
     }
   },
   "orders": {
     "title": "Commandes",
-    "count": "{{count}} commande(s)",
-    "countFiltered": "{{count}} commande(s) pour cette sélection",
+    "count": "{{count}} commandes",
+    "count_one": "{{count}} commande",
+    "countFiltered": "{{count}} commandes pour cette sélection",
+    "countFiltered_one": "{{count}} commande pour cette sélection",
     "exportMenu": {
       "button": "Exporter",
-      "count": "{{n}} commande(s) à exporter, avec les filtres affichés",
+      "count": "{{n}} commandes à exporter, avec les filtres affichés",
+      "count_one": "{{n}} commande à exporter, avec les filtres affichés",
       "truncated": "{{total}} commandes correspondent : seules les {{limit}} plus récentes seront exportées. Affinez les filtres (dates, statut, wilaya) pour tout exporter.",
       "xlsx": "Excel (.xlsx)",
       "xlsxHint": "Commandes, articles et résumé, prêts à trier, filtrer et totaliser",
@@ -1050,7 +1093,8 @@
       "status": "Statut"
     },
     "duplicate": "Doublon ?",
-    "calls": "{{count}} appel(s)",
+    "calls": "{{count}} appels",
+    "calls_one": "{{count}} appel",
     "inFlight": "Confirmées, pas encore livrées"
   },
   "pageEdit": {
@@ -1086,7 +1130,8 @@
     "today": "Ventes du jour",
     "flash": {
       "out": "Rupture : {{name}} (0 disponible).",
-      "only": "Plus que {{count}} {{name}} disponible(s).",
+      "only": "Plus que {{count}} {{name}} disponibles.",
+      "only_one": "Plus que {{count}} {{name}} disponible.",
       "added": "Ajouté : {{name}} · {{price}}",
       "many": "{{count}} articles pour « {{code}} » : choisissez.",
       "none": "Aucun article pour « {{code}} ». Vérifiez le code ou cherchez par nom."
@@ -1111,7 +1156,10 @@
     "plus": "Ajouter un {{name}}",
     "qty": "Quantité",
     "clear": "Vider le panier",
-    "units": "{{count}} article(s)",
+    "undoClear": "Annuler",
+    "cleared": "Panier vidé.",
+    "units": "{{count}} articles",
+    "units_one": "{{count}} article",
     "customerName": "Nom du client",
     "phone": "Téléphone",
     "phoneHint": "Utile pour un échange ou un retour.",
@@ -1164,7 +1212,12 @@
     "reasonHint": "Visible dans l’historique de la commande.",
     "reasonPlaceholder": "Ex. : a commandé ailleurs, prix trop élevé",
     "note": "Note d’appel (facultatif)",
-    "notePlaceholder": "Ex. : préfère être livré après 17 h"
+    "notePlaceholder": "Ex. : préfère être livré après 17 h",
+    "wrongNumberAsk": {
+      "title": "Faux numéro : annuler la commande ?",
+      "body": "Une commande annulée ne peut pas être rouverte. Ses articles redeviennent disponibles.",
+      "keep": "Garder la commande"
+    }
   },
   "richText": {
     "toolbar": "Mise en forme : {{label}}",
@@ -1267,14 +1320,14 @@
     },
     "pos": {
       "title": "Caisse",
-      "hint": "Largeur du papier de l’imprimante de tickets (D-011).",
+      "hint": "Largeur du papier de l’imprimante de tickets.",
       "width": "Largeur du ticket",
       "mm": "{{w}} mm"
     }
   },
   "stock": {
     "title": "Stock",
-    "summary": "{{units}} unité(s) en boutique · {{reserved}} réservée(s) par des commandes en cours",
+    "summary": "En boutique : {{units}} · réservé par des commandes en cours : {{reserved}}",
     "allMoves": "Tous les mouvements",
     "filter": "Filtre de stock",
     "tab": {
@@ -1319,7 +1372,8 @@
       "counted": "Quantité comptée",
       "removed": "Quantité retirée",
       "added": "Quantité ajoutée",
-      "belowReserved": "Impossible : {{count}} unité(s) sont réservées par des commandes en cours.",
+      "belowReserved": "Impossible : {{count}} unités sont réservées par des commandes en cours.",
+      "belowReserved_one": "Impossible : {{count}} unité est réservée par des commandes en cours.",
       "after": "Stock après :",
       "noteHint": "Ex. : n° de bon fournisseur, cause de la casse.",
       "threshold": "Seuil d’alerte",
@@ -1381,5 +1435,22 @@
     "deactivateBody": "La personne est déconnectée et ne peut plus se connecter.",
     "activateConfirm": "Activer le compte de {{name}} ?",
     "activateBody": "La personne pourra de nouveau se connecter."
+  },
+  "shortcuts": {
+    "title": "Raccourcis clavier",
+    "tip": "Raccourcis clavier (?)",
+    "mark": "?",
+    "pages": "Dans l’administration",
+    "notPos": "« / » et « ? » ne servent pas à la caisse : le scanner y utilise le clavier.",
+    "search": "Aller à la recherche de la page",
+    "open": "Afficher les raccourcis",
+    "sidebar": "Réduire ou agrandir le menu",
+    "escape": "Échap",
+    "close": "Fermer un panneau",
+    "scan": "Aller au champ de scan",
+    "results": "Choisir un résultat",
+    "checkout": "Encaisser",
+    "next": "Client suivant, après une vente",
+    "print": "Imprimer le ticket, après une vente"
   }
 }

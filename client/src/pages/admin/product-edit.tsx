@@ -5,7 +5,7 @@ import type { Route } from "./+types/product-edit";
 import { catalog, toApiError, type ApiError } from "~/services/admin";
 import type { Attribute, Note, NoteLayer, ProductDetail, ProductImage, ProductInput, VariantInput } from "~/types/admin";
 import { discountPercent } from "~/lib/format";
-import { Badge, Button, buttonClass, Check, Counter, ErrorNote, Field, Input, Num, PageHeader, Panel, Select, Textarea, cx, sectionPanelProps, SectionTabs, useConfirm, useLeaveGuard, useToast, type SectionTab } from "~/components/admin/ui";
+import { Badge, Button, buttonClass, Check, Counter, ErrorNote, Field, Input, Num, PageHeader, Panel, SaveBar, Select, Textarea, cx, sectionPanelProps, SectionTabs, useConfirm, useLeaveGuard, useToast, type SectionTab } from "~/components/admin/ui";
 import { CONCENTRATION_KEYS, GENDER_KEYS, LAYER_KEYS, PRODUCT_STATUS_KEYS, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import { BarcodeInput } from "~/components/admin/barcode-input";
 import { ImageManager } from "~/components/admin/image-manager";
@@ -39,6 +39,9 @@ function sectionOfError(path: string | null, message: string): Section | null {
   return null; // slug, status, SEO: the side column, always in view
 }
 
+/** A new product has its first size on the first tab too: its errors show there. */
+const ON_FIRST_TAB = /^(body\.)?variants\.0\.(concentration|size|sizeUnit|priceDa|stock|barcodes)/;
+
 /** Switching sections only changes `?section=`: no need to reload the product and the catalogue lists. */
 export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
   if (currentUrl.pathname === nextUrl.pathname && currentUrl.search !== nextUrl.search) {
@@ -56,10 +59,10 @@ const emptyVariant = (): VariantInput => ({
   concentration: "EDP", size: 100, sizeUnit: "ML", priceDa: 0, compareAtDa: null, stock: 0, lowStockThreshold: 2, isActive: true, barcodes: [],
 });
 
-function toInput(p: ProductDetail | null, firstCategory = "", firstBrand = ""): ProductInput {
+function toInput(p: ProductDetail | null): ProductInput {
   if (!p) {
     return {
-      nameFr: "", nameAr: null, gender: "MIXTE", status: "DRAFT", categoryId: firstCategory, brandId: firstBrand,
+      nameFr: "", nameAr: null, gender: "MIXTE", status: "DRAFT", categoryId: "", brandId: "", // chosen by hand: a preselected one would be saved by mistake
       descriptionFr: null, descriptionAr: null, inspiredByName: null, inspiredByProductId: null,
       isNew: true, isBestSeller: false, isFeatured: false, seoTitleFr: null, seoTitleAr: null, seoDescFr: null, seoDescAr: null,
       variants: [emptyVariant()], notes: { TOP: [], HEART: [], BASE: [] }, attributeValueIds: [],
@@ -99,13 +102,14 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
   const { t, fmt, pick } = useAdminI18n();
   const labels = useLabels();
 
-  const [initial] = useState(() => toInput(product, categories[0]?.id, brands[0]?.id));
+  const [initial] = useState(() => toInput(product));
   const [form, setForm] = useState<ProductInput>(initial);
   const [saved, setSaved] = useState(initial);
   const [images, setImages] = useState<ProductImage[]>(product?.images ?? []);
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const first = form.variants[0];
   const { dirty: formDirty } = useDirty(saved, form);
   // Photos added to a new product are only kept once it is saved (D-059): leaving would lose them.
   const dirty = formDirty || (!product && images.length > 0);
@@ -120,9 +124,10 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
     else q.set("section", next);
     setParams(q, { replace: true, preventScrollReset: true });
   };
+  const sectionOf = (path: string | null, message: string) => (!product && ON_FIRST_TAB.test(path ?? "") ? "informations" : sectionOfError(path, message));
   const errorsBySection = new Map<Section, number>();
   if (error) {
-    const found = error.details?.length ? error.details.map((d) => sectionOfError(d.path, d.message)) : [sectionOfError(null, error.message)];
+    const found = error.details?.length ? error.details.map((d) => sectionOf(d.path, d.message)) : [sectionOf(null, error.message)];
     for (const sec of found) if (sec) errorsBySection.set(sec, (errorsBySection.get(sec) ?? 0) + 1);
   }
   const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !busy && currentLocation.pathname !== nextLocation.pathname);
@@ -139,6 +144,17 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
 
   const save = async (e?: FormEvent) => {
     e?.preventDefault();
+    const missing = [
+      ...(form.brandId ? [] : [{ path: "brandId", message: t("productEdit.brandMissing") }]),
+      ...(form.categoryId ? [] : [{ path: "categoryId", message: t("productEdit.categoryMissing") }]),
+      ...(product || !first || first.priceDa > 0 ? [] : [{ path: "variants.0.priceDa", message: t("productEdit.priceMissing") }]),
+    ];
+    if (missing.length) {
+      setError({ status: 400, message: t("productEdit.toComplete"), details: missing });
+      goTo("informations");
+      requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-field="${missing[0]?.path}"]`)?.focus());
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -158,7 +174,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
       const e = toApiError(err);
       setError(e);
       // Show the first section that has a problem.
-      const first = SECTIONS.find((sec) => (e.details?.length ? e.details.some((d) => sectionOfError(d.path, d.message) === sec) : sectionOfError(null, e.message) === sec));
+      const first = SECTIONS.find((sec) => (e.details?.length ? e.details.some((d) => sectionOf(d.path, d.message) === sec) : sectionOf(null, e.message) === sec));
       if (first) goTo(first);
       window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     } finally {
@@ -185,7 +201,9 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
   const inspiredAllowed = category?.allowsInspiredBy ?? false;
   const hasInspired = Boolean(form.inspiredByName || form.inspiredByProductId);
   const clearInspired = () => setForm((f) => ({ ...f, inspiredByName: null, inspiredByProductId: null }));
-  const seoTitleFallback = `${form.nameFr} – ${brandName} | Amir Parfume`;
+  /** A choice left out on the last save, until it is made. */
+  const missingError = (k: "brandId" | "categoryId") => (form[k] ? undefined : error?.details?.find((d) => d.path === k)?.message);
+  const seoTitleFallback = form.nameFr.trim() ? `${form.nameFr}${brandName && ` – ${brandName}`} | Amir Parfume` : "";
   // « Rempli » only says that the section has its content, never a progress score.
   const tabs: SectionTab<Section>[] = [
     { id: "informations", label: t("productEdit.info"), done: !!(form.nameFr.trim() && form.nameAr?.trim() && form.descriptionFr?.trim() && form.descriptionAr?.trim()) },
@@ -195,9 +213,43 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
     { id: "photos", label: t("productEdit.photos"), done: images.length > 0 },
   ].map((x) => ({ ...x, errors: errorsBySection.get(x.id as Section) }) as SectionTab<Section>);
   const panel = (id: Section) => sectionPanelProps("product", id, section);
+  const priceError = (v: VariantInput, i: number) => (v.priceDa > 0 ? undefined : error?.details?.find((d) => d.path === `variants.${i}.priceDa`)?.message);
+  /** The fields of a size, shared by « Contenances et prix » and the first tab of a new product. */
+  const variantField = {
+    concentration: (v: VariantInput, i: number) => (
+      <Field label={t("productEdit.concentration")}>
+        {(id) => (
+          <Select id={id} value={v.concentration ?? ""} onChange={(e) => setVariant(i, { concentration: (e.target.value || null) as VariantInput["concentration"] })}>
+            {CONCENTRATION_KEYS.map((c) => <option key={c} value={c}>{labels.concentration(c)}</option>)}
+            <option value="">{t("productEdit.noConcentration")}</option>
+          </Select>
+        )}
+      </Field>
+    ),
+    size: (v: VariantInput, i: number) => (
+      <Field label={t("productEdit.size")} required>{(id) => <Input id={id} type="number" min={0} step="0.5" inputMode="decimal" className="num" value={v.size} onChange={(e) => setVariant(i, { size: Number(e.target.value) })} />}</Field>
+    ),
+    unit: (v: VariantInput, i: number) => (
+      <Field label={t("productEdit.unit")} required>
+        {(id) => <Select id={id} value={v.sizeUnit} onChange={(e) => setVariant(i, { sizeUnit: e.target.value as VariantInput["sizeUnit"] })}><option value="ML">{t("enum.unit.ML")}</option><option value="G">{t("enum.unit.G")}</option></Select>}
+      </Field>
+    ),
+    price: (v: VariantInput, i: number) => (
+      <Field label={t("productEdit.price")} required error={priceError(v, i)}>{(id, d) => <Input id={id} data-field={`variants.${i}.priceDa`} aria-describedby={d} aria-invalid={priceError(v, i) ? true : undefined} type="number" min={0} step={50} inputMode="numeric" className="num" value={v.priceDa || ""} onChange={(e) => setVariant(i, { priceDa: int(e.target.value) })} />}</Field>
+    ),
+    stock: (v: VariantInput, i: number) => (
+      <Field label={t("productEdit.initialStock")} hint={t("productEdit.initialStockHint")}>{(id) => <Input id={id} type="number" min={0} inputMode="numeric" className="num" value={v.stock || ""} onChange={(e) => setVariant(i, { stock: int(e.target.value) })} />}</Field>
+    ),
+    barcodes: (v: VariantInput, i: number) => (
+      <div className="grid content-start gap-1.5">
+        <span className="text-[13px] font-semibold">{t("productEdit.barcodes")}</span>
+        <BarcodeInput value={v.barcodes} onChange={(barcodes) => setVariant(i, { barcodes })} disabled={readOnly} label={t("productEdit.barcodesOf", { n: i + 1 })} />
+      </div>
+    ),
+  };
 
   return (
-    <form onSubmit={save} className="pb-24" noValidate>
+    <form onSubmit={save} noValidate>
       <Link to="/admin/produits" className={cx(buttonClass("ghost", "sm"), "-ms-2 mb-3 gap-1 px-2")}>
         <AdminIcon name="chevron-start" className="size-4 rtl:-scale-x-100" />
         {t("productEdit.back")}
@@ -242,11 +294,11 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
               <Field label={t("common.nameAr")} hint={t("productEdit.nameArHint")}>
                 {(id) => <Input id={id} dir="rtl" lang="ar" value={form.nameAr ?? ""} onChange={(e) => set("nameAr", str(e.target.value))} />}
               </Field>
-              <Field label={t("productEdit.brand")} required>
-                {(id) => <Select id={id} value={form.brandId} onChange={(e) => set("brandId", e.target.value)}>{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select>}
+              <Field label={t("productEdit.brand")} required error={missingError("brandId")}>
+                {(id, d) => <Select id={id} data-field="brandId" aria-describedby={d} aria-invalid={missingError("brandId") ? true : undefined} value={form.brandId} onChange={(e) => set("brandId", e.target.value)}>{!form.brandId && <option value="">{t("common.choose")}</option>}{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select>}
               </Field>
-              <Field label={t("productEdit.category")} required>
-                {(id) => <Select id={id} value={form.categoryId} onChange={(e) => set("categoryId", e.target.value)}>{categories.map((c) => <option key={c.id} value={c.id}>{pick(c.nameFr, c.nameAr)}</option>)}</Select>}
+              <Field label={t("productEdit.category")} required error={missingError("categoryId")}>
+                {(id, d) => <Select id={id} data-field="categoryId" aria-describedby={d} aria-invalid={missingError("categoryId") ? true : undefined} value={form.categoryId} onChange={(e) => set("categoryId", e.target.value)}>{!form.categoryId && <option value="">{t("common.choose")}</option>}{categories.map((c) => <option key={c.id} value={c.id}>{pick(c.nameFr, c.nameAr)}</option>)}</Select>}
               </Field>
               <Field label={t("productEdit.gender")} required>
                 {(id) => <Select id={id} value={form.gender} onChange={(e) => set("gender", e.target.value as ProductInput["gender"])}>{GENDER_KEYS.map((v) => <option key={v} value={v}>{labels.gender(v)}</option>)}</Select>}
@@ -271,6 +323,21 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
                     </div>
                   )}
                 </Field>
+              )}
+              {/* A new product: what it takes to sell it, on one tab (D-079). Same data as « Contenances et prix ». */}
+              {!product && first && (
+                <fieldset className="border-trait grid gap-3 border-y pt-2 pb-5 md:col-span-2">
+                  <legend className="pe-2 text-[13px] font-semibold">{t("productEdit.firstSize")}</legend>
+                  <div className="grid grid-cols-2 gap-3 lg:grid-cols-[1.4fr_.7fr_.7fr_1fr_1fr]">
+                    <div className="max-lg:col-span-2">{variantField.concentration(first, 0)}</div>
+                    {variantField.size(first, 0)}
+                    {variantField.unit(first, 0)}
+                    {variantField.price(first, 0)}
+                    {variantField.stock(first, 0)}
+                  </div>
+                  {variantField.barcodes(first, 0)}
+                  <p className="text-encre-2 text-xs">{t("productEdit.firstSizeHint")}</p>
+                </fieldset>
               )}
               <Field label={t("common.descriptionFr")} className="md:col-span-2">
                 {(id) => <Textarea id={id} rows={4} dir="ltr" lang="fr" value={form.descriptionFr ?? ""} onChange={(e) => set("descriptionFr", str(e.target.value))} />}
@@ -300,26 +367,17 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
                       {!v.isActive && t("productEdit.disabled")}
                     </legend>
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_.8fr_.7fr_1fr_1fr]">
-                      <Field label={t("productEdit.concentration")}>
-                        {(id) => (
-                          <Select id={id} value={v.concentration ?? ""} onChange={(e) => setVariant(i, { concentration: (e.target.value || null) as VariantInput["concentration"] })}>
-                            {CONCENTRATION_KEYS.map((c) => <option key={c} value={c}>{labels.concentration(c)}</option>)}
-                            <option value="">{t("productEdit.noConcentration")}</option>
-                          </Select>
-                        )}
-                      </Field>
-                      <Field label={t("productEdit.size")} required>{(id) => <Input id={id} type="number" min={0} step="0.5" inputMode="decimal" className="num" value={v.size} onChange={(e) => setVariant(i, { size: Number(e.target.value) })} />}</Field>
-                      <Field label={t("productEdit.unit")} required>
-                        {(id) => <Select id={id} value={v.sizeUnit} onChange={(e) => setVariant(i, { sizeUnit: e.target.value as VariantInput["sizeUnit"] })}><option value="ML">{t("enum.unit.ML")}</option><option value="G">{t("enum.unit.G")}</option></Select>}
-                      </Field>
-                      <Field label={t("productEdit.price")} required>{(id) => <Input id={id} type="number" min={0} step={50} inputMode="numeric" className="num" value={v.priceDa || ""} onChange={(e) => setVariant(i, { priceDa: int(e.target.value) })} />}</Field>
+                      {variantField.concentration(v, i)}
+                      {variantField.size(v, i)}
+                      {variantField.unit(v, i)}
+                      {variantField.price(v, i)}
                       <Field label={t("productEdit.compareAt")} hint={pct ? t("productEdit.badge", { pct }) : t("productEdit.optional")}>
                         {(id) => <Input id={id} type="number" min={0} step={50} inputMode="numeric" className="num" value={v.compareAtDa ?? ""} onChange={(e) => setVariant(i, { compareAtDa: e.target.value === "" ? null : int(e.target.value) })} />}
                       </Field>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_.7fr_2fr]">
                       {isNew ? (
-                        <Field label={t("productEdit.initialStock")} hint={t("productEdit.initialStockHint")}>{(id) => <Input id={id} type="number" min={0} inputMode="numeric" className="num" value={v.stock || ""} onChange={(e) => setVariant(i, { stock: int(e.target.value) })} />}</Field>
+                        variantField.stock(v, i)
                       ) : (
                         <div className="grid content-start gap-1.5">
                           <span className="text-[13px] font-semibold">{t("productEdit.stock")}</span>
@@ -327,10 +385,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
                         </div>
                       )}
                       <Field label={t("productEdit.lowAlert")}>{(id) => <Input id={id} type="number" min={0} inputMode="numeric" className="num" value={v.lowStockThreshold} onChange={(e) => setVariant(i, { lowStockThreshold: int(e.target.value) })} />}</Field>
-                      <div className="grid content-start gap-1.5">
-                        <span className="text-[13px] font-semibold">{t("productEdit.barcodes")}</span>
-                        <BarcodeInput value={v.barcodes} onChange={(barcodes) => setVariant(i, { barcodes })} disabled={readOnly} label={t("productEdit.barcodesOf", { n: i + 1 })} />
-                      </div>
+                      {variantField.barcodes(v, i)}
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <Check label={t("productEdit.onSale")} checked={v.isActive} onChange={(e) => setVariant(i, { isActive: e.target.checked })} />
@@ -414,13 +469,11 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
       </fieldset>
 
       {!readOnly && (
-        <div className="border-trait bg-nacre/95 fixed inset-x-0 bottom-0 z-20 border-t backdrop-blur lg:inset-s-59">
-          <div className="flex items-center justify-end gap-3 px-4 py-3 sm:px-8">
+        <SaveBar>
             <span className="text-encre-2 me-auto text-sm" aria-live="polite">{dirty ? t("productEdit.unsaved") : product ? t("productEdit.allSaved") : ""}</span>
             {dirty && product && <Button variant="ghost" onClick={() => setForm(saved)}>{t("productEdit.revert")}</Button>}
             <Button type="submit" variant="primary" busy={busy} pristine={!dirty}>{product ? t("common.save") : t("productEdit.create")}</Button>
-          </div>
-        </div>
+        </SaveBar>
       )}
     </form>
   );

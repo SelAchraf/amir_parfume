@@ -1,8 +1,8 @@
 import { Fragment, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import type { Route } from "./+types/activity";
 import { users } from "~/services/admin";
-import { Button, EmptyState, Input, PageHeader, Select, cx, Pager } from "~/components/admin/ui";
+import { Button, DateField, EmptyState, ListPanel, PageHeader, Select, cx, Pager, useListParams } from "~/components/admin/ui";
 import { ADMIN_PAGE_SIZE } from "~/components/admin/list-page";
 import { AUDIT_FAMILY_KEYS, adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import { STATUS_TONE } from "~/components/admin/labels";
@@ -96,21 +96,29 @@ function Diff({ diff }: { diff: unknown }) {
   );
 }
 
+/** What an order entry is about, in the line itself: its number and, for a status change, before → after. */
+function OrderGist({ entry: e }: { entry: AuditEntry }) {
+  const { t } = useAdminI18n();
+  const L = useLabels();
+  if (e.entity !== "Order" || !e.diff || typeof e.diff !== "object") return null;
+  const { number, status } = e.diff as { number?: unknown; status?: unknown };
+  const change = Array.isArray(status) && status.length === 2 && status.every((s) => typeof s === "string" && s in STATUS_TONE) ? (status as [OrderStatus, OrderStatus]) : null;
+  return (
+    <>
+      {typeof number === "string" && <> · <span className="num whitespace-nowrap" dir="ltr">{number}</span></>}
+      {change && <> · <span className="text-encre-2">{L.orderStatus(change[0])} <span aria-label={t("activity.becomes")}>{t("activity.arrow")}</span> {L.orderStatus(change[1])}</span></>}
+    </>
+  );
+}
+
 export default function Activity({ loaderData }: Route.ComponentProps) {
   const { log, staff } = loaderData;
-  const [params, setParams] = useSearchParams();
+  const { params, setParams, setParam, loading } = useListParams();
   const [open, setOpen] = useState<string | null>(null);
   const { t, fmt } = useAdminI18n();
   const labels = useLabels();
   /** No account left behind the entry: a background job, or an account deleted since. */
   const nobody = (action: string) => t(/^(auth|user)\./.test(action) ? "activity.deleted" : "activity.system");
-  const setParam = (k: string, v: string) => {
-    const next = new URLSearchParams(params);
-    if (v) next.set(k, v);
-    else next.delete(k);
-    if (k !== "page") next.delete("page");
-    setParams(next, { preventScrollReset: true });
-  };
   const filtered = FILTERS.some((k) => k !== "page" && params.get(k));
 
   return (
@@ -126,12 +134,12 @@ export default function Activity({ loaderData }: Route.ComponentProps) {
           <option value="">{t("activity.allFamilies")}</option>
           {AUDIT_FAMILY_KEYS.map((f) => <option key={f} value={f}>{t(`audit.families.${f.replace(/[.*]$/, "")}`)}</option>)}
         </Select>
-        <Input type="date" aria-label={t("common.from")} value={params.get("from") ?? ""} onChange={(e) => setParam("from", e.target.value)} className="num w-40" />
-        <Input type="date" aria-label={t("common.to")} value={params.get("to") ?? ""} onChange={(e) => setParam("to", e.target.value)} className="num w-40" />
+        <DateField className="max-sm:w-full" label={t("periods.from")} value={params.get("from") ?? ""} onChange={(e) => setParam("from", e.target.value)} />
+        <DateField className="max-sm:w-full" label={t("periods.to")} value={params.get("to") ?? ""} onChange={(e) => setParam("to", e.target.value)} />
         {filtered && <Button variant="ghost" onClick={() => setParams(new URLSearchParams(), { preventScrollReset: true })}>{t("activity.clear")}</Button>}
       </div>
 
-      <div className="border-trait bg-nacre rounded-xs border">
+      <ListPanel loading={loading}>
         {log.items.length === 0 ? (
           <EmptyState title={t(filtered ? "activity.emptyFiltered" : "activity.empty")} body={filtered ? t("activity.emptyFilteredBody") : undefined} />
         ) : (
@@ -140,15 +148,16 @@ export default function Activity({ loaderData }: Route.ComponentProps) {
               const to = targetLink(e);
               const expanded = open === e.id;
               return (
-                <li key={e.id} className="px-4 py-2.5">
+                <li key={e.id} className="px-4 py-0.5">
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <time dateTime={e.createdAt} className="text-encre-2 num w-36 shrink-0 text-xs">{fmt.dateTime(e.createdAt)}</time>
-                    <p className="min-w-0 flex-1">
+                    <time dateTime={e.createdAt} className="text-encre-2 num w-36 shrink-0 text-xs max-sm:-mb-1 max-sm:w-full max-sm:pt-2.5">{fmt.dateTime(e.createdAt)}</time>
+                    <p className="min-w-0 flex-1 py-2">
                       <strong>{e.user?.name ?? nobody(e.action)}</strong> {labels.auditAction(e.action)}
+                      <OrderGist entry={e} />
                       {to && (
                         <>
                           {" · "}
-                          <Link to={to} className="text-accent font-semibold">{t("activity.open")}</Link>
+                          <Link to={to} className="text-accent -my-2.5 inline-block py-2.5 font-semibold">{t("activity.open")}</Link>
                         </>
                       )}
                     </p>
@@ -156,13 +165,13 @@ export default function Activity({ loaderData }: Route.ComponentProps) {
                       type="button"
                       aria-expanded={expanded}
                       onClick={() => setOpen(expanded ? null : e.id)}
-                      className={cx("text-encre-2 hover:text-encre text-xs underline", !e.diff && "invisible")}
+                      className={cx("text-encre-2 hover:text-encre min-h-10 px-2 text-xs underline", !e.diff && "invisible")}
                     >
                       {t(expanded ? "activity.hideDetail" : "activity.detail")}
                     </button>
                   </div>
                   {expanded && (
-                    <div className="bg-papier mt-2 rounded-xs px-3 py-2.5 text-[13px] sm:ms-39">
+                    <div className="bg-papier mt-1 mb-2.5 rounded-xs px-3 py-2.5 text-[13px] sm:ms-39">
                       <Diff diff={e.diff} />
                     </div>
                   )}
@@ -171,7 +180,7 @@ export default function Activity({ loaderData }: Route.ComponentProps) {
             })}
           </ol>
         )}
-      </div>
+      </ListPanel>
 
       <Pager page={log.page} pages={log.pages} total={log.total} pageSize={log.pageSize} onPage={(p) => setParam("page", String(p))} />
     </div>

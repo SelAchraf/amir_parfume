@@ -141,6 +141,25 @@ export function Check({ label, className, ...rest }: ComponentProps<"input"> & {
   );
 }
 
+/** A bare checkbox in a table row: 16 px box, 40 px hit area. */
+export function RowCheck({ label, ...rest }: Omit<ComponentProps<"input">, "type" | "className"> & { label: string }) {
+  return (
+    <label className="inline-grid size-10 shrink-0 cursor-pointer place-items-center align-middle">
+      <input type="checkbox" {...rest} aria-label={label} className="accent-accent size-4" />
+    </label>
+  );
+}
+
+/** A date input with its label as an inline prefix (« Du », « Au »), as tall as the other controls (40 px). */
+export function DateField({ label, className, required, ...rest }: Omit<ComponentProps<"input">, "type"> & { label: string }) {
+  return (
+    <label className={cx("border-trait-fort bg-nacre hover:border-encre-2 focus-within:border-accent flex h-10 min-w-0 items-center gap-2 rounded-xs border ps-3 pe-2 text-sm focus-within:shadow-[0_0_0_1px_var(--color-accent)]", className)}>
+      <span className="text-encre-2 shrink-0 text-[13px] font-semibold">{label}{required && <RequiredMark />}</span>
+      <input type="date" required={required} {...rest} className="num w-full min-w-0 bg-transparent outline-none sm:w-30" />
+    </label>
+  );
+}
+
 /** On/off switch (`role="switch"`): accent track when on, the thumb travels to the inline end (mirrored in RTL). */
 export function Switch({ checked, onChange, label, hint }: { checked: boolean; onChange: (next: boolean) => void; label: string; hint?: ReactNode }) {
   const id = useId();
@@ -227,6 +246,15 @@ export function Panel({ title, description, children, className, actions }: { ti
       )}
       <div className="p-5">{children}</div>
     </section>
+  );
+}
+
+/** Save bar of a long form: stays at the bottom of the window while the form is in view, beside the menu or its rail. */
+export function SaveBar({ children }: { children: ReactNode }) {
+  return (
+    <div className="border-trait bg-nacre sticky bottom-0 z-20 -mx-4 mt-6 -mb-6 flex flex-wrap items-center justify-end gap-3 border-t px-4 py-3 sm:-mx-8 sm:-mb-8 sm:px-8">
+      {children}
+    </div>
   );
 }
 
@@ -340,6 +368,30 @@ export function Badge({ tone = "neutral", children }: { tone?: keyof typeof TONE
   return <span className={cx("inline-flex items-center rounded-xs border px-1.5 py-0.5 text-micro leading-tight font-semibold whitespace-nowrap", TONE_CLASS[tone])}>{children}</span>;
 }
 
+/** The box around a list or a table. While the same list loads with other filters it dims and says it is busy. */
+export function ListPanel({ loading = false, className, children }: { loading?: boolean; className?: string; children: ReactNode }) {
+  return (
+    <div aria-busy={loading || undefined} className={cx("border-trait bg-nacre relative overflow-x-auto rounded-xs border transition-opacity", loading && "opacity-60", className)}>
+      {children}
+    </div>
+  );
+}
+
+/** What a list loaded inside a sheet shows instead of its rows: loading, an error with « Réessayer », or nothing found. */
+export function LoadState({ loading, error, empty, onRetry }: { loading: boolean; error: string | null; empty?: string; onRetry: () => void }) {
+  const { t } = useAdminI18n();
+  if (loading) return <p role="status" className="text-encre-2 text-sm">{t("common.loading")}</p>;
+  if (error) {
+    return (
+      <ErrorNote>
+        <p>{error}</p>
+        <Button className="mt-3 h-11" onClick={onRetry}>{t("common.retry")}</Button>
+      </ErrorNote>
+    );
+  }
+  return empty ? <p className="text-encre-2 text-sm">{empty}</p> : null;
+}
+
 export function EmptyState({ title, body, action }: { title: string; body?: ReactNode; action?: ReactNode }) {
   return (
     <div className="grid justify-items-start gap-1.5 px-5 py-12">
@@ -398,6 +450,25 @@ export function ListSearch({ placeholder, className }: { placeholder: string; cl
     <Form role="search" className={cx("mb-3 max-w-sm", className)} onSubmit={search.onSubmit}>
       <ListSearchInput search={search} placeholder={placeholder} />
     </Form>
+  );
+}
+
+/**
+ * List filters. Phones: one « Filtres » button (with the number in use) opens them, so the list starts near the top.
+ * From 640 px the wrapper is `display: contents`: the filters lay out in the form around them.
+ */
+export function Filters({ active, children }: { active: number; children: ReactNode }) {
+  const { t } = useAdminI18n();
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button className="sm:hidden" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
+        {t("common.filters")}
+        {active > 0 && <Num className="text-accent">{active}</Num>}
+      </Button>
+      <div id={id} className={cx("contents", !open && "max-sm:hidden")}>{children}</div>
+    </>
   );
 }
 
@@ -521,7 +592,7 @@ function SheetPanel({ onClose, title, children, footer, dirty, busy }: SheetProp
         <div className="flex h-full flex-col">
           <header className="border-trait flex items-center justify-between gap-4 border-b px-6 py-4">
             <h2 id={titleId} className="text-lg font-bold">{title}</h2>
-            <Button variant="ghost" size="sm" disabled={busy} onClick={() => void requestClose()}>
+            <Button variant="ghost" className="h-11" disabled={busy} onClick={() => void requestClose()}>
               {t("common.close")}
             </Button>
           </header>

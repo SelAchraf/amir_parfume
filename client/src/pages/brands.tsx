@@ -6,7 +6,6 @@ import { translator } from "~/lib/i18n/translate";
 import { buildMeta, pageTitle } from "~/lib/seo";
 import { useLocale } from "~/lib/use-locale";
 import { BrandLogo } from "~/components/store/brand-logo";
-import { Icon } from "~/components/store/icons";
 
 export async function loader() {
   return { brands: (await store.brands()).items };
@@ -33,7 +32,6 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
                 <span className="font-display opsz-24 group-hover:text-accent block text-h3 sm:text-3xl leading-tight transition-colors">{b.name}</span>
                 <span className="text-brume num text-sm">{t("listing.count", { count: b.count })}</span>
               </span>
-              <Icon name="arrow" className="flip-rtl text-brume group-hover:text-accent size-4 shrink-0 transition-colors" />
             </Link>
           </li>
         ))}

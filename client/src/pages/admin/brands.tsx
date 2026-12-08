@@ -4,7 +4,7 @@ import type { Route } from "./+types/brands";
 import { catalog, toApiError } from "~/services/admin";
 import type { Brand } from "~/types/admin";
 import { imageUrl } from "~/lib/image";
-import { Badge, Button, Check, EmptyState, ErrorNote, Field, Input, ListSearch, ListStatus, PageHeader, Pager, Sheet, Textarea, cx, useListParams, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
+import { Badge, Button, Check, EmptyState, ListPanel, ErrorNote, Field, Input, ListSearch, ListStatus, PageHeader, Pager, Sheet, Textarea, cx, useListParams, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
 import { listQuery, pastLastPage } from "~/components/admin/list-page";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
@@ -108,7 +108,7 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
       />
       <ListSearch placeholder={t("brands.search")} />
       <ListStatus total={list.total} />
-      <div className={cx("border-trait bg-nacre relative overflow-x-auto rounded-xs border transition-opacity", loading && "opacity-60")}>
+      <ListPanel loading={loading}>
         {list.items.length === 0 ? (
           q ? (
             <EmptyState title={t("brands.noMatch", { q })} action={<Button onClick={() => setParams(new URLSearchParams())}>{t("common.clearSearch")}</Button>} />
@@ -146,7 +146,7 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
             </tbody>
           </table>
         )}
-      </div>
+      </ListPanel>
       <Pager page={list.page} pages={list.pages} total={list.total} pageSize={list.pageSize} onPage={(p) => setParam("page", String(p))} />
 
       <Sheet

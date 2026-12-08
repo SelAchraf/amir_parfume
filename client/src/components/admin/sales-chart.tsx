@@ -112,24 +112,24 @@ export function SalesChart({ points, showWeb }: { points: Point[]; showWeb: bool
         </div>
       </div>
       <details className="mt-4 text-sm">
-        <summary className="text-encre-2 hover:text-encre cursor-pointer text-[13px] font-semibold">{t("chart.showFigures")}</summary>
+        <summary className="text-encre-2 hover:text-encre cursor-pointer py-2.5 text-[13px] font-semibold">{t("chart.showFigures")}</summary>
         <div className="mt-2 max-h-72 overflow-auto">
           <table className="w-full text-[13px]">
             <thead className="text-encre-2 text-xs">
               <tr className="border-trait border-b">
-                <th scope="col" className="py-1.5 text-start font-semibold">{t("chart.period")}</th>
-                {showWeb && <th scope="col" className="py-1.5 text-end font-semibold">{t("chart.web")}</th>}
-                <th scope="col" className={cx(NUM_COL, "py-1.5 font-semibold")}>{t("chart.boutique")}</th>
-                <th scope="col" className={cx(NUM_COL, "py-1.5 font-semibold")}>{t("chart.salesCol")}</th>
+                <th scope="col" className="py-2.75 text-start font-semibold">{t("chart.period")}</th>
+                {showWeb && <th scope="col" className="py-2.75 text-end font-semibold">{t("chart.web")}</th>}
+                <th scope="col" className={cx(NUM_COL, "py-2.75 font-semibold")}>{t("chart.boutique")}</th>
+                <th scope="col" className={cx(NUM_COL, "py-2.75 font-semibold")}>{t("chart.salesCol")}</th>
               </tr>
             </thead>
             <tbody className="divide-trait divide-y">
               {points.map((p) => (
                 <tr key={p.key}>
-                  <th scope="row" className="py-1.5 text-start font-normal">{label(p.key)}</th>
-                  {showWeb && <td className="py-1.5 text-end"><Num>{fmt.money(p.webDa)}</Num></td>}
-                  <td className={cx(NUM_COL, "py-1.5")}><Num>{fmt.money(p.boutiqueDa)}</Num></td>
-                  <td className={cx(NUM_COL, "num py-1.5")}>{p.count}</td>
+                  <th scope="row" className="py-2.75 text-start font-normal">{label(p.key)}</th>
+                  {showWeb && <td className="py-2.75 text-end"><Num>{fmt.money(p.webDa)}</Num></td>}
+                  <td className={cx(NUM_COL, "py-2.75")}><Num>{fmt.money(p.boutiqueDa)}</Num></td>
+                  <td className={cx(NUM_COL, "num py-2.75")}>{p.count}</td>
                 </tr>
               ))}
             </tbody>

@@ -196,7 +196,7 @@
 - [x] Refused with `NODE_ENV=production`; tests in `prisma/seeds.test.ts`; `.env.example`, AGENTS.md, README
 - [ ] **Owner:** set `SEED_DEMO_PASSWORD` in `server/.env`, run `SEED_DEMO=true pnpm --filter server db:seed`, sign in as `demo.nadia` and `demo.yanis`, look at the dashboard, Commandes (the flagged duplicate, calls, history), Caisse sales, Stock history, Activité, the CSV export and a print page
 - [ ] **Owner:** decide for staging (api on `NODE_ENV=production`): keep the one-off `NODE_ENV=development` seed command (TEST_DEPLOYMENT.md), or ask for a separate staging switch
-- [ ] **Owner:** the brief asked for `amountReceivedDa` on counter sales; D-063 dropped that column, so it is not seeded. Say if cash received should come back
+- [x] **Owner:** the brief asked for `amountReceivedDa` on counter sales; D-063 dropped that column, so it is not seeded. Answered 2026-12-08: it does not come back
 
 ## Orders export: Excel workbook + CSV (D-066) ✅ (awaiting owner review)
 - [x] `GET /admin/orders/export.xlsx`: « Commandes », « Articles », « Résumé »; real dates and numbers, phone as text, frozen header, autofilter, SUBTOTAL totals; `lib/xlsx-writer.ts`, no new dependency
@@ -206,7 +206,7 @@
 - [x] « Exporter » menu (Excel / CSV / CSV par article), count, FR + AR, keyboard, 360 px and RTL checked
 - [x] Tests (export, filters, escaping, truncation, audit, role matrix); D-066, ARCHITECTURE, SECURITY
 - [ ] **Owner:** export from Commandes in Excel (Windows, French locale): check the « DA » format, the dates, filter a status and watch the total row follow
-- [ ] **Owner:** « Montant reçu » / « Monnaie rendue » were in the brief but D-063 removed that data; say if cash received should come back (needs a migration)
+- [x] **Owner:** « Montant reçu » / « Monnaie rendue » were in the brief but D-063 removed that data. Answered 2026-12-08: it does not come back
 
 ## Utilisateurs: all edits from « Modifier » (D-067) ✅ (awaiting owner review)
 - [x] Contacts and role as plain text in the list; one « Modifier » button per row
@@ -296,6 +296,15 @@
 - [ ] **Owner:** review on a phone, FR and AR: cards, Khamrah, cart, checkout, tracking, filters; read the new texts
 - [x] Five improvements built (D-077): lighter error view, shorter phone photo, checkout summary line, price filter after Genre, one link style
 - [ ] **Owner:** review those five on a phone (photo size, checkout line) and a computer (link hover)
+
+## Admin, POS and print slop audit (owner brief, 2026-12-08; D-078) ✅ (awaiting owner review)
+- [x] 39 findings fixed
+- [ ] **Owner:** at the counter, scan while the discount field is selected, and print a ticket on the 80 mm printer
+- [ ] **Owner:** read the new Arabic admin texts
+- [ ] **Owner:** in the admin, edit the texts the seed cannot change on this database: categories Niche and Designer, the FAQ décant answer (10 ml), « Aromatique » in Arabic (أروماتي)
+- [x] Five improvements built (D-079): next order to call, change due at the till (removed the same day), keyboard shortcuts panel, new product on one tab, shared loading and error states
+- [x] No cash received or change at the till: confirmed by the owner, permanent (D-063)
+- [ ] **Owner:** try a real round of calls with « Commande suivante », and create a product from the first tab
 
 ## Product page (owner request, 2026-12-08) ✅
 - [x] « Commander sur WhatsApp » removed for good; do not bring it back

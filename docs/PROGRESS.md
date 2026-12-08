@@ -817,3 +817,33 @@
 - One mark for shop and admin, `components/ui/required-mark.tsx`: red `*` after the label. Shop: checkout (name, phone, wilaya, commune, address for home delivery) and order tracking, with `aria-required`.
 - Admin `Field required` already drew it; added where missing: login, password change, two-step codes, callback time, role, attribute type, size, unit, status, slug (product, brand, category), latitude/longitude, dashboard dates, banner texts while the banner is on. A locked username no longer shows it.
 - No star on fields without a visible label (searches, opening hours, delivery table), preselected radios, or numbers where empty means 0.
+
+## 2026-12-08 — Slop audit of the admin, POS, print views and seeds (D-078)
+- 39 findings (4 high, 20 medium, 15 low), all fixed. Table: `docs/design/slop-audit-2026-12/FINDINGS-admin.md`. No change to permissions, API or server logic.
+- **Orders:** « Faux numéro » cancelled in one tap → asks first. Only the number opened an order → the whole row does; phone number is a call link. Two filled buttons on an order → one.
+- **Delivery fees:** Save only at the top of 69 rows → bar at the bottom once something changes. A wrong delay stopped the save halfway → checked before anything is sent.
+- **POS:** a scan could land in the discount or phone field → goes to the scan field. Arrow keys move through results. « Vider le panier » can be undone. Damaged saved cart blocked the page → opens normally. Targets 40 → 44 px; total and « Encaisser » always visible below 1024 px.
+- **Ticket:** PDF on Letter paper → one 80 mm page.
+- **Phones:** order and product filters behind « Filtres »; order status under the number.
+- **Small targets:** admin « Menu » button 32 → 44 px, footer « SMA Tech » link 35 → 44 px or more.
+- **Impeccable:** source scan 59 files, 0 findings (pattern matching only). Live scan, logged in, 16 pages: the cream ground, one 11 px badge and the import page's help column, all decided earlier. The CMS nested cards are gone.
+- **Production build:** 31 page states at 1440 and 360, FR + AR: no sideways overflow, no console error except the expected 401 on the login page. POS, `/marques` and confirmation targets ≥ 44 px on phones, and in their main area at 1440.
+- **Driven with writes blocked:** POS by keyboard and simulated scans, « Faux numéro » dialog, order row click, wrong delay, new product without brand. Order print and delivery note: one A4 page each.
+- **Storefront JS (gzip):** home 166.2, listing 166.6, product 167.7, Arabic product 168.0 KB; no admin code in storefront files.
+- **Seeds:** run twice on a scratch database (Cloudinary off, so nothing was uploaded), same row counts in every table; database dropped. The dev database was not reseeded.
+- **Not exercised:** a real scanner, the 80 mm printer, a real sale or logged call, a real phone.
+- `pnpm check`: green (client 120, server 354).
+
+## 2026-12-08 — Five admin improvements (D-079)
+- **Calls:** going back to the list after each call → « Commande suivante », already focused, so Enter opens the next order on its call panel.
+- **POS:** optional « Espèces reçues » with the change due, repeated after the sale. F9 no longer reaches the till while a sheet is open.
+- **Shortcuts:** « ? » panel and button, « / » for search (FR and Arabic keyboards).
+- **New product:** two tabs → one for a simple perfume. A missing price is now caught before sending.
+- **Errors:** a failed page replaced the whole admin → the menu stays, with « Réessayer ». Same button in « Ventes du jour » and the stock history.
+- **Checked** on the production build with writes blocked and fake answers for calls and sales: two calls then Enter, change due, short cash, sale body without the cash, both keys, missing fields, a failing server then retry. Screens seen in French and Arabic; the product form and the till also at 360.
+- **Not exercised:** a real call or sale, a real Arabic keyboard, the stock history's retry.
+- `pnpm check`: green (client 124, server 354).
+
+## 2026-12-08 — POS cash field removed (owner request)
+- « Espèces reçues » and « À rendre », added earlier today (D-079), are gone, with their texts and helper. Customers always pay the exact total (D-063). Permanent.
+- `pnpm check`: green (client 122, server 354).

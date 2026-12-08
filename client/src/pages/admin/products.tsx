@@ -3,7 +3,7 @@ import { Form, Link, useNavigate, useRevalidator } from "react-router";
 import type { Route } from "./+types/products";
 import { Trans } from "react-i18next";
 import { catalog, toApiError } from "~/services/admin";
-import { Badge, Button, EmptyState, Num, PageHeader, Select, useConfirm, useToast, cx, buttonClass, Pager, ListSearchInput, ListStatus, useListParams, useListSearch } from "~/components/admin/ui";
+import { Badge, Button, EmptyState, ListPanel, Filters, RowCheck, Num, PageHeader, Select, useConfirm, useToast, cx, buttonClass, Pager, ListSearchInput, ListStatus, useListParams, useListSearch } from "~/components/admin/ui";
 import { ADMIN_PAGE_SIZE } from "~/components/admin/list-page";
 import { ROW, RowActions, TD_NUM, TH_NUM } from "~/components/admin/catalog-table";
 import { GENDER_KEYS, PRODUCT_STATUS_KEYS, adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
@@ -106,6 +106,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
 
       <Form role="search" className="mb-4 grid gap-2 sm:grid-cols-[minmax(200px,1.5fr)_repeat(5,minmax(0,1fr))]" onSubmit={search.onSubmit}>
         <ListSearchInput search={search} placeholder={t("products.searchPlaceholder")} label={t("common.search")} />
+        <Filters active={["status", "categoryId", "brandId", "gender"].filter((k) => params.get(k)).length}>
         <Select aria-label={t("products.status")} value={params.get("status") ?? ""} onChange={(e) => setParam("status", e.target.value)}>
           <option value="">{t("products.allStatuses")}</option>
           {PRODUCT_STATUS_KEYS.map((v) => <option key={v} value={v}>{labels.productStatus(v)}</option>)}
@@ -127,6 +128,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
           <option value="created">{t("products.sortCreated")}</option>
           <option value="name">{t("products.sortName")}</option>
         </Select>
+        </Filters>
       </Form>
       <ListStatus total={list.total} />
 
@@ -142,7 +144,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
         </div>
       )}
 
-      <div className={cx("border-trait bg-nacre relative overflow-x-auto rounded-xs border transition-opacity", loading && "opacity-60")}>
+      <ListPanel loading={loading}>
         {list.items.length === 0 ? (
           <EmptyState
             title={t(filtered ? "products.emptyFiltered" : "products.empty")}
@@ -164,7 +166,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
           <table className="w-full min-w-215 text-sm">
             <thead className="border-trait text-encre-2 border-b text-start text-xs">
               <tr>
-                {writable && <th className="w-10 px-3 py-2.5"><input type="checkbox" className="accent-accent size-4" checked={allOnPage} onChange={toggleAll} aria-label={t("products.selectAll")} /></th>}
+                {writable && <th className="w-10 px-0.5"><RowCheck checked={allOnPage} onChange={toggleAll} label={t("products.selectAll")} /></th>}
                 <th className="px-3 py-2.5 text-start font-semibold">{t("products.product")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("products.category")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("products.sizes")}</th>
@@ -180,7 +182,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
                 const low = p.variants.some((v) => v.isActive && v.stock - v.reserved <= v.lowStockThreshold);
                 return (
                   <tr key={p.id} className={cx(ROW, selected.has(p.id) && "bg-accent-fond")}>
-                    {writable && <td className="px-3 py-2"><input type="checkbox" className="accent-accent size-4" checked={selected.has(p.id)} onChange={() => toggle(p.id)} aria-label={t("products.select", { name: pick(p.nameFr, p.nameAr) })} /></td>}
+                    {writable && <td className="px-0.5"><RowCheck checked={selected.has(p.id)} onChange={() => toggle(p.id)} label={t("products.select", { name: pick(p.nameFr, p.nameAr) })} /></td>}
                     <td className="px-3 py-2">
                       <span className="flex items-center gap-3">
                         <span className="bg-poudre size-11 shrink-0 overflow-hidden rounded-xs">
@@ -214,7 +216,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
             </tbody>
           </table>
         )}
-      </div>
+      </ListPanel>
 
       <Pager page={list.page} pages={list.pages} total={list.total} pageSize={list.pageSize} onPage={(p) => setParam("page", String(p))} />
     </div>

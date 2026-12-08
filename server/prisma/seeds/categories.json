@@ -23,8 +23,8 @@
     "slug": "designer",
     "nameFr": "Designer",
     "nameAr": "مصممون",
-    "descriptionFr": "Les grandes maisons de parfum internationales.",
-    "descriptionAr": "دور العطور العالمية الكبرى.",
+    "descriptionFr": "Dior, Yves Saint Laurent, Jean Paul Gaultier…",
+    "descriptionAr": "ديور، إيف سان لوران، جان بول غوتييه…",
     "sort": 3,
     "image": "catalog/categories/designer.jpg"
   },
@@ -32,8 +32,8 @@
     "slug": "niche",
     "nameFr": "Niche",
     "nameAr": "نيش",
-    "descriptionFr": "Créations confidentielles, tirages limités.",
-    "descriptionAr": "إبداعات نادرة وإصدارات محدودة.",
+    "descriptionFr": "Maisons de parfum indépendantes, comme Creed.",
+    "descriptionAr": "دور عطور مستقلة، مثل كريد.",
     "sort": 4,
     "image": "catalog/categories/niche.jpg"
   },

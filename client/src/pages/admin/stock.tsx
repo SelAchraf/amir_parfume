@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Form, Link, useRevalidator } from "react-router";
 import type { Route } from "./+types/stock";
 import { catalog, stock, toApiError } from "~/services/admin";
-import { Badge, Button, EmptyState, ErrorNote, Field, Input, Num, PageHeader, Select, Sheet, cx, useToast, SheetCancel, NUM_COL, tabBarClass, tabClass, Pager, ListSearchInput, ListStatus, useListParams, useListSearch } from "~/components/admin/ui";
+import { Badge, Button, EmptyState, ListPanel, LoadState, ErrorNote, Field, Input, Num, PageHeader, Select, Sheet, cx, useToast, SheetCancel, NUM_COL, tabBarClass, tabClass, Pager, ListSearchInput, ListStatus, useListParams, useListSearch } from "~/components/admin/ui";
 import { ADMIN_PAGE_SIZE } from "~/components/admin/list-page";
 import { adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import type { StockMovement, StockReason, StockRow } from "~/types/admin";
@@ -77,7 +77,7 @@ export default function Stock({ loaderData }: Route.ComponentProps) {
       </Form>
       <ListStatus total={list.total} />
 
-      <div className={cx("border-trait bg-nacre relative overflow-x-auto rounded-xs border transition-opacity", loading && "opacity-60")}>
+      <ListPanel loading={loading}>
         {list.items.length === 0 ? (
           <EmptyState
             title={t(filter === "all" && !params.get("q") ? "stock.empty" : "stock.emptyFiltered")}
@@ -126,7 +126,7 @@ export default function Stock({ loaderData }: Route.ComponentProps) {
             </tbody>
           </table>
         )}
-      </div>
+      </ListPanel>
 
       <Pager page={list.page} pages={list.pages} total={list.total} pageSize={list.pageSize} onPage={(p) => setParam("page", String(p))} />
 
@@ -239,7 +239,7 @@ function HistorySheet({ row, onClose }: { row: StockRow | null; onClose: () => v
     items: [], page: 0, pages: 1, loading: true, error: null, reason: "",
   });
   const load = async (page: number, reason = state.reason) => {
-    setState((s) => ({ ...s, loading: true, error: null, reason }));
+    setState((s) => ({ ...s, loading: true, error: null, reason, ...(page === 1 ? { items: [], page: 0 } : {}) }));
     try {
       const r = await stock.movements({ variantId: row?.id, reason: reason || undefined, page, pageSize: 40 });
       setState((s) => ({ ...s, items: page === 1 ? r.items : [...s.items, ...r.items], page: r.page, pages: r.pages, loading: false }));
@@ -265,8 +265,7 @@ function HistorySheet({ row, onClose }: { row: StockRow | null; onClose: () => v
           <option value="">{t("stock.moves.allReasons")}</option>
           {STOCK_REASON_KEYS.map((r) => <option key={r} value={r}>{labels.stockReason(r)}</option>)}
         </Select>
-        {state.error && <ErrorNote>{state.error}</ErrorNote>}
-        {!state.loading && state.items.length === 0 && !state.error && <p className="text-encre-2 text-sm">{t("stock.moves.none")}</p>}
+        {(state.error || state.items.length === 0) && <LoadState loading={state.loading} error={state.error} empty={t("stock.moves.none")} onRetry={() => void load(state.page + 1)} />}
         <ol className="divide-trait divide-y text-sm">
           {state.items.map((m) => {
             const onReserved = m.reason === "RESERVATION" || m.reason === "LIBERATION";
@@ -290,7 +289,7 @@ function HistorySheet({ row, onClose }: { row: StockRow | null; onClose: () => v
             );
           })}
         </ol>
-        {state.page < state.pages && <Button busy={state.loading} onClick={() => void load(state.page + 1)}>{t("stock.moves.more")}</Button>}
+        {state.items.length > 0 && !state.error && state.page < state.pages && <Button busy={state.loading} onClick={() => void load(state.page + 1)}>{t("stock.moves.more")}</Button>}
       </div>
     </Sheet>
   );

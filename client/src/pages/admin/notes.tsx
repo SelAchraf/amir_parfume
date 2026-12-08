@@ -4,7 +4,7 @@ import type { Route } from "./+types/notes";
 import { catalog, toApiError } from "~/services/admin";
 import type { Note } from "~/types/admin";
 import { imageUrl } from "~/lib/image";
-import { Button, EmptyState, ErrorNote, Field, Input, ListSearch, ListStatus, PageHeader, Pager, Sheet, cx, useListParams, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
+import { Button, EmptyState, ListPanel, ErrorNote, Field, Input, ListSearch, ListStatus, PageHeader, Pager, Sheet, cx, useListParams, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
 import { listQuery, pastLastPage } from "~/components/admin/list-page";
 import { ROW, RowActions, TABLE, TD_NUM, TH, TH_NUM, Thumb } from "~/components/admin/catalog-table";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
@@ -129,7 +129,7 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
       />
       <ListSearch placeholder={t("notes.search")} />
       <ListStatus total={list.total} />
-      <div className={cx("border-trait bg-nacre relative overflow-x-auto rounded-xs border transition-opacity", loading && "opacity-60")}>
+      <ListPanel loading={loading}>
         {list.items.length === 0 ? (
           q ? (
             <EmptyState title={t("notes.noMatch", { q })} action={<Button onClick={() => setParams(new URLSearchParams())}>{t("common.clearSearch")}</Button>} />
@@ -166,7 +166,7 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
             </tbody>
           </table>
         )}
-      </div>
+      </ListPanel>
       <Pager page={list.page} pages={list.pages} total={list.total} pageSize={list.pageSize} onPage={(p) => setParam("page", String(p))} />
 
       <Sheet

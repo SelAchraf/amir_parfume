@@ -149,7 +149,7 @@ The rose accent is kept for actions and selection; whole tables and cards are ne
 
 **Charts.** Site = `accent`, boutique = `cuivre`, separated by a 2 px gap in stacked bars, with a legend and the figures table (« Voir les chiffres ») so colour is never the only cue.
 
-**POS.** Same palette, high contrast and large targets: a 56 px scan field with a 2 px ink border (accent on focus), 48 px result rows, 40 px quantity steppers, 40 px cash suggestions, a 56 px « Encaisser » button and a 36 px total in ink.
+**POS.** Same palette, high contrast and large targets: a 56 px scan field with a 2 px ink border (accent on focus), 48 px result rows, a 56 px « Encaisser » button and a 36 px total in ink. Every other POS target is at least 44 px. Below 1024 px the total and « Encaisser » sit in a bar fixed to the bottom. Keyboard hints are hidden on touch screens (D-078).
 
 **Print views** (`order-print.tsx`, `pos-ticket.tsx`, `receipt.tsx`) stay black on white with their own literal values: they are printed on paper and on thermal receipt printers. **The 2FA QR code** stays black modules on a white quiet zone so phones can scan it.
 

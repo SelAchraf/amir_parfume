@@ -1,10 +1,10 @@
 import { Fragment } from "react";
-import { Form, Link, useLocation } from "react-router";
+import { Form, Link, useLocation, useNavigate } from "react-router";
 import type { Route } from "./+types/orders";
 import { delivery, orders, ORDER_EXPORT_LIMIT } from "~/services/admin";
 import { ExportMenu } from "~/components/admin/export-menu";
 import { formatAlgerianMobile } from "~/lib/phone";
-import { Badge, Button, EmptyState, Input, Num, PageHeader, Select, cx, tabBarClass, tabClass, useActiveInView, NUM_COL, Pager, ListSearchInput, ListStatus, useListParams, useListSearch } from "~/components/admin/ui";
+import { Badge, Button, DateField, EmptyState, ListPanel, Filters, Num, PageHeader, Select, cx, tabBarClass, tabClass, useActiveInView, NUM_COL, Pager, ListSearchInput, ListStatus, useListParams, useListSearch } from "~/components/admin/ui";
 import { ADMIN_PAGE_SIZE } from "~/components/admin/list-page";
 import { IN_FLIGHT, STATUS_TONE } from "~/components/admin/labels";
 import { adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
@@ -23,6 +23,9 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   return { list, wilayas, params };
 }
 
+/** Filters behind « Filtres » on a phone. */
+const MORE = ["source", "wilayaCode", "flagged", "from", "to"] as const;
+
 const TABS: (OrderStatus | "")[] = ["", "NOUVELLE", "CONFIRMEE", "PREPAREE", "EXPEDIEE", "LIVREE", "RETOURNEE", "ANNULEE"];
 
 export default function Orders({ loaderData }: Route.ComponentProps) {
@@ -30,6 +33,7 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
   const { params, setParams, setParam, loading } = useListParams();
   const listSearch = useListSearch();
   const { search } = useLocation();
+  const navigate = useNavigate();
   const can = useCan();
   const { t, fmt, pick } = useAdminI18n();
   const labels = useLabels();
@@ -98,29 +102,35 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
 
       <Form
         role="search"
-        className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(240px,2fr)_repeat(3,minmax(0,1fr))_auto_auto]"
+        className="mb-4 flex flex-wrap gap-2 max-sm:flex-col"
         onSubmit={listSearch.onSubmit}
       >
-        <ListSearchInput search={listSearch} placeholder={t("orders.searchPlaceholder")} label={t("orders.searchLabel")} />
-        <Select aria-label={t("orders.source")} value={params.get("source") ?? ""} onChange={(e) => setParam("source", e.target.value)}>
+        <div className="sm:min-w-64 sm:flex-1">
+          <ListSearchInput search={listSearch} placeholder={t("orders.searchPlaceholder")} label={t("orders.searchLabel")} />
+        </div>
+        <Filters active={MORE.filter((k) => params.get(k)).length}>
+        <Select className="sm:w-40" aria-label={t("orders.source")} value={params.get("source") ?? ""} onChange={(e) => setParam("source", e.target.value)}>
           <option value="">{t("orders.allSources")}</option>
           <option value="WEB">{labels.source("WEB")}</option>
           <option value="BOUTIQUE">{labels.source("BOUTIQUE")}</option>
         </Select>
-        <Select aria-label={t("orders.wilaya")} value={params.get("wilayaCode") ?? ""} onChange={(e) => setParam("wilayaCode", e.target.value)}>
+        <Select className="sm:w-40" aria-label={t("orders.wilaya")} value={params.get("wilayaCode") ?? ""} onChange={(e) => setParam("wilayaCode", e.target.value)}>
           <option value="">{t("orders.allWilayas")}</option>
           {wilayas.map((w) => <option key={w.code} value={w.code}>{w.code} · {pick(w.nameFr, w.nameAr)}</option>)}
         </Select>
-        <label className="text-encre-2 flex items-center gap-2 text-sm">
+        <label className="text-encre-2 flex min-h-10 items-center gap-2 text-sm">
           <input type="checkbox" className="accent-accent size-4" checked={params.get("flagged") === "true"} onChange={(e) => setParam("flagged", e.target.checked ? "true" : "")} />
           {t("orders.duplicates")}
         </label>
-        <Input type="date" aria-label={t("common.from")} value={params.get("from") ?? ""} onChange={(e) => setParam("from", e.target.value)} className="lg:w-38" />
-        <Input type="date" aria-label={t("common.to")} value={params.get("to") ?? ""} onChange={(e) => setParam("to", e.target.value)} className="lg:w-38" />
+        <div className="flex gap-2 max-sm:flex-col">
+          <DateField label={t("periods.from")} value={params.get("from") ?? ""} onChange={(e) => setParam("from", e.target.value)} />
+          <DateField label={t("periods.to")} value={params.get("to") ?? ""} onChange={(e) => setParam("to", e.target.value)} />
+        </div>
+        </Filters>
       </Form>
       <ListStatus total={list.total} />
 
-      <div className={cx("border-trait bg-nacre overflow-x-auto rounded-xs border transition-opacity", loading && "opacity-60")}>
+      <ListPanel loading={loading}>
         {list.items.length === 0 ? (
           <EmptyState
             title={t(filtered || status ? "orders.emptyFiltered" : "orders.empty")}
@@ -128,29 +138,53 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
             action={(filtered || status) && <Button onClick={() => setParams(new URLSearchParams())}>{t("common.showAll")}</Button>}
           />
         ) : (
-          <table className="w-full min-w-215 text-sm">
+          <table className="w-full min-w-160 text-sm sm:min-w-215">
             <thead className="border-trait text-encre-2 border-b text-xs">
               <tr>
-                <th className="px-3 py-2.5 text-start font-semibold">{t("orders.col.order")}</th>
+                <th className="px-3 py-2.5 text-start font-semibold max-sm:w-46">{t("orders.col.order")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("orders.col.customer")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("orders.col.delivery")}</th>
                 <th className={cx(NUM_COL, "px-3 py-2.5 font-semibold")}>{t("orders.col.items")}</th>
                 <th className={cx(NUM_COL, "px-3 py-2.5 font-semibold")}>{t("orders.col.total")}</th>
-                <th className="px-3 py-2.5 text-start font-semibold">{t("orders.col.status")}</th>
+                <th className="px-3 py-2.5 text-start font-semibold max-sm:hidden">{t("orders.col.status")}</th>
               </tr>
             </thead>
             <tbody className="divide-trait divide-y">
-              {list.items.map((o) => (
-                <tr key={o.id} className="hover:bg-papier">
+              {list.items.map((o) => {
+                const href = `/admin/commandes/${o.id}`;
+                const state = (
+                  <span className="inline-flex flex-wrap items-center gap-1">
+                    <Badge tone={STATUS_TONE[o.status]}>{labels.orderStatus(o.status)}</Badge>
+                    {o.isFlaggedDuplicate && <Badge tone="danger">{t("orders.duplicate")}</Badge>}
+                    {o.nextCallAt && <CallbackBadge at={o.nextCallAt} />}
+                    {o.status === "NOUVELLE" && o.calls > 0 && <span className="num text-encre-2 text-xs">{t("orders.calls", { count: o.calls })}</span>}
+                  </span>
+                );
+                return (
+                // The number is the link (keyboard, new tab); a click anywhere else on the row opens the order too,
+                // unless it ends a text selection or lands on the phone link.
+                <tr
+                  key={o.id}
+                  className="hover:bg-papier cursor-pointer"
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement).closest("a") || window.getSelection()?.toString()) return;
+                    void navigate(href, { state: { ordersSearch: search } });
+                  }}
+                >
                   <td className="px-3 py-2.5">
-                    <Link to={`/admin/commandes/${o.id}`} state={{ ordersSearch: search }} className="num font-semibold no-underline hover:underline">{o.number}</Link>
+                    <Link to={href} state={{ ordersSearch: search }} className="num font-semibold whitespace-nowrap no-underline hover:underline">{o.number}</Link>
                     <span className="text-encre-2 block text-xs">
                       <span className="num">{fmt.short(o.createdAt)}</span> · {labels.source(o.source)}
                     </span>
+                    <span className="mt-1.5 block sm:hidden [&_span]:whitespace-normal">{state}</span>
                   </td>
                   <td className="px-3 py-2.5">
                     <span className="font-medium">{o.customerName}</span>
-                    <span className="num text-encre-2 block text-xs" dir="ltr">{formatAlgerianMobile(o.phone)}</span>
+                    {o.phone && (
+                      <span className="block text-xs">
+                        <a href={`tel:${o.phone}`} dir="ltr" className="num text-encre-2 hover:text-encre inline-block no-underline hover:underline whitespace-nowrap max-sm:py-2.5 max-sm:text-sm">{formatAlgerianMobile(o.phone)}</a>
+                      </span>
+                    )}
                   </td>
                   <td className="text-encre-2 px-3 py-2.5">
                     {o.wilaya ? <><span className="num">{o.wilaya.code}</span> {pick(o.wilaya.nameFr, o.wilaya.nameAr)}</> : "—"}
@@ -158,20 +192,14 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
                   </td>
                   <td className={cx(NUM_COL, "num px-3 py-2.5")}>{o.itemCount}</td>
                   <td className={cx(NUM_COL, "px-3 py-2.5 font-semibold")}><Num>{fmt.money(o.totalDa)}</Num></td>
-                  <td className="px-3 py-2.5">
-                    <span className="inline-flex flex-wrap items-center gap-1">
-                      <Badge tone={STATUS_TONE[o.status]}>{labels.orderStatus(o.status)}</Badge>
-                      {o.isFlaggedDuplicate && <Badge tone="danger">{t("orders.duplicate")}</Badge>}
-                      {o.nextCallAt && <CallbackBadge at={o.nextCallAt} />}
-                      {o.status === "NOUVELLE" && o.calls > 0 && <span className="num text-encre-2 text-xs">{t("orders.calls", { count: o.calls })}</span>}
-                    </span>
-                  </td>
+                  <td className="px-3 py-2.5 max-sm:hidden">{state}</td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         )}
-      </div>
+      </ListPanel>
 
       <Pager page={list.page} pages={list.pages} total={list.total} pageSize={list.pageSize} onPage={(p) => setParam("page", String(p))} />
     </div>

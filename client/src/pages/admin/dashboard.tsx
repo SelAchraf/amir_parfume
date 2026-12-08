@@ -3,15 +3,13 @@ import { Form, Link, useNavigation } from "react-router";
 import { Trans } from "react-i18next";
 import type { Route } from "./+types/dashboard";
 import { catalog, dashboard, orders } from "~/services/admin";
-import { RequiredMark } from "~/components/ui/required-mark";
-import { Button, Num, PageHeader, Panel, cx, NUM_COL } from "~/components/admin/ui";
+import { Button, DateField, Num, PageHeader, Panel, cx, NUM_COL } from "~/components/admin/ui";
 import { AdminIcon } from "~/components/admin/icons";
 import { IN_FLIGHT } from "~/components/admin/labels";
 import { useAdminI18n, useLabels } from "~/components/admin/i18n";
 import { PRESETS, presetOf, presetRange, rangeParts } from "~/components/admin/periods";
 import { SERIES, SalesChart } from "~/components/admin/sales-chart";
 import type { DashboardStats, OrderStatus } from "~/types/admin";
-import { useMe } from "./layout";
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -43,7 +41,6 @@ function useRangeLabel() {
 }
 
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
-  const me = useMe();
   const { t } = useAdminI18n();
   const rangeLabel = useRangeLabel();
   const { stats, toConfirm, drafts, low } = loaderData;
@@ -54,7 +51,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      <PageHeader title={t("dashboard.hello", { name: me.name })} description={t(mine ? "dashboard.mineIn" : "dashboard.allIn", { range: rangeLabel(stats.period) })} />
+      <PageHeader title={t("shell.nav.dashboard")} description={t(mine ? "dashboard.mineIn" : "dashboard.allIn", { range: rangeLabel(stats.period) })} />
 
       <Now toConfirm={toConfirm} pipeline={stats.pipeline} drafts={drafts} lowCount={lowRows.length} mine={mine} />
 
@@ -69,14 +66,21 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
         <SalesChart points={stats.series} showWeb={!mine} />
       </Panel>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
         <Panel title={t("dashboard.top")} description={t("dashboard.topHint")}>
           <TopProducts items={stats.topProducts} />
         </Panel>
         {stats.web && (
+          <div className="grid content-start gap-6">
           <Panel title={t("dashboard.web")} description={t("dashboard.webHint")}>
             <WebFunnel web={stats.web} period={stats.period} />
           </Panel>
+          {stats.sellers && (
+            <Panel title={t("dashboard.sellers")}>
+              <Sellers rows={stats.sellers} />
+            </Panel>
+          )}
+          </div>
         )}
         {mine && <LowStock rows={lowRows} />}
       </div>
@@ -85,17 +89,6 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
         <Panel title={t("dashboard.wilayas")} description={t("dashboard.wilayasHint")}>
           <Wilayas rows={stats.web.wilayas} />
         </Panel>
-      )}
-
-      {!mine && (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          {stats.sellers && (
-            <Panel title={t("dashboard.sellers")}>
-              <Sellers rows={stats.sellers} />
-            </Panel>
-          )}
-          <LowStock rows={lowRows} />
-        </div>
       )}
     </div>
   );
@@ -142,9 +135,6 @@ function Now({ toConfirm, pipeline, drafts, lowCount, mine }: { toConfirm: numbe
 // ─────────── Period ───────────
 
 const SEGMENT = "flex h-[34px] items-center rounded-[1px] px-3 text-[13px] font-semibold no-underline transition-colors";
-/** A date input with its label as an inline prefix, as tall as the segmented control (40 px). */
-const DATE_FIELD =
-  "border-trait-fort bg-nacre hover:border-encre-2 focus-within:border-accent flex h-10 min-w-0 items-center gap-2 rounded-xs border ps-3 pe-2 text-sm focus-within:shadow-[0_0_0_1px_var(--color-accent)]";
 
 function PeriodPicker({ period }: { period: DashboardStats["period"] }) {
   const { t } = useAdminI18n();
@@ -183,14 +173,8 @@ function PeriodPicker({ period }: { period: DashboardStats["period"] }) {
       </nav>
       {custom && (
         <Form id="period-dates" method="get" preventScrollReset className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
-          <label className={DATE_FIELD}>
-            <span className="text-encre-2 shrink-0 text-[13px] font-semibold">{t("periods.from")}<RequiredMark /></span>
-            <input type="date" name="du" required defaultValue={period.from} className="num w-full min-w-0 bg-transparent outline-none sm:w-34" />
-          </label>
-          <label className={DATE_FIELD}>
-            <span className="text-encre-2 shrink-0 text-[13px] font-semibold">{t("periods.to")}<RequiredMark /></span>
-            <input type="date" name="au" required defaultValue={period.to} className="num w-full min-w-0 bg-transparent outline-none sm:w-34" />
-          </label>
+          <DateField label={t("periods.from")} name="du" required defaultValue={period.from} />
+          <DateField label={t("periods.to")} name="au" required defaultValue={period.to} />
           <Button type="submit" variant="primary" className="max-sm:col-span-2">{t("periods.show")}</Button>
         </Form>
       )}
@@ -200,6 +184,9 @@ function PeriodPicker({ period }: { period: DashboardStats["period"] }) {
 }
 
 // ─────────── Takings ───────────
+
+/** Past this rise (%), the earlier period was too small to compare with: only its amount is shown. */
+const MAX_DELTA = 200;
 
 function Takings({ stats }: { stats: DashboardStats }) {
   const { t, fmt } = useAdminI18n();
@@ -213,6 +200,8 @@ function Takings({ stats }: { stats: DashboardStats }) {
         <dd className="text-encre-2 mt-1 text-xs">
           {delta === null ? (
             r.previousCount ? null : t("dashboard.takings.nothingBefore")
+          ) : delta > MAX_DELTA ? (
+            <>{t("dashboard.takings.before")} <Num>{fmt.money(r.previousAmountDa)}</Num></>
           ) : (
             <>
               <Num className={cx("font-semibold", delta > 0 ? "text-succes" : delta < 0 ? "text-alerte" : "text-encre")}>
@@ -267,7 +256,6 @@ const TH = "py-2 text-xs font-semibold text-encre-2";
 function TopProducts({ items }: { items: DashboardStats["topProducts"] }) {
   const { t, fmt } = useAdminI18n();
   if (!items.length) return <p className="text-encre-2 text-sm">{t("dashboard.noSales")}</p>;
-  const max = Math.max(1, ...items.map((p) => p.units));
   return (
     <table className="w-full text-sm">
       <thead>
@@ -280,12 +268,9 @@ function TopProducts({ items }: { items: DashboardStats["topProducts"] }) {
       <tbody className="divide-trait divide-y">
         {items.map((p, i) => (
           <tr key={p.productId ?? p.name}>
-            <td className="py-2 pe-3">
+            <td className="pe-3">
               <span className="text-encre-2 num me-2 inline-block w-4 text-end text-xs max-sm:hidden">{i + 1}</span>
-              {p.productId ? <Link to={`/admin/produits/${p.productId}`} className="font-semibold no-underline hover:underline">{p.name}</Link> : <span className="font-semibold">{p.name}</span>}
-              <span aria-hidden className="bg-trait mt-1 block h-1 rounded-full sm:ms-6">
-                <span className="bg-accent block h-1 rounded-full" style={{ width: `${(p.units / max) * 100}%` }} />
-              </span>
+              {p.productId ? <Link to={`/admin/produits/${p.productId}`} className="inline-block py-2.5 font-semibold no-underline hover:underline">{p.name}</Link> : <span className="font-semibold">{p.name}</span>}
             </td>
             <td className={cx(NUM_COL, "num py-2 font-semibold")}>{p.units}</td>
             <td className={cx(NUM_COL, "py-2 ps-3")}><Num>{fmt.money(p.amountDa)}</Num></td>
@@ -322,8 +307,8 @@ function WebFunnel({ web, period }: { web: NonNullable<DashboardStats["web"]>; p
       </dl>
       <ul className="divide-trait border-trait divide-y border-t text-sm">
         {FUNNEL.map((s) => (
-          <li key={s} className="flex items-center justify-between py-1.5">
-            <Link to={`/admin/commandes?status=${s}&source=WEB&from=${period.from}&to=${period.to}`} className="no-underline hover:underline">{labels.orderStatus(s)}</Link>
+          <li key={s} className="flex items-center justify-between">
+            <Link to={`/admin/commandes?status=${s}&source=WEB&from=${period.from}&to=${period.to}`} className="flex-1 py-2.5 no-underline hover:underline">{labels.orderStatus(s)}</Link>
             <span className={cx("num", web.byStatus[s] ? "font-semibold" : "text-encre-2")}>{web.byStatus[s]}</span>
           </li>
         ))}
@@ -331,6 +316,9 @@ function WebFunnel({ web, period }: { web: NonNullable<DashboardStats["web"]>; p
     </div>
   );
 }
+
+/** A return rate turns red only once enough parcels were handed over to mean something. */
+const MIN_PARCELS = 5;
 
 function Wilayas({ rows }: { rows: NonNullable<DashboardStats["web"]>["wilayas"] }) {
   const { t, fmt, pick } = useAdminI18n();
@@ -355,16 +343,16 @@ function Wilayas({ rows }: { rows: NonNullable<DashboardStats["web"]>["wilayas"]
           <tbody className="divide-trait divide-y">
             {shown.map((w) => (
               <tr key={w.code}>
-                <th scope="row" className="py-2 text-start font-semibold">
+                <th scope="row" className="py-2.5 text-start font-semibold">
                   <span className="text-encre-2 num me-2 font-normal">{String(w.code).padStart(2, "0")}</span>
                   {pick(w.name, w.nameAr)}
                 </th>
-                <td className={cx(NUM_COL, "num py-2")}>{w.orders}</td>
-                <td className={cx(NUM_COL, "num py-2")}>{w.cancelled}</td>
-                <td className={cx(NUM_COL, "num py-2")}>{w.delivered}</td>
-                <td className={cx(NUM_COL, "num py-2")}>{w.returned}</td>
-                <td className={cx(NUM_COL, "py-2", (w.returnRate ?? 0) >= 30 && "text-alerte font-semibold")}><Num>{fmt.percent(w.returnRate)}</Num></td>
-                <td className={cx(NUM_COL, "py-2")}><Num>{fmt.money(w.deliveredDa)}</Num></td>
+                <td className={cx(NUM_COL, "num py-2.5")}>{w.orders}</td>
+                <td className={cx(NUM_COL, "num py-2.5")}>{w.cancelled}</td>
+                <td className={cx(NUM_COL, "num py-2.5")}>{w.delivered}</td>
+                <td className={cx(NUM_COL, "num py-2.5")}>{w.returned}</td>
+                <td className={cx(NUM_COL, "py-2.5", (w.returnRate ?? 0) >= 30 && w.delivered + w.returned >= MIN_PARCELS && "text-alerte font-semibold")}><Num>{fmt.percent(w.returnRate)}</Num></td>
+                <td className={cx(NUM_COL, "py-2.5")}><Num>{fmt.money(w.deliveredDa)}</Num></td>
               </tr>
             ))}
           </tbody>
@@ -394,9 +382,9 @@ function Sellers({ rows }: { rows: NonNullable<DashboardStats["sellers"]> }) {
       <tbody className="divide-trait divide-y">
         {rows.map((s, i) => (
           <tr key={s.name ?? `deleted-${i}`}>
-            <th scope="row" className="py-2 text-start font-semibold">{s.name ?? t("dashboard.deletedAccount")}</th>
-            <td className={cx(NUM_COL, "num py-2")}>{s.count}</td>
-            <td className={cx(NUM_COL, "py-2")}><Num>{fmt.money(s.amountDa)}</Num></td>
+            <th scope="row" className="py-2.5 text-start font-semibold">{s.name ?? t("dashboard.deletedAccount")}</th>
+            <td className={cx(NUM_COL, "num py-2.5")}>{s.count}</td>
+            <td className={cx(NUM_COL, "py-2.5")}><Num>{fmt.money(s.amountDa)}</Num></td>
           </tr>
         ))}
       </tbody>

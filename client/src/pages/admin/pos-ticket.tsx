@@ -30,7 +30,7 @@ export default function PosTicket({ loaderData }: Route.ComponentProps) {
     return () => clearTimeout(t);
   }, []);
   return (
-    <div className="min-h-svh bg-[#e9e7e2] py-8 text-[#111] print:bg-white print:py-0">
+    <div className="min-h-svh bg-[#e9e7e2] py-8 text-[#111] print:min-h-0 print:bg-white print:py-0">
       <div className="mx-auto mb-4 flex max-w-md flex-wrap items-center justify-end gap-2 px-4 text-sm print:hidden">
         <span className="me-auto text-[#444]">Papier {loaderData.receiptWidthMm} mm (réglable dans Informations)</span>
         <label className="inline-flex items-center gap-2">

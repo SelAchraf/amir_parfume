@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useRevalidator } from "react-router";
 import type { Route } from "./+types/blacklist";
 import { blacklist, toApiError } from "~/services/admin";
-import { Button, EmptyState, ErrorNote, Field, Input, ListSearch, ListStatus, cx, PageHeader, Pager, Panel, useListParams, useToast } from "~/components/admin/ui";
+import { Button, EmptyState, ListPanel, ErrorNote, Field, Input, ListSearch, ListStatus, PageHeader, Pager, Panel, useListParams, useToast } from "~/components/admin/ui";
 import { listQuery, pastLastPage } from "~/components/admin/list-page";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { isAlgerianMobile } from "~/lib/phone";
@@ -78,7 +78,7 @@ export default function Blacklist({ loaderData }: Route.ComponentProps) {
         <div>
         <ListSearch placeholder={t("blacklist.search")} />
         <ListStatus total={list.total} />
-        <div className={cx("border-trait bg-nacre rounded-xs border transition-opacity", loading && "opacity-60")}>
+        <ListPanel loading={loading}>
           {list.items.length === 0 ? (
             q ? (
               <EmptyState title={t("blacklist.noMatch", { q })} action={<Button onClick={() => setParams(new URLSearchParams())}>{t("common.clearSearch")}</Button>} />
@@ -102,7 +102,7 @@ export default function Blacklist({ loaderData }: Route.ComponentProps) {
               ))}
             </ul>
           )}
-        </div>
+        </ListPanel>
         <Pager page={list.page} pages={list.pages} total={list.total} pageSize={list.pageSize} onPage={(p) => setParam("page", String(p))} />
         </div>
       </div>

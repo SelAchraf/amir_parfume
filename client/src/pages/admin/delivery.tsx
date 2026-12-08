@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useBlocker, useRevalidator } from "react-router";
 import type { Route } from "./+types/delivery";
 import { delivery, toApiError } from "~/services/admin";
-import { Button, Input, PageHeader, cx, useLeaveGuard, useToast, NUM_COL } from "~/components/admin/ui";
+import { Button, Input, PageHeader, RowCheck, SaveBar, cx, useLeaveGuard, useToast, NUM_COL } from "~/components/admin/ui";
 import type { Wilaya } from "~/types/admin";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 
@@ -41,20 +41,31 @@ export default function Delivery({ loaderData }: Route.ComponentProps) {
   useLeaveGuard(blocker, t("delivery.leave"));
 
   const saveAll = async () => {
+    // Checked before the first write, so a wrong delay never leaves half of the wilayas saved.
+    const bad = dirtyCodes.find((c) => edits[c] && edits[c].delayMinDays > edits[c].delayMaxDays);
+    if (bad !== undefined) {
+      // The row says what is wrong; a toast here would cover the save bar.
+      setQuery("");
+      requestAnimationFrame(() => {
+        const field = document.getElementById(`delay-${bad}`);
+        field?.scrollIntoView({ block: "center" });
+        field?.focus({ preventScroll: true });
+      });
+      return;
+    }
     setBusy(true);
     try {
       for (const code of dirtyCodes) {
         const w = items.find((x) => x.code === code);
         const r = edits[code];
         if (!w || !r) continue;
-        if (r.delayMinDays > r.delayMaxDays) throw new Error(t("delivery.badDelay", { name: pick(w.nameFr, w.nameAr) }));
         await delivery.update(code, r);
       }
       toast("success", t("delivery.saved", { count: dirtyCodes.length }));
       setEdits({});
       void revalidator.revalidate();
     } catch (err) {
-      toast("error", err instanceof Error && !("isAxiosError" in err) ? err.message : toApiError(err).message);
+      toast("error", toApiError(err).message);
       void revalidator.revalidate();
     } finally {
       setBusy(false);
@@ -66,23 +77,15 @@ export default function Delivery({ loaderData }: Route.ComponentProps) {
       <PageHeader
         title={t("delivery.title")}
         description={t("delivery.intro")}
-        actions={
-          <>
-            {dirtyCodes.length > 0 && <Button variant="ghost" disabled={busy} onClick={() => setEdits({})}>{t("common.cancel")}</Button>}
-            <Button variant="primary" busy={busy} pristine={!dirtyCodes.length} onClick={saveAll}>
-              {dirtyCodes.length ? t("delivery.saveCount", { count: dirtyCodes.length }) : t("delivery.noChange")}
-            </Button>
-          </>
-        }
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("delivery.filterPlaceholder")} aria-label={t("delivery.filter")} className="max-w-64" />
       </div>
 
-      <div className="border-trait bg-nacre overflow-x-auto rounded-xs border">
+      <div className="border-trait bg-nacre overflow-x-auto rounded-xs border xl:overflow-visible">
         <table className="w-full min-w-215 text-sm">
-          <thead className="border-trait text-encre-2 border-b text-xs">
+          <thead className="bg-nacre text-encre-2 text-xs shadow-[inset_0_-1px_0_var(--color-trait)] xl:sticky xl:top-0 xl:z-10">
             <tr>
               <th className="px-3 py-2.5 text-start font-semibold">{t("orders.wilaya")}</th>
               <th className={cx(NUM_COL, "px-3 py-2.5 font-semibold")}>{t("delivery.col.home")}</th>
@@ -99,7 +102,7 @@ export default function Delivery({ loaderData }: Route.ComponentProps) {
               const name = pick(w.nameFr, w.nameAr);
               return (
                 <tr key={w.code} className={cx(dirty && "bg-avis-fond/60")}>
-                  <td className="px-3 py-1.5">
+                  <td className="px-3 py-0.5">
                     <span className="num text-encre-2 inline-block w-7">{w.code}</span>
                     <span className="font-semibold">{name}</span>
                   </td>
@@ -107,30 +110,36 @@ export default function Delivery({ loaderData }: Route.ComponentProps) {
                     const fee = m === "home" ? "homeFeeDa" : "deskFeeDa";
                     const on = m === "home" ? "homeEnabled" : "deskEnabled";
                     return (
-                      <td key={m} className="px-3 py-1.5">
-                        <span className="flex items-center justify-end gap-2">
-                          <input type="checkbox" className="accent-accent size-4" checked={r[on]} onChange={(e) => set(w, { [on]: e.target.checked })}
-                            aria-label={t(m === "home" ? "delivery.homeOn" : "delivery.deskOn", { name })} />
+                      <td key={m} className="px-3 py-0.5">
+                        <span className="flex items-center justify-end">
+                          <RowCheck checked={r[on]} onChange={(e) => set(w, { [on]: e.target.checked })} label={t(m === "home" ? "delivery.homeOn" : "delivery.deskOn", { name })} />
                           <Input type="number" min={0} step={50} value={r[fee]} disabled={!r[on]} onChange={(e) => set(w, { [fee]: int(e.target.value) })}
                             aria-label={t(m === "home" ? "delivery.homeFee" : "delivery.deskFee", { name })} className="num h-8 w-24 text-end" />
                         </span>
                       </td>
                     );
                   })}
-                  <td className="px-3 py-1.5">
+                  <td className="px-3 py-0.5">
                     <span className="flex items-center justify-end gap-1">
-                      <Input type="number" min={0} max={30} value={r.delayMinDays} onChange={(e) => set(w, { delayMinDays: int(e.target.value) })} aria-label={t("delivery.minOf", { name })} aria-invalid={badDelay || undefined} className="num h-8 w-14 text-end" />
+                      <Input id={`delay-${w.code}`} aria-describedby={badDelay ? `delay-${w.code}-err` : undefined} type="number" min={0} max={30} value={r.delayMinDays} onChange={(e) => set(w, { delayMinDays: int(e.target.value) })} aria-label={t("delivery.minOf", { name })} aria-invalid={badDelay || undefined} className="num h-8 w-14 text-end" />
                       <span className="text-encre-2">–</span>
                       <Input type="number" min={0} max={30} value={r.delayMaxDays} onChange={(e) => set(w, { delayMaxDays: int(e.target.value) })} aria-label={t("delivery.maxOf", { name })} aria-invalid={badDelay || undefined} className="num h-8 w-14 text-end" />
                     </span>
+                    {badDelay && <span id={`delay-${w.code}-err`} className="text-alerte block pb-1 text-end text-xs font-medium">{t("delivery.badDelayRow")}</span>}
                   </td>
-                  <td className={cx(NUM_COL, "num text-encre-2 px-3 py-1.5")}>{w._count.orders || "—"}</td>
+                  <td className={cx(NUM_COL, "num text-encre-2 px-3 py-0.5")}>{w._count.orders || "—"}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
       </div>
+      {dirtyCodes.length > 0 && (
+        <SaveBar>
+          <Button variant="ghost" disabled={busy} onClick={() => setEdits({})}>{t("common.cancel")}</Button>
+          <Button variant="primary" busy={busy} onClick={saveAll}>{t("delivery.saveCount", { count: dirtyCodes.length })}</Button>
+        </SaveBar>
+      )}
     </div>
   );
 }

@@ -1,6 +1,8 @@
-import type { OrderDetail, OrderStatus } from "~/types/admin";
+import type { OrderDetail, OrderRow, OrderStatus } from "~/types/admin";
 
-/** Pure logic of the order page: which tab is shown, the history's grouping. */
+/** Pure logic of the order page: which tab is shown, who to call next, the history's grouping. */
+
+const time = (iso: string) => new Date(iso).getTime();
 
 /** Reserved stock, editable lines and customer: until the parcel leaves. */
 export const HOLDING: readonly OrderStatus[] = ["NOUVELLE", "CONFIRMEE", "PREPAREE"];
@@ -17,13 +19,26 @@ export function resolveTab(param: string | null, hasCall: boolean): OrderTab {
   return orderTabs(hasCall).find((x) => x === param) ?? (hasCall ? "appel" : "articles");
 }
 
+// ───────────── Call queue ─────────────
+type Waiting = Pick<OrderRow, "id" | "status" | "createdAt" | "calls" | "nextCallAt">;
+
+/**
+ * New orders that can be called now, best first: callbacks whose time has come, then the orders called
+ * least (an unanswered one goes behind those never tried), then the oldest. Later callbacks are left out.
+ */
+export function callQueue<T extends Waiting>(rows: T[], currentId: string, now: number): T[] {
+  const due = (r: Waiting) => (r.nextCallAt ? time(r.nextCallAt) : Infinity);
+  return rows
+    .filter((r) => r.id !== currentId && r.status === "NOUVELLE" && (!r.nextCallAt || due(r) <= now))
+    .sort((a, b) => Number(!a.nextCallAt) - Number(!b.nextCallAt) || (a.nextCallAt && b.nextCallAt ? due(a) - due(b) : a.calls - b.calls) || time(a.createdAt) - time(b.createdAt));
+}
+
 // ───────────── History ─────────────
 type StatusEvent = OrderDetail["statusEvents"][number];
 type Call = OrderDetail["callAttempts"][number];
 export type HistoryEntry = { kind: "status"; id: string; at: string; event: StatusEvent } | { kind: "call"; id: string; at: string; call: Call };
 export type HistoryFilter = "all" | "status" | "call";
 
-const time = (iso: string) => new Date(iso).getTime();
 export const newestCalls = (o: Pick<OrderDetail, "callAttempts">): Call[] => [...o.callAttempts].sort((a, b) => time(b.createdAt) - time(a.createdAt));
 
 /** Status changes and calls, newest first; the order's creation (no « from » status) always comes last. */

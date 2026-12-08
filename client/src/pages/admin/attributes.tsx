@@ -3,7 +3,7 @@ import { useRevalidator } from "react-router";
 import type { Route } from "./+types/attributes";
 import { catalog, toApiError } from "~/services/admin";
 import type { Attribute, AttributeValue } from "~/types/admin";
-import { Badge, Button, Check, EmptyState, ErrorNote, Field, Input, PageHeader, Select, Sheet, cx, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
+import { Badge, Button, Check, EmptyState, ListPanel, ErrorNote, Field, Input, PageHeader, Select, Sheet, cx, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
 import { ROW, RowActions, TABLE, TD_NUM, TH, TH_NUM } from "~/components/admin/catalog-table";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
@@ -100,7 +100,7 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
         description={t("attributes.description")}
         actions={writable && <Button variant="primary" onClick={() => openAttr({ nameFr: "", nameAr: "", type: "MULTI", isFilterable: true, sort: loaderData.items.length + 1 })}>{t("attributes.new")}</Button>}
       />
-      <div className="border-trait bg-nacre relative overflow-x-auto rounded-xs border">
+      <ListPanel>
         {loaderData.items.length === 0 ? (
           <EmptyState title={t("attributes.empty")} body={t("attributes.emptyBody")} />
         ) : (
@@ -177,7 +177,7 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
             </tbody>
           </table>
         )}
-      </div>
+      </ListPanel>
 
       <Sheet
         open={attr !== null}

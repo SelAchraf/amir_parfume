@@ -4,7 +4,7 @@ import type { Route } from "./+types/categories";
 import { catalog, toApiError } from "~/services/admin";
 import type { Category } from "~/types/admin";
 import { imageUrl } from "~/lib/image";
-import { Badge, Button, Check, Counter, EmptyState, ErrorNote, Field, Input, PageHeader, Sheet, Textarea, cx, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
+import { Badge, Button, Check, Counter, EmptyState, ListPanel, ErrorNote, Field, Input, PageHeader, Sheet, Textarea, cx, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
 import { usePendingImage } from "~/components/admin/use-pending-image";
@@ -99,7 +99,7 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
         description={t("categories.description")}
         actions={writable && <Button variant="primary" onClick={() => open(blank)}>{t("categories.new")}</Button>}
       />
-      <div className="border-trait bg-nacre relative overflow-x-auto rounded-xs border">
+      <ListPanel>
         {loaderData.items.length === 0 ? (
           <EmptyState title={t("categories.empty")} body={t("categories.emptyBody")} />
         ) : (
@@ -136,7 +136,7 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
             </tbody>
           </table>
         )}
-      </div>
+      </ListPanel>
 
       <Sheet
         open={editing !== null}

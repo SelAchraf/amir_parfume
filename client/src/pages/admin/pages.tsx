@@ -1,7 +1,7 @@
 import { Link, Outlet, redirect, useLocation, useOutlet } from "react-router";
 import type { Route } from "./+types/pages";
 import { pages } from "~/services/admin";
-import { EmptyState, PageHeader, buttonClass, cx, tabBarClass, tabClass, useActiveInView } from "~/components/admin/ui";
+import { EmptyState, ListPanel, PageHeader, buttonClass, cx, tabBarClass, tabClass, useActiveInView } from "~/components/admin/ui";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 
 export const meta: Route.MetaFunction = () => adminTitle("pages.title");
@@ -29,7 +29,7 @@ export default function Pages({ loaderData }: Route.ComponentProps) {
       <PageHeader
         title={t("pages.title")}
         description={toReview ? <span className="num">{t("pages.toReview", { count: toReview })}</span> : t("pages.intro")}
-        actions={!creating && <Link to="/admin/pages/nouvelle" className={buttonClass("primary")}>{t("pages.new")}</Link>}
+        actions={!creating && <Link to="/admin/pages/nouvelle" className={buttonClass("secondary")}>{t("pages.new")}</Link>}
       />
 
       {items.length > 0 && (
@@ -58,9 +58,9 @@ export default function Pages({ loaderData }: Route.ComponentProps) {
       {outlet ? (
         <Outlet />
       ) : (
-        <div className="border-trait bg-nacre rounded-xs border">
+        <ListPanel>
           <EmptyState title={t("pages.empty")} action={<Link to="/admin/pages/nouvelle" className={buttonClass("primary")}>{t("pages.new")}</Link>} />
-        </div>
+        </ListPanel>
       )}
     </div>
   );

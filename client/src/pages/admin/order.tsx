@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigation, useRevalidator, useSearchParams, type ShouldRevalidateFunctionArgs } from "react-router";
 import type { Route } from "./+types/order";
 import { blacklist, catalog, delivery, orders, toApiError } from "~/services/admin";
@@ -9,9 +9,9 @@ import { CopyButton } from "~/components/admin/copy-button";
 import { AdminIcon } from "~/components/admin/icons";
 import { STATUS_TONE } from "~/components/admin/labels";
 import { CallPanel, PhoneHistoryLine, Timeline } from "~/components/admin/order-history";
-import { CALLABLE, HOLDING, orderTabs, reachedAt, resolveTab, type OrderTab } from "~/components/admin/order-view";
+import { CALLABLE, HOLDING, callQueue, orderTabs, reachedAt, resolveTab, type OrderTab } from "~/components/admin/order-view";
 import { adminT, useAdminI18n, useLabels } from "~/components/admin/i18n";
-import type { Commune, OrderDetail, OrderStatus, ProductRow, Wilaya } from "~/types/admin";
+import type { Commune, OrderDetail, OrderRow, OrderStatus, ProductRow, Wilaya } from "~/types/admin";
 import { useCan } from "./layout";
 import { useDebouncedCallback } from "~/lib/use-debounced-callback";
 import { SEARCH_MAX } from "~/lib/use-live-search";
@@ -30,6 +30,13 @@ export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate 
 
 /** Focus an element once React has rendered the change that made it available (or removed the focused one). */
 const focusSoon = (id: string, options?: FocusOptions) => requestAnimationFrame(() => document.getElementById(id)?.focus(options));
+
+/** New web orders; past one page, the newest and the oldest are enough to find the next call. */
+async function waitingOrders() {
+  const query = { status: "NOUVELLE", source: "WEB", pageSize: 100 };
+  const first = await orders.list(query);
+  return first.pages > 1 ? [...first.items, ...(await orders.list({ ...query, page: first.pages })).items] : first.items;
+}
 
 /** Keyed by order: following a link to another order must not carry over half-edited items or forms. */
 export default function Order({ loaderData }: Route.ComponentProps) {
@@ -79,6 +86,24 @@ function OrderPage({ loaded }: { loaded: OrderDetail }) {
       {node}
     </div>
   );
+  // After a call, the next order to call is one click (or Enter) away, without going back to the list (D-079).
+  const { ordersSearch = "", fromCall } = (location.state as { ordersSearch?: string; fromCall?: boolean } | null) ?? {};
+  useEffect(() => {
+    if (fromCall) focusSoon("order-panel-appel", { preventScroll: true });
+  }, [fromCall]);
+  const [queue, setQueue] = useState<OrderRow[] | null>(null);
+  const offerNext = async () => {
+    const rows = await waitingOrders().catch(() => null);
+    if (!rows) return; // the list stays one click away
+    setQueue(callQueue(rows, o.id, Date.now()));
+  };
+  useEffect(() => {
+    // Only if the agent has not moved on meanwhile.
+    const at = document.activeElement;
+    if (queue && (!at || at === document.body || ["order-tab-historique", "order-panel-appel", "order-status"].includes(at.id))) document.getElementById("order-next")?.focus({ preventScroll: true });
+  }, [queue]);
+  const nextCall = itemsDirty ? null : queue?.[0]; // unsaved items would be lost
+  const onCallTab = hasCall(o) && tab === "appel";
   const showHistory = () => {
     select("historique");
     focusSoon("order-tab-historique");
@@ -88,17 +113,20 @@ function OrderPage({ loaded }: { loaded: OrderDetail }) {
     update(next);
     if (next.status !== o.status || !hasCall(next)) showHistory();
     else focusSoon("order-panel-appel", { preventScroll: true });
+    void offerNext();
   };
   const onStatus = (next: OrderDetail) => {
     update(next);
     if (hasCall(o) && !hasCall(next)) showHistory();
     else focusSoon("order-status", { preventScroll: true });
+    // Confirmed or cancelled from the status box: the call is settled too.
+    if (o.status === "NOUVELLE" && next.status !== "NOUVELLE" && hasCall(o)) void offerNext();
   };
 
   return (
     <div>
       {/* Back to the list as it was left: the orders page passes its filters and page number along. */}
-      <Link to={{ pathname: "/admin/commandes", search: (location.state as { ordersSearch?: string } | null)?.ordersSearch ?? "" }} className={cx(buttonClass("ghost", "sm"), "-ms-2 mb-3 gap-1 px-2")}>
+      <Link to={{ pathname: "/admin/commandes", search: ordersSearch }} className={cx(buttonClass("ghost", "sm"), "-ms-2 mb-3 gap-1 px-2")}>
         <AdminIcon name="chevron-start" className="size-4 rtl:-scale-x-100" />
         {t("orders.title")}
       </Link>
@@ -137,6 +165,24 @@ function OrderPage({ loaded }: { loaded: OrderDetail }) {
         </div>
       )}
 
+      <div role="status">
+        {queue && !itemsDirty && (
+          <div className="border-trait bg-nacre mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xs border px-4 py-3 text-sm">
+            {nextCall ? (
+              <>
+                <p>
+                  {t("order.next.who")} <Num className="font-semibold">{nextCall.number}</Num> · <span className="font-semibold">{nextCall.customerName}</span>
+                  <span className="text-encre-2 block text-xs">{t("order.next.left", { count: queue.length })}</span>
+                </p>
+                <Link id="order-next" to={`/admin/commandes/${nextCall.id}`} state={{ ordersSearch, fromCall: true }} className={buttonClass(onCallTab ? "secondary" : "primary")}>{t("order.next.open")}</Link>
+              </>
+            ) : (
+              <p>{t("order.next.none")}</p>
+            )}
+          </div>
+        )}
+      </div>
+
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(320px,1fr)]">
         <div className="grid min-w-0 grid-cols-1 gap-5">
           <SectionTabs idBase="order" label={t("order.tabs")} tabs={orderTabs(hasCall(o)).map((id) => ({ id, ...TABS[id] }))} active={tab} onSelect={select} />
@@ -147,7 +193,7 @@ function OrderPage({ loaded }: { loaded: OrderDetail }) {
         <div className="grid min-w-0 grid-cols-1 gap-5">
           <div id="order-status" tabIndex={-1} className="focus-visible:outline-offset-4">
             {/* Keyed on the shipment too: its fields must start from what « Expédition » last saved. */}
-            <StatusPanel key={`${o.status}|${o.carrierName}|${o.trackingNumber}`} order={o} itemsDirty={itemsDirty} onSaved={onStatus} />
+            <StatusPanel key={`${o.status}|${o.carrierName}|${o.trackingNumber}`} order={o} itemsDirty={itemsDirty} quiet={onCallTab || !!nextCall} onSaved={onStatus} />
           </div>
           <Customer order={o} editable={editableCustomer} writable={writable} onSaved={update} />
           {/* A counter sale is handed over in the shop: never shipped. */}
@@ -382,7 +428,8 @@ const Sum = ({ label, children }: { label: string; children: ReactNode }) => (
 
 // ───────────── Status ─────────────
 
-function StatusPanel({ order: o, itemsDirty, onSaved }: { order: OrderDetail; itemsDirty: boolean; onSaved: (o: OrderDetail) => void }) {
+/** `quiet`: the call form is on screen and holds the one filled button of the page. */
+function StatusPanel({ order: o, itemsDirty, quiet, onSaved }: { order: OrderDetail; itemsDirty: boolean; quiet: boolean; onSaved: (o: OrderDetail) => void }) {
   const can = useCan();
   const toast = useToast();
   const { t } = useAdminI18n();
@@ -434,7 +481,7 @@ function StatusPanel({ order: o, itemsDirty, onSaved }: { order: OrderDetail; it
         <div className="grid gap-3">
           <div className="flex flex-wrap gap-2">
             {allowed.map((s) => (
-              <Button key={s} variant={s === "ANNULEE" || s === "RETOURNEE" ? "danger" : target === s || (!target && s === allowed[0]) ? "primary" : "secondary"} aria-pressed={target === s} onClick={() => setTarget(target === s ? null : s)}>
+              <Button key={s} variant={s === "ANNULEE" || s === "RETOURNEE" ? "danger" : !quiet && !target && s === allowed[0] ? "primary" : "secondary"} className="aria-pressed:border-accent aria-pressed:bg-accent-fond" aria-pressed={target === s} onClick={() => setTarget(target === s ? null : s)}>
                 {labels.statusAction(s)}
               </Button>
             ))}
@@ -455,7 +502,7 @@ function StatusPanel({ order: o, itemsDirty, onSaved }: { order: OrderDetail; it
               )}
               <Field label={t("order.status.note")}>{(id) => <Input id={id} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
               <div>
-                <Button variant={target === "ANNULEE" || target === "RETOURNEE" ? "danger" : "primary"} busy={busy} disabled={target === "ANNULEE" && reason.trim().length < 2} onClick={go}>
+                <Button variant={target === "ANNULEE" || target === "RETOURNEE" ? "danger" : quiet ? "secondary" : "primary"} busy={busy} disabled={target === "ANNULEE" && reason.trim().length < 2} onClick={go}>
                   {t("order.status.apply", { status: labels.orderStatus(target) })}
                 </Button>
               </div>
@@ -554,7 +601,7 @@ function Customer({ order: o, editable, writable, onSaved }: { order: OrderDetai
           <Info label={t("order.customer.name")}><bdi>{o.customerName}</bdi></Info>
           <Info label={t("order.customer.number")}>
             {o.phoneNormalized ? (
-              <a href={`tel:${o.phoneNormalized}`} className="num" dir="ltr">{o.phoneDisplay}</a>
+              <a href={`tel:${o.phoneNormalized}`} className="num -my-2.5 inline-block py-2.5" dir="ltr">{o.phoneDisplay}</a>
             ) : (
               <span className="text-encre-2 font-normal">{t("order.customer.noPhone")}</span>
             )}
@@ -567,10 +614,7 @@ function Customer({ order: o, editable, writable, onSaved }: { order: OrderDetai
               <Info label={t("orders.wilaya")}>{o.wilaya ? <><Num>{o.wilaya.code}</Num> {pick(o.wilaya.nameFr, o.wilaya.nameAr)}</> : "—"}</Info>
               {o.commune && <Info label={t("order.customer.commune")}>{pick(o.commune.nameFr, o.commune.nameAr)}</Info>}
               {o.address && <Info label={t("order.customer.address")}><bdi className="whitespace-pre-line">{o.address}</bdi></Info>}
-              <div className="bg-accent-fond mt-1.5 flex flex-wrap items-center justify-between gap-x-4 rounded-xs px-3 py-2.5">
-                <dt className="font-semibold">{t("order.customer.labelled", { label: t("order.customer.feeShort") })}</dt>
-                <dd className="text-accent text-lg font-bold"><Num>{fmt.money(o.deliveryFeeDa)}</Num></dd>
-              </div>
+              <Info label={t("order.customer.feeShort")}><Num>{fmt.money(o.deliveryFeeDa)}</Num></Info>
             </>
           ) : (
             o.seller && <Info label={t("order.customer.seller")}><bdi>{o.seller.name}</bdi></Info>

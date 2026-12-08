@@ -181,7 +181,7 @@ export default function Users({ loaderData }: Route.ComponentProps) {
                     {canEdit && (
                       <span className="inline-flex justify-end gap-1">
                         <Button size="sm" variant="ghost" onClick={() => openDetails({ id: u.id, username: u.username, name: u.name, phone: phone ?? "", email: u.email ?? "", role: u.role, isActive: u.isActive, password: "" })}>{t("common.edit")}</Button>
-                        <Button size="sm" variant={u.isActive ? "danger" : "secondary"} busy={toggling === u.id} onClick={() => toggleActive(u)}>{t(u.isActive ? "users.deactivate" : "users.activate")}</Button>
+                        <Button size="sm" variant="ghost" className={u.isActive ? "hover:text-alerte" : undefined} busy={toggling === u.id} onClick={() => toggleActive(u)}>{t(u.isActive ? "users.deactivate" : "users.activate")}</Button>
                       </span>
                     )}
                   </td>

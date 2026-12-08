@@ -64,7 +64,7 @@ export function Footer({ settings }: { settings: Settings }) {
       <div className="border-ligne mx-auto flex max-w-330 flex-wrap items-center justify-between gap-x-4 border-t px-4 py-4 sm:px-8">
         <p className="text-pretty">
           {t("footer.rights", { year: new Date().getFullYear() })} {t("footer.developedBy")}{" "}
-          <a href={DEVELOPER_URL} target="_blank" rel="noopener" dir="ltr" className="text-link text-brume py-2 font-bold whitespace-nowrap">SMA Tech</a>
+          <a href={DEVELOPER_URL} target="_blank" rel="noopener" dir="ltr" className="text-link text-brume py-3.5 font-bold whitespace-nowrap">SMA Tech</a>
         </p>
         <span className="flex flex-wrap gap-x-4">
           {SOCIALS.map(({ id, label }) => {

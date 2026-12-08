@@ -76,7 +76,7 @@ export default function OrderPrint({ loaderData }: Route.ComponentProps) {
 
         <section className="grid grid-cols-2 gap-8 py-5 text-[10.5pt]">
           <div>
-            <h2 className="mb-1 text-[9pt] font-bold tracking-wide uppercase">{delivery ? "Destinataire" : "Client"}</h2>
+            <h2 className="mb-1 font-sans text-[9pt] font-bold tracking-wide uppercase">{delivery ? "Destinataire" : "Client"}</h2>
             <p className="font-semibold">{o.customerName}</p>
             <p className="num">{o.phoneDisplay}</p>
             {o.wilaya && (
@@ -88,7 +88,7 @@ export default function OrderPrint({ loaderData }: Route.ComponentProps) {
             )}
           </div>
           <div>
-            <h2 className="mb-1 text-[9pt] font-bold tracking-wide uppercase">Livraison</h2>
+            <h2 className="mb-1 font-sans text-[9pt] font-bold tracking-wide uppercase">Livraison</h2>
             <p>{DELIVERY_MODES[o.deliveryMode]}</p>
             {(o.carrierName || o.trackingNumber) && <p>{o.carrierName}{o.trackingNumber ? <> · <span className="num">{o.trackingNumber}</span></> : null}</p>}
             <p>Paiement : {o.paymentMethod === "COD" ? "à la livraison, en espèces" : "espèces en boutique"}</p>

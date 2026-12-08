@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { formatDA } from "~/lib/format";
 import { formatAlgerianMobile } from "~/lib/phone";
@@ -7,7 +8,8 @@ const when = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "
 
 /**
  * Thermal receipt (D-011). Black on white, one column, sized in millimetres for 58 or 80 mm paper
- * (printable width ≈ paper − 8 mm). `a4` prints the same ticket centred on an A4 sheet when no
+ * (printable width ≈ paper − 8 mm). The paper size needs a height (`80mm auto` is not valid CSS and was ignored),
+ * so the ticket is measured on screen and the page cut to it. `a4` prints the same ticket centred on an A4 sheet when no
  * thermal printer is connected.
  */
 export function Receipt({ data, a4 = false }: { data: ReceiptData; a4?: boolean }) {
@@ -15,9 +17,25 @@ export function Receipt({ data, a4 = false }: { data: ReceiptData; a4?: boolean 
   const width = receiptWidthMm - 8;
   const small = receiptWidthMm === 58;
   const legal = [store.legal?.rc && `RC ${store.legal.rc}`, store.legal?.nif && `NIF ${store.legal.nif}`].filter(Boolean).join(" · ");
+  const ticket = useRef<HTMLDivElement>(null);
+  const page = useRef<HTMLStyleElement>(null);
+  useLayoutEffect(() => {
+    const el = ticket.current;
+    if (!el) return;
+    const fit = () => {
+      if (!page.current) return;
+      // Margins and 2 mm to spare. Always taller than wide: a wider page would print sideways.
+      const height = Math.max(receiptWidthMm + 1, Math.ceil((el.offsetHeight * 25.4) / 96) + 10);
+      page.current.textContent = a4 ? "@page { size: A4; margin: 15mm; }" : `@page { size: ${receiptWidthMm}mm ${height}mm; margin: 4mm; }`;
+    };
+    fit();
+    const watch = new ResizeObserver(fit); // the font arriving changes the height
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [receiptWidthMm, a4]);
   return (
-    <div className="receipt bg-white text-black" dir="ltr" lang="fr" style={{ width: `${width}mm`, fontSize: small ? "8.5pt" : "9.5pt", lineHeight: 1.35 }}>
-      <style>{`@page { size: ${a4 ? "A4" : `${receiptWidthMm}mm auto`}; margin: ${a4 ? "15mm" : "4mm"}; }`}</style>
+    <div ref={ticket} className="receipt bg-white text-black" dir="ltr" lang="fr" style={{ width: `${width}mm`, fontSize: small ? "8.5pt" : "9.5pt", lineHeight: 1.35 }}>
+      <style ref={page} />
       <header className="text-center">
         <p className="font-display text-[1.6em] leading-tight font-semibold">{store.name}</p>
         {store.nameAr && <p lang="ar" dir="rtl">{store.nameAr}</p>}
@@ -63,12 +81,13 @@ export function Receipt({ data, a4 = false }: { data: ReceiptData; a4?: boolean 
 
 /**
  * Prints a receipt from the current page without a pop-up: the ticket is portalled to <body>,
- * and the print stylesheet hides everything else while `body.printing-receipt` is set.
+ * and the print stylesheet hides everything else while `body.printing-receipt` is set. On screen it is laid out
+ * but invisible, so its height can be measured.
  */
 export function PrintableReceipt({ data, a4 }: { data: ReceiptData | null; a4?: boolean }) {
   if (!data || typeof document === "undefined") return null;
   return createPortal(
-    <div id="receipt-print" aria-hidden className="hidden print:block">
+    <div id="receipt-print" aria-hidden className="invisible fixed inset-s-0 top-0 -z-10 print:visible print:static">
       <Receipt data={data} a4={a4} />
     </div>,
     document.body,

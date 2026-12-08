@@ -479,3 +479,21 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - **Missing product or category:** title, sentence and one button, inside the shared boundary. A lazy view was tried: Vite's preload helper (0.9 KB) then loads on every page, and the text is blank without JS. The category photos stay on the unknown-address page, which loads its own code.
 - **Phone product photo** is sized by screen height (`svh`), so size, price and button fit under it.
 - **Checkout on phones** opens with a line (articles, subtotal, then total once the wilaya is chosen) that leads to the summary.
+
+## D-078 — Admin, POS and print audit (2026-12-08)
+- **« Faux numéro » asks first:** it cancels the order, and a cancelled order cannot be reopened.
+- **Scanner:** at least 6 keys, each within 50 ms of the last, then Enter, counts as a scan even when the discount or a client field has the focus. The code goes to the scan field and the other field gets its old value back (`pos-input.ts`).
+- **Saved POS cart** is checked when the page opens; damaged lines are dropped.
+- **Ticket page size:** `80mm auto` is not valid CSS, so the ticket is measured and `@page` gets its height in mm.
+- **Delivery delays** are all checked before the first write. The message is in the row, not in a toast, which would cover the save bar.
+- **New product:** no brand or category is preselected.
+- **Dashboard:** above +200 % only the earlier amount is shown; a return rate turns red from 5 parcels.
+- **Confirmation page:** « Merci » only when this tab holds the order; otherwise « Suivre votre commande ».
+- **Seed texts** (Niche, Designer, FAQ décants, « أروماتي ») reach new databases only (D-026).
+
+## D-079 — Admin improvements after the audit (2026-12-08)
+- **« Commande suivante »** appears after a logged call, or a confirmation or cancellation from the status box. Order: callbacks whose time has come, then the orders called least, then the oldest. Later callbacks are left out. Not shown while item edits are unsaved. It reads the existing orders list; no new route.
+- **No cash field at the till:** one was built, then removed the same day. Customers always pay the exact total (D-063 stands, permanent): do not propose it again.
+- **Shortcuts:** « / » goes to the page's search, « ? » lists the shortcuts (also the button beside the logo). Neither works at the till, where the keyboard belongs to the scanner. While a sheet is open, the till's own keys do nothing, so F9 cannot sell behind it.
+- **New product:** concentration, size, price, stock and barcodes of the first size are on the first tab, same data as « Contenances et prix ». Existing products keep their tabs.
+- **A page that fails keeps the menu** and offers « Réessayer » (`pages/admin/page-boundary.tsx`). Lists share `ListPanel` (dimmed while loading); lists inside sheets share `LoadState`.

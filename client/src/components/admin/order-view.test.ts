@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OrderDetail } from "~/types/admin";
-import { filterHistory, groupByDay, historyOf, orderTabs, reachedAt, resolveTab } from "./order-view";
+import { callQueue, filterHistory, groupByDay, historyOf, orderTabs, reachedAt, resolveTab } from "./order-view";
 
 type Event = OrderDetail["statusEvents"][number];
 const ev = (id: string, createdAt: string, fromStatus: Event["fromStatus"], toStatus: Event["toStatus"]): Event => ({ id, createdAt, fromStatus, toStatus, note: null, user: null });
@@ -58,5 +58,29 @@ describe("order history", () => {
   it("finds when a status was last reached", () => {
     expect(reachedAt(o, "CONFIRMEE")).toBe("2026-12-06T09:00:00.000Z");
     expect(reachedAt(o, "EXPEDIEE")).toBeNull();
+  });
+});
+
+describe("callQueue", () => {
+  const now = Date.parse("2026-12-08T12:00:00Z");
+  const row = (id: string, createdAt: string, extra: Partial<{ calls: number; nextCallAt: string; status: "NOUVELLE" | "CONFIRMEE" }> = {}) => ({ id, createdAt, calls: 0, nextCallAt: null, status: "NOUVELLE" as const, ...extra });
+  const ids = (rows: ReturnType<typeof row>[]) => callQueue(rows, "current", now).map((r) => r.id);
+
+  it("puts due callbacks first, then the least called, then the oldest", () => {
+    expect(ids([
+      row("new", "2026-12-08T10:00:00Z"),
+      row("old", "2026-12-07T10:00:00Z"),
+      row("unanswered", "2026-12-06T10:00:00Z", { calls: 1 }),
+      row("due", "2026-12-08T11:00:00Z", { calls: 2, nextCallAt: "2026-12-08T11:30:00Z" }),
+      row("due-longer", "2026-12-08T11:00:00Z", { calls: 1, nextCallAt: "2026-12-08T09:00:00Z" }),
+    ])).toEqual(["due-longer", "due", "old", "new", "unanswered"]);
+  });
+
+  it("leaves out the current order, later callbacks and settled orders", () => {
+    expect(ids([
+      row("current", "2026-12-07T10:00:00Z"),
+      row("later", "2026-12-07T10:00:00Z", { nextCallAt: "2026-12-08T18:00:00Z" }),
+      row("confirmed", "2026-12-07T10:00:00Z", { status: "CONFIRMEE" }),
+    ])).toEqual([]);
   });
 });

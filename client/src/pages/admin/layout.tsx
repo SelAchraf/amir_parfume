@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FocusEvent, KeyboardEvent as ReactKeyboardEvent, PointerEvent } from "react";
-import { NavLink, Outlet, redirect, useLocation, useNavigate, useRevalidator, useRouteLoaderData } from "react-router";
+import { NavLink, Outlet, redirect, useLocation, useNavigate, useNavigation, useRevalidator, useRouteLoaderData } from "react-router";
 import { Trans } from "react-i18next";
 import type { Route } from "./+types/layout";
 import { auth, toApiError } from "~/services/admin";
@@ -8,6 +8,7 @@ import type { Me, Permission } from "~/types/admin";
 import { AdminI18nProvider, adminInstance, adminT, adminTitle, loadAdminI18n, useAdminI18n, useStoredAdminLocale, useLabels, type AdminLocale } from "~/components/admin/i18n";
 import { ConfirmProvider, Spinner, ToastProvider, buttonClass, cx } from "~/components/admin/ui";
 import { useOrderAlerts } from "~/components/admin/order-alerts";
+import { ShortcutsSheet } from "~/components/admin/shortcuts";
 import { AdminIcon, type AdminIconName } from "~/components/admin/icons";
 
 export const meta: Route.MetaFunction = () => [...adminTitle("shell.title"), { name: "robots", content: "noindex,nofollow" }];
@@ -95,6 +96,7 @@ const tipTarget = (t: EventTarget | null) => (t instanceof Element ? t.closest<H
 /** One row: 40 px tall; in the rail a centred 40 px square. `tight` for two buttons sharing a row. */
 const rowClass = (rail: boolean, tight = false) =>
   cx("flex min-h-10 items-center rounded-xs text-sm no-underline transition-colors duration-150", tight ? "gap-1.5 px-1.5" : "gap-3 px-2.5", rail && "lg:justify-center lg:px-0");
+const headButton = "border-trait-fort bg-nacre text-encre-2 hover:text-encre hover:border-encre-2 grid size-9 shrink-0 place-items-center rounded-xs border transition-[border-color,color,transform] duration-150 ease-expo active:translate-y-px";
 const idleRow = "text-encre-2 hover:text-encre hover:bg-nacre/60";
 
 type Tip = { text: string; top: number; start: number };
@@ -156,6 +158,31 @@ function Shell({ loaderData }: Route.ComponentProps) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [toggleRail]);
+  // « / » goes to the page's search, « ? » lists the shortcuts (ظ and ؟ are the same keys on an Arabic keyboard).
+  // Not at the till: there, every key typed outside a field belongs to the scanner.
+  const [shortcuts, setShortcuts] = useState(false);
+  const atTill = pathname.startsWith("/admin/caisse");
+  useEffect(() => {
+    if (atTill) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || isTyping(e.target) || document.querySelector("dialog[open]")) return;
+      if (e.key === "?" || e.key === "؟") {
+        e.preventDefault();
+        setShortcuts(true);
+      } else if (e.key === "/" || e.key === "ظ") {
+        const field = [...document.querySelectorAll<HTMLInputElement>("#admin-main input[type=search]")].find((x) => x.offsetParent);
+        if (!field) return;
+        e.preventDefault();
+        field.focus();
+        field.select();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [atTill]);
+  // Another page is loading: the current one dims, like a list that reloads.
+  const navigation = useNavigation();
+  const opening = navigation.state === "loading" && navigation.location.pathname !== pathname;
   const alerts = useOrderAlerts(user.permissions.includes("orders:read"));
   // Unread count in the tab title, re-applied after each route sets its own title.
   useEffect(() => {
@@ -221,22 +248,27 @@ function Shell({ loaderData }: Route.ComponentProps) {
               <img src="/brand/logo-horizontal-light.svg" alt="Amir Parfume" width={110} height={40} className={cx("h-10 w-auto", rail && "lg:hidden")} />
               {/* Compact mark for the rail: the crown and flacon of the logo, same ink. */}
               <img src="/brand/logo-icon.svg" alt="Amir Parfume" width={120} height={168} className={cx("hidden h-10 w-auto", rail && "lg:block")} />
+              <div className={cx("hidden gap-1 lg:flex", rail && "lg:flex-col")}>
+                <button type="button" onClick={() => setShortcuts(true)} aria-label={t("shortcuts.title")} aria-haspopup="dialog" data-tip={t(atTill ? "shortcuts.title" : "shortcuts.tip")} data-tip-always="" className={headButton}>
+                  <span aria-hidden className="text-sm font-bold">{t("shortcuts.mark")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleRail}
+                  aria-label={railLabel}
+                  aria-expanded={!rail}
+                  aria-controls="admin-nav"
+                  aria-keyshortcuts="Control+B Meta+B"
+                  data-tip={t("shell.shortcut", { label: railLabel })}
+                  data-tip-always=""
+                  className={headButton}
+                >
+                  <AdminIcon name={rail ? "chevrons-end" : "chevrons-start"} className="size-5 rtl:-scale-x-100" />
+                </button>
+              </div>
               <button
                 type="button"
-                onClick={toggleRail}
-                aria-label={railLabel}
-                aria-expanded={!rail}
-                aria-controls="admin-nav"
-                aria-keyshortcuts="Control+B Meta+B"
-                data-tip={t("shell.shortcut", { label: railLabel })}
-                data-tip-always=""
-                className="border-trait-fort bg-nacre text-encre-2 hover:text-encre hover:border-encre-2 hidden size-9 shrink-0 place-items-center rounded-xs border transition-[border-color,color,transform] duration-150 ease-expo active:translate-y-px lg:grid"
-              >
-                <AdminIcon name={rail ? "chevrons-end" : "chevrons-start"} className="size-5 rtl:-scale-x-100" />
-              </button>
-              <button
-                type="button"
-                className={cx(buttonClass("secondary", "sm"), "lg:hidden")}
+                className={cx(buttonClass("secondary", "sm"), "min-h-11 lg:hidden")}
                 aria-expanded={menuOpen}
                 aria-controls="admin-nav"
                 onClick={() => setMenu({ open: !menuOpen, at: pathname })}
@@ -375,8 +407,11 @@ function Shell({ loaderData }: Route.ComponentProps) {
               </button>
             </div>
           )}
-          <Outlet context={alerts} />
+          <div aria-busy={opening || undefined} className={cx("transition-opacity", opening && "opacity-60 delay-200")}>
+            <Outlet context={alerts} />
+          </div>
         </main>
+        {shortcuts && <ShortcutsSheet pos={user.permissions.includes("pos:use")} onClose={() => setShortcuts(false)} />}
       </div>
       </ConfirmProvider>
     </ToastProvider>

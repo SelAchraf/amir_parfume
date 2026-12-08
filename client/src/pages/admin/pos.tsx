@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/pos";
 import { pos, toApiError } from "~/services/admin";
 import { isAlgerianMobile } from "~/lib/phone";
 import { useDebouncedCallback } from "~/lib/use-debounced-callback";
 import { SEARCH_MAX } from "~/lib/use-live-search";
-import { Badge, Button, Check, ErrorNote, Field, Input, Num, PageHeader, Sheet, cx } from "~/components/admin/ui";
+import { Badge, Button, Check, EmptyState, ErrorNote, Field, Input, LoadState, Num, PageHeader, Sheet, cx } from "~/components/admin/ui";
+import { readCart, scanBurst, type CartLine } from "~/components/admin/pos-input";
 import { PrintableReceipt, printReceipt } from "~/components/admin/receipt";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import type { PosItem, ReceiptData, SaleDiscount, SaleResult, SalesDay } from "~/types/admin";
@@ -13,7 +14,7 @@ import { useCan } from "./layout";
 
 export const meta: Route.MetaFunction = () => adminTitle("pos.title");
 
-type Line = { item: PosItem; qty: number };
+type Discount = { type: SaleDiscount["type"]; value: string };
 const CART_KEY = "amir-pos:cart";
 const AUTO_KEY = "amir-pos:auto-print";
 
@@ -37,17 +38,20 @@ const isTyping = (el: Element | null) => !!el && (el instanceof HTMLInputElement
 
 /**
  * Counter sale (D-011, D-017). Built for a keyboard-wedge scanner: the scanner "types" the code and
- * presses Enter. Typing anywhere on the page goes to the scan field, so a scan never gets lost.
+ * presses Enter. Typing anywhere on the page goes to the scan field, so a scan never gets lost; a scan
+ * made while the discount or a customer field has the focus is recognised by its speed and sent there too.
+ * In those fields, Enter and Escape go back to the scan field.
  * F2: scan field · F9 or Ctrl+Entrée: encaisser · Entrée after a sale: next customer.
  */
 export default function Pos() {
   const can = useCan();
   const { t, fmt } = useAdminI18n();
   const scanRef = useRef<HTMLInputElement>(null);
-  const [cart, setCart] = useState<Line[]>(() => (typeof window === "undefined" ? [] : load<Line[]>(CART_KEY, [])));
+  const [cart, setCart] = useState<CartLine[]>(() => (typeof window === "undefined" ? [] : readCart(load<unknown>(CART_KEY, []))));
   const [scan, setScan] = useState("");
-  const [flash, setFlash] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [flash, setFlash] = useState<{ tone: "ok" | "error"; text: string; undo?: { cart: CartLine[]; disc: Discount } } | null>(null);
   const [results, setResults] = useState<PosItem[]>([]);
+  const [active, setActive] = useState(-1); // highlighted result (arrow keys)
   const [customer, setCustomer] = useState<{ open: boolean; name: string; phone: string }>({ open: false, name: "", phone: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +60,7 @@ export default function Pos() {
   const [a4, setA4] = useState(false);
   const [salesOpen, setSalesOpen] = useState(false);
   // Manual discount for this sale (D-058): an amount in DA or a percentage of the subtotal.
-  const [disc, setDisc] = useState<{ type: SaleDiscount["type"]; value: string }>({ type: "AMOUNT", value: "" });
+  const [disc, setDisc] = useState<Discount>({ type: "AMOUNT", value: "" });
 
   useEffect(() => save(CART_KEY, cart), [cart]);
 
@@ -107,11 +111,13 @@ export default function Pos() {
     cancelTyping();
     suggestNo.current++;
     setResults([]);
+    setActive(-1);
   }, [cancelTyping]);
   const onScanChange = (value: string) => {
     setScan(value);
     cancelTyping();
     suggestNo.current++;
+    setActive(-1);
     const name = value.trim();
     // Digits only is a barcode: Enter looks it up. A scanner also presses Enter long before the delay ends.
     if (name.length >= 2 && /\D/.test(name)) typing.run();
@@ -135,8 +141,25 @@ export default function Pos() {
     setFlash({ tone: "ok", text: t("pos.flash.added", { name: `${item.name} ${item.label}`, price: fmt.money(item.priceDa) }) });
   }, [t, fmt, hideResults]);
 
-  const submitScan = async () => {
-    const code = scan.trim();
+  /** Up and Down move through the results that are in stock; Enter adds the highlighted one, Escape closes. */
+  const onScanKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || !results.length) return;
+    e.preventDefault();
+    const step = e.key === "ArrowDown" ? 1 : -1;
+    let i = (active < 0 && step < 0 ? results.length : active) + step;
+    while ((results[i]?.available ?? 1) <= 0) i += step;
+    if (!results[i]) return;
+    setActive(i);
+    document.getElementById(`pos-result-${i}`)?.scrollIntoView({ block: "nearest" });
+  };
+
+  const submitScan = () => {
+    const chosen = results[active];
+    if (!chosen) return submitCode(scan.trim());
+    setScan("");
+    add(chosen);
+  };
+  const submitCode = async (code: string) => {
     setScan("");
     hideResults();
     if (!code) return;
@@ -160,6 +183,14 @@ export default function Pos() {
     } finally {
       focusScan();
     }
+  };
+
+  const clearCart = () => {
+    setFlash({ tone: "ok", text: t("pos.cleared"), undo: { cart, disc } });
+    setCart([]);
+    setDisc({ type: "AMOUNT", value: "" });
+    hideResults();
+    focusScan();
   };
 
   const setQty = (variantId: string, qty: number) =>
@@ -203,13 +234,37 @@ export default function Pos() {
   // Keyboard: scans typed anywhere land in the scan field; shortcuts for the till.
   const checkoutRef = useRef(checkout);
   const resetRef = useRef(reset);
+  const submitCodeRef = useRef(submitCode);
+  const sideRef = useRef<HTMLElement>(null);
+  const fieldsRef = useRef({ disc, customer });
   useEffect(() => {
+    fieldsRef.current = { disc, customer };
+    submitCodeRef.current = submitCode;
     checkoutRef.current = checkout;
     resetRef.current = reset;
   });
   useEffect(() => {
+    const burst = scanBurst();
+    let before = fieldsRef.current;
     const onKey = (e: KeyboardEvent) => {
-      if (salesOpen) return;
+      // A sheet is open (sales of the day, shortcuts): F9 must not sell behind it.
+      if (document.querySelector("dialog[open]")) return;
+      const inSide = isTyping(document.activeElement) && !!sideRef.current?.contains(document.activeElement);
+      if (inSide && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const found = burst.feed(e.key, e.timeStamp);
+        if (found === "start") before = fieldsRef.current;
+        if (e.key === "Enter" || e.key === "Escape") {
+          e.preventDefault();
+          scanRef.current?.focus();
+          if (found && found !== "start") {
+            // The scanner typed into the field: put back what it held, then look the code up.
+            setDisc(before.disc);
+            setCustomer(before.customer);
+            void submitCodeRef.current(found.code);
+          }
+          return;
+        }
+      }
       if (e.key === "F2") {
         e.preventDefault();
         scanRef.current?.focus();
@@ -234,14 +289,14 @@ export default function Pos() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [salesOpen, hideResults]);
+  }, [hideResults]);
 
   return (
     <div>
       <PageHeader
         title={t("pos.title")}
-        description={<span>{t("pos.intro")} <kbd className="kbd">F2</kbd> {t("pos.keyScan")} · <kbd className="kbd">F9</kbd> {t("pos.keyCheckout")}</span>}
-        actions={<Button onClick={() => setSalesOpen(true)}>{t("pos.today")}</Button>}
+        description={<span>{t("pos.intro")} <span className="pointer-coarse:hidden"><kbd className="kbd">F2</kbd> {t("pos.keyScan")} · <kbd className="kbd">F9</kbd> {t("pos.keyCheckout")}</span></span>}
+        actions={<Button className="h-11" onClick={() => setSalesOpen(true)}>{t("pos.today")}</Button>}
       />
 
       {done ? (
@@ -256,14 +311,14 @@ export default function Pos() {
             <Button className="h-12 px-6 text-base" disabled={!done.receipt} onClick={printReceipt}>{t("pos.done.print")}</Button>
           </div>
           <div className="text-encre-2 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs">
-            <Check label={t("pos.done.autoPrint")} checked={autoPrint} onChange={(e) => { setAutoPrint(e.target.checked); save(AUTO_KEY, e.target.checked); }} />
-            <Check label={t("pos.done.a4")} checked={a4} onChange={(e) => setA4(e.target.checked)} />
+            <Check className="min-h-11" label={t("pos.done.autoPrint")} checked={autoPrint} onChange={(e) => { setAutoPrint(e.target.checked); save(AUTO_KEY, e.target.checked); }} />
+            <Check className="min-h-11" label={t("pos.done.a4")} checked={a4} onChange={(e) => setA4(e.target.checked)} />
           </div>
-          <p className="text-encre-2 text-xs"><kbd className="kbd">{t("pos.done.enterKey")}</kbd> {t("pos.done.enterHint")} · <kbd className="kbd">P</kbd> {t("pos.done.printHint")}</p>
+          <p className="text-encre-2 text-xs pointer-coarse:hidden"><kbd className="kbd">{t("pos.done.enterKey")}</kbd> {t("pos.done.enterHint")} · <kbd className="kbd">P</kbd> {t("pos.done.printHint")}</p>
           <PrintableReceipt data={done.receipt} a4={a4} />
         </section>
       ) : (
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className={cx("grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]", cart.length > 0 && "max-lg:pb-24")}>
           <section className="grid gap-3">
             <form
               onSubmit={(e) => {
@@ -276,6 +331,12 @@ export default function Pos() {
               <input
                 id="pos-scan"
                 ref={scanRef}
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={results.length > 0}
+                aria-controls="pos-results"
+                aria-activedescendant={active >= 0 ? `pos-result-${active}` : undefined}
+                onKeyDown={onScanKey}
                 value={scan}
                 onChange={(e) => onScanChange(e.target.value)}
                 maxLength={SEARCH_MAX}
@@ -287,58 +348,78 @@ export default function Pos() {
                 className="border-encre bg-nacre text-encre placeholder:text-encre-2 num focus:border-accent h-14 w-full rounded-xs border-2 px-4 text-lg focus:shadow-[0_0_0_2px_var(--color-accent-fond)] focus:outline-none focus-visible:outline-none"
               />
               {results.length > 0 && (
-                <ul role="listbox" aria-label={t("pos.found")} className="border-trait bg-nacre absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto rounded-xs border shadow-[0_8px_24px_color-mix(in_oklab,var(--color-prune)_12%,transparent)]">
-                  {results.map((r) => (
-                    <li key={r.variantId} role="option" aria-selected={false}>
-                      <button
-                        type="button"
-                        disabled={r.available <= 0}
-                        onClick={() => {
-                          add(r);
-                          focusScan();
-                        }}
-                        className="hover:bg-accent-fond flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2.5 text-start text-sm disabled:text-encre-2 disabled:hover:bg-transparent"
-                      >
-                        <span>
-                          <span className="font-semibold">{r.name}</span> <span className="num text-encre-2">{r.label}</span>
-                        </span>
-                        <span className="num text-encre-2 whitespace-nowrap">{r.available > 0 ? <><Num>{fmt.money(r.priceDa)}</Num> · {t("order.items.inStock", { count: r.available })}</> : t("order.items.out")}</span>
-                      </button>
+                <ul id="pos-results" role="listbox" aria-label={t("pos.found")} className="border-trait bg-nacre absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto rounded-xs border shadow-[0_8px_24px_color-mix(in_oklab,var(--color-prune)_12%,transparent)]">
+                  {results.map((r, i) => (
+                    <li
+                      key={r.variantId}
+                      id={`pos-result-${i}`}
+                      role="option"
+                      aria-selected={i === active}
+                      aria-disabled={r.available <= 0 || undefined}
+                      onMouseDown={(e) => e.preventDefault()} // the scan field keeps the focus
+                      onClick={() => {
+                        if (r.available <= 0) return;
+                        setScan("");
+                        add(r);
+                        focusScan();
+                      }}
+                      className={cx(
+                        "flex min-h-12 items-center justify-between gap-3 px-4 py-2.5 text-sm",
+                        r.available > 0 ? "hover:bg-accent-fond cursor-pointer" : "text-encre-2 cursor-not-allowed",
+                        i === active && "bg-accent-fond",
+                      )}
+                    >
+                      <span>
+                        <span className="font-semibold">{r.name}</span> <span className="num text-encre-2">{r.label}</span>
+                      </span>
+                      <span className="num text-encre-2 whitespace-nowrap">{r.available > 0 ? <><Num>{fmt.money(r.priceDa)}</Num> · {t("order.items.inStock", { count: r.available })}</> : t("order.items.out")}</span>
                     </li>
                   ))}
                 </ul>
               )}
             </form>
-            <p role="status" aria-live="polite" className={cx("min-h-5 text-sm", flash?.tone === "error" ? "text-alerte font-semibold" : "text-encre-2")}>
-              {flash?.text}
-            </p>
+            <div className="flex min-h-5 items-center gap-3 text-sm">
+              <p role="status" aria-live="polite" className={flash?.tone === "error" ? "text-alerte font-semibold" : "text-encre-2"}>{flash?.text}</p>
+              {flash?.undo && cart.length === 0 && (
+                <Button
+                  className="h-11"
+                  onClick={() => {
+                    if (flash.undo) {
+                      setCart(flash.undo.cart);
+                      setDisc(flash.undo.disc);
+                    }
+                    setFlash(null);
+                    focusScan();
+                  }}
+                >
+                  {t("pos.undoClear")}
+                </Button>
+              )}
+            </div>
 
             <div className="border-trait bg-nacre rounded-xs border">
               {cart.length === 0 ? (
-                <div className="px-5 py-14 text-center">
-                  <p className="font-semibold">{t("pos.empty")}</p>
-                  <p className="text-encre-2 mt-1 text-sm">{t("pos.emptyBody")}</p>
-                </div>
+                <EmptyState title={t("pos.empty")} body={t("pos.emptyBody")} />
               ) : (
                 <ul className="divide-trait divide-y">
                   {cart.map((l) => (
-                    <li key={l.item.variantId} className="grid grid-cols-[2.75rem_1fr_auto] items-center gap-3 px-4 py-3 sm:grid-cols-[2.75rem_1fr_auto_6.5rem]">
+                    <li key={l.item.variantId} className="grid grid-cols-[2.75rem_1fr_auto] items-center gap-x-3 gap-y-2 px-4 py-3 sm:grid-cols-[2.75rem_1fr_auto_6.5rem]">
                       <span className="bg-poudre size-11 overflow-hidden rounded-xs">
                         {l.item.image && <img src={l.item.image} alt="" width={44} height={44} className="size-full object-cover" />}
                       </span>
-                      <span className="min-w-0">
-                        <span className="block truncate font-semibold">{l.item.name}</span>
+                      <span className="col-span-2 min-w-0 sm:col-span-1">
+                        <span className="line-clamp-2 font-semibold">{l.item.name}</span>
                         <span className="num text-encre-2 text-xs">
                           {l.item.label} · <Num>{fmt.money(l.item.priceDa)}</Num>
                           {!l.item.online && <span className="ms-1"><Badge>{t("pos.offline")}</Badge></span>}
                         </span>
                       </span>
-                      <span className="flex items-center gap-1">
-                        <Button variant="secondary" className="w-10 px-0 text-lg" aria-label={t("pos.minus", { name: l.item.name })} onClick={() => setQty(l.item.variantId, l.qty - 1)}>−</Button>
+                      <span className="col-start-2 flex items-center gap-1 sm:col-start-auto">
+                        <Button variant="secondary" className="h-11 w-11 px-0 text-lg" aria-label={t("pos.minus", { name: l.item.name })} onClick={() => setQty(l.item.variantId, l.qty - 1)}>−</Button>
                         <span className="num w-8 text-center text-base font-bold" aria-label={t("pos.qty")}>{l.qty}</span>
-                        <Button variant="secondary" className="w-10 px-0 text-lg" aria-label={t("pos.plus", { name: l.item.name })} disabled={l.qty >= l.item.available} onClick={() => setQty(l.item.variantId, l.qty + 1)}>+</Button>
+                        <Button variant="secondary" className="h-11 w-11 px-0 text-lg" aria-label={t("pos.plus", { name: l.item.name })} disabled={l.qty >= l.item.available} onClick={() => setQty(l.item.variantId, l.qty + 1)}>+</Button>
                       </span>
-                      <span className="col-span-3 text-end font-semibold sm:col-span-1"><Num>{fmt.money(l.item.priceDa * l.qty)}</Num></span>
+                      <span className="text-end font-semibold"><Num>{fmt.money(l.item.priceDa * l.qty)}</Num></span>
                     </li>
                   ))}
                 </ul>
@@ -346,12 +427,12 @@ export default function Pos() {
             </div>
             {cart.length > 0 && (
               <div>
-                <Button variant="ghost" size="sm" onClick={() => { setCart([]); setDisc({ type: "AMOUNT", value: "" }); focusScan(); }}>{t("pos.clear")}</Button>
+                <Button variant="ghost" className="h-11" onClick={clearCart}>{t("pos.clear")}</Button>
               </div>
             )}
           </section>
 
-          <aside className="border-trait bg-nacre grid gap-4 rounded-xs border p-5 lg:sticky lg:top-6">
+          <aside ref={sideRef} className="border-trait bg-nacre grid gap-4 rounded-xs border p-5 lg:sticky lg:top-6">
             <dl className="grid gap-3">
               <div className="flex items-baseline justify-between gap-3 text-sm">
                 <dt className="text-encre-2">{t("order.sum.subtotal")} · <span className="num">{t("pos.units", { count: units })}</span></dt>
@@ -374,12 +455,12 @@ export default function Pos() {
                             max={disc.type === "PERCENT" ? 100 : subtotal}
                             step={1}
                             dir="ltr"
-                            className="num flex-1 text-end"
+                            className="num h-11 flex-1 text-end"
                             placeholder="0"
                             value={disc.value}
                             onChange={(e) => setDisc({ ...disc, value: e.target.value })}
                           />
-                          <div role="group" aria-label={t("pos.discount.unit")} className="border-trait-fort flex shrink-0 overflow-hidden rounded-xs border">
+                          <div role="group" aria-label={t("pos.discount.unit")} className="flex shrink-0">
                             {(["AMOUNT", "PERCENT"] as const).map((u) => (
                               <button
                                 key={u}
@@ -387,8 +468,8 @@ export default function Pos() {
                                 aria-pressed={disc.type === u}
                                 onClick={() => setDisc({ ...disc, type: u })}
                                 className={cx(
-                                  "num min-w-12 px-3 text-sm font-semibold transition-colors duration-150 ease-expo",
-                                  disc.type === u ? "bg-encre text-nacre" : "bg-nacre text-encre-2 hover:bg-poudre hover:text-encre",
+                                  "num min-h-11 min-w-12 border px-3 text-sm font-semibold transition-colors duration-150 ease-expo first:rounded-s-xs last:rounded-e-xs",
+                                  disc.type === u ? "border-accent bg-accent text-on-accent" : "border-trait-fort bg-nacre text-encre-2 hover:bg-poudre hover:text-encre",
                                 )}
                               >
                                 {u === "AMOUNT" ? t("pos.discount.da") : "%"}
@@ -409,7 +490,7 @@ export default function Pos() {
                   <dd className="text-accent font-semibold"><Num>−{fmt.money(discountDa)}</Num></dd>
                 </div>
               )}
-              <div className="border-trait flex items-baseline justify-between gap-3 border-t pt-3">
+              <div className={cx("border-trait flex items-baseline justify-between gap-3 border-t pt-3", cart.length > 0 && "max-lg:hidden")}>
                 <dt className="text-sm font-semibold">{t("pos.total")}</dt>
                 <dd className="font-sans text-[2.25rem] leading-none font-bold tracking-tight"><Num>{fmt.money(total)}</Num></dd>
               </div>
@@ -417,21 +498,27 @@ export default function Pos() {
 
             {customer.open ? (
               <div className="grid gap-3">
-                <Field label={t("pos.customerName")}>{(id) => <Input id={id} value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} />}</Field>
+                <Field label={t("pos.customerName")}>{(id) => <Input id={id} className="h-11" value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} />}</Field>
                 <Field label={t("pos.phone")} hint={t("pos.phoneHint")} error={phoneInvalid ? t("pos.phoneInvalid") : undefined}>
-                  {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={phoneInvalid || undefined} inputMode="tel" dir="ltr" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} />}
+                  {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={phoneInvalid || undefined} inputMode="tel" dir="ltr" className="h-11" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} />}
                 </Field>
               </div>
             ) : (
-              <button type="button" className="text-accent min-h-10 justify-self-start text-sm font-semibold underline-offset-4 hover:underline" onClick={() => setCustomer({ ...customer, open: true })}>
+              <button type="button" className="text-accent min-h-11 justify-self-start text-sm font-semibold underline-offset-4 hover:underline" onClick={() => setCustomer({ ...customer, open: true })}>
                 {t("pos.addCustomer")}
               </button>
             )}
 
-            {error && <ErrorNote>{error}</ErrorNote>}
-            <Button variant="primary" className="h-14 text-lg" busy={busy} disabled={!cart.length || phoneInvalid || !!discError} onClick={checkout}>
-              {t("pos.checkout")} {cart.length > 0 && <Num>{fmt.money(total)}</Num>}
-            </Button>
+            {/* Below 1024 px the cart pushes this column down: total and « Encaisser » stay in a bar at the bottom. */}
+            <div className={cx("grid gap-3", cart.length > 0 && "max-lg:bg-nacre max-lg:border-trait max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:border-t max-lg:px-4 max-lg:pt-3 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]")}>
+              {error && <ErrorNote>{error}</ErrorNote>}
+              <div className="flex items-center gap-4">
+                {cart.length > 0 && <p className="text-[1.75rem] leading-none font-bold tracking-tight whitespace-nowrap lg:hidden"><span className="sr-only">{t("pos.total")} </span><Num>{fmt.money(total)}</Num></p>}
+                <Button variant="primary" className="h-14 flex-1 text-lg" busy={busy} disabled={!cart.length || phoneInvalid || !!discError} onClick={checkout}>
+                  {t("pos.checkout")} {cart.length > 0 && <Num className="max-lg:hidden">{fmt.money(total)}</Num>}
+                </Button>
+              </div>
+            </div>
           </aside>
         </div>
       )}
@@ -445,30 +532,31 @@ function SalesSheet({ canSeeAll, canOpenOrders, onClose }: { canSeeAll: boolean;
   const { t, fmt } = useAdminI18n();
   const [scope, setScope] = useState<"me" | "all">(canSeeAll ? "all" : "me");
   const [state, setState] = useState<{ data: SalesDay | null; error: string | null; key: string }>({ data: null, error: null, key: "" });
-  const key = scope;
+  const [attempt, setAttempt] = useState(0);
+  const key = `${scope}${attempt}`;
   useEffect(() => {
     let live = true;
     pos
       .sales({ seller: scope })
-      .then((data) => live && setState({ data, error: null, key: scope }))
-      .catch((err: unknown) => live && setState({ data: null, error: toApiError(err).message, key: scope }));
+      .then((data) => live && setState({ data, error: null, key }))
+      .catch((err: unknown) => live && setState({ data: null, error: toApiError(err).message, key }));
     return () => {
       live = false;
     };
-  }, [scope]);
-  const data = state.key === key ? state.data : null;
+  }, [scope, key]);
+  const loaded = state.key === key;
+  const data = loaded ? state.data : null;
 
   return (
     <Sheet open onClose={onClose} title={t("pos.today")}>
       <div className="grid gap-4">
         {canSeeAll && (
           <div className="flex gap-2" role="group" aria-label={t("pos.sales.seller")}>
-            <Button size="sm" variant={scope === "all" ? "primary" : "secondary"} aria-pressed={scope === "all"} onClick={() => setScope("all")}>{t("pos.sales.all")}</Button>
-            <Button size="sm" variant={scope === "me" ? "primary" : "secondary"} aria-pressed={scope === "me"} onClick={() => setScope("me")}>{t("pos.sales.mine")}</Button>
+            <Button className="h-11" variant={scope === "all" ? "primary" : "secondary"} aria-pressed={scope === "all"} onClick={() => setScope("all")}>{t("pos.sales.all")}</Button>
+            <Button className="h-11" variant={scope === "me" ? "primary" : "secondary"} aria-pressed={scope === "me"} onClick={() => setScope("me")}>{t("pos.sales.mine")}</Button>
           </div>
         )}
-        {state.error && <ErrorNote>{state.error}</ErrorNote>}
-        {!data && !state.error && <p className="text-encre-2 text-sm">{t("common.loading")}</p>}
+        {!data && <LoadState loading={!loaded} error={state.error} onRetry={() => setAttempt((n) => n + 1)} />}
         {data && (
           <>
             <dl className="border-trait grid grid-cols-3 divide-x divide-trait rounded-xs border text-center">
@@ -491,9 +579,9 @@ function SalesSheet({ canSeeAll, canOpenOrders, onClose }: { canSeeAll: boolean;
                     <span className="grid justify-items-end gap-1">
                       <Num className="font-semibold">{fmt.money(s.totalDa)}</Num>
                       {s.discountDa > 0 && <span className="text-encre-2 text-xs">{t("order.sum.discount")} <Num>−{fmt.money(s.discountDa)}</Num></span>}
-                      <span className="flex gap-3 text-xs">
-                        <a href={`/admin/caisse/ticket/${s.id}`} target="_blank" rel="noopener" className="text-accent font-semibold">{t("pos.sales.ticket")}</a>
-                        {canOpenOrders && <Link to={`/admin/commandes/${s.id}`} className="text-accent font-semibold">{t("pos.sales.detail")}</Link>}
+                      <span className="flex gap-1">
+                        <a href={`/admin/caisse/ticket/${s.id}`} target="_blank" rel="noopener" className="text-accent inline-flex min-h-11 items-center px-2 font-semibold">{t("pos.sales.ticket")}</a>
+                        {canOpenOrders && <Link to={`/admin/commandes/${s.id}`} className="text-accent inline-flex min-h-11 items-center px-2 font-semibold">{t("pos.sales.detail")}</Link>}
                       </span>
                     </span>
                   </li>

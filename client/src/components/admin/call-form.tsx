@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { orders, toApiError } from "~/services/admin";
 import type { CallOutcome, OrderDetail } from "~/types/admin";
-import { Badge, Button, Field, Input, Textarea, cx, useToast } from "./ui";
+import { Badge, Button, Field, Input, Textarea, cx, useConfirm, useToast } from "./ui";
 import { useAdminI18n } from "./i18n";
 
 /** Quick callback slots, in Algiers time (the shop's clock). */
@@ -19,11 +19,12 @@ const SLOTS = ["1h", "3h", "evening", "tomorrow"] as const;
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
 /**
- * One tap per call outcome. « Confirmée » confirms the order; « Annulée » and « Faux numéro »
- * cancel it and release the stock (server side, D-009). « À rappeler » asks when.
+ * One tap per call outcome. « Confirmée » confirms the order; « Annulée » (with a reason) and
+ * « Faux numéro » (after a question) cancel it and release the stock (server side, D-009). « À rappeler » asks when.
  */
 export function CallForm({ orderId, onDone, compact }: { orderId: string; onDone: (o: OrderDetail) => void; compact?: boolean }) {
   const toast = useToast();
+  const confirm = useConfirm();
   const { t } = useAdminI18n();
   const [mode, setMode] = useState<null | "RAPPELER" | "ANNULEE">(null);
   const [note, setNote] = useState("");
@@ -47,16 +48,22 @@ export function CallForm({ orderId, onDone, compact }: { orderId: string; onDone
     }
   };
 
+  // Cancels the order for good, so it asks first like « Annulée » asks for a reason.
+  const wrongNumber = async () => {
+    const ok = await confirm({ title: t("call.wrongNumberAsk.title"), body: t("call.wrongNumberAsk.body"), danger: true, confirmLabel: t("enum.statusAction.ANNULEE"), cancelLabel: t("call.wrongNumberAsk.keep") });
+    if (ok) await send("FAUX_NUMERO");
+  };
+
   return (
     <div className="grid gap-3">
       <div className={cx("grid gap-2", compact ? "grid-cols-2 sm:grid-cols-5" : "grid-cols-2 sm:grid-cols-3 2xl:grid-cols-5")}>
-        <Button variant="primary" className="col-span-2 sm:col-span-1" busy={busy === "CONFIRMEE"} disabled={!!busy} onClick={() => send("CONFIRMEE")}>
+        <Button variant={mode ? "secondary" : "primary"} className="col-span-2 sm:col-span-1" busy={busy === "CONFIRMEE"} disabled={!!busy} onClick={() => send("CONFIRMEE")}>
           {t("call.btn.confirmed")}
         </Button>
         <Button busy={busy === "PAS_DE_REPONSE"} disabled={!!busy} onClick={() => send("PAS_DE_REPONSE")}>{t("call.btn.noAnswer")}</Button>
         <Button aria-expanded={mode === "RAPPELER"} disabled={!!busy} onClick={() => setMode(mode === "RAPPELER" ? null : "RAPPELER")}>{t("call.btn.callback")}</Button>
         <Button variant="danger" aria-expanded={mode === "ANNULEE"} disabled={!!busy} onClick={() => setMode(mode === "ANNULEE" ? null : "ANNULEE")}>{t("call.btn.cancelled")}</Button>
-        <Button variant="danger" busy={busy === "FAUX_NUMERO"} disabled={!!busy} onClick={() => send("FAUX_NUMERO")}>{t("call.btn.wrongNumber")}</Button>
+        <Button variant="danger" busy={busy === "FAUX_NUMERO"} disabled={!!busy} onClick={wrongNumber}>{t("call.btn.wrongNumber")}</Button>
       </div>
 
       {mode === "RAPPELER" && (

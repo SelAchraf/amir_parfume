@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useBlocker, useNavigate, useRevalidator } from "react-router";
 import type { Route } from "./+types/page-edit";
 import { pages, toApiError } from "~/services/admin";
-import { Button, buttonClass, Check, Counter, ErrorNote, Field, Input, Panel, Textarea, useConfirm, useLeaveGuard, useToast } from "~/components/admin/ui";
+import { Button, buttonClass, Check, Counter, ErrorNote, Field, Input, Panel, SaveBar, Textarea, useConfirm, useLeaveGuard, useToast } from "~/components/admin/ui";
 import { RichText } from "~/components/admin/rich-text";
 import type { CmsPage } from "~/types/admin";
 import { useDirty } from "~/components/admin/use-dirty";
@@ -84,39 +84,32 @@ export default function PageEdit({ loaderData }: Route.ComponentProps) {
           <h2 className="font-display opsz-40 text-[1.5rem] leading-tight">{page ? pick(page.titleFr, page.titleAr) : t("pages.new")}</h2>
           {page && !saved.isPublished && <p className="text-encre-2 mt-1.5 text-sm">{t("pageEdit.draftNote")}</p>}
         </div>
-        <div className="flex flex-wrap gap-2">
-          {/* New page only: back to the pages (the leave guard asks first if something was typed). */}
-          {!page && <Link to="/admin/pages" className={buttonClass("secondary")}>{t("common.cancel")}</Link>}
-          <Button variant="primary" busy={busy} pristine={!dirty} onClick={save}>{t("common.save")}</Button>
-        </div>
       </div>
       {page?.needsReview && (
         <p className="bg-avis-fond text-encre mb-5 rounded-xs px-4 py-3 text-sm">
           {t("pageEdit.reviewNote")}
         </p>
       )}
-      {error && <div className="mb-5"><ErrorNote>{error}</ErrorNote></div>}
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="grid gap-5 2xl:grid-cols-2">
-          <Panel title="Français">
-            <div className="grid gap-4">
+          {/* No panel: the editor already has its own frame. */}
+          <section className="grid content-start gap-4">
+            <h3 className="font-sans text-[15px] font-bold">Français</h3>
               <Field label={t("pageEdit.titleFr")} required>{(id) => <Input id={id} dir="ltr" lang="fr" value={d.titleFr} onChange={(e) => setD({ ...d, titleFr: e.target.value })} />}</Field>
               <div className="grid gap-1.5">
                 <span className="text-[13px] font-semibold">{t("pageEdit.bodyFr")}</span>
                 <RichText id="body-fr" label={t("pageEdit.bodyFrLabel")} dir="ltr" lang="fr" value={saved.bodyFr} key={`fr-${page?.id ?? "new"}`} onChange={(html) => setD((x) => ({ ...x, bodyFr: html }))} />
               </div>
-            </div>
-          </Panel>
-          <Panel title="العربية">
-            <div className="grid gap-4">
+          </section>
+          <section className="grid content-start gap-4">
+            <h3 className="font-sans text-[15px] font-bold">العربية</h3>
               <Field label={t("pageEdit.titleAr")} required>{(id) => <Input id={id} dir="rtl" lang="ar" value={d.titleAr} onChange={(e) => setD({ ...d, titleAr: e.target.value })} />}</Field>
               <div className="grid gap-1.5">
                 <span className="text-[13px] font-semibold">{t("pageEdit.bodyAr")}</span>
                 <RichText id="body-ar" label={t("pageEdit.bodyArLabel")} dir="rtl" lang="ar" value={saved.bodyAr} key={`ar-${page?.id ?? "new"}`} onChange={(html) => setD((x) => ({ ...x, bodyAr: html }))} />
               </div>
-            </div>
-          </Panel>
+          </section>
         </div>
 
         <div className="grid gap-5">
@@ -139,6 +132,13 @@ export default function PageEdit({ loaderData }: Route.ComponentProps) {
           </Panel>
         </div>
       </div>
+      {error && <div className="mt-5"><ErrorNote>{error}</ErrorNote></div>}
+      <SaveBar>
+        <span className="text-encre-2 me-auto text-sm" aria-live="polite">{dirty ? t("productEdit.unsaved") : page ? t("productEdit.allSaved") : ""}</span>
+        {/* New page only: back to the pages (the leave guard asks first if something was typed). */}
+        {!page && <Link to="/admin/pages" className={buttonClass("secondary")}>{t("common.cancel")}</Link>}
+        <Button variant="primary" busy={busy} pristine={!dirty} onClick={save}>{t("common.save")}</Button>
+      </SaveBar>
     </div>
   );
 }
