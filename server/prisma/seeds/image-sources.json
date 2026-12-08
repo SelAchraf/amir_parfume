@@ -84,38 +84,6 @@
         "url": "https://sa.frenchavenue.com/cdn/shop/t/27/assets/fa-logo-black.png?v=119845637562850620471796206134",
         "page": "https://sa.frenchavenue.com/"
       }
-    },
-    "products": {
-      "afnan-9-pm": [
-        {
-          "url": "https://afnan.com/cdn/shop/files/9PM-Product-01_ac1d61da-68bc-4cf8-8086-8cdc3accfbdf.jpg?v=1727709082&width=1080",
-          "page": "https://afnan.com/products/9-pm"
-        },
-        {
-          "url": "https://afnan.com/cdn/shop/files/03_9PM_4a939ec1-6ca1-4efb-9943-2956a7cf1311.jpg?v=1727709082&width=1080",
-          "page": "https://afnan.com/products/9-pm"
-        }
-      ],
-      "afnan-supremacy-collectors-edition": [
-        {
-          "url": "https://afnan.com/cdn/shop/files/SupremacyCollectionsEditionFront_Gray.png?v=1729755757&width=1080",
-          "page": "https://afnan.com/products/supremacy-collectors-edition"
-        },
-        {
-          "url": "https://afnan.com/cdn/shop/files/Untitled_design_66.png?v=1731326555&width=1080",
-          "page": "https://afnan.com/products/supremacy-collectors-edition"
-        }
-      ],
-      "armaf-club-de-nuit-intense-man": [
-        {
-          "url": "https://armaf.com/cdn/shop/files/Intense_Man_Bottle-2_copy.jpg?v=1779824613&width=1080",
-          "page": "https://armaf.com/products/club-de-nuit-intense-man-4"
-        },
-        {
-          "url": "https://armaf.com/cdn/shop/files/Intense_Group-1_copy.jpg?v=1779824642&width=1080",
-          "page": "https://armaf.com/products/club-de-nuit-intense-man-4"
-        }
-      ]
     }
   }
 }
