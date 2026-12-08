@@ -10,7 +10,8 @@
     "slug": "ard-al-zaafaran",
     "name": "Ard Al Zaafaran",
     "country": "Émirats arabes unis",
-    "sort": 2
+    "sort": 2,
+    "logo": "catalog/brands/ard-al-zaafaran.jpg"
   },
   {
     "slug": "afnan",
@@ -44,7 +45,8 @@
     "slug": "maison-alhambra",
     "name": "Maison Alhambra",
     "country": "Émirats arabes unis",
-    "sort": 7
+    "sort": 7,
+    "logo": "catalog/brands/maison-alhambra.png"
   },
   {
     "slug": "french-avenue",

@@ -22,6 +22,8 @@ const sources = seeds("image-sources.json") as Record<"brands" | "notes" | "prod
 const { products } = seeds("demo-products.json") as { products: { slug: string; brand: string; images: string[] }[] };
 const OFFICIAL = "Official brand image";
 // D-071: product bottle shots kept at the owner's request, each from its database page and image host.
+// Files the owner adds by hand (no download, so no source page).
+const OWNER = "Supplied by the shop owner";
 const OVERRIDE: Record<string, { page: RegExp; file: RegExp }> = {
   "Fragrantica (owner override, D-071)": {
     page: /^https:\/\/www\.fragrantica\.com\/perfume\//,
@@ -48,7 +50,9 @@ describe("catalogue pictures (D-068)", () => {
       expect(c, `${p} has no credit`).toBeDefined();
       expect(c!.author.length).toBeGreaterThan(0);
       const override = OVERRIDE[c!.license];
-      if (override) {
+      if (c!.license === OWNER) {
+        expect(c!.source, p).toBe("");
+      } else if (override) {
         expect(p, p).toMatch(/^catalog\/products\/[^/]+\/[^/]+$/);
         expect(c!.source, p).toMatch(override.page);
         expect(c!.file, p).toMatch(override.file);

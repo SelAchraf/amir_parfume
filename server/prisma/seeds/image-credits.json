@@ -26,6 +26,15 @@
     "width": 220,
     "height": 80
   },
+  "catalog/brands/ard-al-zaafaran.jpg": {
+    "file": "ard_al _zaafaran.jpg",
+    "source": "",
+    "author": "Amir Parfume",
+    "license": "Supplied by the shop owner",
+    "licenseUrl": null,
+    "width": 624,
+    "height": 624
+  },
   "catalog/brands/armaf.png": {
     "file": "https://armaf.com/cdn/shop/files/Armaf_Black_Logo-removebg-preview_1.png?v=1765219631",
     "source": "https://armaf.com/",
@@ -79,6 +88,15 @@
     "licenseUrl": null,
     "width": 800,
     "height": 310
+  },
+  "catalog/brands/maison-alhambra.png": {
+    "file": "maison_alhambra.webp",
+    "source": "",
+    "author": "Amir Parfume",
+    "license": "Supplied by the shop owner",
+    "licenseUrl": null,
+    "width": 661,
+    "height": 672
   },
   "catalog/brands/rasasi.png": {
     "file": "https://www.rasasi.com/img/BrandLogos/Rasasi.png",
