@@ -674,3 +674,10 @@
 - Not found: logos for Ard Al Zaafaran and Maison Alhambra, picture for Bakhoor Dirham (no reachable official site; Lattafa, Fragrantica pages and resellers are behind bot checks, not worked around).
 - `seeds.test.ts`: the « brand without a logo » example is now Ard Al Zaafaran.
 - `pnpm check`: green (client 69, server 350).
+
+## 2026-12-08 — Owner's category pictures seeded
+- The owner's 7 pictures in `client/public/catalog/categories/` are renamed to the category slugs (no `&` or accent in URLs) and converted to JPEG, 1200 px at most (`orientaux` went from 2.2 MB PNG to 250 KB). `categories.json` points each category at `catalog/categories/<slug>.jpg`.
+- `seedPictureReplaceable()`: a local seed path (`/catalog/…`, `/perfumes/…`) is now replaced on every run, with or without Cloudinary, so an older placeholder gives way to the new file. Staff uploads (Cloudinary) are still never touched. Test added; the Cloudinary test now expects `seed/categories/orientaux`.
+- Checked on a local database seeded earlier: the 7 placeholders were replaced.
+- Open point: the home page category tiles show the picture as a contained cut-out in a corner (made for the bottle placeholders); these are full scene photos, which would look better as a full-tile background. Not changed yet.
+- `pnpm check`: green (client 69, server 350).

@@ -258,7 +258,12 @@ describe("demo seed in the database (D-065)", () => {
       const staff = "https://res.cloudinary.com/demo/image/upload/amir/brands/creed.png";
       await prisma.brand.update({ where: { slug: "creed" }, data: { logoUrl: staff } });
       await prisma.note.update({ where: { slug: "rose" }, data: { imageUrl: null } });
+      // A placeholder left by an older seed is replaced by the current seed file, even without Cloudinary.
+      await prisma.category.update({ where: { slug: "orientaux" }, data: { imageUrl: "/perfumes/b2.png" } });
       await runSeed({ NODE_ENV: "test" });
+      expect((await prisma.category.findUniqueOrThrow({ where: { slug: "orientaux" } })).imageUrl).toBe(
+        "/catalog/categories/orientaux.jpg",
+      );
       expect((await prisma.brand.findUniqueOrThrow({ where: { slug: "creed" } })).logoUrl).toBe(staff);
       expect((await prisma.note.findUniqueOrThrow({ where: { slug: "rose" } })).imageUrl).toBe(
         "/catalog/notes/rose.jpg",
@@ -313,7 +318,7 @@ describe("demo seed in the database (D-065)", () => {
       );
       expect(
         (await prisma.category.findUniqueOrThrow({ where: { slug: "orientaux" } })).imagePublicId,
-      ).toBe("amir_parfume/seed/categories/b2");
+      ).toBe("amir_parfume/seed/categories/orientaux");
       // creed carries a staff upload from the previous test
       expect((await prisma.brand.findUniqueOrThrow({ where: { slug: "creed" } })).logoUrl).toBe(
         "https://res.cloudinary.com/demo/image/upload/amir/brands/creed.png",
