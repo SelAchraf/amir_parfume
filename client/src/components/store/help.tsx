@@ -9,7 +9,7 @@ import { HoursTable } from "./hours";
 import { Icon, type IconName } from "./icons";
 
 export type TocItem = { id: string; title: string };
-const H2 = "font-display opsz-24 text-[1.625rem] leading-tight lg:text-[2rem] rtl:leading-normal";
+const H2 = "font-display opsz-24 text-2xl leading-tight lg:text-3xl rtl:leading-normal";
 
 /** Sanitized CMS HTML (allow-list in the loader, SECURITY.md). */
 export const Prose = ({ html, className = "" }: { html: string; className?: string }) => (
@@ -58,7 +58,7 @@ function TocLinks({ toc, active, className }: { toc: TocItem[]; active?: string 
         to={`#${s.id}`}
         aria-current={active === s.id ? "location" : undefined}
         onClick={() => document.getElementById(s.id)?.focus({ preventScroll: true })}
-        className={`text-brume hover:text-prune aria-[current]:text-accent flex items-center no-underline ${className}`}
+        className={`text-link text-brume aria-[current]:text-accent flex items-center ${className}`}
       >
         {s.title}
       </Link>
@@ -88,7 +88,7 @@ export function HelpNav({ slug, toc }: { slug: string; toc: TocItem[] }) {
             <Link
               to={path(`/page/${p.slug}`)}
               aria-current={p.slug === slug ? "page" : undefined}
-              className="text-brume hover:text-prune aria-[current]:text-accent aria-[current]:border-accent flex min-h-11 min-w-11 items-center border-b-2 border-transparent text-[0.9375rem] whitespace-nowrap no-underline -outline-offset-2 aria-[current]:font-semibold lg:min-h-10 lg:border-b-0"
+              className="text-brume hover:text-accent aria-[current]:text-accent aria-[current]:border-accent flex min-h-11 min-w-11 items-center border-b-2 border-transparent text-base whitespace-nowrap no-underline -outline-offset-2 aria-[current]:font-semibold lg:min-h-10 lg:border-b-0"
             >
               {t(p.label)}
             </Link>
@@ -109,12 +109,12 @@ export function HelpToc({ toc }: { toc: TocItem[] }) {
   const { t } = useLocale();
   return (
     <details className="group border-ligne bg-nacre mb-10 border lg:hidden">
-      <summary className="flex min-h-12 list-none items-center justify-between gap-4 px-4 text-[0.9375rem] font-semibold [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-12 list-none items-center justify-between gap-4 px-4 text-base font-semibold [&::-webkit-details-marker]:hidden">
         {t("help.onThisPage")}
         <Icon name="chevron" className="text-brume size-4 shrink-0 group-open:rotate-180" />
       </summary>
       <ol className="border-ligne border-t px-4 py-2">
-        <TocLinks toc={toc} className="min-h-11 text-[0.9375rem]" />
+        <TocLinks toc={toc} className="min-h-11 text-base" />
       </ol>
     </details>
   );
@@ -127,7 +127,7 @@ export function FaqList({ items }: { items: CmsSection[] }) {
       {items.map((q) => (
         <details key={q.id} id={q.id} className="group border-ligne scroll-mt-16 border-b">
           <summary className="hover:text-accent flex min-h-16 list-none items-center justify-between gap-6 py-4 [&::-webkit-details-marker]:hidden">
-            <h2 className="font-sans! text-[1.0625rem] leading-snug! font-semibold">{q.title}</h2>
+            <h2 className="font-sans! text-base leading-snug! font-semibold">{q.title}</h2>
             <Icon name="plus" className="text-accent size-5 shrink-0 group-open:hidden" />
             <Icon name="minus" className="text-accent hidden size-5 shrink-0 group-open:block" />
           </summary>
@@ -170,9 +170,9 @@ export function DeliveryFees({ wilayas }: { wilayas: Wilaya[] }) {
       <p className="text-brume">{t("help.feesHint")}</p>
       <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("help.findWilaya")} aria-label={t("help.findWilaya")} className="field mt-4 h-12 w-full px-3 text-base outline-none" />
       <div role="region" aria-label={t("help.feesTitle")} tabIndex={0} className="border-ligne bg-nacre relative mt-3 h-112 overflow-y-auto border">
-        <table className="w-full border-collapse text-[0.9375rem]">
+        <table className="w-full border-collapse text-base">
           <thead>
-            <tr className="bg-poudre sticky top-0 text-[0.8125rem]">
+            <tr className="bg-poudre sticky top-0 text-small">
               <th scope="col" className="px-3 py-3 text-start font-semibold sm:px-4">{t("checkout.wilaya")}</th>
               <th scope="col" className="px-2 py-3 text-end font-semibold whitespace-nowrap">{t("product.home")}</th>
               <th scope="col" className="px-3 py-3 text-end font-semibold whitespace-nowrap sm:px-4">{t("product.desk")}</th>
@@ -184,7 +184,7 @@ export function DeliveryFees({ wilayas }: { wilayas: Wilaya[] }) {
                 <th scope="row" className="px-3 py-2.5 text-start font-normal sm:px-4">
                   <span className="num text-brume me-2">{String(w.code).padStart(2, "0")}</span>
                   {pick(w.nameFr, w.nameAr)}
-                  <span className="text-brume block text-[0.8125rem]">{t("product.days", { min: w.delayMinDays, max: w.delayMaxDays })}</span>
+                  <span className="text-brume block text-small">{t("product.days", { min: w.delayMinDays, max: w.delayMaxDays })}</span>
                 </th>
                 <td className="px-2 py-2.5 text-end">{fee(w.homeEnabled, w.homeFeeDa)}</td>
                 <td className="px-3 py-2.5 text-end sm:px-4">{fee(w.deskEnabled, w.deskFeeDa)}</td>

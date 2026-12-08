@@ -1,34 +1,25 @@
-import { data, Link } from "react-router";
-import { useTranslation } from "react-i18next";
+import { data } from "react-router";
 import type { Route } from "./+types/not-found";
+import { EmptyState } from "~/components/store/empty-state";
 import { localeFromPath } from "~/lib/i18n";
-import { localizePath } from "~/lib/paths";
+import { translator } from "~/lib/i18n/translate";
+import { pageTitle } from "~/lib/seo";
+import { useLocale } from "~/lib/use-locale";
 
 export function loader() {
   return data(null, { status: 404 });
 }
 
-export function meta({ location }: Route.MetaArgs) {
-  const ar = localeFromPath(location.pathname) === "ar";
-  return [{ title: ar ? "الصفحة غير موجودة — امير للعطور" : "Page introuvable — Amir Parfume" }, { name: "robots", content: "noindex" }];
+export function meta({ location, matches }: Route.MetaArgs) {
+  return [{ title: pageTitle(translator(matches)("notFound.title"), localeFromPath(location.pathname)) }, { name: "robots", content: "noindex" }];
 }
 
 export default function NotFound() {
-  return <NotFoundView />;
-}
-
-/** Shared 404 / 410 view (also used by route error boundaries). */
-export function NotFoundView({ gone }: { gone?: boolean }) {
-  const { t, i18n } = useTranslation();
-  const locale = i18n.language === "ar" ? "ar" : "fr";
+  const { t } = useLocale();
   return (
-    <div className="mx-auto max-w-330 min-h-[60svh] px-4 pt-8 pb-16 sm:px-8 lg:pt-12">
-      <h1 className="font-display opsz-60 text-[clamp(2.4rem,6vw,4rem)] leading-[1.02] rtl:leading-[1.5]">{t(gone ? "gone.title" : "notFound.title")}</h1>
-      <p className="text-brume mt-4 max-w-[52ch]">{t(gone ? "gone.body" : "notFound.body")}</p>
-      <div className="mt-8 flex flex-wrap gap-3">
-        <Link to={localizePath("/parfums", locale)} className="btn-primary h-12 px-6">{t("cart.emptyCta")}</Link>
-        <Link to={localizePath("/", locale)} className="btn-ghost h-12 px-6">{t("notFound.back")}</Link>
-      </div>
+    <div className="mx-auto max-w-330 px-4 pt-8 pb-16 sm:px-8 lg:pt-12">
+      <h1 className="page-title">{t("notFound.title")}</h1>
+      <EmptyState text={t("notFound.body")} />
     </div>
   );
 }

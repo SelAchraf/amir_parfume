@@ -17,9 +17,9 @@ const SOCIALS = [
 export function Footer({ settings }: { settings: Settings }) {
   const { t, path, locale } = useLocale();
   const s = settings.store;
-  const col = "text-prune micro mb-2 font-sans! lg:mb-3";
-  const link = "text-brume hover:text-prune inline-flex min-h-11 min-w-11 items-center no-underline lg:min-h-8";
-  const contact = "text-brume hover:text-prune inline-flex min-h-11 items-center gap-2.5 no-underline";
+  const col = "text-prune mb-2 font-sans! text-sm font-semibold! lg:mb-3";
+  const link = "text-link text-brume inline-flex min-h-11 min-w-11 items-center lg:min-h-8";
+  const contact = "text-link text-brume inline-flex min-h-11 items-center gap-2.5";
   return (
     <footer className="border-ligne text-brume mt-24 border-t text-sm">
       <div className="mx-auto grid max-w-330 grid-cols-2 gap-x-6 gap-y-10 px-4 py-16 sm:px-8 lg:grid-cols-[1.3fr_1fr_1fr_1.3fr]">
@@ -64,7 +64,7 @@ export function Footer({ settings }: { settings: Settings }) {
       <div className="border-ligne mx-auto flex max-w-330 flex-wrap items-center justify-between gap-x-4 border-t px-4 py-4 sm:px-8">
         <p className="text-pretty">
           {t("footer.rights", { year: new Date().getFullYear() })} {t("footer.developedBy")}{" "}
-          <a href={DEVELOPER_URL} target="_blank" rel="noopener" dir="ltr" className="text-brume hover:text-prune py-2 whitespace-nowrap underline underline-offset-4">SMA Tech</a>
+          <a href={DEVELOPER_URL} target="_blank" rel="noopener" dir="ltr" className="text-link text-brume py-2 whitespace-nowrap underline">SMA Tech</a>
         </p>
         <span className="flex flex-wrap gap-x-4">
           {SOCIALS.map(({ id, label }) => {

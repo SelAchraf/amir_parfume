@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Breadcrumbs } from "~/components/store/breadcrumbs";
 import { EmptyState } from "~/components/store/empty-state";
 import { frenchSpaces } from "~/lib/format";
@@ -114,9 +114,7 @@ export function meta({ loaderData: d, location, matches }: Route.MetaArgs) {
   const products = t(pluralKey("listing.count", count, locale), { count });
   const description =
     seoDesc ??
-    (locale === "ar"
-      ? `${title}: ${products}. الدفع عند الاستلام والتوصيل إلى 69 ولاية.`
-      : `${title} : ${products}. Paiement à la livraison, livraison dans les 69 wilayas.`);
+    `${title}${locale === "ar" ? "" : " "}: ${products}. ${t("meta.cod")}`;
   const crumbs = [
     { name: t("nav.home"), path: localizePath("/", locale) },
     { name: title, path: location.pathname },
@@ -202,7 +200,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
             onSearch={(q) => update((p) => (q ? p.set("q", q) : p.delete("q")), true)}
           />
         )}
-        <h1 className="font-display opsz-60 text-[clamp(2.4rem,6vw,4.25rem)] leading-[1.02] rtl:leading-[1.5] wrap-anywhere">
+        <h1 className="page-title wrap-anywhere">
           {title}
         </h1>
         {description && <p className="text-brume max-w-[60ch]">{locale === "fr" ? frenchSpaces(description) : description}</p>}
@@ -260,12 +258,12 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
 
           <div className="grid gap-10 lg:grid-cols-[250px_minmax(0,1fr)]">
             <aside aria-label={t("listing.filters")} className="hidden lg:block">
-              <div className="sticky top-24 grid gap-2">
+              <div className="sticky top-20 -mx-1 grid max-h-[calc(100svh-6rem)] content-start gap-2 overflow-y-auto overscroll-contain px-1 [scrollbar-width:thin]">
                 {activeCount > 0 && (
                   <button
                     type="button"
                     onClick={clearAll}
-                    className="text-brume hover:text-prune min-h-11 justify-self-start text-sm underline"
+                    className="text-link text-brume min-h-11 justify-self-start text-sm underline"
                   >
                     {t("listing.clear")}
                   </button>
@@ -364,6 +362,24 @@ type FilterProps = {
   update: (m: (p: URLSearchParams) => void) => void;
 };
 
+/** Groups that start open; the others unfold on demand, or when one of their filters is on. */
+const OPEN_GROUPS = new Set(["gender", "famille"]);
+
+function FilterGroup({ title, defaultOpen, children }: { title: string; defaultOpen: boolean; children: ReactNode }) {
+  // Kept here: unticking the last box must not fold the group under the pointer.
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="border-ligne group border-b py-1">
+      <summary className="text-prune flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-semibold -outline-offset-2 lg:min-h-9 [&::-webkit-details-marker]:hidden">
+        {title}
+        <Icon name="plus" className="text-brume size-4 group-open:hidden" />
+        <Icon name="minus" className="text-brume hidden size-4 group-open:block" />
+      </summary>
+      {children}
+    </details>
+  );
+}
+
 function Filters({ ctx, listing, attributes, brands, params, toggleIn, update }: FilterProps) {
   const { t, pick, size } = useLocale();
   const f = listing.facets;
@@ -377,12 +393,7 @@ function Filters({ ctx, listing, attributes, brands, params, toggleIn, update }:
     const shown = options.filter((o) => o.count > 0 || sel.has(o.value));
     if (!shown.length) return null;
     return (
-      <details key={key} open className="border-ligne group border-b py-1 lg:py-2">
-        <summary className="micro text-prune flex cursor-pointer min-h-11 list-none items-center justify-between lg:min-h-9">
-          {title}
-          <Icon name="plus" className="text-brume size-4 group-open:hidden" />
-          <Icon name="minus" className="text-brume hidden size-4 group-open:block" />
-        </summary>
+      <FilterGroup key={key} title={title} defaultOpen={OPEN_GROUPS.has(key) || sel.size > 0}>
         <ul className="mb-2 grid lg:gap-0.5">
           {shown.map((o) => (
             <li key={o.value}>
@@ -396,12 +407,12 @@ function Filters({ ctx, listing, attributes, brands, params, toggleIn, update }:
                   />
                   {o.label}
                 </span>
-                <span className="num text-xs">{o.count}</span>
+                <span className="num text-small">{o.count}</span>
               </label>
             </li>
           ))}
         </ul>
-      </details>
+      </FilterGroup>
     );
   };
   const sizeOptions = Object.entries(f.size)
@@ -428,6 +439,13 @@ function Filters({ ctx, listing, attributes, brands, params, toggleIn, update }:
             count: f.gender[g] ?? 0,
           })),
         )}
+      <PriceFilter
+        key={`${params.get("priceMin")}-${params.get("priceMax")}`}
+        min={f.price.min}
+        max={f.price.max}
+        params={params}
+        update={update}
+      />
       {ctx.kind !== "brand" &&
         group(
           "brand",
@@ -457,13 +475,6 @@ function Filters({ ctx, listing, attributes, brands, params, toggleIn, update }:
         })),
       )}
       {group("size", t("listing.size"), sizeOptions)}
-      <PriceFilter
-        key={`${params.get("priceMin")}-${params.get("priceMax")}`}
-        min={f.price.min}
-        max={f.price.max}
-        params={params}
-        update={update}
-      />
       <div className="grid gap-1 py-3">
         {[
           { key: "inStock", label: t("listing.inStock"), count: f.inStock },
@@ -485,7 +496,7 @@ function Filters({ ctx, listing, attributes, brands, params, toggleIn, update }:
                 />
                 {o.label}
               </span>
-              <span className="num text-xs">{o.count}</span>
+              <span className="num text-small">{o.count}</span>
             </label>
           ) : null,
         )}
@@ -521,7 +532,7 @@ function PriceFilter({
   const input = "field num h-11 w-full min-w-0 [appearance:textfield] px-2 text-base outline-none lg:text-sm [&::-webkit-inner-spin-button]:appearance-none";
   return (
     <form onSubmit={apply} className="border-ligne grid gap-2 border-b py-3">
-      <span className="micro text-prune">{t("listing.price")}</span>
+      <span className="text-prune text-sm font-semibold">{t("listing.price")}</span>
       <div className="flex items-center gap-2">
         <input
           type="number"
@@ -568,7 +579,7 @@ function FilterSheet({
   onClose: () => void;
   count: number;
   onClear?: () => void;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   const { t } = useLocale();
   const ref = useRef<HTMLDialogElement>(null);

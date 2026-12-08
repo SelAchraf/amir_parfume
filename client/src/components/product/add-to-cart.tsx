@@ -50,7 +50,7 @@ export function AddToCart({ product, onSelect }: { product: Product; onSelect?: 
     <div className="grid gap-4">
       {product.variants.length > 1 && (
         <fieldset>
-          <legend className="text-brume mb-2 text-[0.8125rem]">{t("product.size")}</legend>
+          <legend className="text-brume mb-2 text-small">{t("product.size")}</legend>
           <div className="flex flex-wrap gap-2">
             {product.variants.map((x) => (
               <button
@@ -58,10 +58,10 @@ export function AddToCart({ product, onSelect }: { product: Product; onSelect?: 
                 type="button"
                 aria-pressed={x.id === v.id}
                 onClick={() => choose(x.id)}
-                className={`border-ligne-forte text-brume hover:border-prune hover:text-prune aria-pressed:border-accent aria-pressed:bg-nacre aria-pressed:text-accent aria-pressed:shadow-[inset_0_0_0_1px_var(--color-accent)] aria-pressed:font-semibold min-w-16 rounded-xs border px-3 text-[0.8125rem] transition-colors min-h-11 ${x.available <= 0 ? "line-through decoration-1" : ""}`}
+                className={`border-ligne-forte text-brume hover:border-prune hover:text-prune aria-pressed:border-accent aria-pressed:bg-nacre aria-pressed:text-accent aria-pressed:shadow-[inset_0_0_0_1px_var(--color-accent)] aria-pressed:font-semibold min-w-16 rounded-xs border px-3 text-small transition-colors min-h-11 ${x.available <= 0 ? "line-through decoration-1" : ""}`}
               >
                 <span className="num">{size(x.size, x.sizeUnit)}</span>
-                {x.concentration && product.variants.some((y) => y.concentration !== x.concentration) && <span className="ms-1 text-xs">{t(`concentration.${x.concentration}`)}</span>}
+                {x.concentration && product.variants.some((y) => y.concentration !== x.concentration) && <span className="ms-1 text-small">{t(`concentration.${x.concentration}`)}</span>}
               </button>
             ))}
           </div>
@@ -74,7 +74,7 @@ export function AddToCart({ product, onSelect }: { product: Product; onSelect?: 
           {v.compareAtDa && v.compareAtDa > v.priceDa && <span className="num text-brume line-through">{price(v.compareAtDa)}</span>}
           {v.discountPercent && <span className="bg-accent text-on-accent num rounded-xs px-1.5 py-1 text-micro font-bold">−{v.discountPercent} %</span>}
         </div>
-        <span className={`text-[0.8125rem] ${soldOut ? "text-danger" : low ? "text-accent" : "text-brume"}`}>
+        <span className={`text-small ${soldOut ? "text-danger" : low ? "text-accent" : "text-brume"}`}>
           {soldOut ? t("product.soldOut") : low ? t("product.lowStock", { count: v.available }) : t("product.inStock")}
         </span>
       </div>
@@ -99,7 +99,7 @@ export function AddToCart({ product, onSelect }: { product: Product; onSelect?: 
         </button>
       </div>
       {wa && (
-        <a href={wa} target="_blank" rel="noopener" className="text-brume hover:text-prune inline-flex min-h-11 items-center gap-2 justify-self-start text-sm">
+        <a href={wa} target="_blank" rel="noopener" className="text-link text-brume inline-flex min-h-11 items-center gap-2 justify-self-start text-sm">
           <Icon name="chat" className="size-4" /> {t("product.orderWhatsapp")}
         </a>
       )}

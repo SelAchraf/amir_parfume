@@ -29,7 +29,7 @@ export function ProductCard({ card, priority, large }: { card: Card; priority?: 
           />
           {/* Second view on hover; touch phones never download it. */}
           {second && (
-            <Picture preset={large ? "product-stage" : "product-card"} src={second.url} source={second} alt="" fill className="pointer-coarse:hidden" imgClassName="opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+            <Picture preset={large ? "product-stage" : "product-card"} src={second.url} source={second} alt="" fill className="pointer-coarse:hidden" imgClassName="opacity-0 transition-opacity duration-640 group-hover:opacity-100" />
           )}
         </span>
         <span className="absolute inset-s-3 bottom-3 flex gap-1.5">
@@ -47,17 +47,16 @@ export function ProductCard({ card, priority, large }: { card: Card; priority?: 
         <Icon name="heart" className={`size-5 ${saved ? "fill-accent text-accent" : "text-prune"}`} />
       </button>
       <div className="grid gap-1">
-        <span className="micro text-brume">{card.brand.name}</span>
         <h3 className={`opsz-24 leading-tight ${large ? "text-2xl" : "text-lg sm:text-xl"}`}>
-          <Link to={path(`/parfum/${card.slug}`)} prefetch="intent" dir="auto" className="focus-visible:after:outline-accent no-underline outline-none group-hover:underline after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:outline-offset-4">
+          <Link to={path(`/parfum/${card.slug}`)} prefetch="intent" dir="auto" className="focus-visible:after:outline-accent group-hover:text-accent transition-colors duration-160 outline-none group-hover:underline after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:outline-offset-4">
             {name}
           </Link>
         </h3>
+        <span className="text-sm">{card.brand.name}</span>
         <span className="text-brume text-sm">
           {card.concentration ? t(`concentration.${card.concentration}`) : pick(card.category.nameFr, card.category.nameAr)} · <span className="num">{size(card.size, card.sizeUnit)}</span>
         </span>
         <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2.5">
-          {card.multipleSizes && <span className="text-brume text-xs">{t("card.from")}</span>}
           <span className="num font-semibold">{price(card.priceDa)}</span>
           {card.compareAtDa && card.compareAtDa > card.priceDa ? <span className="num text-brume text-sm line-through">{price(card.compareAtDa)}</span> : null}
         </span>

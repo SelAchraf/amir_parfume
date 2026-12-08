@@ -4,10 +4,12 @@ import { Icon } from "~/components/store/icons";
 import { Picture } from "~/components/ui/picture";
 import type { Quote } from "~/types/store";
 import { useCart } from "./cart";
+import { useLineLabel } from "./line-label";
 
 /** Cart lines with qty stepper; prices come from the server quote when available. */
 export function CartLines({ quote, compact }: { quote: Quote | null; compact?: boolean }) {
   const { t, pick, path, price } = useLocale();
+  const label = useLineLabel();
   const cart = useCart();
   return (
     <ul className="divide-ligne divide-y">
@@ -23,9 +25,9 @@ export function CartLines({ quote, compact }: { quote: Quote | null; compact?: b
               <Picture preset="cart-line" src={(q && !q.unavailable && q.image) || l.display.image} alt="" />
             </Link>
             <div className="grid min-w-0 flex-1 content-start gap-1">
-              <span className="micro text-brume">{l.display.brand}</span>
-              <Link to={path(`/parfum/${l.display.slug}`)} dir="auto" className="opsz-24 font-display line-clamp-2 text-lg leading-tight no-underline hover:underline rtl:text-right">{name}</Link>
-              <span className="text-brume text-sm">{l.display.label}</span>
+              <Link to={path(`/parfum/${l.display.slug}`)} className="opsz-24 font-display -my-3 py-3 text-lg leading-tight text-link"><bdi className="line-clamp-2">{name}</bdi></Link>
+              <span className="text-sm">{l.display.brand}</span>
+              <span className="text-brume text-sm">{label(l, q)}</span>
               {unavailable && <span className="text-danger text-sm">{t("cart.unavailable")}</span>}
               {notEnough && <span className="text-danger text-sm">{t("cart.notEnough", { count: q.available })}</span>}
               <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -40,7 +42,7 @@ export function CartLines({ quote, compact }: { quote: Quote | null; compact?: b
                 </div>
                 <span className={`num font-semibold ${compact ? "text-sm" : ""}`}>{price(unit * l.qty)}</span>
               </div>
-              <button type="button" className="text-brume hover:text-prune min-h-11 min-w-11 justify-self-start pe-3 text-start text-[0.8125rem] underline" onClick={() => cart.remove(l.variantId)}>
+              <button type="button" className="text-link text-brume min-h-11 min-w-11 justify-self-start pe-3 text-start text-small underline" onClick={() => cart.remove(l.variantId)}>
                 {t("cart.remove")}
               </button>
             </div>

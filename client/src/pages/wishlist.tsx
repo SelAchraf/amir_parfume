@@ -18,7 +18,7 @@ export default function Wishlist() {
   const { items, ready } = useWishlist();
   return (
     <div className="mx-auto min-h-[calc(100svh-6.5rem)] max-w-330 px-4 pt-8 pb-16 sm:px-8 lg:pt-12">
-      <h1 className="font-display opsz-60 text-[clamp(2.4rem,6vw,4rem)] leading-[1.02] rtl:leading-[1.5]">{t("wishlist.title")}</h1>
+      <h1 className="page-title">{t("wishlist.title")}</h1>
       <p className="text-brume mt-3 text-sm">{t("wishlist.note")}</p>
       {!ready ? (
         <CardSkeletons />

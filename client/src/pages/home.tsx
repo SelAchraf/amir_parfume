@@ -3,10 +3,12 @@ import { Link } from "react-router";
 import type { Route } from "./+types/home";
 import { store } from "~/services/store";
 import { localeFromPath, type Locale } from "~/lib/i18n";
+import { translator } from "~/lib/i18n/translate";
 import { buildMeta, jsonLd, storeJsonLd } from "~/lib/seo";
+import { formatAlgerianMobile, whatsappLink } from "~/lib/phone";
 import { useLocale } from "~/lib/use-locale";
 import { useShell } from "~/app/locale-boundary";
-import { Icon, type IconName } from "~/components/store/icons";
+import { Icon } from "~/components/store/icons";
 import { BrandMarquee } from "~/components/store/brand-marquee";
 import { tabBarClass, tabClass, useActiveInView } from "~/components/store/tabs";
 import { ProductCard } from "~/components/product/product-card";
@@ -20,15 +22,13 @@ export async function loader() {
 
 export function meta({ location, matches }: Route.MetaArgs) {
   const locale = localeFromPath(location.pathname);
+  const t = translator(matches);
   const shell = matches.find((m) => m?.id === "locale-fr" || m?.id === "locale-ar")?.loaderData as { settings: Parameters<typeof storeJsonLd>[0] } | undefined;
   const ld = shell ? storeJsonLd(shell.settings) : null;
   return [
     ...buildMeta({
-      title: locale === "ar" ? "امير للعطور — محل عطور في المحمدية، الجزائر" : "Amir Parfume — Parfumerie à Mohammadia, Alger",
-      description:
-        locale === "ar"
-          ? "عطور العود الشرقية والعطور العالمية والبدائل المستوحاة. الدفع عند الاستلام في 69 ولاية."
-          : "Ouds orientaux, grands parfums et inspirations. Paiement à la livraison dans les 69 wilayas. Boutique à Mohammadia, Alger.",
+      title: t("meta.homeTitle"),
+      description: t("meta.defaultDescription"),
       pathname: location.pathname,
       locale,
     }),
@@ -73,7 +73,7 @@ function Hero() {
   // CSS, not Motion: it runs on the server-rendered page before any JS arrives (D-074).
   const rise = "motion-safe:animate-[rise_900ms_var(--ease-expo)_both]";
   return (
-    <section aria-labelledby="h1" className="bg-prune relative isolate h-[clamp(30rem,82svh,56rem)] overflow-hidden wide:h-[max(22rem,min(88svh,820px,56vw))]">
+    <section aria-labelledby="h1" className="bg-prune relative isolate h-[clamp(30rem,82svh,56rem)] overflow-clip wide:h-[max(22rem,min(88svh,820px,56vw))]">
       <picture>
         <source media={wide.media} srcSet={wide.srcSet} sizes={wide.sizes} width={wide.width} height={wide.height} />
         <img
@@ -91,9 +91,10 @@ function Hero() {
       <div className={`${WRAP} text-nacre flex h-full flex-col items-start justify-between gap-8 py-8 wide:justify-center`}>
         <h1
           id="h1"
-          className={`font-display opsz-60 max-w-[15ch] text-[clamp(2.1rem,9.4vw,3.5rem)] leading-[1.06] rtl:leading-[1.4] wide:text-[clamp(2rem,5vw,4.75rem)] [&_em]:not-italic ${rise} [animation-delay:200ms]`}
-          dangerouslySetInnerHTML={{ __html: t("home.heroTitle") }}
-        />
+          className={`font-display opsz-60 max-w-[15ch] text-[clamp(2.1rem,9.4vw,3.5rem)] leading-[1.06] rtl:leading-[1.4] wide:text-[clamp(2rem,5vw,4.75rem)] ${rise} [animation-delay:200ms]`}
+        >
+          {t("home.heroTitle")}
+        </h1>
         <div className={`${rise} [animation-delay:340ms]`}>
           <Link to={path("/parfums")} prefetch="intent" className="btn-primary focus-visible:outline-nacre h-13 px-7 text-base">
             {t("home.heroCta")} <Icon name="arrow" className="flip-rtl size-4.5" />
@@ -107,25 +108,34 @@ function Hero() {
 // ───────────── Trust ledger ─────────────
 function Ledger() {
   const { t } = useLocale();
-  const { settings } = useShell();
-  const items: { icon: IconName; title: string; sub: string; ltr?: boolean }[] = [
-    { icon: "cash", title: t("trust.cod"), sub: t("trust.codSub") },
-    { icon: "truck", title: t("trust.wilayas"), sub: t("trust.wilayasSub") },
-    { icon: "store", title: t("trust.shop"), sub: t("trust.shopSub") },
-    { icon: "chat", title: t("trust.whatsapp"), sub: settings.store ? `0${settings.store.whatsapp.replace(/^\+213/, "").replace(/(\d{3})(\d{2})(\d{2})(\d{2})/, "$1 $2 $3 $4")}` : "", ltr: true },
+  const whatsapp = useShell().settings.store?.whatsapp;
+  const items = [
+    { title: t("trust.cod"), sub: t("trust.codSub") },
+    { title: t("trust.wilayas"), sub: t("trust.wilayasSub") },
+    { title: t("trust.shop"), sub: t("trust.shopSub") },
   ];
+  const cell = "block h-full py-4 pe-3 lg:py-5";
+  const title = "block text-sm leading-snug font-semibold sm:text-base";
+  const sub = "text-brume mt-1 block text-small leading-snug";
   return (
-    <section aria-label={t("trust.cod")} className="border-ligne border-b">
-      <ul className={`${WRAP} grid grid-cols-2 lg:grid-cols-4`}>
-        {items.map((it, i) => (
-          <li key={it.icon} className={`border-ligne flex items-start gap-3 py-5 pe-3 ${i % 2 ? "border-s ps-3" : ""} ${i >= 2 ? "border-t lg:border-t-0" : ""} ${i === 2 ? "lg:border-s lg:ps-5" : ""} ${i > 0 ? "lg:ps-5" : ""}`}>
-            <Icon name={it.icon} className="text-accent mt-0.5 size-5.5 shrink-0" />
-            <div>
-              <strong className="block text-[0.9375rem] font-semibold">{it.title}</strong>
-              <span className="text-brume text-[0.8125rem]" dir={it.ltr ? "ltr" : undefined}>{it.sub}</span>
+    <section aria-label={t("trust.label")} className="border-ligne border-b">
+      <ul className={`${WRAP} *:border-ligne grid grid-cols-2 *:even:border-s *:even:ps-4 *:nth-[n+3]:border-t lg:grid-cols-4 lg:*:nth-[n+2]:border-s lg:*:nth-[n+2]:ps-6 lg:*:nth-[n+3]:border-t-0`}>
+        {items.map((it) => (
+          <li key={it.title}>
+            <div className={cell}>
+              <strong className={title}>{it.title}</strong>
+              <span className={sub}>{it.sub}</span>
             </div>
           </li>
         ))}
+        {whatsapp && (
+          <li>
+            <a href={whatsappLink(whatsapp)} target="_blank" rel="noopener" className={`${cell} group no-underline -outline-offset-2`}>
+              <strong className={title}>{t("trust.whatsapp")}</strong>
+              <span className={`${sub} text-link underline`}><bdi dir="ltr" className="num">{formatAlgerianMobile(whatsapp)}</bdi></span>
+            </a>
+          </li>
+        )}
       </ul>
     </section>
   );
@@ -149,8 +159,8 @@ function Shop({ newest, best, promo }: { newest: Card[]; best: Card[]; promo: Ca
     <section aria-labelledby="h-shop" className="py-16 lg:py-28">
       <div className={WRAP}>
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <h2 id="h-shop" className="font-display opsz-40 text-[clamp(1.9rem,4.2vw,3.25rem)] leading-tight rtl:leading-[1.35]">{t("home.shopTitle")}</h2>
-          <Link to={path("/parfums")} className="inline-flex min-h-11 items-center gap-2 text-sm">
+          <h2 id="h-shop" className="section-title">{t("home.shopTitle")}</h2>
+          <Link to={path("/parfums")} className="text-link inline-flex min-h-11 items-center gap-2 text-sm">
             {t("home.allPerfumes")} <Icon name="arrow" className="flip-rtl size-4" />
           </Link>
         </div>
@@ -197,7 +207,7 @@ function Families({ families }: { families: ScentFamily[] }) {
     <section aria-labelledby="h-fam" className="bg-poudre py-16 lg:py-28">
       <div className={WRAP}>
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
-          <h2 id="h-fam" className="font-display opsz-40 text-[clamp(1.9rem,4.2vw,3.25rem)] leading-tight rtl:leading-[1.35]">{t("home.familiesTitle")}</h2>
+          <h2 id="h-fam" className="section-title">{t("home.familiesTitle")}</h2>
           <p className="text-brume max-w-[38ch]">{t("home.familiesBody")}</p>
         </div>
         {/* The 1 px gaps show the list's own ground: hairlines that never double up, in either direction. */}
@@ -209,14 +219,14 @@ function Families({ families }: { families: ScentFamily[] }) {
                 className="group before:bg-accent before:ease-expo relative isolate flex h-full min-h-40 no-underline before:absolute before:inset-0 before:-z-10 before:origin-bottom before:scale-y-0 before:transition-[scale] before:duration-320 hover:before:scale-y-100 focus-visible:-outline-offset-4 sm:min-h-48 lg:min-h-60"
               >
                 <div data-reveal className="flex min-w-0 flex-1 flex-col justify-between gap-6 p-4 lg:p-6">
-                  <span className="text-brume group-hover:text-on-accent flex items-center justify-between gap-2 text-[0.8125rem] transition-colors duration-160">
+                  <span className="text-brume group-hover:text-on-accent flex items-center justify-between gap-2 text-small transition-colors duration-160">
                     <span className="num">{t("listing.count", { count: f.count })}</span>
                     <Icon name="arrow" className="flip-rtl ease-expo size-4.5 shrink-0 transition-[translate] duration-320 group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
                   </span>
                   <div className="grid gap-1.5">
-                    <h3 className="font-display opsz-24 group-hover:text-on-accent text-[clamp(1.375rem,2.5vw,2.125rem)] leading-tight transition-colors duration-160">{pick(f.labelFr, f.labelAr)}</h3>
+                    <h3 className="font-display opsz-24 group-hover:text-on-accent text-h3 lg:text-3xl leading-tight transition-colors duration-160">{pick(f.labelFr, f.labelAr)}</h3>
                     {f.notes.length > 0 && (
-                      <span className="text-brume group-hover:text-on-accent text-[0.8125rem] leading-snug transition-colors duration-160">
+                      <span className="text-brume group-hover:text-on-accent text-small leading-snug transition-colors duration-160">
                         {f.notes.map((n) => pick(n.nameFr, n.nameAr)).join(locale === "ar" ? "، " : ", ")}
                       </span>
                     )}
@@ -250,9 +260,9 @@ function Categories({ categories }: { categories: Route.ComponentProps["loaderDa
   const list = categories.filter((c) => c.count > 0);
   if (!list.length) return null;
   return (
-    <section aria-labelledby="h-cat" className="py-16 lg:py-28">
+    <section aria-labelledby="h-cat" className="py-12 lg:py-20">
       <div className={WRAP}>
-        <h2 id="h-cat" className="font-display opsz-40 text-[clamp(1.9rem,4.2vw,3.25rem)] leading-tight rtl:leading-[1.35]">{t("home.categoriesTitle")}</h2>
+        <h2 id="h-cat" className="section-title">{t("home.categoriesTitle")}</h2>
         <ul className="mt-8 grid auto-rows-48 grid-cols-2 gap-3 sm:auto-rows-64 sm:gap-5 lg:auto-rows-60 lg:grid-cols-4">
           {list.map((c, i) => {
             const span = tileSpan(i, list.length);
@@ -270,8 +280,8 @@ function Categories({ categories }: { categories: Route.ComponentProps["loaderDa
                     />
                   </span>
                   <span className={`flex justify-between gap-x-3 px-3 py-2.5 sm:flex-row sm:items-baseline sm:px-4 sm:py-3 ${i === 0 ? "items-baseline" : "flex-col"}`}>
-                    <h3 className={`font-display opsz-24 group-hover:text-accent leading-tight transition-colors ${i === 0 ? "text-2xl sm:text-3xl" : "text-base sm:text-xl"}`}>{pick(c.nameFr, c.nameAr)}</h3>
-                    <span className="text-brume num text-[0.8125rem]">{t("listing.count", { count: c.count })}</span>
+                    <h3 className={`font-display opsz-24 group-hover:text-accent leading-tight transition-colors ${i === 0 ? "text-2xl sm:text-3xl" : "text-lg sm:text-xl"}`}>{pick(c.nameFr, c.nameAr)}</h3>
+                    <span className="text-brume num text-small">{t("listing.count", { count: c.count })}</span>
                   </span>
                 </Link>
               </li>

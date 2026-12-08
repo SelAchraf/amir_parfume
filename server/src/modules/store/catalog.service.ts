@@ -73,17 +73,16 @@ export const catalogIndex = () => cached("catalog-index", TTL, loadIndex);
 export const mainVariant = <V extends { size: number }>(variants: V[]): V =>
   variants.reduce((a, b) => (b.size > a.size ? b : a));
 
-/** Card shown in grids: the full bottle drives the label; price is "from" the cheapest. */
+/** Card shown in grids: size, price and discount all belong to the full bottle (D-076). */
 export function toCard(p: IndexedProduct) {
   const main = mainVariant(p.variants);
-  const cheapest = p.variants.reduce((a, b) => (b.priceDa < a.priceDa ? b : a));
   const promo = p.variants.find((v) => discountPercent(v.priceDa, v.compareAtDa));
   return {
     id: p.id, slug: p.slug, nameFr: p.nameFr, nameAr: p.nameAr, gender: p.gender, brand: p.brand, category: p.category,
     inspiredByName: p.inspiredByName, isNew: p.isNew, isBestSeller: p.isBestSeller, images: p.images,
     concentration: main.concentration, size: main.size, sizeUnit: main.sizeUnit,
-    priceDa: cheapest.priceDa, compareAtDa: cheapest.compareAtDa,
-    discountPercent: discountPercent(cheapest.priceDa, cheapest.compareAtDa),
+    priceDa: main.priceDa, compareAtDa: main.compareAtDa,
+    discountPercent: discountPercent(main.priceDa, main.compareAtDa),
     hasPromo: Boolean(promo), multipleSizes: p.variants.length > 1,
     inStock: p.variants.some((v) => v.available > 0),
     defaultVariantId: (main.available > 0 ? main : (p.variants.find((v) => v.available > 0) ?? main)).id,
@@ -91,7 +90,8 @@ export function toCard(p: IndexedProduct) {
 }
 export type Card = ReturnType<typeof toCard>;
 
-const minPrice = (p: IndexedProduct) => Math.min(...p.variants.map((v) => v.priceDa));
+/** Sorting and the price filter follow the price written on the card. */
+const cardPrice = (p: IndexedProduct) => mainVariant(p.variants).priceDa;
 
 // ───────────── Listing with facets ─────────────
 
@@ -118,7 +118,7 @@ function predicates(q: ListingQuery): Record<string, Pred> {
   if (concentration?.length) preds.concentration = (p) => p.variants.some((v) => concentration.includes(v.concentration ?? "NONE"));
   if (size?.length) preds.size = (p) => p.variants.some((v) => size.includes(sizeKey(v)));
   if (q.priceMin != null || q.priceMax != null) {
-    preds.price = (p) => p.variants.some((v) => v.priceDa >= (q.priceMin ?? 0) && v.priceDa <= (q.priceMax ?? Infinity));
+    preds.price = (p) => cardPrice(p) >= (q.priceMin ?? 0) && cardPrice(p) <= (q.priceMax ?? Infinity);
   }
   if (q.inStock) preds.inStock = (p) => p.variants.some((v) => v.available > 0);
   if (q.promo) preds.promo = (p) => p.variants.some((v) => discountPercent(v.priceDa, v.compareAtDa) != null);
@@ -144,8 +144,8 @@ export async function listing(q: ListingQuery) {
 
   const sorted = [...matched].sort((a, b) => {
     switch (q.sort) {
-      case "price-asc": return minPrice(a) - minPrice(b);
-      case "price-desc": return minPrice(b) - minPrice(a);
+      case "price-asc": return cardPrice(a) - cardPrice(b);
+      case "price-desc": return cardPrice(b) - cardPrice(a);
       case "popular": return Number(b.isBestSeller) - Number(a.isBestSeller) || Number(b.isFeatured) - Number(a.isFeatured) || b.createdAt.localeCompare(a.createdAt);
       default: return b.createdAt.localeCompare(a.createdAt);
     }
@@ -167,7 +167,7 @@ export async function listing(q: ListingQuery) {
       attributes.filter((a) => a.isFilterable).map((a) => [a.slug, Object.fromEntries(count(base(`attr:${a.slug}`), (p) => p.attrs[a.slug] ?? []))]),
     ),
     price: (() => {
-      const all = base("price").flatMap((p) => p.variants.map((v) => v.priceDa));
+      const all = base("price").map(cardPrice);
       return all.length ? { min: Math.min(...all), max: Math.max(...all) } : { min: 0, max: 0 };
     })(),
     inStock: base("inStock").filter((p) => p.variants.some((v) => v.available > 0)).length,

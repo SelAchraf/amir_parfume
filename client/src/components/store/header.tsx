@@ -14,7 +14,7 @@ export function AnnouncementBar({ settings }: { settings: Settings }) {
   const a = settings.announcement;
   if (!a?.enabled) return null;
   return (
-    <div className="border-ligne text-brume border-b text-center text-[0.8125rem]">
+    <div className="border-ligne text-brume border-b text-center text-small">
       <p className="mx-auto max-w-330 px-4 py-2.5">{locale === "ar" ? a.ar : a.fr}</p>
     </div>
   );
@@ -67,7 +67,7 @@ export function Header({ categories }: { categories: Category[] }) {
         </nav>
         <div className="ms-auto -me-2.5 flex items-center">
           {/* Named by the other language in that language, like the admin sidebar's button; icon alone under 360 px. */}
-          <Link to={alternatePath(pathname, other)} lang={other} hrefLang={other === "ar" ? "ar-DZ" : "fr-DZ"} className="text-brume hover:text-prune hover:bg-poudre flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xs px-1.5 text-[0.8125rem] no-underline transition-colors duration-150">
+          <Link to={alternatePath(pathname, other)} lang={other} hrefLang={other === "ar" ? "ar-DZ" : "fr-DZ"} className="text-brume hover:text-prune hover:bg-poudre flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xs px-1.5 text-small no-underline transition-colors duration-160">
             <Icon name="translate" className="size-5 shrink-0" />
             <span className="max-[359px]:sr-only">{t("nav.switchLanguage")}</span>
           </Link>
@@ -80,7 +80,7 @@ export function Header({ categories }: { categories: Category[] }) {
           </Link>
           <button type="button" className="hover:bg-poudre relative grid size-11 place-items-center rounded-xs" aria-label={t("nav.cartCount", { count: cart.count })} onClick={cart.openDrawer} data-cart-target>
             <Icon name="bag" />
-            {cart.count > 0 && <span className="bg-accent text-on-accent num absolute inset-e-0.5 top-1 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-bold">{cart.count}</span>}
+            {cart.count > 0 && <span className="bg-accent text-on-accent num absolute inset-e-0.5 top-1 min-w-4 rounded-full px-1 text-center text-micro leading-4 font-bold">{cart.count}</span>}
           </button>
         </div>
       </div>

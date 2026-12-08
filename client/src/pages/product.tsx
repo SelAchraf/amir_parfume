@@ -9,7 +9,6 @@ import { absUrl, breadcrumbJsonLd, buildMeta, jsonLd, pageTitle } from "~/lib/se
 import { formatSize } from "~/lib/format";
 import { useLocale } from "~/lib/use-locale";
 import { useAddToCart } from "~/features/cart/fly";
-import { BrandLogo } from "~/components/store/brand-logo";
 import { Icon } from "~/components/store/icons";
 import { Select } from "~/components/store/select";
 import { AddToCart, defaultVariant } from "~/components/product/add-to-cart";
@@ -37,8 +36,7 @@ export function meta({ loaderData: d, location, matches }: Route.MetaArgs) {
   const size = main ? formatSize(main.size, main.sizeUnit, locale) : "";
   const desc = (locale === "ar" ? p.seoDescAr ?? p.descriptionAr : p.seoDescFr ?? p.descriptionFr) ?? "";
   const description =
-    desc.slice(0, 155) ||
-    (locale === "ar" ? `${p.brand.name} ${name} ${conc} ${size}. الدفع عند الاستلام، التوصيل إلى 69 ولاية.` : `${p.brand.name} ${name} ${conc} ${size}. Paiement à la livraison, livraison dans les 69 wilayas.`);
+    desc.slice(0, 155) || `${p.brand.name} ${name} ${conc} ${size}. ${t("meta.cod")}`;
   const title = (locale === "ar" ? p.seoTitleAr : p.seoTitleFr) ?? pageTitle(`${name} ${conc} ${size} – ${p.brand.name}`.replace(/\s+/g, " "), locale);
   const url = absUrl(location.pathname);
   const prices = p.variants.map((v) => v.priceDa);
@@ -86,9 +84,10 @@ function ProductView({ product: p }: { product: Product }) {
   const v = p.variants.find((x) => x.id === selected) ?? p.variants[0];
 
   useEffect(() => {
-    const el = buyRef.current;
+    // The button itself, whole: while any of it is off screen, the bar stands in for it.
+    const el = buyRef.current?.querySelector(".btn-primary");
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setBuyVisible(Boolean(e?.isIntersecting)), { rootMargin: "0px 0px -10% 0px" });
+    const io = new IntersectionObserver(([e]) => setBuyVisible((e?.intersectionRatio ?? 0) >= 0.99), { threshold: [0, 0.99] });
     io.observe(el);
     return () => io.disconnect();
   }, []);
@@ -109,41 +108,38 @@ function ProductView({ product: p }: { product: Product }) {
 
         <div className="grid content-start gap-6">
           <header className="grid gap-2">
-            <h1 dir="auto" className="font-display opsz-60 text-[clamp(2.4rem,5vw,3.75rem)] leading-[1.02] rtl:leading-[1.5] rtl:text-right">{name}</h1>
+            <h1 className="page-title"><bdi>{name}</bdi></h1>
             <p className="text-brume flex flex-wrap items-center gap-x-3 text-sm">
-              <Link to={path(`/marques/${p.brand.slug}`)} className="text-prune inline-flex min-h-11 items-center gap-3 font-semibold no-underline hover:underline">
-                {p.brand.logoUrl && <BrandLogo brand={p.brand} sizes="72px" className="w-18" />}
+              <Link to={path(`/marques/${p.brand.slug}`)} className="text-prune inline-flex min-h-11 min-w-11 items-center text-link text-base font-semibold">
                 {p.brand.name}
               </Link>
               <span>
-                {t(`gender.${p.gender}`)} · {pick(p.category.nameFr, p.category.nameAr)}
+                {t(`gender.${p.gender}`)}
                 {v?.concentration && <> · {t(`concentration.${v.concentration}`)}</>}
               </span>
+              {p.isNew && <span className="border-ligne rounded-xs border px-2 py-0.5 text-small">{t("card.new")}</span>}
+              {p.isBestSeller && <span className="border-ligne rounded-xs border px-2 py-0.5 text-small">{t("card.best")}</span>}
             </p>
-            {(p.isNew || p.isBestSeller) && (
-              <p className="flex gap-2">
-                {p.isNew && <span className="border-ligne text-brume rounded-xs border px-2 py-0.5 text-xs">{t("card.new")}</span>}
-                {p.isBestSeller && <span className="border-ligne text-brume rounded-xs border px-2 py-0.5 text-xs">{t("card.best")}</span>}
-              </p>
-            )}
           </header>
 
           <div ref={buyRef}>
             <AddToCart product={p} onSelect={setSelected} />
           </div>
-          <p className="text-brume flex items-start gap-2 text-[0.8125rem]">
+          <p className="text-brume flex items-start gap-2 text-small">
             <Icon name="cash" className="text-accent mt-0.5 size-4.5 shrink-0" /> {t("product.cod")}
           </p>
+
+          {description && <p className="max-w-[60ch] leading-relaxed whitespace-pre-line">{locale === "fr" ? frenchSpaces(description) : description}</p>}
 
           {p.inspiredBy && (
             <section className="bg-nacre border-accent/40 grid gap-2 border p-5" aria-label={t("inspired.label")}>
               <span className="text-accent text-sm font-semibold">{t("inspired.label")}</span>
               {p.inspiredBy.slug ? (
-                <Link to={path(`/parfum/${p.inspiredBy.slug}`)} className="font-display opsz-24 text-xl">{p.inspiredBy.name}</Link>
+                <Link to={path(`/parfum/${p.inspiredBy.slug}`)} className="text-link font-display opsz-24 text-xl">{p.inspiredBy.name}</Link>
               ) : (
                 <p className="font-display opsz-24 text-xl">{p.inspiredBy.name}</p>
               )}
-              <p className="text-brume text-[0.8125rem]">{t("inspired.disclaimer")}</p>
+              <p className="text-brume text-small">{t("inspired.disclaimer")}</p>
             </section>
           )}
 
@@ -152,28 +148,18 @@ function ProductView({ product: p }: { product: Product }) {
         </div>
       </div>
 
-      {(description || hasNotes) && (
-        <div className="border-ligne mt-16 grid gap-12 border-t pt-12 lg:grid-cols-2">
-          {hasNotes && <Pyramid product={p} />}
-          {description && (
-            <section aria-labelledby="h-desc">
-              <h2 id="h-desc" className="font-display opsz-40 text-3xl">{t("product.description")}</h2>
-              <p className="text-brume mt-4 max-w-[65ch] leading-relaxed whitespace-pre-line">{locale === "fr" ? frenchSpaces(description) : description}</p>
-            </section>
-          )}
-        </div>
-      )}
+      {hasNotes && <Pyramid product={p} />}
 
       <Rail title={t("product.related")} cards={p.related} />
       <Rail title={t("product.alsoLike")} cards={p.alsoLike} />
 
       {/* Sticky buy bar on phones once the main buy block scrolls away */}
       {v && (
-        <div className={`border-ligne bg-creme/95 fixed inset-x-0 bottom-0 z-20 border-t backdrop-blur transition-transform duration-300 lg:hidden ${buyVisible ? "translate-y-full" : "translate-y-0"}`} aria-hidden={buyVisible}>
+        <div data-buy-bar className={`border-ligne bg-creme/95 fixed inset-x-0 bottom-0 z-20 border-t backdrop-blur transition-transform duration-320 lg:hidden ${buyVisible ? "translate-y-full" : "translate-y-0"}`} aria-hidden={buyVisible}>
           <div className="flex items-center gap-3 px-4 py-3">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{name}</p>
-              <p className="num text-brume text-xs">{size(v.size, v.sizeUnit)} · {price(v.priceDa)}</p>
+              <p className="num text-brume text-small">{size(v.size, v.sizeUnit)} · {price(v.priceDa)}</p>
             </div>
             <button type="button" tabIndex={buyVisible ? -1 : 0} onClick={quickAdd} disabled={v.available <= 0} className="btn-primary h-11 px-5">
               {v.available > 0 ? t("product.addToCart") : t("product.soldOut")}
@@ -194,13 +180,13 @@ function Indicators({ product: p }: { product: Product }) {
   const { pick, path } = useLocale();
   if (!p.attributes.length) return null;
   return (
-    <dl className="border-ligne grid gap-4 border-y py-5">
+    <dl className="border-ligne grid gap-4 border-y py-5 pointer-coarse:gap-6">
       {p.attributes.map((a) => {
         const scale = SCALES[a.slug];
         const value = a.values[0];
         return (
           <div key={a.slug} className="grid grid-cols-[8.5rem_1fr] items-start gap-4">
-            <dt className="text-brume text-[0.8125rem]">{pick(a.nameFr, a.nameAr)}</dt>
+            <dt className="text-brume text-small">{pick(a.nameFr, a.nameAr)}</dt>
             <dd>
               {scale && value ? (
                 <span className="grid gap-1.5">
@@ -212,9 +198,9 @@ function Indicators({ product: p }: { product: Product }) {
                   </span>
                 </span>
               ) : (
-                <span className="flex flex-wrap gap-1.5">
+                <span className="flex flex-wrap gap-x-4">
                   {a.values.map((x) => (
-                    <Link key={x.slug} to={`${path("/parfums")}?${a.slug}=${x.slug}`} className="border-ligne-forte hover:border-prune hover:bg-nacre inline-flex items-center rounded-xs border px-2.5 py-0.5 text-sm no-underline transition-colors pointer-coarse:min-h-11 pointer-coarse:px-3">
+                    <Link key={x.slug} to={`${path("/parfums")}?${a.slug}=${x.slug}`} className="text-link text-sm underline pointer-coarse:-my-3 pointer-coarse:min-w-11 pointer-coarse:py-3">
                       {pick(x.labelFr, x.labelAr)}
                     </Link>
                   ))}
@@ -237,14 +223,14 @@ function Pyramid({ product: p }: { product: Product }) {
   // Phones: three roomy columns, four only when a tier needs them.
   const cols = tiers.some((l) => p.notes[l].length > 3) ? "grid-cols-3 min-[360px]:grid-cols-4" : "grid-cols-3";
   return (
-    <section aria-labelledby="h-pyr">
+    <section aria-labelledby="h-pyr" className="border-ligne mt-16 border-t pt-12">
       <h2 id="h-pyr" className="font-display opsz-40 text-3xl">{t("product.pyramid")}</h2>
       <p className="text-brume mt-2 text-sm">{t("product.pyramidHint")}</p>
-      <ol className="divide-ligne border-ligne mt-6 divide-y border-y">
+      <ol className="divide-ligne border-ligne mt-6 divide-y border-t lg:grid lg:grid-cols-3 lg:gap-x-8 lg:divide-y-0 lg:border-t-0">
         {tiers.map((layer) => {
           const [box, sizes] = NOTE_SIZE[layer];
           return (
-            <li key={layer} className="grid gap-3 py-5 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:items-center sm:gap-4">
+            <li key={layer} className="grid gap-3 py-5 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:items-center sm:gap-4 lg:grid-cols-1 lg:content-start">
               <h3 className="text-brume font-sans text-sm font-medium">{t(`product.${layer}`)}</h3>
               <ul className={`grid ${cols} gap-x-1 gap-y-4 sm:flex sm:flex-wrap sm:gap-x-3`}>
                 {p.notes[layer].map((n) => {
@@ -260,7 +246,7 @@ function Pyramid({ product: p }: { product: Product }) {
                         imgClassName="mix-blend-multiply"
                         fallback={<span className="font-display opsz-24 text-xl">{name.charAt(0)}</span>}
                       />
-                      <span className="max-w-full text-[0.8125rem] leading-tight wrap-break-word hyphens-auto sm:text-sm">{name}</span>
+                      <span className="max-w-full text-small leading-tight wrap-break-word hyphens-auto sm:text-sm">{name}</span>
                     </li>
                   );
                 })}
@@ -284,7 +270,7 @@ function DeliveryEstimate() {
   const w = wilayas?.find((x) => String(x.code) === code);
   return (
     <section className="grid gap-3" aria-labelledby="h-deliv">
-      <h2 id="h-deliv" className="font-sans text-[0.9375rem] font-semibold">{t("product.deliveryEstimate")}</h2>
+      <h2 id="h-deliv" className="font-sans text-base font-semibold">{t("product.deliveryEstimate")}</h2>
       <Select
         value={code}
         onFocus={load}
@@ -299,14 +285,14 @@ function DeliveryEstimate() {
       {w && (
         <dl className="grid grid-cols-2 gap-3 text-sm">
           <div className="border-ligne border p-3">
-            <dt className="text-brume text-[0.8125rem]">{t("product.home")}</dt>
+            <dt className="text-brume text-small">{t("product.home")}</dt>
             <dd className="num mt-1 font-semibold">{w.homeEnabled ? price(w.homeFeeDa) : t("product.unavailable")}</dd>
           </div>
           <div className="border-ligne border p-3">
-            <dt className="text-brume text-[0.8125rem]">{t("product.desk")}</dt>
+            <dt className="text-brume text-small">{t("product.desk")}</dt>
             <dd className="num mt-1 font-semibold">{w.deskEnabled ? price(w.deskFeeDa) : t("product.unavailable")}</dd>
           </div>
-          <p className="text-brume col-span-2 text-[0.8125rem]">{t("product.days", { min: w.delayMinDays, max: w.delayMaxDays })}</p>
+          <p className="text-brume col-span-2 text-small">{t("product.days", { min: w.delayMinDays, max: w.delayMaxDays })}</p>
         </dl>
       )}
     </section>

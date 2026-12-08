@@ -8,7 +8,7 @@ import { useQuote } from "./use-quote";
 
 /** Side drawer from the inline end (mirrors in RTL). Native <dialog>: focus trap + Escape for free. */
 export function CartDrawer() {
-  const { t, locale, path, price } = useLocale();
+  const { t, colon, path, price } = useLocale();
   const cart = useCart();
   const { pathname } = useLocation();
   const ref = useRef<HTMLDialogElement>(null);
@@ -40,7 +40,7 @@ export function CartDrawer() {
       onClose={close}
       onClick={(e) => e.target === ref.current && close()}
       aria-label={t("cart.title")}
-      className="bg-creme text-prune border-ligne fixed inset-y-0 inset-e-0 inset-s-auto m-0 h-dvh max-h-none w-[min(440px,100vw)] max-w-none border-s p-0 backdrop:bg-prune/45 open:animate-[drawer-in_.42s_var(--ease-expo)] rtl:open:animate-[drawer-in-rtl_.42s_var(--ease-expo)]"
+      className="bg-creme text-prune border-ligne fixed inset-y-0 inset-e-0 inset-s-auto m-0 h-dvh max-h-none w-[min(440px,100vw)] max-w-none border-s p-0 backdrop:bg-prune/45 open:animate-[drawer-in_320ms_var(--ease-expo)] rtl:open:animate-[drawer-in-rtl_320ms_var(--ease-expo)]"
     >
       <div className="flex h-full flex-col">
         <header className="border-ligne flex items-center justify-between border-b px-5 py-4">
@@ -59,7 +59,7 @@ export function CartDrawer() {
             <div className="flex-1 overflow-y-auto px-5"><CartLines quote={quote} compact /></div>
             <footer className="border-ligne grid gap-3 border-t px-5 py-5">
               <div className="flex justify-between"><span>{t("cart.subtotal")}</span><span className="num font-semibold">{price(subtotal)}</span></div>
-              <p className="text-brume text-[0.8125rem]">{t("cart.delivery")}{locale === "ar" ? ": " : "\u00a0: "}{t("cart.deliveryLater")} · {t("cart.cod")}</p>
+              <p className="text-brume text-small">{t("cart.delivery")}{colon}{t("cart.deliveryLater")} · {t("cart.cod")}</p>
               <Link
                 to={path("/commande")}
                 aria-disabled={blocked || undefined}
@@ -68,7 +68,7 @@ export function CartDrawer() {
               >
                 {t("cart.checkout")}
               </Link>
-              <Link to={path("/panier")} className="text-brume hover:text-prune flex min-h-11 items-center justify-center text-sm">{t("cart.viewCart")}</Link>
+              <Link to={path("/panier")} className="text-link text-brume flex min-h-11 items-center justify-center text-sm">{t("cart.viewCart")}</Link>
             </footer>
           </>
         )}

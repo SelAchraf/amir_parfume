@@ -5,6 +5,9 @@ import { Icon } from "~/components/store/icons";
 import { Picture } from "~/components/ui/picture";
 import type { Img, Product } from "~/types/store";
 
+/** Phones: a third of the screen, so size and price fit under the photo; a tap opens it full screen. */
+const STAGE = "max-md:h-[max(13rem,32svh)] md:aspect-4/5";
+
 /** Hover zoom shows the photo at 180 %: only worth it when the original is that large. */
 const canZoom = (img: Img) => Math.max(img.width, img.height * 0.8) >= 900;
 
@@ -42,7 +45,7 @@ export function Gallery({ product: p, name }: { product: Product; name: string }
   const current = p.images[index];
 
   if (!p.images.length) {
-    return <div className="stage relative aspect-square md:aspect-4/5"><Picture preset="product-stage" src={null} alt="" fill /></div>;
+    return <div className={`stage relative ${STAGE}`}><Picture preset="product-stage" src={null} alt="" fill /></div>;
   }
   return (
     <div className={`grid gap-3 md:sticky md:top-24 md:self-start ${many ? "lg:grid-cols-[4.5rem_minmax(0,1fr)]" : ""}`}>
@@ -130,14 +133,14 @@ function Slide({ img, alt, first, active, onOpen }: { img: Img; alt: string; fir
       }}
       onPointerLeave={() => setZoom(null)}
       aria-label={`${t("product.zoom")} : ${alt}`}
-      className="stage relative block aspect-square w-full cursor-zoom-in overflow-hidden -outline-offset-2 md:aspect-4/5"
+      className={`stage relative block w-full cursor-zoom-in overflow-hidden -outline-offset-2 ${STAGE}`}
     >
       <Picture
         preset="product-stage"
         src={img.url}
         source={img}
         alt={alt}
-        sizes="(min-width: 1320px) 654px, (min-width: 768px) 50vw, 74vw"
+        sizes="(min-width: 1320px) 654px, (min-width: 768px) 50vw, 56vw"
         priority={first}
         flySource={active}
         fill

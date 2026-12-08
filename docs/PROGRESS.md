@@ -10,7 +10,7 @@
 ## 2026-12-02 — Phase 1: Plan
 - Wrote PRODUCT.md, AGENTS.md, CLAUDE.md, README.md, IMAGE_PLAN.md; docs ARCHITECTURE (system diagram, request lifecycle, modules, ERD, auth, images, caching), DESIGN, SECURITY, SEO, DEPLOYMENT and TEST_DEPLOYMENT skeletons; D-018…D-022.
 - Logo redrawn from scratch: crown-stopper flacon line art + Bodoni wordmark + Amiri tagline. Text converted to outlines with Inkscape. Exports: lockup and horizontal (dark/light), icon, favicon SVG + 32/180/192/512 PNG, OG 1200×630. Generator: `docs/design/logo/build.sh`.
-- Mockups: `docs/design/mockups/a-champagne-vitrine.html` and `b-safran-etagere.html` (shared `base.css` / `mockup.js`, FR + AR, `#ar` opens Arabic). Demo data is labelled; flacons are placeholders.
+- Mockups (since deleted): `a-champagne-vitrine.html` and `b-safran-etagere.html` (shared `base.css` / `mockup.js`, FR + AR, `#ar` opens Arabic). Demo data is labelled; flacons are placeholders.
 - **Impeccable audit (mockups):**
   - Design hook: 2 low-contrast findings in A (placeholder and concentration tags at `#6E6E74`) → fixed by switching to `--fumee` (7.0:1). `--fumee-fonce` is now non-text only. B: no findings.
   - Visual review at 1440 px and 360 px, LTR and RTL. Fixed: section h2s rendering at the browser default size; Bodoni hairlines vanishing at mid sizes (optical size tuned); stray floor line cutting the hero flacon; B quick-buy sizes not rendering (script name clash); cart icon pushed off-screen at 360 px (wishlist hidden below 420 px); prices and sizes scrambled in RTL (numbers isolated as LTR runs).
@@ -217,7 +217,7 @@
   - Selected size chips and delivery options use the accent (DESIGN.md: the accent marks the selected state) with a 1 px inner ring; unselected chips and qty steppers got visible borders.
   - Empty cart and empty favourites share one layout, and favourites now offers « Découvrir les parfums ».
 - **Checks:**
-  - Screenshots of 10 pages × FR/AR × 1440/360 before and after (plus cart and checkout with an item; mobile menu, RTL cart drawer and filter sheet open). No horizontal overflow, no page errors. Before/after for home and product: `docs/design/atelier-rose/`.
+  - Screenshots of 10 pages × FR/AR × 1440/360 before and after (plus cart and checkout with an item; mobile menu, RTL cart drawer and filter sheet open). No horizontal overflow, no page errors.
   - Live contrast audit of every visible text element on 11 pages × FR/AR × 1440/360: **no pair below AA**.
   - Storefront initial JS on the production build: **151.3–158.6 KB gzip** per page (budget 170, unchanged from Phase 8).
 - **Impeccable audit** (detector on 8 rendered pages at 1440 and on home at 360, plus the source):
@@ -232,7 +232,7 @@
 - **Applied:** sidebar (light-ground logo, active item = nacre fill + rose bold text, « Menu » collapse below `lg` kept), login and the 2FA step (cream ground, nacre form), the shared kit (`ui.tsx`: buttons, inputs, badges, toasts, sheet), and every admin page. Ink-filled link buttons now use `buttonClass()`; bulk-action bars (products, delivery) are a rose tint with real outlined controls instead of a black bar; selected chips, rows, radio cards and tabs use the accent; status badges: confirmed/prepared = info blue, new = amber, delivered = green, returned = red, cancelled = neutral. Chart: site = accent, boutique = copper, legend and figures table kept; the tooltip is a nacre card; axis labels now centre correctly under RTL. Product thumbnails sit on `poudre`, not noir. The QR code stays black on white; print views unchanged.
 - **design-taste-frontend pass** (its rules applied inside DESIGN.md §9; its landing-page pipeline, dealing scripts and gate do not apply to an operate-mode React admin): one button hierarchy with hover step and 1 px press, one field style with a 2 px accent focus, tabular figures on every admin table, product variants separated by hairlines instead of boxes inside the panel, users table no longer overflows (identifier and date on one line, actions wrap), POS with larger targets (40 px steppers and cash suggestions, 48 px result rows, 56 px scan field and « Encaisser »), sidebar column fills its full height.
 - **Checks:**
-  - QA accounts for each role (owner, admin with 2FA on, vendeur) signed in through the real form; 5 orders through the storefront checkout and 2 POS sales for realistic pages. 156 screenshots before and 156 after: every admin page at 1440 and 360, LTR and forced RTL (the admin is French-only, D-019), each role's allowed pages, a forbidden page, login, the 2FA step, the QR enrolment, open menu, side sheet, toast, bulk bar. Before/after for dashboard, orders (also RTL), product edit, POS (1440 and 360) and login: `docs/design/admin-rose/`.
+  - QA accounts for each role (owner, admin with 2FA on, vendeur) signed in through the real form; 5 orders through the storefront checkout and 2 POS sales for realistic pages. 156 screenshots before and 156 after: every admin page at 1440 and 360, LTR and forced RTL (the admin is French-only, D-019), each role's allowed pages, a forbidden page, login, the 2FA step, the QR enrolment, open menu, side sheet, toast, bulk bar.
   - Live contrast audit of every visible text element on all of them: **no pair below AA**, no horizontal overflow, no page errors. (The single « failure » in the before-set, the product save bar, was an audit artefact: an `oklab` translucent background parsed as RGB; fixed in the audit.)
   - Print views printed to PDF (order, delivery note, thermal ticket): black on white, unchanged.
   - Storefront initial JS on the production build: **156.4–158.6 KB gzip** per page (budget 170); no admin chunk on any storefront route.
@@ -695,7 +695,7 @@
 
 ## 2026-12-08 — Storefront pictures, step 1 of 5: presets and `<Picture>` (D-072)
 - Owner brief in five steps with a review after each. Direction (design-taste-frontend, within DESIGN.md): the real bottle leads, whole, on one light stage; no new look. Its new-page kit, dealt palettes and finish gate are not used.
-- **Before:** white photo rectangles on grey or coloured tiles (the blurred preview stayed visible), a boxed shadow behind the hero bottle, phones downloading 480 px files for 158 px cards. **After:** bottles stand on the stage; 320 px files for those cards at 2x. Captures in `docs/design/storefront-images/`.
+- **Before:** white photo rectangles on grey or coloured tiles (the blurred preview stayed visible), a boxed shadow behind the hero bottle, phones downloading 480 px files for 158 px cards. **After:** bottles stand on the stage; 320 px files for those cards at 2x.
 - Moved to `<Picture>`: product card (the second view fades in on hover instead of covering, and touch phones no longer download it), home hero, product gallery and thumbnails, cart lines. `StageImage` removed. Category tiles still use the raw files until step 3.
 - **Checks:** home, listing and product, FR + AR, at 360 / 768 / 1280: no broken image, no overflow, CLS 0 in French and at most 0.012 in Arabic (already there before; to look at in step 5). Cloudinary blocked: the flacon outline shows.
 - **Impeccable:** source scan 0 findings. Live scan of `/`, `/parfum/dior-sauvage`, `/ar/parfums`: `cream-palette` (D-051), `oversized-h1` (D-002) and `marquee` (brief §8), all owner choices.
@@ -770,4 +770,29 @@
 - **Checks** (headless Chrome on the production build; Playwright is not installed): six pages × 320, 360, 768, 1280 × FR + AR: no overflow, no console error, internal links 200, targets ≥ 44 px below 1024, layout shift ≤ 0.001. Tab order, focus rings, Enter on a question, section links, wilaya filter; a question opens with JS off. Not exercised: a real phone, a screen reader.
 - **Impeccable:** source scan 0 findings; live scan: only `cream-palette` (D-051). Fixed on the way: `line-length`.
 - **Performance** (gzip, 1 KB = 1000 bytes): `/page/faq` 159.1 → 163.5 KB, Arabic 159.4 → 163.8; home 165.2 → 165.6, product 167.4 → 167.8 (budget 170).
-- Captures: `docs/design/aide-pages/` (before / after). `pnpm check`: green (client 114, server 354).
+- `pnpm check`: green (client 114, server 354).
+
+## 2026-12-08 — Storefront slop audit and fixes (D-076)
+- **Findings:** 6 high, 12 medium, 8 low, all fixed except the « Orientaux » picture (H6), which the owner keeps. Storefront only; one server change (card price, price sorting and filter).
+- **Cards:** « 100 ml, dès 1 200 DA » → « 100 ml, 6 900 DA ». Name first, then brand, then concentration and size; no more small capitals.
+- **Product:** at 360 px, no price or button on the first screen at some heights → the buy bar shows until the main button is fully visible, and no longer covers the end of the footer. Description under the buy block, characteristics as links, pyramid on its own row.
+- **Checkout:** send error 1 073 px above the screen → beside the button. Total that changed after choosing a wilaya → no total before. A field's error goes when it is edited. Parcel-check promise removed.
+- **Tracking:** own messages (FR + AR), fields aligned in Arabic. **404, removed perfume, page error:** bare page → inside the shop, with ways on.
+- **Home and listing:** trust strip without icons, WhatsApp is a link; « Voir les parfums », « Nos parfums »; filters folded except Genre, Famille and any in use (2 261 px → fits the window, scrolls inside). Type sizes and durations back on the tokens.
+- **Arabic home, layout shift 0.021 → 0:** not the fonts, as written under D-074, but the hero's `overflow-hidden` with the picture's zoom; now `overflow-clip`.
+- **Checks** (headless Chrome, production build, every page of the brief × 320, 360, 768, 1280 × FR + AR): no overflow, no console error, targets ≥ 44 px below 1024, layout shift ≤ 0.01. 320 was measured before the last two edits (cart name link, hero). Offline submit, tracking errors, filter folding, unknown product and category tried. Not exercised: placing an order, a removed perfume (410), a server error page, a real phone, a screen reader.
+- **Impeccable:** source scan 0 findings; live scan of 14 pages at 360 and 1280: only `cream-palette` (D-051). It cannot scan a 404 response.
+- **Performance** (gzip, 1 KB = 1000 bytes, committed version → now): home 165.6 → 167.0, listing 165.9 → 166.6, product 167.8 → 168.7, Arabic product 168.1 → 169.0 (budget 170).
+- `pnpm check`: green (client 114, server 354).
+
+## 2026-12-08 — Storefront improvements (D-077)
+- **Product on a phone:** square photo → 32 % of the screen height, badges on the brand row. Khamrah at 360 × 780: size, price and « Ajouter au panier » on the first screen (FR + AR). Products with several photos (Sauvage) still rely on the buy bar, because of the thumbnail row.
+- **Checkout on a phone:** « 3 articles · Sous-total 20 700 DA » above the form, « Total 21 100 DA » once Alger is chosen; a tap leads to the summary and keeps what was typed.
+- **Filters:** price after Genre, visible at 1280 × 800 without scrolling. **Links:** one hover style (`text-link`). **Missing product or category:** no category photos any more (D-077).
+- **Checks** (headless Chrome, production build, every page × 320, 360, 768, 1280 × FR + AR): no overflow, no console error, targets ≥ 44 px below 1024, layout shift ≤ 0.002. Hover checked with a simulated mouse. Not exercised: a real order, a real phone, a screen reader.
+- **Impeccable:** source scan 0 findings; live scan of 5 pages at 360 and 1280: only `cream-palette` (D-051).
+- **Performance** (gzip, 1 KB = 1000 bytes; audit fixes → now): home 167.0 → 166.1, listing 166.6 → 166.5, product 168.7 → 167.8, Arabic product 169.0 → 168.1 (budget 170).
+- `pnpm check`: green (client 114, server 354).
+
+## 2026-12-08 — `docs/design` cleaned (owner request)
+- Screenshots, first mockups and the slop audit folder deleted. `logo/`, `fonts/` and `placeholders/` stay: they build the logo, the font files and the placeholder pictures. 26 MB → 2 MB. Folders committed before this date are still in the git history.

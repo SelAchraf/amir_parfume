@@ -75,7 +75,10 @@
   --text-display--line-height: 1.02;
   --text-h2: clamp(1.9rem, 4.2vw, 3.25rem);
   --text-h2--line-height: 1.05;
+  --text-title: clamp(2.4rem, 6vw, 4rem); /* page titles */
+  --text-title--line-height: 1.02;
   --text-h3: 1.375rem;
+  --text-small: 0.8125rem;
   --text-micro: 0.6875rem;
 
   /* Admin (D-052): the same daylight family, calmer for all-day use. Shared values point at the storefront tokens. */
@@ -132,6 +135,19 @@
     font-weight: 700;
     line-height: 1.3;
     letter-spacing: 0;
+  }
+  /* Serif titles that are not headings (legends, menu entries, names) keep the headings' weight. */
+  .font-display {
+    font-weight: 500;
+  }
+  [dir="rtl"] .font-display {
+    font-weight: 700;
+  }
+  /* The phone buy bar must not hide the end of the footer. */
+  @media (width < 64rem) {
+    body:has([data-buy-bar]) {
+      padding-bottom: 4.375rem;
+    }
   }
   ::selection {
     background: var(--color-accent);
@@ -222,6 +238,13 @@
   &:hover { border-color: var(--color-prune); background: var(--color-nacre); }
   &:active { transform: translateY(1px); }
 }
+/* Every text link: rose and underlined under the pointer. Colour at rest is set where used; focus is the global ring. */
+@utility text-link {
+  transition: color 160ms var(--ease-expo);
+  @media (hover: hover) {
+    &:hover, a:hover > & { color: var(--color-accent); text-decoration-line: underline; }
+  }
+}
 /* Text field on the light ground: visible 3:1 border, nacre fill, accent border on focus. */
 @utility field {
   border: 1px solid var(--color-ligne-forte);
@@ -231,13 +254,20 @@
   &::placeholder { color: var(--color-brume); }
   &:focus { border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent); }
 }
-@utility micro {
-  font-size: var(--text-micro);
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  line-height: 1.2;
-  [dir="rtl"] & { letter-spacing: 0; text-transform: none; font-size: 0.8125rem; }
+/* Page and section titles. Arabic needs the taller line. */
+@utility page-title {
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  font-variation-settings: "opsz" 60;
+  line-height: var(--text-title--line-height);
+  [dir="rtl"] & { line-height: 1.5; }
+}
+@utility section-title {
+  font-family: var(--font-display);
+  font-size: var(--text-h2);
+  font-variation-settings: "opsz" 40;
+  line-height: 1.25;
+  [dir="rtl"] & { line-height: 1.35; }
 }
 /* Swipe tracks: the next item peeks or thumbnails drive it, so the bar is noise. */
 @utility no-scrollbar {

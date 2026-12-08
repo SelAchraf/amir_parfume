@@ -95,7 +95,7 @@
 - [x] Light product stage, light-ground logo, selection / focus / scrollbars / `theme-color`
 - [x] design-taste-frontend pass: one button pair and one field style, lead card and category mosaic fill their grids, families band, selected-state accent, empty states
 - [x] Brand strip pause button (Impeccable audit, WCAG 2.2.2)
-- [x] Screenshots FR/AR at 1440 and 360 (before/after in `docs/design/atelier-rose/`), live contrast audit, bundle 151.3–158.6 KB
+- [x] Screenshots FR/AR at 1440 and 360, live contrast audit, bundle 151.3–158.6 KB
 - [ ] **Owner:** browse `pnpm dev` → http://localhost:5173 and `/ar`, and say whether the rose accent and the cream ground feel right for the shop
 - [ ] **Owner, later:** the OG image and favicon still use the noir logo plate (the logo stays monochrome); say if the social preview should move to a light plate
 
@@ -289,3 +289,10 @@
 - [x] Shared layout, navigation, sections list, order steps, fees by wilaya, FAQ accordion, contact cards, « Besoin d’aide ? »
 - [ ] **Owner:** review the six pages on a phone and a computer, also in « العربية »; read the new Arabic texts
 - [ ] **Owner:** CGV are short (no seller RC / NIF, no disputes clause): provide the legal text
+
+## Storefront slop audit (owner brief, 2026-12-08; D-076) ✅ (awaiting owner review)
+- [x] Detect, then all high, medium and low items fixed, except the « Orientaux » picture (kept by the owner)
+- [ ] **Owner:** may customers open the parcel before paying? If so, the sentence can come back (D-076)
+- [ ] **Owner:** review on a phone, FR and AR: cards, Khamrah, cart, checkout, tracking, filters; read the new texts
+- [x] Five improvements built (D-077): lighter error view, shorter phone photo, checkout summary line, price filter after Genre, one link style
+- [ ] **Owner:** review those five on a phone (photo size, checkout line) and a computer (link hover)

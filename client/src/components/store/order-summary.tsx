@@ -7,7 +7,7 @@ const FLOW = ["NOUVELLE", "CONFIRMEE", "PREPAREE", "EXPEDIEE", "LIVREE"] as cons
 
 /** Status timeline + items + totals for a tracked order. */
 export function OrderSummary({ order }: { order: Tracked }) {
-  const { t, locale, price } = useLocale();
+  const { t, locale, colon, price } = useLocale();
   const dtf = new Intl.DateTimeFormat(locale === "ar" ? "ar-DZ" : "fr-FR", { dateStyle: "medium", timeStyle: "short", hourCycle: "h23", timeZone: "Africa/Algiers" });
   const ended = order.status === "ANNULEE" || order.status === "RETOURNEE";
   const reached = new Map(order.statusEvents.map((e) => [e.toStatus, e.createdAt]));
@@ -27,13 +27,13 @@ export function OrderSummary({ order }: { order: Tracked }) {
                 <li key={s} className="grid grid-cols-[2rem_1fr] gap-3">
                   <span className="flex flex-col items-center">
                     <span className={`grid size-7 place-items-center rounded-full border ${done ? "bg-accent border-accent text-on-accent" : "border-ligne text-brume"}`}>
-                      {done ? <Icon name="check" className="size-4" /> : <span className="num text-xs">{i + 1}</span>}
+                      {done ? <Icon name="check" className="size-4" /> : <span className="num text-small">{i + 1}</span>}
                     </span>
                     {i < FLOW.length - 1 && <span className={`w-px flex-1 ${i < currentIndex ? "bg-accent" : "bg-ligne"} min-h-6`} />}
                   </span>
                   <span className="pb-5">
                     <span className={done ? "font-semibold" : "text-brume"}>{t(`status.${s}`)}</span>
-                    {at && <span className="text-brume block text-[0.8125rem]">{dtf.format(new Date(at))}</span>}
+                    {at && <span className="text-brume block text-small">{dtf.format(new Date(at))}</span>}
                   </span>
                 </li>
               );
@@ -42,8 +42,8 @@ export function OrderSummary({ order }: { order: Tracked }) {
         )}
         {(order.carrierName || order.trackingNumber) && (
           <p className="text-brume text-sm">
-            {order.carrierName && <>{t("track.carrier")} : <span className="text-prune">{order.carrierName}</span> · </>}
-            {order.trackingNumber && <>{t("track.trackingNumber")} : <span className="num text-prune">{order.trackingNumber}</span></>}
+            {order.carrierName && <>{t("track.carrier")}{colon}<span className="text-prune">{order.carrierName}</span> · </>}
+            {order.trackingNumber && <>{t("track.trackingNumber")}{colon}<span className="num text-prune">{order.trackingNumber}</span></>}
           </p>
         )}
       </section>
@@ -53,7 +53,7 @@ export function OrderSummary({ order }: { order: Tracked }) {
           {order.items.map((it, i) => (
             <li key={i} className="flex gap-3 py-3">
               <span className="stage block size-16 shrink-0 self-start rounded-xs"><Picture preset="product-thumb" src={it.image} alt="" sizes="64px" /></span>
-              <span className="min-w-0 flex-1"><span className="num text-brume">{it.qty} × </span>{it.productNameSnapshot}<span className="text-brume block text-[0.8125rem]">{it.variantLabelSnapshot}</span></span>
+              <span className="min-w-0 flex-1"><span className="num text-brume">{it.qty} × </span>{it.productNameSnapshot}<span className="text-brume block text-small">{it.variantLabelSnapshot}</span></span>
               <span className="num shrink-0">{price(it.lineTotalDa)}</span>
             </li>
           ))}

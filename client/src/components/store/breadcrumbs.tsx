@@ -5,11 +5,11 @@ import { useLocale } from "~/lib/use-locale";
 export function Breadcrumbs({ links = [], current }: { links?: { to?: string; label: string }[]; current: string }) {
   const { t, path } = useLocale();
   return (
-    <nav aria-label={t("listing.breadcrumbs")} className="text-brume -mt-3 mb-2 text-[0.8125rem]">
+    <nav aria-label={t("listing.breadcrumbs")} className="text-brume -mt-3 mb-2 text-small">
       <ol className="flex flex-wrap items-center gap-x-2">
         {[{ to: "/", label: t("nav.home") }, ...links].map((l: { to?: string; label: string }) => (
           <li key={l.label} className="flex items-center gap-2">
-            {l.to ? <Link to={path(l.to)} className="text-brume hover:text-prune inline-flex min-h-11 min-w-11 items-center no-underline">{l.label}</Link> : l.label}
+            {l.to ? <Link to={path(l.to)} className="text-link text-brume inline-flex min-h-11 min-w-11 items-center">{l.label}</Link> : l.label}
             <span aria-hidden>/</span>
           </li>
         ))}

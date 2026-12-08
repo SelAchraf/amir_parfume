@@ -58,10 +58,10 @@ export function NavMenus({ groups, links }: { groups: NavGroup[]; links: NavItem
     });
   };
 
-  const top = "inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap no-underline transition-colors";
-  const tone = (on: boolean) => (on ? "text-prune" : "text-brume hover:text-prune");
+  const top = "inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap transition-colors";
+  const tone = (on: boolean) => `hover:text-accent ${on ? "text-prune" : "text-brume"}`;
   return (
-    <ul ref={root} className="flex gap-7 text-[0.9375rem]">
+    <ul ref={root} className="flex gap-7 text-base">
       {groups.map((g) => {
         const shown = open?.id === g.id;
         const here = g.items.some((x) => path(x.to) === pathname);
@@ -95,7 +95,7 @@ export function NavMenus({ groups, links }: { groups: NavGroup[]; links: NavItem
               {g.label}
               <Icon name="chevron" className={`size-3.5 transition-[rotate] duration-160 ${shown ? "rotate-180" : ""}`} />
             </button>
-            <ul id={`nav-${g.id}`} hidden={!shown} className="bg-nacre border-ligne absolute -inset-s-4 top-full z-10 min-w-56 border py-2 shadow-[0_18px_36px_-18px_color-mix(in_oklab,var(--color-prune)_35%,transparent)] motion-safe:animate-[rise_200ms_var(--ease-expo)]">
+            <ul id={`nav-${g.id}`} hidden={!shown} className="bg-nacre border-ligne absolute -inset-s-4 top-full z-10 min-w-56 border py-2 shadow-[0_18px_36px_-18px_color-mix(in_oklab,var(--color-prune)_35%,transparent)] motion-safe:animate-[rise_160ms_var(--ease-expo)]">
               {g.items.map((x) => (
                 <li key={x.to}>
                   <NavLink to={path(x.to)} end prefetch="intent" onClick={() => setOpen(null)} className={({ isActive }) => `hover:bg-poudre flex min-h-11 items-center px-4 whitespace-nowrap no-underline transition-colors focus-visible:-outline-offset-2 ${isActive ? "text-accent font-semibold" : "text-prune"}`}>

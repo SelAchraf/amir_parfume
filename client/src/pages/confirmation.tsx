@@ -31,7 +31,7 @@ export default function Confirmation({ loaderData, params }: Route.ComponentProp
   return (
     <div className="mx-auto min-h-[60svh] max-w-330 px-4 pt-10 pb-16 sm:px-8 lg:pt-16 *:max-w-176">
       <span className="bg-accent text-on-accent grid size-12 place-items-center rounded-full"><Icon name="check" className="size-6" /></span>
-      <h1 className="font-display opsz-60 mt-6 text-[clamp(2.4rem,6vw,4rem)] leading-[1.02] rtl:leading-[1.5]">{t("confirm.title")}</h1>
+      <h1 className="page-title mt-6">{t("confirm.title")}</h1>
       <p className="mt-6"><span className="text-brume text-sm">{t("confirm.number")}</span><br /><strong className="num text-2xl select-all">{params.number}</strong></p>
       {phone && <p className="mt-4 max-w-[52ch]">{t("confirm.next", { phone })}</p>}
       {order && <p className="text-brume mt-2">{t("confirm.codNote", { total: price(order.totalDa) })}</p>}

@@ -59,6 +59,6 @@ export default [
     route("activite", "pages/admin/activity.tsx"),
     route("compte", "pages/admin/account.tsx"),
   ]),
-  layout("app/locale-fr.tsx", { id: "locale-fr" }, pages()),
-  ...prefix("ar", [layout("app/locale-ar.tsx", { id: "locale-ar" }, pages("-ar"))]),
+  layout("app/locale-fr.tsx", { id: "locale-fr" }, [layout("app/page-boundary.tsx", { id: "pages-fr" }, pages())]),
+  ...prefix("ar", [layout("app/locale-ar.tsx", { id: "locale-ar" }, [layout("app/page-boundary.tsx", { id: "pages-ar" }, pages("-ar"))])]),
 ] satisfies RouteConfig;

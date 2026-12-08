@@ -140,7 +140,8 @@ export function BrandMarquee({ brands }: { brands: Brand[] }) {
   };
 
   return (
-    <section aria-label={t("nav.brands")} className="border-ligne bg-creme isolate flex items-center gap-3 border-y pe-4 sm:pe-8">
+    // Last on the page: the negative margin takes back the footer's own, whose hairline closes the strip.
+    <section aria-label={t("nav.brands")} className="border-ligne bg-creme isolate -mb-24 flex items-center gap-3 border-t pe-4 sm:pe-8">
       {/* The mask isolates what is inside it, so the blend that melts the logos' white ground sits here.
           `clip`, not `hidden`: focus must not scroll the box behind the transform's back. */}
       <div

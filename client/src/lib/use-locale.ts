@@ -11,6 +11,8 @@ export function useLocale() {
     locale,
     t,
     rtl: locale === "ar",
+    /** Between a label and its value: French sets a no-break space first. */
+    colon: locale === "ar" ? ": " : "\u00a0: ",
     /** Arabic value when present, French otherwise. */
     pick: (fr: string, ar: string | null | undefined) => (locale === "ar" && ar ? ar : fr),
     path: (p: string) => localizePath(p, locale),

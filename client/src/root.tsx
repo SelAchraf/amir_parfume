@@ -64,6 +64,7 @@ export default function App() {
   return <Outlet />;
 }
 
+/** Last resort (the shop shell itself failed, or the admin): no dictionary is loaded here, hence the two literals. */
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const ar = localeFromPath(useLocation().pathname) === "ar";
   return (

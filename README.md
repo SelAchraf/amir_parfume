@@ -7,7 +7,6 @@ Online shop, admin panel and in-store POS for **Amir Parfume** (« امير لل
 ## Where things are
 - `PRODUCT.md`: who it's for and what it must do
 - `docs/`: project, architecture, decisions, design, security, SEO, deployment, tasks, progress
-- `docs/design/mockups/`: homepage directions (open the HTML files in a browser; add `#ar` for Arabic)
 - `docs/design/logo/`: logo set (SVG + PNG) and its build script
 
 ## Getting started

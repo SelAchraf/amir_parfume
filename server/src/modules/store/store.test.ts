@@ -33,7 +33,7 @@ describe("catalog", () => {
     expect(res.headers.etag).toBeDefined();
     expect(res.body.total).toBe(3);
     const kh = res.body.items.find((p: { slug: string }) => p.slug === "lattafa-khamrah");
-    expect(kh).toMatchObject({ priceDa: 1200, multipleSizes: true, concentration: "EDP", size: 100, inStock: true });
+    expect(kh).toMatchObject({ priceDa: 6900, multipleSizes: true, concentration: "EDP", size: 100, inStock: true });
     expect(res.body.facets.brand).toEqual({ lattafa: 2, creed: 1 });
     expect(res.body.facets.attrs.famille).toEqual({ ambre: 1, frais: 2 });
     expect(res.body.facets.promo).toBe(1);
@@ -45,7 +45,7 @@ describe("catalog", () => {
     expect(fresh.body.items.map((p: { slug: string }) => p.slug)).toEqual(["lattafa-asad"]);
     // The brand facet ignores the brand filter itself, so Creed is still offered.
     expect(fresh.body.facets.brand).toEqual({ lattafa: 1, creed: 1 });
-    expect((await get("/products?priceMax=5000").expect(200)).body.total).toBe(2);
+    expect((await get("/products?priceMax=5000").expect(200)).body.total).toBe(1); // the bottle's price, not the 10 ml
     expect((await get("/products?inStock=1&gender=HOMME").expect(200)).body.items.map((p: { slug: string }) => p.slug)).toEqual(["lattafa-asad"]);
     expect((await get("/products?promo=1").expect(200)).body.items[0]).toMatchObject({ slug: "lattafa-asad", discountPercent: 14 });
   });
@@ -94,7 +94,7 @@ describe("catalog", () => {
 
   it("sorts by price", async () => {
     const res = await get("/products?sort=price-desc").expect(200);
-    expect(res.body.items.map((p: { slug: string }) => p.slug)).toEqual(["creed-aventus", "lattafa-asad", "lattafa-khamrah"]); // by "from" price (Khamrah 10 ml = 1 200 DA)
+    expect(res.body.items.map((p: { slug: string }) => p.slug)).toEqual(["creed-aventus", "lattafa-khamrah", "lattafa-asad"]); // by the bottle's price (Khamrah 100 ml = 6 900 DA)
   });
 
   it("serves product detail; drafts are 404, deleted products 410, renamed slugs 301", async () => {

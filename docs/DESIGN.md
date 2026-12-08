@@ -1,6 +1,6 @@
 # Design system — "Atelier Rosé"
 
-> Approved 2026-12-02: homepage composition **A « Vitrine »** (D-002). Palette **« Atelier Rosé »** replaced the dark « Boutique noir » ground on 2026-12-02 (D-051). Mockups (dark, historical): `docs/design/mockups/`. Logo: `docs/design/logo/`.
+> Approved 2026-12-02: homepage composition **A « Vitrine »** (D-002). Palette **« Atelier Rosé »** replaced the dark « Boutique noir » ground on 2026-12-02 (D-051). Logo: `docs/design/logo/`.
 
 ## 1. World
 
@@ -47,11 +47,12 @@ Scale (fluid):
 | Token | Size | Face |
 |---|---|---|
 | `--t-display` | clamp(2.6rem, 7.4vw, 5.75rem) | display, opsz 56–60 |
+| `--t-title` | clamp(2.4rem, 6vw, 4rem) | page titles (`page-title`), display, opsz 60 |
 | `--t-h2` | clamp(1.9rem, 4.2vw, 3.25rem) | display, opsz 40 |
 | `--t-h3` | 1.375rem | display, opsz 24 |
 | `--t-body` | 1rem / 1.6 | UI |
 | `--t-small` | 0.8125rem | UI |
-| `--t-micro` | 0.6875rem, 600, tracking 0.18em, uppercase | brand names on cards, concentration tags. **Never above a heading.** |
+| `--t-micro` | 0.6875rem, 600, tracking 0.18em, uppercase | admin only, and badges at this size without the caps. Not used for text on the storefront (D-076). |
 
 Arabic: no uppercase, no letter-spacing, line height 1.3 for display, sizes about 10% larger for micro labels. Figures with units (`6 900 DA`, `100 ml`) are isolated as LTR runs inside RTL text. In Arabic the currency label is « دج ».
 
@@ -66,9 +67,9 @@ Arabic: no uppercase, no letter-spacing, line height 1.3 for display, sizes abou
 - Radius: **0** on images and tiles (one exception: note pictures in the olfactory pyramid are circles, 56 / 64 / 72 px from head to base, hairline ring, name underneath), **2 px** on buttons, inputs and chips (chips in direction B are pills). Nothing over-rounded.
 - Hairlines (1 px `--ligne`) structure the page rather than cards with shadows. Asymmetric grids: the lead product spans 2×2, and family and category lists are typographic.
 
-## 5. Components (in the mockups)
+## 5. Components
 
-Announcement bar · sticky header (cream at 85 % with a backdrop blur so content passes softly under it, 64 px; functional, not decoration) · FR/عربي switch · icon buttons (40 px targets, authored 1.5 px stroke icons) · primary and ghost buttons (48 px) · size chips (`aria-pressed`) · price (now / was / −% badge) · product card (daylight stage, BRAND micro, Bodoni name, concentration · size, price) · tabs (accent underline) · trust ledger · family index · category mosaic or list · brand marquee (drag or swipe, with a pause button, WCAG 2.2.2) · hours table (today highlighted) · footer.
+Announcement bar · sticky header (cream at 85 % with a backdrop blur so content passes softly under it, 64 px; functional, not decoration) · FR/عربي switch · icon buttons (40 px targets, authored 1.5 px stroke icons) · primary and ghost buttons (48 px) · size chips (`aria-pressed`) · price (now / was / −% badge) · product card (daylight stage, Bodoni name, brand, concentration · size, price of that size; D-076) · tabs (accent underline) · trust ledger · family index · category mosaic or list · brand marquee (drag or swipe, with a pause button, WCAG 2.2.2) · hours table (today highlighted) · footer.
 
 Product stage (`@utility stage`): a radial gradient from `--nacre` (centre, upper third) to `--poudre` (edges), plus a faint floor ellipse in 7 % `--prune` at 90 % height so a cut-out without its own shadow still stands on something. On hover the flacon rises 6 px and scales 1.02. Photos on a white ground are multiplied into the stage, so no white box shows (D-072). Real photos are shot on a pale card and cut out on a transparent background (IMAGE_PLAN.md).
 
@@ -79,6 +80,14 @@ Category mosaic: photo tiles with the name on a nacre caption below, never over 
 Home hero (D-074): the owner's picture edge to edge, `nacre` title and one primary button on a `prune` scrim (`hero-scrim`) that covers the reading side only (the top on upright screens). Title contrast at worst 3.5:1 (large text). Portrait crop on upright screens, wide crop on the others (`wide:` variant), each mirrored for Arabic.
 
 Families index: a `--poudre` band with ruled tiles (two per row on phones, four on desktop, the last row fills its width): perfume count, serif name, three notes. On hover an `accent` fill rises from the bottom.
+
+Trust strip: text only, no icons; four ruled cells, the WhatsApp one is a link. Product characteristics are underlined text links, not chips. Footer column and filter group titles: 14 px semibold sans, normal case. Filters: Genre and Famille start open, plus any group in use; the price sits right after Genre.
+
+Text links (`text-link`): accent and underlined on hover, the global ring on focus. Header bar, tiles and tabs change colour only; buttons and filter rows keep their own states.
+
+Product photo on phones: 32 % of the screen height (at least 13 rem), the whole flacon, full screen on tap.
+
+Phone buy bar: shown while the main « Ajouter au panier » is not fully on screen; the page keeps room for it under the footer.
 
 Header: Parfums and Catégories (disclosure lists on `nacre`, flush under the bar) and Marques. Language switch as in the admin sidebar: translate icon and the other language's name. Selects use the storefront `Select` only (own chevron, 12 px from the inline end).
 
@@ -102,7 +111,7 @@ Crown-stopper flacon, single-weight line art, drawn from scratch (no stock artwo
 
 ## 9. Admin surface (D-027, D-052)
 
-Operate mode: clarity and speed over expression, for a desktop used all day under shop lighting and for the counter POS. The admin is the storefront's daylight family, calmer: no black, no champagne, and none of the logo colours. Before/after captures: `docs/design/admin-rose/`.
+Operate mode: clarity and speed over expression, for a desktop used all day under shop lighting and for the counter POS. The admin is the storefront's daylight family, calmer: no black, no champagne, and none of the logo colours.
 
 **Colour.** Tokens in `client/src/styles/app.css`; where a value matches the storefront, the admin token points at it (`var(--color-…)`), and no admin component hard-codes a hex value (the print views excepted, see below).
 

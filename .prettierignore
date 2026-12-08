@@ -5,6 +5,5 @@ pnpm-lock.yaml
 **/generated
 server/prisma/migrations
 server/prisma/seeds/communes.json
-docs/design/mockups
 docs/design/logo
 *.md

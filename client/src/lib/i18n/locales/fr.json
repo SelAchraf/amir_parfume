@@ -3,7 +3,8 @@
     "siteName": "Amir Parfume",
     "defaultDescription": "Ouds orientaux, grands parfums et inspirations. Paiement à la livraison dans les 69 wilayas. Boutique à Mohammadia, Alger.",
     "homeTitle": "Amir Parfume — Parfumerie à Mohammadia, Alger",
-    "titleSuffix": "Amir Parfume"
+    "titleSuffix": "Amir Parfume",
+    "cod": "Paiement à la livraison, livraison dans les 69 wilayas."
   },
   "nav": {
     "skip": "Aller au contenu",
@@ -40,12 +41,12 @@
     "wilayasSub": "À domicile ou en stop-desk",
     "shop": "Boutique à Mohammadia",
     "shopSub": "Venez sentir avant d’acheter",
-    "whatsapp": "Conseil WhatsApp"
+    "whatsapp": "Conseil WhatsApp",
+    "label": "Livraison et boutique"
   },
   "home": {
-    "heroTitle": "Les ouds d’Orient et <em>l’inspiration</em> des grandes maisons",
-    "heroLede": "Ouds, ambres et grandes inspirations, livrés dans les 69 wilayas.",
-    "shopTitle": "En boutique cette semaine",
+    "heroTitle": "Les ouds d’Orient et l’inspiration des grandes maisons",
+    "shopTitle": "Nos parfums",
     "tabNew": "Nouveautés",
     "tabBest": "Meilleures ventes",
     "tabPromo": "Promotions",
@@ -56,7 +57,7 @@
     "today": "aujourd’hui",
     "pauseBrands": "Mettre le défilement des marques en pause",
     "playBrands": "Relancer le défilement des marques",
-    "heroCta": "Découvrir les parfums"
+    "heroCta": "Voir les parfums"
   },
   "inspired": {
     "label": "Inspiré de",
@@ -96,7 +97,6 @@
     "G": "g"
   },
   "card": {
-    "from": "dès",
     "new": "Nouveau",
     "best": "Best-seller",
     "soldOut": "Épuisé",
@@ -159,7 +159,6 @@
     "HEART": "Notes de cœur",
     "BASE": "Notes de fond",
     "pyramidHint": "Ce que vous sentez d’abord, puis au fil des heures.",
-    "description": "Description",
     "delivery": "Livraison",
     "deliveryEstimate": "Estimer la livraison",
     "chooseWilaya": "Choisir votre wilaya",
@@ -174,13 +173,13 @@
     "photos": "Photos du parfum",
     "photoPrev": "Photo précédente",
     "photoNext": "Photo suivante",
-    "cod": "Paiement à la livraison, vérifiez votre colis avant de payer.",
+    "cod": "Paiement en espèces à la livraison.",
     "share": "Partager"
   },
   "cart": {
     "title": "Panier",
     "empty": "Votre panier est vide.",
-    "emptyCta": "Découvrir les parfums",
+    "emptyCta": "Voir les parfums",
     "subtotal": "Sous-total",
     "delivery": "Livraison",
     "deliveryLater": "calculée à l’étape suivante",
@@ -217,7 +216,6 @@
     "summary": "Récapitulatif",
     "place": "Confirmer la commande",
     "placing": "Envoi…",
-    "free": "—",
     "delay": "Livraison estimée : {{min}} à {{max}} jours",
     "errName": "Indiquez votre nom et prénom.",
     "errPhone": "Numéro mobile algérien invalide (05, 06 ou 07 suivi de 8 chiffres).",
@@ -232,7 +230,10 @@
     "errRefused": "La commande n’a pas pu être validée en ligne. Écrivez-nous sur WhatsApp, nous la prenons directement.",
     "errTooMany": "Plusieurs commandes viennent d’être passées avec ce numéro. Nous vous appelons pour les confirmer.",
     "errNetwork": "Connexion impossible. Vérifiez votre réseau et réessayez.",
-    "errUnavailable": "Un article de votre panier n’est plus disponible. Retirez-le pour continuer."
+    "errUnavailable": "Un article de votre panier n’est plus disponible. Retirez-le pour continuer.",
+    "byWilaya": "selon la wilaya",
+    "items_one": "{{count}} article",
+    "items_other": "{{count}} articles"
   },
   "confirm": {
     "title": "Merci, commande reçue",
@@ -247,7 +248,7 @@
     "title": "Suivre ma commande",
     "lede": "Saisissez votre numéro de commande et le téléphone utilisé.",
     "number": "Numéro de commande",
-    "numberHint": "Ex. AP-2026-000123",
+    "numberHint": "AP-2026-000123",
     "phone": "Téléphone",
     "submit": "Voir ma commande",
     "notFound": "Aucune commande ne correspond à ce numéro et ce téléphone.",
@@ -255,7 +256,8 @@
     "items": "Articles",
     "status": "Suivi",
     "carrier": "Transporteur",
-    "trackingNumber": "N° de suivi"
+    "trackingNumber": "N° de suivi",
+    "errNumber": "Indiquez votre numéro de commande."
   },
   "status": {
     "NOUVELLE": "Reçue",
@@ -287,16 +289,16 @@
   },
   "notFound": {
     "title": "Page introuvable",
-    "body": "Cette page n’existe pas ou a été déplacée.",
-    "back": "Retour à l’accueil"
+    "body": "Cette page n’existe pas ou a été déplacée."
   },
   "gone": {
     "title": "Ce parfum n’est plus disponible",
-    "body": "Il a été retiré du catalogue. Découvrez les autres parfums de la boutique."
+    "body": "Il a été retiré du catalogue. Les autres parfums de la boutique sont ici."
   },
   "error": {
     "title": "Une erreur est survenue",
-    "body": "Réessayez dans un instant."
+    "body": "Réessayez dans un instant.",
+    "retry": "Réessayer"
   },
   "currency": "DA",
   "cms": {

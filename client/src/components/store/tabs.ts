@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 export const tabBarClass =
   "no-scrollbar flex snap-x snap-proximity gap-5 overflow-x-auto overflow-y-hidden overscroll-x-contain shadow-[inset_0_-1px_0_var(--color-ligne)] sm:gap-6";
 export const tabClass =
-  "text-brume hover:text-prune aria-selected:border-accent aria-selected:text-prune inline-flex h-11 min-w-11 shrink-0 snap-center items-center border-b-2 border-transparent text-sm font-medium whitespace-nowrap transition-colors focus-visible:-outline-offset-2 sm:text-[0.9375rem]";
+  "text-brume hover:text-prune aria-selected:border-accent aria-selected:text-prune inline-flex h-11 min-w-11 shrink-0 snap-center items-center border-b-2 border-transparent text-sm font-medium whitespace-nowrap transition-colors focus-visible:-outline-offset-2 sm:text-base";
 
 /** Keeps the selected tab in view inside a sideways-scrolling bar. */
 export function useActiveInView<T extends HTMLElement>(active: string | undefined) {

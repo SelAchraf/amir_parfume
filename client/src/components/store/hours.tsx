@@ -3,7 +3,7 @@ import type { Hours } from "~/types/store";
 import { useLocale } from "~/lib/use-locale";
 
 /** Opening hours, today's row highlighted (set after mount: the server cannot know the visitor's day). */
-export function HoursTable({ hours, className = "" }: { hours: Hours; className?: string }) {
+export function HoursTable({ hours, className = "text-base" }: { hours: Hours; className?: string }) {
   const { t } = useLocale();
   const days = t("days", { returnObjects: true }) as string[];
   const [today, setToday] = useState<number | null>(null);
@@ -11,7 +11,7 @@ export function HoursTable({ hours, className = "" }: { hours: Hours; className?
   useEffect(() => setToday(new Date().getDay()), []);
   const order = [1, 2, 3, 4, 5, 6, 0];
   return (
-    <table className={`w-full table-fixed border-collapse text-[0.9375rem] ${className}`} aria-label={t("hours.title")}>
+    <table className={`w-full table-fixed border-collapse ${className}`} aria-label={t("hours.title")}>
       <tbody>
         {order.map((d) => {
           const h = hours.find((x) => x.day === d);

@@ -168,7 +168,7 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - Tracking needs the order number **and** the phone. Any mismatch is a plain 404, and the phone is never echoed back.
 
 ## D-035 — The full bottle represents a perfume
-- Cards, page titles and the pre-selected size use the largest size (the full bottle, falling back to the largest size in stock). Décants are extra sizes, and the card shows "dès <cheapest price>" when several sizes exist. Products without a concentration (bakhoor) show their category instead.
+- Cards, page titles and the pre-selected size use the largest size (the full bottle, falling back to the largest size in stock). Décants are extra sizes, and the card shows "dès <cheapest price>" when several sizes exist (replaced by D-076). Products without a concentration (bakhoor) show their category instead.
 
 ## D-036 — Storefront uses `fetch`, the admin keeps axios
 - axios added 20.7 KB gzip to every shop page. The storefront now uses a small `fetch` client (`services/api.ts`), and axios stays in the lazy admin bundle. Shop pages measure about 157 KB gzip (budget 170).
@@ -466,3 +466,16 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - **No « Besoin d’aide ? » on Contact:** that page already shows the same phone, WhatsApp and hours.
 - **Sections list** sits under the current page's name rather than in a third column; shown from three sections up.
 - Seeds never overwrite pages (D-026): a database seeded before this date keeps its old texts, which still display correctly.
+
+## D-076 — Storefront slop audit: what the shop says is what the customer gets (2026-12-08)
+- **Card price = the size written on the card** (the full bottle). « dès 1 200 DA » next to « 100 ml » was the 10 ml price. Price sorting, the price filter and its bounds follow the same price. The promo filter still matches any discounted size. Two sizes tied (Sauvage EDT / EDP 100 ml): the first one.
+- **Checkout shows no total before a wilaya is chosen:** « Livraison : selon la wilaya », then fee and total together. A send error appears beside the button.
+- **« Vérifiez votre colis avant de payer » removed:** no policy page promises it. Back if the carrier allows it.
+- **404, 410 and page errors stay inside the shop:** a pathless layout (`app/page-boundary.tsx`) holds the error boundary (its content: D-077). `root.tsx` keeps the last-resort screen.
+- **Cart lines:** concentration and size are rebuilt from the quote in the language being read; the saved label only fills in until it arrives.
+- **« Orientaux » picture:** the owner keeps their own (audit item H6 closed without change).
+
+## D-077 — Storefront improvements after the audit (2026-12-08)
+- **Missing product or category:** title, sentence and one button, inside the shared boundary. A lazy view was tried: Vite's preload helper (0.9 KB) then loads on every page, and the text is blank without JS. The category photos stay on the unknown-address page, which loads its own code.
+- **Phone product photo** is sized by screen height (`svh`), so size, price and button fit under it.
+- **Checkout on phones** opens with a line (articles, subtotal, then total once the wilaya is chosen) that leads to the summary.

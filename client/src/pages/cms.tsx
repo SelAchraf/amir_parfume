@@ -91,7 +91,7 @@ function HelpPage({ page, content, wilayas, today }: Route.ComponentProps["loade
     <div className="mx-auto min-h-[60svh] max-w-330 px-4 pt-8 pb-16 sm:px-8 lg:pt-12">
       <Breadcrumbs links={[{ label: t("footer.help") }]} current={title} />
       <header className="lg:border-ligne pb-6 lg:border-b lg:pb-10">
-        <h1 className="font-display opsz-60 text-[clamp(2.4rem,6vw,4rem)] leading-[1.02] wrap-break-word rtl:leading-normal">{title}</h1>
+        <h1 className="page-title wrap-break-word">{title}</h1>
         {intro && <p className="text-brume mt-4 max-w-[60ch] text-lg leading-relaxed" dangerouslySetInnerHTML={{ __html: intro }} />}
         {DATED.has(slug) && <p className="text-brume mt-3 text-sm">{t("cms.updated", { date: dtf.format(new Date(page.updatedAt)) })}</p>}
       </header>
