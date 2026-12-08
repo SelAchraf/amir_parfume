@@ -152,8 +152,6 @@
     "soldOut": "Épuisé",
     "addToCart": "Ajouter au panier",
     "added": "Ajouté au panier",
-    "orderWhatsapp": "Commander sur WhatsApp",
-    "whatsappMessage": "Bonjour, je souhaite commander : {{name}} ({{size}}) – {{price}}. {{url}}",
     "pyramid": "Pyramide olfactive",
     "TOP": "Notes de tête",
     "HEART": "Notes de cœur",

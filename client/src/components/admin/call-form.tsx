@@ -67,7 +67,7 @@ export function CallForm({ orderId, onDone, compact }: { orderId: string; onDone
             ))}
           </div>
           <div className="flex flex-wrap items-end gap-2">
-            <Field label={t("call.when")} className="min-w-52 flex-1">
+            <Field label={t("call.when")} required className="min-w-52 flex-1">
               {(id) => <Input id={id} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />}
             </Field>
             <Button variant="primary" busy={busy === "RAPPELER"} disabled={!when} onClick={() => send("RAPPELER", { callbackAt: new Date(when).toISOString() })}>

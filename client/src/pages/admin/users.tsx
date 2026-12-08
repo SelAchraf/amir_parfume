@@ -203,7 +203,7 @@ export default function Users({ loaderData }: Route.ComponentProps) {
         <div className="grid gap-4">
           {error && <ErrorNote>{error}</ErrorNote>}
           <AccountFields value={draft} onChange={(v) => setDraft({ ...draft, ...v })} />
-          <Field label={t("users.col.role")}>{(id) => <Select id={id} value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value as Role })}>{roles.map((r) => <option key={r} value={r}>{labels.role(r)}</option>)}</Select>}</Field>
+          <Field label={t("users.col.role")} required>{(id) => <Select id={id} value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value as Role })}>{roles.map((r) => <option key={r} value={r}>{labels.role(r)}</option>)}</Select>}</Field>
           <Field label={t("users.initialPassword")} required hint={t("users.initialPasswordHint")}>
             {(id, d) => <Input id={id} aria-describedby={d} type="text" autoComplete="new-password" className="num" dir="ltr" value={draft.password} onChange={(e) => setDraft({ ...draft, password: e.target.value })} />}
           </Field>
@@ -222,7 +222,7 @@ export default function Users({ loaderData }: Route.ComponentProps) {
           <div className="grid gap-4">
             {error && <ErrorNote>{error}</ErrorNote>}
             <AccountFields value={details} onChange={(v) => setDetails({ ...details, ...v })} usernameHint={t(canRename ? "users.usernameChangeHint" : "users.usernameSuperOnly")} usernameLocked={!canRename} />
-            <Field label={t("users.col.role")} hint={t("users.roleHint")}>
+            <Field label={t("users.col.role")} required hint={t("users.roleHint")}>
               {(id, d) => <Select id={id} aria-describedby={d} value={details.role} onChange={(e) => setDetails({ ...details, role: e.target.value as Role })}>{roles.map((r) => <option key={r} value={r}>{labels.role(r)}</option>)}</Select>}
             </Field>
             <Field label={t("users.newPassword")} hint={t("users.newPasswordHint")}>
@@ -261,7 +261,7 @@ function AccountFields({
     <>
       <div className="grid items-start gap-4 sm:grid-cols-2">
       <Field label={t("users.col.name")} required>{(id) => <Input id={id} autoComplete="off" value={value.name} onChange={(e) => onChange({ name: e.target.value })} />}</Field>
-      <Field label={t("users.username")} required hint={usernameHint ?? t("users.usernameHint")}>
+      <Field label={t("users.username")} required={!usernameLocked} hint={usernameHint ?? t("users.usernameHint")}>
         {(id, d) => (
           <Input id={id} aria-describedby={d} className="num" dir="ltr" autoComplete="off" autoCapitalize="none" spellCheck={false} disabled={usernameLocked} value={value.username} onChange={(e) => onChange({ username: e.target.value.toLowerCase().replace(/\s/g, "") })} />
         )}

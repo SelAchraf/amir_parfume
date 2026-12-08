@@ -8,6 +8,7 @@ import { normalizeAlgerianMobile } from "~/lib/phone";
 import { pageTitle } from "~/lib/seo";
 import { useLocale } from "~/lib/use-locale";
 import { OrderSummary } from "~/components/store/order-summary";
+import { RequiredMark } from "~/components/ui/required-mark";
 import type { Tracked } from "~/types/store";
 
 export function meta({ location, matches }: Route.MetaArgs) {
@@ -49,13 +50,13 @@ export default function Track() {
       <p className="text-brume mt-3">{t("track.lede")}</p>
       <form onSubmit={submit} noValidate className="mt-8 grid items-start gap-4 sm:grid-cols-[1fr_1fr_auto]">
         <div className="grid gap-1.5">
-          <label htmlFor="t-number" className="text-small font-semibold">{t("track.number")}</label>
-          <input id="t-number" dir="ltr" autoComplete="off" aria-invalid={invalid.number} aria-describedby={invalid.number ? "e-number" : undefined} placeholder={t("track.numberHint")} value={number} onChange={(e) => { setNumber(e.target.value); setInvalid((v) => ({ ...v, number: false })); }} className={field} />
+          <label htmlFor="t-number" className="text-small font-semibold">{t("track.number")}<RequiredMark /></label>
+          <input id="t-number" dir="ltr" autoComplete="off" aria-required aria-invalid={invalid.number} aria-describedby={invalid.number ? "e-number" : undefined} placeholder={t("track.numberHint")} value={number} onChange={(e) => { setNumber(e.target.value); setInvalid((v) => ({ ...v, number: false })); }} className={field} />
           {invalid.number && <p id="e-number" className="text-danger text-small">{t("track.errNumber")}</p>}
         </div>
         <div className="grid gap-1.5">
-          <label htmlFor="t-phone" className="text-small font-semibold">{t("track.phone")}</label>
-          <input id="t-phone" autoComplete="tel-national" aria-invalid={invalid.phone} aria-describedby={invalid.phone ? "e-phone" : undefined} type="tel" inputMode="tel" dir="ltr" placeholder="0661 23 45 67" value={phone} onChange={(e) => { setPhone(e.target.value); setInvalid((v) => ({ ...v, phone: false })); }} className={field} />
+          <label htmlFor="t-phone" className="text-small font-semibold">{t("track.phone")}<RequiredMark /></label>
+          <input id="t-phone" autoComplete="tel-national" aria-required aria-invalid={invalid.phone} aria-describedby={invalid.phone ? "e-phone" : undefined} type="tel" inputMode="tel" dir="ltr" placeholder="0661 23 45 67" value={phone} onChange={(e) => { setPhone(e.target.value); setInvalid((v) => ({ ...v, phone: false })); }} className={field} />
           {invalid.phone && <p id="e-phone" className="text-danger text-small">{t("checkout.errPhone")}</p>}
         </div>
         <button type="submit" disabled={busy} className="btn-primary h-12 px-6 sm:mt-6.75">{t("track.submit")}</button>

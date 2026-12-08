@@ -9,7 +9,6 @@ import { absUrl, breadcrumbJsonLd, buildMeta, jsonLd, pageTitle } from "~/lib/se
 import { formatSize } from "~/lib/format";
 import { useLocale } from "~/lib/use-locale";
 import { useAddToCart } from "~/features/cart/fly";
-import { Icon } from "~/components/store/icons";
 import { Select } from "~/components/store/select";
 import { AddToCart, defaultVariant } from "~/components/product/add-to-cart";
 import { Gallery } from "~/components/product/gallery";
@@ -125,9 +124,6 @@ function ProductView({ product: p }: { product: Product }) {
           <div ref={buyRef}>
             <AddToCart product={p} onSelect={setSelected} />
           </div>
-          <p className="text-brume flex items-start gap-2 text-small">
-            <Icon name="cash" className="text-accent mt-0.5 size-4.5 shrink-0" /> {t("product.cod")}
-          </p>
 
           {description && <p className="max-w-[60ch] leading-relaxed whitespace-pre-line">{locale === "fr" ? frenchSpaces(description) : description}</p>}
 

@@ -1219,7 +1219,7 @@
       "addressAr": "Adresse (AR)",
       "phone": "Téléphone",
       "phoneHint": "Format international, ex. +213 540 56 76 53",
-      "whatsappHint": "Numéro utilisé par les boutons « Commander sur WhatsApp »",
+      "whatsappHint": "Numéro utilisé par les liens WhatsApp du site",
       "email": "E-mail (facultatif)",
       "tagline": "Slogan (AR, facultatif)",
       "maps": "Lien Google Maps",

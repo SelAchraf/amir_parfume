@@ -308,8 +308,8 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
                           </Select>
                         )}
                       </Field>
-                      <Field label={t("productEdit.size")}>{(id) => <Input id={id} type="number" min={0} step="0.5" inputMode="decimal" className="num" value={v.size} onChange={(e) => setVariant(i, { size: Number(e.target.value) })} />}</Field>
-                      <Field label={t("productEdit.unit")}>
+                      <Field label={t("productEdit.size")} required>{(id) => <Input id={id} type="number" min={0} step="0.5" inputMode="decimal" className="num" value={v.size} onChange={(e) => setVariant(i, { size: Number(e.target.value) })} />}</Field>
+                      <Field label={t("productEdit.unit")} required>
                         {(id) => <Select id={id} value={v.sizeUnit} onChange={(e) => setVariant(i, { sizeUnit: e.target.value as VariantInput["sizeUnit"] })}><option value="ML">{t("enum.unit.ML")}</option><option value="G">{t("enum.unit.G")}</option></Select>}
                       </Field>
                       <Field label={t("productEdit.price")} required>{(id) => <Input id={id} type="number" min={0} step={50} inputMode="numeric" className="num" value={v.priceDa || ""} onChange={(e) => setVariant(i, { priceDa: int(e.target.value) })} />}</Field>
@@ -378,7 +378,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
         <div className="grid content-start gap-6">
           <Panel title={t("productEdit.publication")}>
             <div className="grid gap-4">
-              <Field label={t("productEdit.status")}>
+              <Field label={t("productEdit.status")} required>
                 {(id) => <Select id={id} value={form.status} onChange={(e) => set("status", e.target.value as ProductInput["status"])}>{PRODUCT_STATUS_KEYS.map((v) => <option key={v} value={v}>{labels.productStatus(v)}</option>)}</Select>}
               </Field>
               <div className="grid gap-2">
@@ -387,7 +387,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
                 <Check label={t("productEdit.isFeatured")} checked={form.isFeatured} onChange={(e) => set("isFeatured", e.target.checked)} />
               </div>
               {product && (
-                <Field label={t("productEdit.pageSlug")} hint={t("productEdit.pageSlugHint")}>
+                <Field label={t("productEdit.pageSlug")} required hint={t("productEdit.pageSlugHint")}>
                   {(id) => <Input id={id} dir="ltr" className="num" value={form.slug ?? ""} onChange={(e) => set("slug", e.target.value.toLowerCase())} />}
                 </Field>
               )}

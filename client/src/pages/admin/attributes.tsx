@@ -213,7 +213,7 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t("common.nameFr")} required>{(id) => <Input id={id} dir="ltr" lang="fr" value={attr.nameFr ?? ""} onChange={(e) => setAttr({ ...attr, nameFr: e.target.value })} />}</Field>
               <Field label={t("common.nameAr")} required>{(id) => <Input id={id} dir="rtl" lang="ar" value={attr.nameAr ?? ""} onChange={(e) => setAttr({ ...attr, nameAr: e.target.value })} />}</Field>
-              <Field label={t("attributes.type")}>
+              <Field label={t("attributes.type")} required>
                 {(id) => <Select id={id} value={attr.type} onChange={(e) => setAttr({ ...attr, type: e.target.value as Attribute["type"] })}><option value="MULTI">{t("attributes.typeMulti")}</option><option value="SINGLE">{t("attributes.typeSingle")}</option></Select>}
               </Field>
               <Field label={t("common.order")}>{(id) => <Input id={id} type="number" min={0} className="num" value={attr.sort ?? 0} onChange={(e) => setAttr({ ...attr, sort: Number(e.target.value) })} />}</Field>

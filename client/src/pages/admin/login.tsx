@@ -92,7 +92,7 @@ function LoginForm() {
           {needsCode ? (
             <>
               <p className="text-encre-2 text-sm text-pretty">{t("login.codeIntro")}</p>
-              <Field label={t("login.code")}>
+              <Field label={t("login.code")} required>
                 {(id) => (
                   <Input
                     id={id}
@@ -119,7 +119,7 @@ function LoginForm() {
             </>
           ) : (
             <>
-              <Field label={t("users.col.username")}>
+              <Field label={t("users.col.username")} required>
                 {(id) => (
                   <Input
                     id={id}
@@ -135,7 +135,7 @@ function LoginForm() {
                   />
                 )}
               </Field>
-              <Field label={t("login.password")}>
+              <Field label={t("login.password")} required>
                 {(id) => <Input id={id} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />}
               </Field>
               <Button type="submit" variant="primary" busy={busy} disabled={!username || !password} className="mt-2 w-full">

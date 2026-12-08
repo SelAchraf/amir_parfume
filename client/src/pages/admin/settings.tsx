@@ -117,8 +117,8 @@ function StorePanel({ initial }: { initial: StoreSettings }) {
         {text("taglineAr", t("settings.store.tagline"), { ar: true })}
         {text("mapsUrl", t("settings.store.maps"), { required: true, ltr: true })}
         <div className="grid grid-cols-2 gap-3">
-          <Field label={t("settings.store.lat")}>{(id) => <Input id={id} type="number" step="0.000001" className="num" value={s.geo.lat} onChange={(e) => setS({ ...s, geo: { ...s.geo, lat: Number(e.target.value) } })} />}</Field>
-          <Field label={t("settings.store.lng")}>{(id) => <Input id={id} type="number" step="0.000001" className="num" value={s.geo.lng} onChange={(e) => setS({ ...s, geo: { ...s.geo, lng: Number(e.target.value) } })} />}</Field>
+          <Field label={t("settings.store.lat")} required>{(id) => <Input id={id} type="number" step="0.000001" className="num" value={s.geo.lat} onChange={(e) => setS({ ...s, geo: { ...s.geo, lat: Number(e.target.value) } })} />}</Field>
+          <Field label={t("settings.store.lng")} required>{(id) => <Input id={id} type="number" step="0.000001" className="num" value={s.geo.lng} onChange={(e) => setS({ ...s, geo: { ...s.geo, lng: Number(e.target.value) } })} />}</Field>
         </div>
       </div>
       <fieldset className="border-trait mt-5 grid gap-3 border-t pt-4">
@@ -184,8 +184,8 @@ function AnnouncementPanel({ initial }: { initial: AllSettings["announcement"] }
       {error && <div className="mb-4"><ErrorNote>{error}</ErrorNote></div>}
       <div className="grid gap-4">
         <Check label={t("settings.banner.show")} checked={a.enabled} onChange={(e) => setA({ ...a, enabled: e.target.checked })} />
-        <Field label={t("settings.banner.fr")} hint={<Num>{a.fr.length} / 140</Num>}>{(id, d) => <Input id={id} aria-describedby={d} maxLength={140} dir="ltr" lang="fr" value={a.fr} onChange={(e) => setA({ ...a, fr: e.target.value })} />}</Field>
-        <Field label={t("settings.banner.ar")} hint={<Num>{a.ar.length} / 140</Num>}>{(id, d) => <Input id={id} aria-describedby={d} maxLength={140} dir="rtl" lang="ar" value={a.ar} onChange={(e) => setA({ ...a, ar: e.target.value })} />}</Field>
+        <Field label={t("settings.banner.fr")} required={a.enabled} hint={<Num>{a.fr.length} / 140</Num>}>{(id, d) => <Input id={id} aria-describedby={d} maxLength={140} dir="ltr" lang="fr" value={a.fr} onChange={(e) => setA({ ...a, fr: e.target.value })} />}</Field>
+        <Field label={t("settings.banner.ar")} required={a.enabled} hint={<Num>{a.ar.length} / 140</Num>}>{(id, d) => <Input id={id} aria-describedby={d} maxLength={140} dir="rtl" lang="ar" value={a.ar} onChange={(e) => setA({ ...a, ar: e.target.value })} />}</Field>
       </div>
       <Footer busy={busy} pristine={pristine} onSave={() => save(a)} />
     </Panel>

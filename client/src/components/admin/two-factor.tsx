@@ -42,7 +42,7 @@ export function TwoFactorPanel({ username, enabledAt, onChange }: { username: st
 
   const digits = code.replace(/\s/g, "");
   const codeField = (
-    <Field label={t("totp.code")}>
+    <Field label={t("totp.code")} required>
       {(id) => (
         <Input
           id={id}
@@ -60,7 +60,7 @@ export function TwoFactorPanel({ username, enabledAt, onChange }: { username: st
   const passwordField = (
     <>
       <input type="text" autoComplete="username" value={username} readOnly hidden />
-      <Field label={t("totp.password")}>{(id) => <Input id={id} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}</Field>
+      <Field label={t("totp.password")} required>{(id) => <Input id={id} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}</Field>
     </>
   );
 

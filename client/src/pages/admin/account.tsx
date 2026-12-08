@@ -225,7 +225,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
             {error && <ErrorNote>{error}</ErrorNote>}
             <input type="text" autoComplete="username" value={me.username} readOnly hidden />
             <div className="grid gap-4">
-              <Field label={t("account.current")}>
+              <Field label={t("account.current")} required>
                 {(id) => (
                   <Input
                     id={id}
@@ -236,7 +236,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
                   />
                 )}
               </Field>
-              <Field label={t("account.new")}>
+              <Field label={t("account.new")} required>
                 {(id) => (
                   <Input
                     id={id}
@@ -247,7 +247,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
                   />
                 )}
               </Field>
-              <Field label={t("account.confirm")}>
+              <Field label={t("account.confirm")} required>
                 {(id) => (
                   <Input
                     id={id}

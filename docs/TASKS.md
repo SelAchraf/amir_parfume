@@ -36,7 +36,7 @@
 ## Phase 4 — Storefront ✅ (awaiting owner review)
 - [x] Public API `/api/v1/store`: settings, nav, home, listing with disjunctive facets and search, product (301/404/410), categories, brands, pages, delivery rates + communes, quote, order, tracking; rate limits; cache invalidated by admin writes (D-033)
 - [x] Checkout: server totals, atomic stock reservation, order numbers, honeypot / fill-time / blacklist / per-phone and per-IP limits / duplicate flag (D-034)
-- [x] Storefront FR + AR (RTL): home « Vitrine », listings (all, gender, category, brand, search) with URL filters + mobile sheet, product page (gallery + zoom, sizes, live price/stock, pyramid, indicators, « Inspiré de », delivery estimate, related, sticky mobile bar, WhatsApp order), cart drawer + page, one-page COD checkout, confirmation, tracking, favourites, brands, CMS pages (server-sanitized, map on Contact), 404/410
+- [x] Storefront FR + AR (RTL): home « Vitrine », listings (all, gender, category, brand, search) with URL filters + mobile sheet, product page (gallery + zoom, sizes, live price/stock, pyramid, indicators, « Inspiré de », delivery estimate, related, sticky mobile bar), cart drawer + page, one-page COD checkout, confirmation, tracking, favourites, brands, CMS pages (server-sanitized, map on Contact), 404/410
 - [x] SEO: meta, canonical, hreflang, OG, JSON-LD Store / Product / Breadcrumb / FAQPage
 - [ ] **Owner:** browse the shop (`pnpm dev` → http://localhost:5173, `/ar` for Arabic) and place a test order
 - Deferred per D-037: sitemap/robots (Phase 7), motion polish + CSP + per-locale dictionaries (Phase 8)
@@ -296,3 +296,12 @@
 - [ ] **Owner:** review on a phone, FR and AR: cards, Khamrah, cart, checkout, tracking, filters; read the new texts
 - [x] Five improvements built (D-077): lighter error view, shorter phone photo, checkout summary line, price filter after Genre, one link style
 - [ ] **Owner:** review those five on a phone (photo size, checkout line) and a computer (link hover)
+
+## Product page (owner request, 2026-12-08) ✅
+- [x] « Commander sur WhatsApp » removed for good; do not bring it back
+- [x] Payment line under « Ajouter au panier » removed for good; do not bring it back
+- [x] Cart drawer and page: « Retirer » is a trash icon at the top corner of each article
+- [x] Empty cart drawer: content centred (drawer only)
+
+## Forms (owner request, 2026-12-08) ✅
+- [x] Red star after the label of every mandatory field, shop and admin

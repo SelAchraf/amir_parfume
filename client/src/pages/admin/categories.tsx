@@ -162,7 +162,7 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
             <Field label={t("common.descriptionFr")}>{(id) => <Textarea id={id} rows={3} dir="ltr" lang="fr" value={editing.descriptionFr ?? ""} onChange={(e) => set({ descriptionFr: n(e.target.value) })} />}</Field>
             <Field label={t("common.descriptionAr")}>{(id) => <Textarea id={id} rows={3} dir="rtl" lang="ar" value={editing.descriptionAr ?? ""} onChange={(e) => set({ descriptionAr: n(e.target.value) })} />}</Field>
             <div className="grid gap-4 sm:grid-cols-2">
-              {editing.id && <Field label={t("common.slug")} hint={t("common.slugHint")}>{(id) => <Input id={id} dir="ltr" className="num" value={editing.slug ?? ""} onChange={(e) => set({ slug: e.target.value.toLowerCase() })} />}</Field>}
+              {editing.id && <Field label={t("common.slug")} required hint={t("common.slugHint")}>{(id) => <Input id={id} dir="ltr" className="num" value={editing.slug ?? ""} onChange={(e) => set({ slug: e.target.value.toLowerCase() })} />}</Field>}
               <Field label={t("common.displayOrder")}>{(id) => <Input id={id} type="number" min={0} className="num" value={editing.sort ?? 0} onChange={(e) => set({ sort: Number(e.target.value) })} />}</Field>
             </div>
             <Check label={t("common.visibleInShop")} checked={editing.isActive ?? true} onChange={(e) => set({ isActive: e.target.checked })} />

@@ -50,7 +50,7 @@ export function CartDrawer() {
           </button>
         </header>
         {cart.lines.length === 0 ? (
-          <div className="grid flex-1 content-center justify-items-start gap-4 px-5">
+          <div className="grid flex-1 content-center justify-items-center gap-4 px-5 text-center">
             <p className="text-brume">{t("cart.empty")}</p>
             <Link to={path("/parfums")} className="btn-primary h-12 px-6">{t("cart.emptyCta")}</Link>
           </div>

@@ -12,6 +12,7 @@ import { useLineLabel } from "~/features/cart/line-label";
 import { useQuote } from "~/features/cart/use-quote";
 import { Icon } from "~/components/store/icons";
 import { Picture } from "~/components/ui/picture";
+import { RequiredMark } from "~/components/ui/required-mark";
 import { EmptyState } from "~/components/store/empty-state";
 import { Select } from "~/components/store/select";
 import { LineSkeleton } from "~/components/ui/skeleton";
@@ -159,13 +160,13 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
           <fieldset className="grid gap-4">
             <legend className="font-display opsz-24 mb-4 text-2xl">{t("checkout.you")}</legend>
             <div className="grid gap-1.5">
-              <label htmlFor="f-name" className={labelClass}>{t("checkout.name")}</label>
-              <input id="f-name" autoComplete="name" value={name} onChange={(e) => { setName(e.target.value); fix("name"); }} aria-invalid={Boolean(errors.name)} aria-describedby={desc("name")} className={field} />
+              <label htmlFor="f-name" className={labelClass}>{t("checkout.name")}<RequiredMark /></label>
+              <input id="f-name" autoComplete="name" value={name} onChange={(e) => { setName(e.target.value); fix("name"); }} aria-required aria-invalid={Boolean(errors.name)} aria-describedby={desc("name")} className={field} />
               {err("name")}
             </div>
             <div className="grid gap-1.5">
-              <label htmlFor="f-phone" className={labelClass}>{t("checkout.phone")}</label>
-              <input id="f-phone" type="tel" inputMode="tel" autoComplete="tel-national" dir="ltr" placeholder="0661 23 45 67" value={phone} onChange={(e) => { setPhone(e.target.value); fix("phone"); }} aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? "e-phone" : "h-phone"} className={`${field} num text-start rtl:text-end`} />
+              <label htmlFor="f-phone" className={labelClass}>{t("checkout.phone")}<RequiredMark /></label>
+              <input id="f-phone" type="tel" inputMode="tel" autoComplete="tel-national" dir="ltr" placeholder="0661 23 45 67" value={phone} onChange={(e) => { setPhone(e.target.value); fix("phone"); }} aria-required aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? "e-phone" : "h-phone"} className={`${field} num text-start rtl:text-end`} />
               {errors.phone ? err("phone") : <p id="h-phone" className="text-brume text-small">{t("checkout.phoneHint")}</p>}
             </div>
           </fieldset>
@@ -174,16 +175,16 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
             <legend className="font-display opsz-24 mb-4 text-2xl">{t("checkout.where")}</legend>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid content-start gap-1.5">
-                <label htmlFor="f-wilaya" className={labelClass}>{t("checkout.wilaya")}</label>
-                <Select id="f-wilaya" value={wilayaCode} onChange={(e) => { setWilayaCode(e.target.value ? Number(e.target.value) : ""); setCommuneId(""); setCommunes([]); fix("wilaya"); }} aria-invalid={Boolean(errors.wilaya)} aria-describedby={desc("wilaya")} className="h-12">
+                <label htmlFor="f-wilaya" className={labelClass}>{t("checkout.wilaya")}<RequiredMark /></label>
+                <Select id="f-wilaya" value={wilayaCode} onChange={(e) => { setWilayaCode(e.target.value ? Number(e.target.value) : ""); setCommuneId(""); setCommunes([]); fix("wilaya"); }} aria-required aria-invalid={Boolean(errors.wilaya)} aria-describedby={desc("wilaya")} className="h-12">
                   <option value="">{t("checkout.chooseWilaya")}</option>
                   {wilayas.map((w) => <option key={w.code} value={w.code}>{String(w.code).padStart(2, "0")} · {pick(w.nameFr, w.nameAr)}</option>)}
                 </Select>
                 {err("wilaya")}
               </div>
               <div className="grid content-start gap-1.5">
-                <label htmlFor="f-commune" className={labelClass}>{t("checkout.commune")}</label>
-                <Select id="f-commune" value={communeId} disabled={!wilayaCode || communes.length === 0} onChange={(e) => { setCommuneId(e.target.value ? Number(e.target.value) : ""); fix("commune"); }} aria-invalid={Boolean(errors.commune)} aria-describedby={desc("commune")} className="h-12">
+                <label htmlFor="f-commune" className={labelClass}>{t("checkout.commune")}<RequiredMark /></label>
+                <Select id="f-commune" value={communeId} disabled={!wilayaCode || communes.length === 0} onChange={(e) => { setCommuneId(e.target.value ? Number(e.target.value) : ""); fix("commune"); }} aria-required aria-invalid={Boolean(errors.commune)} aria-describedby={desc("commune")} className="h-12">
                   <option value="">{t("checkout.chooseCommune")}</option>
                   {communes.map((c) => <option key={c.id} value={c.id}>{pick(c.nameFr, c.nameAr)}</option>)}
                 </Select>
@@ -213,8 +214,8 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
 
             {mode === "HOME" && (
               <div className="grid gap-1.5">
-                <label htmlFor="f-address" className={labelClass}>{t("checkout.address")}</label>
-                <input id="f-address" autoComplete="street-address" value={address} onChange={(e) => { setAddress(e.target.value); fix("address"); }} aria-invalid={Boolean(errors.address)} aria-describedby={errors.address ? "e-address" : "h-address"} className={field} />
+                <label htmlFor="f-address" className={labelClass}>{t("checkout.address")}<RequiredMark /></label>
+                <input id="f-address" autoComplete="street-address" value={address} onChange={(e) => { setAddress(e.target.value); fix("address"); }} aria-required aria-invalid={Boolean(errors.address)} aria-describedby={errors.address ? "e-address" : "h-address"} className={field} />
                 {errors.address ? err("address") : <p id="h-address" className="text-brume text-small">{t("checkout.addressHint")}</p>}
               </div>
             )}

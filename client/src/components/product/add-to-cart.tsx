@@ -1,10 +1,7 @@
 import { useState } from "react";
 import type { Product } from "~/types/store";
 import { useLocale } from "~/lib/use-locale";
-import { whatsappLink } from "~/lib/phone";
 import { useAddToCart } from "~/features/cart/fly";
-import { useShell } from "~/app/locale-boundary";
-import { absUrl } from "~/lib/seo";
 import { Icon } from "~/components/store/icons";
 
 /** Pre-selected size: the full bottle if in stock, else the largest size in stock, else the full bottle. */
@@ -13,11 +10,10 @@ export function defaultVariant(product: Product) {
   return bySize.find((v) => v.available > 0) ?? bySize[0];
 }
 
-/** Size chips → live price & stock → quantity → add to cart / WhatsApp. Product page. */
+/** Size chips → live price & stock → quantity → add to cart. Product page. */
 export function AddToCart({ product, onSelect }: { product: Product; onSelect?: (variantId: string) => void }) {
-  const { t, pick, path, price, size } = useLocale();
+  const { t, price, size } = useLocale();
   const addToCart = useAddToCart();
-  const { settings } = useShell();
   const firstAvailable = defaultVariant(product);
   const [variantId, setVariantId] = useState(firstAvailable?.id ?? "");
   const [qty, setQty] = useState(1);
@@ -25,7 +21,6 @@ export function AddToCart({ product, onSelect }: { product: Product; onSelect?: 
   const v = product.variants.find((x) => x.id === variantId) ?? firstAvailable;
   if (!v) return null;
 
-  const name = pick(product.nameFr, product.nameAr);
   const label = `${v.concentration ? `${t(`concentration.${v.concentration}`)} ` : ""}${size(v.size, v.sizeUnit)}`;
   const soldOut = v.available <= 0;
   const low = !soldOut && v.available <= 3;
@@ -42,9 +37,6 @@ export function AddToCart({ product, onSelect }: { product: Product; onSelect?: 
     setAdded(true);
     setTimeout(() => setAdded(false), 1800);
   };
-  const wa = settings.store
-    ? whatsappLink(settings.store.whatsapp, t("product.whatsappMessage", { name: `${product.brand.name} ${name}`, size: label, price: price(v.priceDa), url: absUrl(path(`/parfum/${product.slug}`)) }))
-    : null;
 
   return (
     <div className="grid gap-4">
@@ -98,11 +90,6 @@ export function AddToCart({ product, onSelect }: { product: Product; onSelect?: 
           {added ? <><Icon name="check" className="size-4.5" /> {t("product.added")}</> : t("product.addToCart")}
         </button>
       </div>
-      {wa && (
-        <a href={wa} target="_blank" rel="noopener" className="text-link text-brume inline-flex min-h-11 items-center gap-2 justify-self-start text-sm">
-          <Icon name="chat" className="size-4" /> {t("product.orderWhatsapp")}
-        </a>
-      )}
     </div>
   );
 }

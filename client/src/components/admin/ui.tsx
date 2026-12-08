@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import { Form, useLocation, useNavigation, useSearchParams, type Blocker } from "react-router";
 import { SEARCH_MAX, useIsLeaving, useLatestParams, useLiveSearch } from "~/lib/use-live-search";
+import { RequiredMark } from "~/components/ui/required-mark";
 import { useAdminI18n } from "./i18n";
 import { useModalLayer } from "./use-modal-layer";
 import { AdminIcon } from "./icons";
@@ -76,7 +77,7 @@ export function Field({ label, hint, error, children, className, required }: Fie
     <div className={cx("grid content-start gap-1.5", className)}>
       <label htmlFor={id} className="text-encre text-[13px] font-semibold">
         {label}
-        {required && <span className="text-alerte" aria-hidden> *</span>}
+        {required && <RequiredMark />}
       </label>
       {children(id, [hintId, errId].filter(Boolean).join(" ") || undefined)}
       {hint && !error && <p id={hintId} className="text-encre-2 text-xs">{hint}</p>}

@@ -796,3 +796,24 @@
 
 ## 2026-12-08 — `docs/design` cleaned (owner request)
 - Screenshots, first mockups and the slop audit folder deleted. `logo/`, `fonts/` and `placeholders/` stay: they build the logo, the font files and the placeholder pictures. 26 MB → 2 MB. Folders committed before this date are still in the git history.
+
+## 2026-12-08 — Footer credit (owner request)
+- « SMA Tech »: bold, underlined on hover only.
+
+## 2026-12-08 — « Commander sur WhatsApp » removed (owner request)
+- Link gone from every product page (FR + AR), with its two texts per language and the `chat` icon. Permanent: do not bring it back. The admin hint under the WhatsApp number no longer mentions it.
+- The WhatsApp contact links (home strip, footer, « Aide » pages) and the refused-order message stay.
+
+## 2026-12-08 — Payment line removed from the product page (owner request)
+- « Paiement en espèces à la livraison. » under « Ajouter au panier » is gone (FR + AR). Permanent: do not bring it back. The cart page still uses the text.
+
+## 2026-12-08 — Cart: « Retirer » moved (owner request)
+- `cart-lines.tsx` (cart drawer and cart page): the « Retirer » row under the quantity is now a trash icon at the end of the name row, lined up with the price. 44 px touch area, label « Retirer {name} », new `trash` icon.
+
+## 2026-12-08 — Empty cart drawer centred (owner request)
+- Text and button centred in the drawer only; the cart page keeps its start-aligned empty state.
+
+## 2026-12-08 — Red star on mandatory fields (owner request)
+- One mark for shop and admin, `components/ui/required-mark.tsx`: red `*` after the label. Shop: checkout (name, phone, wilaya, commune, address for home delivery) and order tracking, with `aria-required`.
+- Admin `Field required` already drew it; added where missing: login, password change, two-step codes, callback time, role, attribute type, size, unit, status, slug (product, brand, category), latitude/longitude, dashboard dates, banner texts while the banner is on. A locked username no longer shows it.
+- No star on fields without a visible label (searches, opening hours, delivery table), preselected radios, or numbers where empty means 0.

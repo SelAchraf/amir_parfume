@@ -3,6 +3,7 @@ import { Form, Link, useNavigation } from "react-router";
 import { Trans } from "react-i18next";
 import type { Route } from "./+types/dashboard";
 import { catalog, dashboard, orders } from "~/services/admin";
+import { RequiredMark } from "~/components/ui/required-mark";
 import { Button, Num, PageHeader, Panel, cx, NUM_COL } from "~/components/admin/ui";
 import { AdminIcon } from "~/components/admin/icons";
 import { IN_FLIGHT } from "~/components/admin/labels";
@@ -183,11 +184,11 @@ function PeriodPicker({ period }: { period: DashboardStats["period"] }) {
       {custom && (
         <Form id="period-dates" method="get" preventScrollReset className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
           <label className={DATE_FIELD}>
-            <span className="text-encre-2 shrink-0 text-[13px] font-semibold">{t("periods.from")}</span>
+            <span className="text-encre-2 shrink-0 text-[13px] font-semibold">{t("periods.from")}<RequiredMark /></span>
             <input type="date" name="du" required defaultValue={period.from} className="num w-full min-w-0 bg-transparent outline-none sm:w-34" />
           </label>
           <label className={DATE_FIELD}>
-            <span className="text-encre-2 shrink-0 text-[13px] font-semibold">{t("periods.to")}</span>
+            <span className="text-encre-2 shrink-0 text-[13px] font-semibold">{t("periods.to")}<RequiredMark /></span>
             <input type="date" name="au" required defaultValue={period.to} className="num w-full min-w-0 bg-transparent outline-none sm:w-34" />
           </label>
           <Button type="submit" variant="primary" className="max-sm:col-span-2">{t("periods.show")}</Button>

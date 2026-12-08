@@ -164,8 +164,6 @@
     "soldOut": "نفد",
     "addToCart": "أضف إلى السلة",
     "added": "أضيف إلى السلة",
-    "orderWhatsapp": "اطلب عبر واتساب",
-    "whatsappMessage": "السلام عليكم، أريد طلب: {{name}} ({{size}}) – {{price}}. {{url}}",
     "pyramid": "الهرم العطري",
     "TOP": "المقدمة",
     "HEART": "القلب",
