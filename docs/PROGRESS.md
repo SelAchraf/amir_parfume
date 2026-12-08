@@ -654,3 +654,9 @@
 - With Cloudinary set, the seed now also moves its earlier pictures (local paths, old `amir/seed/`) for categories, brands and notes; staff uploads are kept. Tests: legacy note moved, category moved, staff logo kept (upload mocked); settings parsing and env errors (6 new).
 - `pnpm check`: green (client 69, server 349). Not run against a real Cloudinary account (no key in this session).
 - **Fix after the owner's first real seed:** the account uses Cloudinary dynamic folders, so files landed in Home. Uploads now send `asset_folder`; a re-run of the seed moves the files it placed into `amir_parfume/seed/<kind>` (`api.update`), staff uploads untouched. Test with upload and update mocked. `pnpm check`: green (server 349).
+
+## 2026-12-08 — Product pictures from Fragrantica (D-071)
+- Owner override of D-014/D-068/D-069. 21 bottle pictures for 20 demo products, one folder per product under `client/public/catalog/products/<slug>/`; each checked by eye on a contact sheet (right bottle for every slug). PNG files keep `.png`; four large files resized to 800 px wide.
+- Missing: Bakhoor Dirham and Amber Oud huile (no Fragrantica entry).
+- `demo-products.json` and the seed are not wired to the new folders yet; the older D-069 files at the folder root are untouched.
+- `pnpm check`: not run (no code changed).
