@@ -131,15 +131,17 @@ async function seedDelivery() {
 }
 
 /**
- * Pictures are only added where none is set, so a picture uploaded by staff is kept. With Cloudinary
+ * A picture uploaded by staff is always kept. A local path placed by a seed is set again on every run,
+ * so a changed seed file (e.g. the owner's category pictures) replaces it. With Cloudinary
  * configured, every picture placed by a seed (a local path, or a `…/seed/<kind>/` public id, including
  * the pre-D-070 `amir/seed/`) is uploaded again, which puts it in `<CLOUDINARY_FOLDER>/seed/<kind>`
  * and moves it to that Media Library folder if an earlier run left it elsewhere.
  */
 export function seedPictureReplaceable(url: string | null, publicId: string | null): boolean {
   if (!url) return true;
-  if (!cloudinarySettings(process.env)) return false;
-  if (publicId) return isSeedPicture(publicId);
+  // A Cloudinary picture is replaced only when a seed placed it and Cloudinary is configured to re-upload.
+  if (publicId) return cloudinarySettings(process.env) !== null && isSeedPicture(publicId);
+  // A local path always comes from a seed (staff uploads go to Cloudinary), so a newer seed file replaces it.
   return url.startsWith("/catalog/") || url.startsWith("/perfumes/");
 }
 
