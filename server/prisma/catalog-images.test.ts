@@ -21,7 +21,17 @@ const sources = seeds("image-sources.json") as Record<"brands" | "notes" | "prod
 };
 const { products } = seeds("demo-products.json") as { products: { slug: string; brand: string; images: string[] }[] };
 const OFFICIAL = "Official brand image";
-const FRAGRANTICA = "Fragrantica (owner override, D-071)";
+// D-071: product bottle shots kept at the owner's request, each from its database page and image host.
+const OVERRIDE: Record<string, { page: RegExp; file: RegExp }> = {
+  "Fragrantica (owner override, D-071)": {
+    page: /^https:\/\/www\.fragrantica\.com\/perfume\//,
+    file: /^https:\/\/fimgs\.net\/mdimg\/perfume\//,
+  },
+  "Parfumo (owner override, D-071)": {
+    page: /^https:\/\/www\.parfumo\.com\/Perfumes\//,
+    file: /^https:\/\/media\.parfumo\.com\/perfumes\//,
+  },
+};
 const brands = seeds("brands.json") as { slug: string; logo?: string }[];
 const notes = seeds("notes.json") as { slug: string; image?: string }[];
 
@@ -37,11 +47,11 @@ describe("catalogue pictures (D-068)", () => {
       const c = credits[p];
       expect(c, `${p} has no credit`).toBeDefined();
       expect(c!.author.length).toBeGreaterThan(0);
-      if (c!.license === FRAGRANTICA) {
-        // D-071: product bottle shots only, from Fragrantica's own page and image host.
+      const override = OVERRIDE[c!.license];
+      if (override) {
         expect(p, p).toMatch(/^catalog\/products\/[^/]+\/[^/]+$/);
-        expect(c!.source).toMatch(/^https:\/\/www\.fragrantica\.com\/perfume\//);
-        expect(c!.file).toMatch(/^https:\/\/fimgs\.net\/mdimg\/perfume\//);
+        expect(c!.source, p).toMatch(override.page);
+        expect(c!.file, p).toMatch(override.file);
       } else if (c!.license === OFFICIAL) {
         // D-069: only the house's own website, never another shop.
         expect(isOfficialHost([c!.file, c!.source], sources.officialSites[brand] ?? []), p).toBe(true);

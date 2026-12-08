@@ -1,4 +1,13 @@
 {
+  "catalog/brands/4711.jpg": {
+    "file": "https://4711.com/cdn/shop/files/4711-logo-quadrat.jpg?v=1713533180&width=800",
+    "source": "https://4711.com/",
+    "author": "4711.com",
+    "license": "Official brand image",
+    "licenseUrl": null,
+    "width": 800,
+    "height": 800
+  },
   "catalog/brands/afnan.png": {
     "file": "https://afnan.com/cdn/shop/files/blye_afnan_logo.png?v=1727709400",
     "source": "https://afnan.com/",
@@ -7,6 +16,15 @@
     "licenseUrl": null,
     "width": 2000,
     "height": 639
+  },
+  "catalog/brands/al-haramain.png": {
+    "file": "https://ahp.alharamainperfumes.com/wp-content/uploads/2024/10/corpo-logo-web.png",
+    "source": "https://ahp.alharamainperfumes.com/",
+    "author": "ahp.alharamainperfumes.com",
+    "license": "Official brand image",
+    "licenseUrl": null,
+    "width": 220,
+    "height": 80
   },
   "catalog/brands/armaf.png": {
     "file": "https://armaf.com/cdn/shop/files/Armaf_Black_Logo-removebg-preview_1.png?v=1765219631",
@@ -35,6 +53,15 @@
     "width": 512,
     "height": 143
   },
+  "catalog/brands/french-avenue.png": {
+    "file": "https://sa.frenchavenue.com/cdn/shop/t/27/assets/fa-logo-black.png?v=119845637562850620471796206134",
+    "source": "https://sa.frenchavenue.com/",
+    "author": "sa.frenchavenue.com",
+    "license": "Official brand image",
+    "licenseUrl": null,
+    "width": 600,
+    "height": 211
+  },
   "catalog/brands/jean-paul-gaultier.svg": {
     "file": "File:Jean Paul Gaultier logo.svg",
     "source": "https://commons.wikimedia.org/wiki/File:Jean_Paul_Gaultier_logo.svg",
@@ -43,6 +70,15 @@
     "licenseUrl": null,
     "width": 620,
     "height": 254
+  },
+  "catalog/brands/lattafa.jpg": {
+    "file": "https://www.lattafa-usa.com/cdn/shop/files/Logo_07f1bbc2-d14d-487f-b177-17d76faa8469.png?v=1749241065&width=800",
+    "source": "https://www.lattafa-usa.com/",
+    "author": "lattafa-usa.com",
+    "license": "Official brand image",
+    "licenseUrl": null,
+    "width": 800,
+    "height": 310
   },
   "catalog/brands/rasasi.png": {
     "file": "https://www.rasasi.com/img/BrandLogos/Rasasi.png",
@@ -457,6 +493,15 @@
     "licenseUrl": null,
     "width": 800,
     "height": 800
+  },
+  "catalog/products/al-haramain-amber-oud-huile/al-haramain-amber-oud-huile-1.jpg": {
+    "file": "https://media.parfumo.com/perfumes/bb/bbdb94-amber-al-haramain_1200.jpg",
+    "source": "https://www.parfumo.com/Perfumes/Al_Haramain/al-haramain-amber",
+    "author": "parfumo.com",
+    "license": "Parfumo (owner override, D-071)",
+    "licenseUrl": null,
+    "width": 720,
+    "height": 720
   },
   "catalog/products/ard-al-zaafaran-dirham-oud/ard-al-zaafaran-dirham-oud-1.jpg": {
     "file": "https://fimgs.net/mdimg/perfume/o.94050.jpg",

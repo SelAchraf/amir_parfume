@@ -249,7 +249,7 @@ describe("demo seed in the database (D-065)", () => {
         logoUrl: "/catalog/brands/dior.svg",
         logoPublicId: null,
       });
-      expect(await prisma.brand.findUniqueOrThrow({ where: { slug: "lattafa" } })).toMatchObject({
+      expect(await prisma.brand.findUniqueOrThrow({ where: { slug: "ard-al-zaafaran" } })).toMatchObject({
         logoUrl: null,
       });
       expect((await prisma.note.findUniqueOrThrow({ where: { slug: "oud" } })).imageUrl).toBe(

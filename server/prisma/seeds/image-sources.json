@@ -46,15 +46,13 @@
   },
   "products": {},
   "officialSites": {
-    "afnan": [
-      "afnan.com"
-    ],
-    "armaf": [
-      "armaf.com"
-    ],
-    "rasasi": [
-      "rasasi.com"
-    ]
+    "afnan": ["afnan.com"],
+    "armaf": ["armaf.com"],
+    "rasasi": ["rasasi.com"],
+    "lattafa": ["lattafa.com", "lattafa-usa.com"],
+    "al-haramain": ["alharamainperfumes.com"],
+    "4711": ["4711.com"],
+    "french-avenue": ["frenchavenue.com"]
   },
   "official": {
     "brands": {
@@ -69,6 +67,22 @@
       "rasasi": {
         "url": "https://www.rasasi.com/img/BrandLogos/Rasasi.png",
         "page": "https://www.rasasi.com/"
+      },
+      "lattafa": {
+        "url": "https://www.lattafa-usa.com/cdn/shop/files/Logo_07f1bbc2-d14d-487f-b177-17d76faa8469.png?v=1749241065&width=800",
+        "page": "https://www.lattafa-usa.com/"
+      },
+      "al-haramain": {
+        "url": "https://ahp.alharamainperfumes.com/wp-content/uploads/2024/10/corpo-logo-web.png",
+        "page": "https://ahp.alharamainperfumes.com/"
+      },
+      "4711": {
+        "url": "https://4711.com/cdn/shop/files/4711-logo-quadrat.jpg?v=1713533180&width=800",
+        "page": "https://4711.com/"
+      },
+      "french-avenue": {
+        "url": "https://sa.frenchavenue.com/cdn/shop/t/27/assets/fa-logo-black.png?v=119845637562850620471796206134",
+        "page": "https://sa.frenchavenue.com/"
       }
     },
     "products": {
