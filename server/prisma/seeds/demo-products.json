@@ -14,7 +14,7 @@
       "isNew": false,
       "isBestSeller": true,
       "isFeatured": true,
-      "images": ["b4.png"],
+      "images": ["catalog/products/lattafa-khamrah/lattafa-khamrah-1.jpg"],
       "notes": {
         "TOP": ["cannelle", "cardamome", "bergamote"],
         "HEART": ["datte", "praline", "tubereuse"],
@@ -63,7 +63,7 @@
       "isNew": true,
       "isBestSeller": false,
       "isFeatured": false,
-      "images": ["b1.png"],
+      "images": ["catalog/products/lattafa-ana-abiyedh-rouge/lattafa-ana-abiyedh-rouge-1.png"],
       "notes": {
         "TOP": ["safran"],
         "HEART": ["jasmin", "ambroxan"],
@@ -112,7 +112,7 @@
       "isNew": false,
       "isBestSeller": true,
       "isFeatured": false,
-      "images": ["b4.png"],
+      "images": ["catalog/products/lattafa-asad/lattafa-asad-1.png"],
       "notes": {
         "TOP": ["poivre-rose", "ananas"],
         "HEART": ["tabac", "lavande"],
@@ -151,7 +151,7 @@
       "isNew": false,
       "isBestSeller": true,
       "isFeatured": false,
-      "images": ["b3.png"],
+      "images": ["catalog/products/lattafa-yara/lattafa-yara-1.png"],
       "notes": {
         "TOP": ["fleur-doranger", "pamplemousse"],
         "HEART": ["jasmin", "iris"],
@@ -190,7 +190,7 @@
       "isNew": true,
       "isBestSeller": false,
       "isFeatured": true,
-      "images": ["b2.png"],
+      "images": ["catalog/products/ard-al-zaafaran-dirham-oud/ard-al-zaafaran-dirham-oud-1.jpg"],
       "notes": {
         "TOP": ["safran"],
         "HEART": ["rose"],
@@ -239,7 +239,7 @@
       "isNew": true,
       "isBestSeller": false,
       "isFeatured": false,
-      "images": ["b1.png"],
+      "images": ["catalog/products/ard-al-zaafaran-mousuf/ard-al-zaafaran-mousuf-1.png"],
       "notes": {
         "TOP": ["bergamote", "cardamome"],
         "HEART": ["lavande", "iris"],
@@ -278,7 +278,7 @@
       "isNew": true,
       "isBestSeller": true,
       "isFeatured": false,
-      "images": ["catalog/products/afnan-9-pm-1.jpg", "catalog/products/afnan-9-pm-2.jpg"],
+      "images": ["catalog/products/afnan-9-pm/afnan-9-pm-1.png"],
       "notes": {
         "TOP": ["pomme", "cannelle", "lavande"],
         "HEART": ["fleur-doranger"],
@@ -317,7 +317,9 @@
       "isNew": false,
       "isBestSeller": true,
       "isFeatured": false,
-      "images": ["catalog/products/armaf-club-de-nuit-intense-man-1.jpg", "catalog/products/armaf-club-de-nuit-intense-man-2.jpg"],
+      "images": [
+        "catalog/products/armaf-club-de-nuit-intense-man/armaf-club-de-nuit-intense-man-1.jpg"
+      ],
       "notes": {
         "TOP": ["ananas", "citron", "pomme"],
         "HEART": ["bouleau", "jasmin"],
@@ -356,7 +358,7 @@
       "isNew": false,
       "isBestSeller": false,
       "isFeatured": false,
-      "images": ["b1.png"],
+      "images": ["catalog/products/rasasi-hawas-for-him/rasasi-hawas-for-him-1.png"],
       "notes": {
         "TOP": ["pomme", "bergamote", "citron"],
         "HEART": ["notes-marines", "cannelle"],
@@ -395,7 +397,9 @@
       "isNew": false,
       "isBestSeller": false,
       "isFeatured": false,
-      "images": ["b4.png"],
+      "images": [
+        "catalog/products/al-haramain-amber-oud-gold-edition/al-haramain-amber-oud-gold-edition-1.jpg"
+      ],
       "notes": {
         "TOP": ["bergamote"],
         "HEART": ["ananas", "miel"],
@@ -434,7 +438,7 @@
       "isNew": false,
       "isBestSeller": false,
       "isFeatured": false,
-      "images": ["b3.png"],
+      "images": ["catalog/products/maison-alhambra-delilah/maison-alhambra-delilah-1.png"],
       "notes": {
         "TOP": ["bergamote"],
         "HEART": ["rose", "jasmin"],
@@ -473,7 +477,7 @@
       "isNew": false,
       "isBestSeller": false,
       "isFeatured": false,
-      "images": ["b1.png"],
+      "images": ["catalog/products/lattafa-fakhar-femme/lattafa-fakhar-femme-1.png"],
       "notes": {
         "TOP": ["pamplemousse", "bergamote"],
         "HEART": ["tubereuse", "jasmin", "fleur-doranger"],
@@ -512,7 +516,10 @@
       "isNew": false,
       "isBestSeller": false,
       "isFeatured": true,
-      "images": ["b4.png"],
+      "images": [
+        "catalog/products/dior-sauvage/dior-sauvage-1.jpg",
+        "catalog/products/dior-sauvage/dior-sauvage-2.jpg"
+      ],
       "notes": {
         "TOP": ["bergamote", "poivre-rose"],
         "HEART": ["lavande"],
@@ -561,7 +568,7 @@
       "isNew": false,
       "isBestSeller": false,
       "isFeatured": false,
-      "images": ["b3.png"],
+      "images": ["catalog/products/yves-saint-laurent-libre/yves-saint-laurent-libre-1.jpg"],
       "notes": {
         "TOP": ["lavande", "bergamote"],
         "HEART": ["fleur-doranger", "jasmin"],
@@ -610,7 +617,9 @@
       "isNew": false,
       "isBestSeller": false,
       "isFeatured": false,
-      "images": ["b1.png"],
+      "images": [
+        "catalog/products/jean-paul-gaultier-le-male-le-parfum/jean-paul-gaultier-le-male-le-parfum-1.jpg"
+      ],
       "notes": {
         "TOP": ["cardamome"],
         "HEART": ["lavande", "iris"],
@@ -649,7 +658,7 @@
       "isNew": false,
       "isBestSeller": false,
       "isFeatured": false,
-      "images": ["b2.png"],
+      "images": ["catalog/products/creed-aventus/creed-aventus-1.png"],
       "notes": {
         "TOP": ["ananas", "bergamote", "pomme"],
         "HEART": ["bouleau", "jasmin", "patchouli"],
@@ -688,7 +697,9 @@
       "isNew": true,
       "isBestSeller": false,
       "isFeatured": false,
-      "images": ["catalog/products/afnan-supremacy-collectors-edition-1.jpg", "catalog/products/afnan-supremacy-collectors-edition-2.png"],
+      "images": [
+        "catalog/products/afnan-supremacy-collectors-edition/afnan-supremacy-collectors-edition-1.jpg"
+      ],
       "notes": {
         "TOP": ["bergamote", "pomme"],
         "HEART": ["cuir", "patchouli"],
@@ -727,7 +738,7 @@
       "isNew": false,
       "isBestSeller": false,
       "isFeatured": false,
-      "images": ["b1.png"],
+      "images": ["catalog/products/4711-echt-kolnisch-wasser/4711-echt-kolnisch-wasser-1.png"],
       "notes": {
         "TOP": ["citron", "bergamote"],
         "HEART": ["lavande", "fleur-doranger"],
@@ -803,7 +814,7 @@
       "isNew": false,
       "isBestSeller": false,
       "isFeatured": false,
-      "images": ["b3.png"],
+      "images": ["catalog/products/lattafa-yara-brume/lattafa-yara-brume-1.jpg"],
       "notes": {
         "TOP": ["fleur-doranger"],
         "HEART": ["jasmin"],
@@ -881,7 +892,7 @@
       "isNew": false,
       "isBestSeller": false,
       "isFeatured": false,
-      "images": ["b4.png"],
+      "images": ["catalog/products/lattafa-coffret-khamrah/lattafa-coffret-khamrah-1.jpg"],
       "notes": {
         "TOP": ["cannelle", "cardamome"],
         "HEART": ["datte", "praline"],

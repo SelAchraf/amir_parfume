@@ -9,7 +9,7 @@ import {
   isSafeSvg,
   plainText,
 } from "../scripts/fetch-catalog-images.js";
-import { seedImagePath } from "./lib/seed-images.js";
+import { seedImagePath, seedPublicName } from "./lib/seed-images.js";
 
 const seeds = (name: string): unknown =>
   JSON.parse(readFileSync(resolve(import.meta.dirname, "seeds", name), "utf8"));
@@ -21,6 +21,7 @@ const sources = seeds("image-sources.json") as Record<"brands" | "notes" | "prod
 };
 const { products } = seeds("demo-products.json") as { products: { slug: string; brand: string; images: string[] }[] };
 const OFFICIAL = "Official brand image";
+const FRAGRANTICA = "Fragrantica (owner override, D-071)";
 const brands = seeds("brands.json") as { slug: string; logo?: string }[];
 const notes = seeds("notes.json") as { slug: string; image?: string }[];
 
@@ -36,7 +37,12 @@ describe("catalogue pictures (D-068)", () => {
       const c = credits[p];
       expect(c, `${p} has no credit`).toBeDefined();
       expect(c!.author.length).toBeGreaterThan(0);
-      if (c!.license === OFFICIAL) {
+      if (c!.license === FRAGRANTICA) {
+        // D-071: product bottle shots only, from Fragrantica's own page and image host.
+        expect(p, p).toMatch(/^catalog\/products\/[^/]+\/[^/]+$/);
+        expect(c!.source).toMatch(/^https:\/\/www\.fragrantica\.com\/perfume\//);
+        expect(c!.file).toMatch(/^https:\/\/fimgs\.net\/mdimg\/perfume\//);
+      } else if (c!.license === OFFICIAL) {
         // D-069: only the house's own website, never another shop.
         expect(isOfficialHost([c!.file, c!.source], sources.officialSites[brand] ?? []), p).toBe(true);
       } else {
@@ -100,5 +106,12 @@ describe("catalogue pictures (D-068)", () => {
   it("resolves bare seed file names to the placeholders", () => {
     expect(seedImagePath("b4.png")).toBe("perfumes/b4.png");
     expect(seedImagePath("catalog/notes/oud.jpg")).toBe("catalog/notes/oud.jpg");
+  });
+
+  it("gives files in a product folder their own Cloudinary name (D-071)", () => {
+    expect(seedPublicName("perfumes/b4.png")).toBe("b4");
+    expect(seedPublicName("catalog/products/afnan-9-pm-1.jpg")).toBe("afnan-9-pm-1");
+    expect(seedPublicName("catalog/products/afnan-9-pm/afnan-9-pm-1.png")).toBe("afnan-9-pm/afnan-9-pm-1");
+    expect(seedPublicName("catalog/notes/oud.jpg")).toBe("oud");
   });
 });
