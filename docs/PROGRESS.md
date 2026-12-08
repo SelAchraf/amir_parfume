@@ -681,3 +681,9 @@
 - Checked on a local database seeded earlier: the 7 placeholders were replaced.
 - Open point: the home page category tiles show the picture as a contained cut-out in a corner (made for the bottle placeholders); these are full scene photos, which would look better as a full-tile background. Not changed yet.
 - `pnpm check`: green (client 69, server 350).
+
+## 2026-12-08 — Owner's logos for Ard Al Zaafaran and Maison Alhambra
+- The owner's files are renamed to the brand slugs (`ard-al-zaafaran.jpg`; `maison-alhambra.png`, converted from WebP) and set as `logo` in `brands.json`. All 13 brands now have a logo.
+- Credits: new kind « Supplied by the shop owner » (no source page); the credits test accepts it, and `CREDITS.md` shows the original file name instead of a link.
+- `seeds.test.ts`: with no brand left without a logo, the test now checks that Ard Al Zaafaran gets the owner's logo.
+- Seed run on the local database: every brand has its logo. `pnpm check`: green (client 69, server 350).

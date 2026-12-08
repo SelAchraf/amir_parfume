@@ -249,8 +249,10 @@ describe("demo seed in the database (D-065)", () => {
         logoUrl: "/catalog/brands/dior.svg",
         logoPublicId: null,
       });
+      // A logo supplied by the owner is seeded like the downloaded ones.
       expect(await prisma.brand.findUniqueOrThrow({ where: { slug: "ard-al-zaafaran" } })).toMatchObject({
-        logoUrl: null,
+        logoUrl: "/catalog/brands/ard-al-zaafaran.jpg",
+        logoPublicId: null,
       });
       expect((await prisma.note.findUniqueOrThrow({ where: { slug: "oud" } })).imageUrl).toBe(
         "/catalog/notes/oud.jpg",
