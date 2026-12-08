@@ -13,8 +13,8 @@ export function defaultVariant(product: Product) {
   return bySize.find((v) => v.available > 0) ?? bySize[0];
 }
 
-/** Size chips → live price & stock → quantity → add to cart / WhatsApp. Used by the hero and the product page. */
-export function AddToCart({ product, compact, onSelect }: { product: Product; compact?: boolean; onSelect?: (variantId: string) => void }) {
+/** Size chips → live price & stock → quantity → add to cart / WhatsApp. Product page. */
+export function AddToCart({ product, onSelect }: { product: Product; onSelect?: (variantId: string) => void }) {
   const { t, pick, path, price, size } = useLocale();
   const addToCart = useAddToCart();
   const { settings } = useShell();
@@ -70,7 +70,7 @@ export function AddToCart({ product, compact, onSelect }: { product: Product; co
 
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <div className="flex flex-wrap items-baseline gap-3" aria-live="polite">
-          <span className={`num font-semibold ${compact ? "text-lg" : "text-2xl"}`}>{price(v.priceDa)}</span>
+          <span className="num text-2xl font-semibold">{price(v.priceDa)}</span>
           {v.compareAtDa && v.compareAtDa > v.priceDa && <span className="num text-brume line-through">{price(v.compareAtDa)}</span>}
           {v.discountPercent && <span className="bg-accent text-on-accent num rounded-xs px-1.5 py-1 text-micro font-bold">−{v.discountPercent} %</span>}
         </div>
@@ -80,17 +80,15 @@ export function AddToCart({ product, compact, onSelect }: { product: Product; co
       </div>
 
       <div className="flex gap-2">
-        {!compact && (
-          <div className="border-ligne-forte inline-flex items-center rounded-xs border" role="group" aria-label={t("product.qty")}>
-            <button type="button" className="hover:bg-poudre grid size-12 place-items-center disabled:opacity-40" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1 || soldOut} aria-label={t("product.decrease")}>
-              <Icon name="minus" className="size-4" />
-            </button>
-            <span className="num w-8 text-center">{qty}</span>
-            <button type="button" className="hover:bg-poudre grid size-12 place-items-center disabled:opacity-40" onClick={() => setQty((q) => Math.min(Math.min(10, v.available), q + 1))} disabled={qty >= Math.min(10, v.available) || soldOut} aria-label={t("product.increase")}>
-              <Icon name="plus" className="size-4" />
-            </button>
-          </div>
-        )}
+        <div className="border-ligne-forte inline-flex items-center rounded-xs border" role="group" aria-label={t("product.qty")}>
+          <button type="button" className="hover:bg-poudre grid size-12 place-items-center disabled:opacity-40" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1 || soldOut} aria-label={t("product.decrease")}>
+            <Icon name="minus" className="size-4" />
+          </button>
+          <span className="num w-8 text-center">{qty}</span>
+          <button type="button" className="hover:bg-poudre grid size-12 place-items-center disabled:opacity-40" onClick={() => setQty((q) => Math.min(Math.min(10, v.available), q + 1))} disabled={qty >= Math.min(10, v.available) || soldOut} aria-label={t("product.increase")}>
+            <Icon name="plus" className="size-4" />
+          </button>
+        </div>
         <button
           type="button"
           onClick={add}
@@ -99,13 +97,8 @@ export function AddToCart({ product, compact, onSelect }: { product: Product; co
         >
           {added ? <><Icon name="check" className="size-4.5" /> {t("product.added")}</> : t("product.addToCart")}
         </button>
-        {compact && wa && (
-          <a href={wa} target="_blank" rel="noopener" aria-label={t("product.orderWhatsapp")} title={t("product.orderWhatsapp")} className="btn-ghost size-12 shrink-0">
-            <Icon name="chat" />
-          </a>
-        )}
       </div>
-      {!compact && wa && (
+      {wa && (
         <a href={wa} target="_blank" rel="noopener" className="text-brume hover:text-prune inline-flex min-h-11 items-center gap-2 justify-self-start text-sm">
           <Icon name="chat" className="size-4" /> {t("product.orderWhatsapp")}
         </a>

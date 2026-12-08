@@ -272,3 +272,20 @@
 - [ ] **Owner:** review step 5 on a phone: menu, filters, empty cart, a search with no result, footer; also in « عربي »
 - [ ] **Owner:** read the new Arabic plurals and the « لم نجد أي عطر » message
 - [ ] **Owner:** larger photos for Sauvage (340 px) and Ana Abiyedh Rouge (188 px): they look soft on the product page
+
+## Storefront UI/UX pass (owner brief, 2026-12-08; D-074) ✅ (awaiting owner review)
+- [x] Home: two sections removed, full-bleed hero, scent families index, tab bar, draggable brand strip
+- [x] Header: three entries with lists, language switch; storefront `Select`; logos without white ground; no picture on brand and category pages
+- [ ] **Owner:** review on a phone and a computer: hero, header lists, swipe the brand strip, « Marques », a category; also in « العربية »
+- [ ] **Owner:** « Mis en avant sur l’accueil » (product form) and the « Accueil » badge no longer match what they do; rename or remove them?
+
+## Footer edits (owner request, 2026-12-08)
+- [x] Address opens Google Maps, number opens WhatsApp, with icons
+- [x] Duplicate « WhatsApp » link removed from « Aide »
+- [x] Bottom bar: social networks with icons; CGV and Confidentialité in « Aide »
+- [x] Copyright line with the developer credit
+
+## « Aide » pages (owner brief, 2026-12-08; D-075) ✅ (awaiting owner review)
+- [x] Shared layout, navigation, sections list, order steps, fees by wilaya, FAQ accordion, contact cards, « Besoin d’aide ? »
+- [ ] **Owner:** review the six pages on a phone and a computer, also in « العربية »; read the new Arabic texts
+- [ ] **Owner:** CGV are short (no seller RC / NIF, no disputes clause): provide the legal text

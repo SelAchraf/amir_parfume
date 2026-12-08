@@ -742,3 +742,32 @@
 - **Impeccable:** source scan 0 findings; live scan of 10 pages: `cream-palette`, `marquee`, `oversized-h1`, all owner choices.
 - **Performance:** initial JS gzip: home 160.8, listing 160.2, product 162.3 KB (budget 170).
 - `pnpm check`: green (client 107, server 353).
+
+## 2026-12-08 — Storefront UI/UX pass (D-074)
+- **Home:** « La boutique, à Mohammadia » and « Inspiré de » sections removed with their strings and API fields. Full-bleed hero. « Choisir par l’odeur » is a ruled index with counts and notes from the catalogue. Tabs no longer show a scrollbar. Brand strip can be dragged and swiped.
+- **Hero picture:** the owner's files were already in `client/public/hero/` (wide, portrait, mirrored for Arabic), so no placeholder and no `hero.jpg`.
+- **Header:** Parfums, Catégories, Marques; the first two open lists (hover, click, arrows, Escape), folding groups in the phone menu. Language switch like the admin's.
+- **Logos:** no white ground, same box. Cause found: a leftover `transform` on `<main>` after in-app navigation.
+- **Selects:** one storefront `Select` (sort, delivery estimate, wilaya, commune). **Listings:** no picture at the top of brand and category pages; `og:image` and JSON-LD unchanged; preset `category-hero` removed.
+- **Checks** (headless Chrome, FR + AR, 360 and 1280 or 1440; hero also at 320, 768, 1024, 2560 and a landscape phone): no overflow, no console error. Real mouse, keyboard and touch events on the menus and the strip, both directions; reduced motion: no drift, still draggable. Hero title contrast at worst 3.5:1. Not exercised: placing an order, a real phone.
+- **Impeccable:** source scan 0 findings; live scan of 7 pages: only `cream-palette` (D-051).
+- **Performance** (production build, gzip, 1 KB = 1000 bytes): home 164.7, Arabic home 165.1, listing 165.0, product 166.9 KB (budget 170). In the units of earlier entries home is 160.8, unchanged. One hero file downloaded (91 KB at 360 px 2x, 157 KB on desktop); it is the LCP element. Layout shift 0 in French, up to 0.021 on the Arabic home (font swap).
+- `pnpm check`: green (client 111, server 354).
+
+## 2026-12-08 — Footer contact block (owner request)
+- Address opens the shop's Google Maps link (`store.mapsUrl`), number opens WhatsApp (`store.whatsapp`), each with an icon (`pin`, new `whatsapp`), in a new tab. The number no longer starts a phone call.
+- Duplicate « WhatsApp » link removed from the « Aide » column.
+- Bottom bar: Facebook, Instagram, TikTok only, each with its icon, in a new tab; a network with no link in the settings is hidden. « CGV » and « Confidentialité » moved to « Aide ».
+- Copyright line: « Tous droits réservés. Développé par SMA Tech », linked to the developer's LinkedIn (FR + AR).
+- **Checks:** 360 and 1280, FR + AR: link targets right, rows 44 px high, no overflow. **Impeccable:** source scan 0 findings.
+
+## 2026-12-08 — « Aide » pages (D-075)
+- **Reference** (horlogerie-dey.vercel.app, four « Informations » pages at 360 and 1280, pattern only): large title over a hairline, narrow text column, « Sur cette page » list, coloured numbers, ruled +/− FAQ, fees table in a scroll box, contact box, links to the other pages.
+- **Before → after:** one title, a date and plain text → breadcrumb, title, intro, navigation between the six pages (swipe row on phones, sticky side list from 1024 px with the sections of the page), ruled sections, « Besoin d’aide ? » at the end. Date only on CGV and Confidentialité.
+- **Livraison:** four order steps; fees and delays of the 69 wilayas from the delivery settings, with a filter. **FAQ:** `<details>`. **Contact:** address, phone, WhatsApp, hours, map. Tap-to-call is back (it left the footer earlier today).
+- **Texts:** same facts; headings added to Confidentialité, links in CGV and FAQ, the returns exception as a callout, Contact text replaced by the cards. Seeds updated, and the dev DB rows that still held the old seed text.
+- **Hours table (footer too):** no shift when « aujourd’hui » appears; times line up at the edge in Arabic.
+- **Checks** (headless Chrome on the production build; Playwright is not installed): six pages × 320, 360, 768, 1280 × FR + AR: no overflow, no console error, internal links 200, targets ≥ 44 px below 1024, layout shift ≤ 0.001. Tab order, focus rings, Enter on a question, section links, wilaya filter; a question opens with JS off. Not exercised: a real phone, a screen reader.
+- **Impeccable:** source scan 0 findings; live scan: only `cream-palette` (D-051). Fixed on the way: `line-length`.
+- **Performance** (gzip, 1 KB = 1000 bytes): `/page/faq` 159.1 → 163.5 KB, Arabic 159.4 → 163.8; home 165.2 → 165.6, product 167.4 → 167.8 (budget 170).
+- Captures: `docs/design/aide-pages/` (before / after). `pnpm check`: green (client 114, server 354).

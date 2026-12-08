@@ -68,20 +68,28 @@ Arabic: no uppercase, no letter-spacing, line height 1.3 for display, sizes abou
 
 ## 5. Components (in the mockups)
 
-Announcement bar · sticky header (cream at 85 % with a backdrop blur so content passes softly under it, 64 px; functional, not decoration) · FR/عربي switch · icon buttons (40 px targets, authored 1.5 px stroke icons) · primary and ghost buttons (48 px) · size chips (`aria-pressed`) · price (now / was / −% badge) · product card (daylight stage, BRAND micro, Bodoni name, concentration · size, price) · tabs (accent underline) · trust ledger · family index · « Inspiré de » pairing · category mosaic or list · brand marquee (with a pause button, WCAG 2.2.2) · hours table (today highlighted) · footer.
+Announcement bar · sticky header (cream at 85 % with a backdrop blur so content passes softly under it, 64 px; functional, not decoration) · FR/عربي switch · icon buttons (40 px targets, authored 1.5 px stroke icons) · primary and ghost buttons (48 px) · size chips (`aria-pressed`) · price (now / was / −% badge) · product card (daylight stage, BRAND micro, Bodoni name, concentration · size, price) · tabs (accent underline) · trust ledger · family index · category mosaic or list · brand marquee (drag or swipe, with a pause button, WCAG 2.2.2) · hours table (today highlighted) · footer.
 
-Product stage (`@utility stage`): a radial gradient from `--nacre` (centre, upper third) to `--poudre` (edges), plus a faint floor ellipse in 7 % `--prune` at 90 % height so a cut-out without its own shadow still stands on something. On hover the flacon rises 6 px and scales 1.02. Photos on a white ground are multiplied into the stage, so no white box shows; the hero flacon has no drop shadow, which would outline that box (D-072). Real photos are shot on a pale card and cut out on a transparent background (IMAGE_PLAN.md).
+Product stage (`@utility stage`): a radial gradient from `--nacre` (centre, upper third) to `--poudre` (edges), plus a faint floor ellipse in 7 % `--prune` at 90 % height so a cut-out without its own shadow still stands on something. On hover the flacon rises 6 px and scales 1.02. Photos on a white ground are multiplied into the stage, so no white box shows (D-072). Real photos are shot on a pale card and cut out on a transparent background (IMAGE_PLAN.md).
 
 Buttons: one pair, `btn-primary` (accent fill, deeper on hover, 1 px press) and `btn-ghost` (`ligne-forte` border, ink border and nacre fill on hover). Fields: `field` (nacre fill, `ligne-forte` border, accent border on focus). Selected chips and delivery options: accent border with a 1 px inner accent ring and nacre fill. Dialog backdrops: 45 % prune, never black.
 
-Category mosaic: photo tiles with the name on a nacre caption below, never over the picture; a tall lead tile with six tiles beside it on desktop, two per row on phones, and the last row always fills its width. Brand logos sit in a 2:1 box, whole, in their own colours, multiplied into the ground. Families index sits on a `--poudre` band.
+Category mosaic: photo tiles with the name on a nacre caption below, never over the picture; a tall lead tile with six tiles beside it on desktop, two per row on phones, and the last row always fills its width. Brand logos sit in a 2:1 box, whole, in their own colours, multiplied into the ground. Logos lose their white ground and blank margins on Cloudinary, so they all fill that box.
+
+Home hero (D-074): the owner's picture edge to edge, `nacre` title and one primary button on a `prune` scrim (`hero-scrim`) that covers the reading side only (the top on upright screens). Title contrast at worst 3.5:1 (large text). Portrait crop on upright screens, wide crop on the others (`wide:` variant), each mirrored for Arabic.
+
+Families index: a `--poudre` band with ruled tiles (two per row on phones, four on desktop, the last row fills its width): perfume count, serif name, three notes. On hover an `accent` fill rises from the bottom.
+
+Header: Parfums and Catégories (disclosure lists on `nacre`, flush under the bar) and Marques. Language switch as in the admin sidebar: translate icon and the other language's name. Selects use the storefront `Select` only (own chevron, 12 px from the inline end).
+
+Help pages (D-075): title and intro over a hairline, then a 13 rem sticky list and a 40 rem column (Contact uses the full width). Sections are ruled, never boxed; a `blockquote` is a `poudre` callout; step numbers and FAQ questions use the sans. Each page ends with the `poudre` « Besoin d’aide ? » block.
 
 ## 6. Motion
 
-- Easing `cubic-bezier(0.16, 1, 0.3, 1)` (expo out). Durations 160 (state) / 320 (UI) / 640 ms (reveal). Transform and opacity only, except the hero light.
-- **One signature moment per direction.** A: the window light (`vitrine-light`, a nacre glow over the cream ground) follows the pointer and the flacon drifts on scroll. B: choosing a flacon on the lit shelf raises it and fills the quick-buy bar.
+- Easing `cubic-bezier(0.16, 1, 0.3, 1)` (expo out). Durations 160 (state) / 320 (UI) / 640 ms (reveal). Transform and opacity only.
+- **One signature moment per direction.** A: the hero picture settles from 106 % to 100 %, then the title and the button rise in turn (CSS, before any JS). B: choosing a flacon on the lit shelf raises it and fills the quick-buy bar.
 - Content is visible without JS; reveals are opt-in. `prefers-reduced-motion` turns off marquee, parallax and reveals. Motion mirrors correctly in RTL (marquee direction, arrow flips).
-- Shared presets live in `client/src/components/motion/motion.ts` and use Motion's `motion/mini` `animate` (WAAPI, about 2 KB), not LazyMotion (D-047): `pageEnter`, `pulse`, `flyTo`. Each checks `prefers-reduced-motion` itself, because WAAPI ignores the CSS override.
+- Shared presets live in `client/src/components/motion/motion.ts` and use Motion's `motion/mini` `animate` (WAAPI, about 2 KB), not LazyMotion (D-047): `pageEnter`, `pulse`, `flyTo`, `revealOnScroll` (families index). Each checks `prefers-reduced-motion` itself, because WAAPI ignores the CSS override.
 - Travel the eye must follow (fly-to-cart) uses `EASE_TRAVEL` `cubic-bezier(0.5, 0, 0.2, 1)` over 600 ms; expo-out would be 95 % done in the first third.
 
 ## 7. Browser surfaces

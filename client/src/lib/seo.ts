@@ -57,7 +57,7 @@ export const absUrl = (p: string) => new URL(p, SITE_URL).toString();
 export function storeJsonLd(settings: {
   store: { name: string; addressFr: string; geo: { lat: number; lng: number }; phone: string; mapsUrl: string } | null;
   hours: { day: number; open?: string; close?: string; allDay?: boolean; closed?: boolean }[] | null;
-  socials: { instagram?: string; tiktok?: string } | null;
+  socials: { instagram?: string; tiktok?: string; facebook?: string } | null;
 }) {
   const s = settings.store;
   if (!s) return null;

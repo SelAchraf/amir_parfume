@@ -1,14 +1,25 @@
 import { Link } from "react-router";
 import type { Settings } from "~/types/store";
 import { useLocale } from "~/lib/use-locale";
-import { whatsappLink } from "~/lib/phone";
+import { formatAlgerianMobile, whatsappLink } from "~/lib/phone";
+import { HELP_PAGES } from "./help-pages";
 import { HoursTable } from "./hours";
+import { Icon } from "./icons";
+
+const DEVELOPER_URL = "https://www.linkedin.com/in/mohamed-achraf-selougha-79886836a/";
+
+const SOCIALS = [
+  { id: "facebook", label: "Facebook" },
+  { id: "instagram", label: "Instagram" },
+  { id: "tiktok", label: "TikTok" },
+] as const;
 
 export function Footer({ settings }: { settings: Settings }) {
   const { t, path, locale } = useLocale();
   const s = settings.store;
   const col = "text-prune micro mb-2 font-sans! lg:mb-3";
   const link = "text-brume hover:text-prune inline-flex min-h-11 min-w-11 items-center no-underline lg:min-h-8";
+  const contact = "text-brume hover:text-prune inline-flex min-h-11 items-center gap-2.5 no-underline";
   return (
     <footer className="border-ligne text-brume mt-24 border-t text-sm">
       <div className="mx-auto grid max-w-330 grid-cols-2 gap-x-6 gap-y-10 px-4 py-16 sm:px-8 lg:grid-cols-[1.3fr_1fr_1fr_1.3fr]">
@@ -16,10 +27,15 @@ export function Footer({ settings }: { settings: Settings }) {
           <img src="/brand/logo-horizontal-light.svg" alt="Amir Parfume" width={140} height={51} className="h-12 w-auto" loading="lazy" />
           <p className="mt-4 max-w-[34ch]">{t("footer.about")}</p>
           {s && (
-            <address className="mt-4 not-italic">
-              {locale === "ar" ? s.addressAr : s.addressFr}
-              <br />
-              <a href={`tel:${s.phone}`} className={`${link} num`} dir="ltr">0{s.phone.replace(/^\+213/, "").replace(/(\d{3})(\d{2})(\d{2})(\d{2})/, "$1 $2 $3 $4")}</a>
+            <address className="mt-2 grid justify-items-start not-italic">
+              <a href={s.mapsUrl} target="_blank" rel="noopener" className={contact}>
+                <Icon name="pin" className="size-5 shrink-0" />
+                <span>{locale === "ar" ? s.addressAr : s.addressFr}<span className="sr-only"> (Google Maps)</span></span>
+              </a>
+              <a href={whatsappLink(s.whatsapp)} target="_blank" rel="noopener" className={contact}>
+                <Icon name="whatsapp" className="size-5 shrink-0" />
+                <span><span className="num" dir="ltr">{formatAlgerianMobile(s.whatsapp)}</span><span className="sr-only"> (WhatsApp)</span></span>
+              </a>
             </address>
           )}
         </div>
@@ -37,11 +53,7 @@ export function Footer({ settings }: { settings: Settings }) {
           <h2 className={col}>{t("footer.help")}</h2>
           <ul className="grid">
             <li><Link to={path("/suivi")} className={link}>{t("nav.track")}</Link></li>
-            <li><Link to={path("/page/livraison-retours")} className={link}>{t("footer.delivery")}</Link></li>
-            <li><Link to={path("/page/faq")} className={link}>{t("footer.faq")}</Link></li>
-            <li><Link to={path("/page/a-propos")} className={link}>{t("footer.about2")}</Link></li>
-            <li><Link to={path("/page/contact")} className={link}>{t("footer.contact")}</Link></li>
-            {s && <li><a href={whatsappLink(s.whatsapp)} className={link}>WhatsApp</a></li>}
+            {HELP_PAGES.map((p) => <li key={p.slug}><Link to={path(`/page/${p.slug}`)} className={link}>{t(p.label)}</Link></li>)}
           </ul>
         </div>
         <div className="max-lg:col-span-2">
@@ -50,12 +62,19 @@ export function Footer({ settings }: { settings: Settings }) {
         </div>
       </div>
       <div className="border-ligne mx-auto flex max-w-330 flex-wrap items-center justify-between gap-x-4 border-t px-4 py-4 sm:px-8">
-        <span>{t("footer.rights", { year: new Date().getFullYear() })}</span>
+        <p className="text-pretty">
+          {t("footer.rights", { year: new Date().getFullYear() })} {t("footer.developedBy")}{" "}
+          <a href={DEVELOPER_URL} target="_blank" rel="noopener" dir="ltr" className="text-brume hover:text-prune py-2 whitespace-nowrap underline underline-offset-4">SMA Tech</a>
+        </p>
         <span className="flex flex-wrap gap-x-4">
-          <Link to={path("/page/cgv")} className={link}>{t("footer.terms")}</Link>
-          <Link to={path("/page/confidentialite")} className={link}>{t("footer.privacy")}</Link>
-          {settings.socials?.instagram && <a href={settings.socials.instagram} className={link} rel="noopener">Instagram</a>}
-          {settings.socials?.tiktok && <a href={settings.socials.tiktok} className={link} rel="noopener">TikTok</a>}
+          {SOCIALS.map(({ id, label }) => {
+            const url = settings.socials?.[id];
+            return url && (
+              <a key={id} href={url} target="_blank" rel="noopener" className={`${link} gap-2`}>
+                <Icon name={id} className="size-5 shrink-0" /> {label}
+              </a>
+            );
+          })}
         </span>
       </div>
     </footer>

@@ -13,8 +13,7 @@ import { useLocale } from "~/lib/use-locale";
 import { SEARCH_MAX, useIsLeaving, useLatestParams, useLiveSearch } from "~/lib/use-live-search";
 import { useShell } from "~/app/locale-boundary";
 import { Icon } from "~/components/store/icons";
-import { BrandLogo } from "~/components/store/brand-logo";
-import { Picture } from "~/components/ui/picture";
+import { Select } from "~/components/store/select";
 import { ProductCard } from "~/components/product/product-card";
 import type { Attribute, Brand, Category, Gender, Listing } from "~/types/store";
 
@@ -151,7 +150,6 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
       : ctx.kind === "brand"
         ? pick(ctx.brand.descriptionFr ?? "", ctx.brand.descriptionAr)
         : "";
-  const categoryImage = ctx.kind === "category" ? ctx.category.imageUrl : null;
   const location = useLocation();
   // Dim the grid while a filter change for this same page is loading…
   const loading =
@@ -196,14 +194,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
   return (
     <div className="mx-auto max-w-330 px-4 pt-8 pb-16 sm:px-8 lg:pt-12">
       <Breadcrumbs current={ctx.kind === "search" ? t("search.title") : title} />
-      <header
-        className={
-          categoryImage
-            ? "mb-8 grid items-center gap-5 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:gap-10"
-            : "mb-8 flex items-center justify-between gap-6"
-        }
-      >
-        <div className="grid min-w-0 flex-1 grid-cols-1 gap-3">
+      <header className="mb-8 grid grid-cols-1 gap-3">
         {/* Above the title, which grows with the search: the field must not move while typing. */}
         {ctx.kind === "search" && (
           <SearchBox
@@ -215,11 +206,6 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
           {title}
         </h1>
         {description && <p className="text-brume max-w-[60ch]">{locale === "fr" ? frenchSpaces(description) : description}</p>}
-        </div>
-        {categoryImage && <Picture preset="category-hero" src={categoryImage} alt="" priority />}
-        {ctx.kind === "brand" && ctx.brand.logoUrl && (
-          <BrandLogo brand={ctx.brand} sizes="(min-width: 640px) 208px, 112px" className="w-28 sm:w-52" />
-        )}
       </header>
       {/* Always mounted, so the first results of a search are announced too. */}
       <p role="status" aria-live="polite" className="sr-only">
@@ -254,7 +240,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
               <label className="sr-only" htmlFor="sort">
                 {t("listing.sort")}
               </label>
-              <select
+              <Select
                 id="sort"
                 value={params.get("sort") ?? "new"}
                 onChange={(e) =>
@@ -262,13 +248,13 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
                     e.target.value === "new" ? p.delete("sort") : p.set("sort", e.target.value),
                   )
                 }
-                className="field h-11 min-w-0 px-3 text-base max-sm:flex-1 lg:text-sm"
+                className="h-11 min-w-0 text-base max-sm:flex-1 lg:text-sm"
               >
                 <option value="new">{t("listing.sortNew")}</option>
                 <option value="popular">{t("listing.sortPopular")}</option>
                 <option value="price-asc">{t("listing.sortPriceAsc")}</option>
                 <option value="price-desc">{t("listing.sortPriceDesc")}</option>
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -309,7 +295,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
                   <ul className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 xl:grid-cols-3">
                     {listing.items.map((c, i) => (
                       <li key={c.id}>
-                        <ProductCard card={c} priority={i === 0 && !categoryImage} />
+                        <ProductCard card={c} priority={i === 0} />
                       </li>
                     ))}
                   </ul>

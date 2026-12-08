@@ -81,7 +81,15 @@ describe("catalog", () => {
     expect(card).toMatchObject({ inspiredByName: null });
     expect(card.category).not.toHaveProperty("allowsInspiredBy");
     expect((await get("/products?q=leftover").expect(200)).body.items).toHaveLength(0);
-    expect((await get("/home").expect(200)).body.inspired.map((p: { slug: string }) => p.slug)).toEqual(["lattafa-asad"]);
+  });
+
+  it("gives the home page each scent family with its perfume count and notes, and no empty family", async () => {
+    const famille = await prisma.attribute.findFirstOrThrow({ where: { slug: "famille" } });
+    await prisma.attributeValue.create({ data: { attributeId: famille.id, slug: "vide", labelFr: "Vide", labelAr: "فارغ" } });
+    invalidateCache();
+    const { families } = (await get("/home").expect(200)).body;
+    expect(Object.fromEntries(families.map((f: { slug: string; count: number }) => [f.slug, f.count]))).toEqual({ ambre: 1, frais: 2 });
+    expect(families.find((f: { slug: string }) => f.slug === "ambre").notes).toContainEqual({ nameFr: "Oud", nameAr: expect.any(String) });
   });
 
   it("sorts by price", async () => {

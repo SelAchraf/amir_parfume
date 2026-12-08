@@ -56,7 +56,8 @@ export function LocaleShell({ loaderData, dict }: { loaderData: ShellData; dict:
           </a>
           <AnnouncementBar settings={loaderData.settings} />
           <Header categories={loaderData.nav.categories} />
-          <main id="contenu" ref={mainRef}>
+          {/* Its own ground: the pictures' multiply blend needs one while the page-enter transform isolates <main>. */}
+          <main id="contenu" ref={mainRef} className="bg-creme">
             <Outlet />
           </main>
           <Footer settings={loaderData.settings} />

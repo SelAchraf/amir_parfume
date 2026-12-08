@@ -21,6 +21,7 @@ export type IndexedProduct = {
   images: { url: string; width: number; height: number; altFr: string | null; altAr: string | null }[];
   variants: CardVariant[];
   attrs: Record<string, string[]>; // attribute slug → value slugs
+  notes: { nameFr: string; nameAr: string }[];
   search: string;
 };
 
@@ -60,6 +61,7 @@ async function loadIndex(): Promise<IndexedProduct[]> {
           priceDa: v.priceDa, compareAtDa: v.compareAtDa, available: Math.max(0, v.stock - v.reserved),
         })),
         attrs,
+        notes: p.notes.map((n) => n.note),
         search: fold([p.nameFr, p.nameAr, p.brand.name, inspiredByName, p.category.nameFr, p.category.nameAr, ...p.notes.flatMap((n) => [n.note.nameFr, n.note.nameAr])].filter(Boolean).join(" ")),
       };
     });
@@ -317,23 +319,41 @@ function groupNotes(rows: { layer: "TOP" | "HEART" | "BASE"; note: PublicNote }[
 
 // ───────────── Home ─────────────
 
+/** How many perfumes in the list carry each note (a note in two layers counts once). */
+function noteCounts(list: IndexedProduct[]) {
+  const out = new Map<string, { nameFr: string; nameAr: string; n: number }>();
+  for (const p of list)
+    for (const note of new Map(p.notes.map((x) => [x.nameFr, x])).values())
+      out.set(note.nameFr, { nameFr: note.nameFr, nameAr: note.nameAr, n: (out.get(note.nameFr)?.n ?? 0) + 1 });
+  return out;
+}
+
+/** Families with at least one perfume, and the three notes that set each apart: frequent in it, rarer elsewhere. */
+function scentFamilies<F extends { slug: string }>(index: IndexedProduct[], families: F[]) {
+  const all = noteCounts(index);
+  return families
+    .map((f) => {
+      const own = index.filter((p) => p.attrs.famille?.includes(f.slug));
+      const score = (x: { nameFr: string; n: number }) => x.n ** 2 / (all.get(x.nameFr)?.n ?? 1);
+      const notes = [...noteCounts(own).values()]
+        .sort((a, b) => score(b) - score(a) || a.nameFr.localeCompare(b.nameFr, "fr"))
+        .slice(0, 3)
+        .map(({ nameFr, nameAr }) => ({ nameFr, nameAr }));
+      return { ...f, count: own.length, notes };
+    })
+    .filter((f) => f.count > 0);
+}
+
 export async function home() {
   const index = await catalogIndex();
-  const featured = index.filter((p) => p.isFeatured);
-  const hero = featured.find((p) => p.variants.some((v) => v.available > 0)) ?? index[0] ?? null;
   const take = (list: IndexedProduct[], n = 8) => list.slice(0, n).map(toCard);
   return {
-    hero: hero ? await product(hero.slug).catch(() => null) : null,
     newest: take(index.filter((p) => p.isNew).length >= 4 ? index.filter((p) => p.isNew) : index),
     best: take(index.filter((p) => p.isBestSeller)),
     promo: take(index.filter((p) => p.variants.some((v) => discountPercent(v.priceDa, v.compareAtDa) != null))),
-    inspired: index
-      .filter((p) => p.inspiredByName)
-      .slice(0, 3)
-      .map((p) => ({ ...toCard(p), inspiredByName: p.inspiredByName })),
     categories: await publicCategories(),
     brands: (await publicBrands()).filter((b) => b.count > 0),
-    families: (await publicAttributes()).find((a) => a.slug === "famille")?.values ?? [],
+    families: scentFamilies(index, (await publicAttributes()).find((a) => a.slug === "famille")?.values ?? []),
   };
 }
 

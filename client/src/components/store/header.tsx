@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Form, Link, NavLink, useLocation, useNavigate, useSearchParams } from "react-router";
+import { Form, Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import type { Category, Settings } from "~/types/store";
 import { useLocale } from "~/lib/use-locale";
 import { alternatePath } from "~/lib/paths";
@@ -7,6 +7,7 @@ import { SEARCH_MAX, useIsLeaving, useLatestParams, useLiveSearch } from "~/lib/
 import { useCart } from "~/features/cart/cart";
 import { useWishlist } from "~/features/wishlist/wishlist";
 import { Icon } from "./icons";
+import { MobileNavGroup, NavMenus, type NavGroup } from "./nav-menus";
 
 export function AnnouncementBar({ settings }: { settings: Settings }) {
   const { locale } = useLocale();
@@ -37,13 +38,20 @@ export function Header({ categories }: { categories: Category[] }) {
     setSearch((open) => open && pathname === searchPath);
   }, [pathname, searchPath]);
 
-  const links = [
-    { to: "/parfums/homme", label: t("nav.homme") },
-    { to: "/parfums/femme", label: t("nav.femme") },
-    { to: "/parfums/mixte", label: t("nav.mixte") },
-    ...categories.filter((c) => c.count > 0).map((c) => ({ to: `/rayon/${c.slug}`, label: pick(c.nameFr, c.nameAr) })),
-    { to: "/marques", label: t("nav.brands") },
-  ];
+  const groups: NavGroup[] = [
+    {
+      id: "perfumes",
+      label: t("nav.perfumes"),
+      items: [
+        { to: "/parfums", label: t("nav.all") },
+        { to: "/parfums/homme", label: t("nav.homme") },
+        { to: "/parfums/femme", label: t("nav.femme") },
+        { to: "/parfums/mixte", label: t("nav.mixte") },
+      ],
+    },
+    { id: "categories", label: t("nav.categories"), items: categories.filter((c) => c.count > 0).map((c) => ({ to: `/rayon/${c.slug}`, label: pick(c.nameFr, c.nameAr) })) },
+  ].filter((g) => g.items.length > 0);
+  const brands = { to: "/marques", label: t("nav.brands") };
 
   return (
     <header className="bg-creme/85 border-ligne sticky top-0 z-30 border-b backdrop-blur-md backdrop-saturate-150">
@@ -55,19 +63,13 @@ export function Header({ categories }: { categories: Category[] }) {
           <img src="/brand/logo-horizontal-light.svg" alt="Amir Parfume" width={126} height={46} className="h-10 w-auto sm:h-11" />
         </Link>
         <nav aria-label={t("nav.main")} className="hidden min-w-0 lg:block">
-          <ul className="flex gap-5 text-sm">
-            {links.map((l) => (
-              <li key={l.to}>
-                <NavLink to={path(l.to)} prefetch="intent" className={({ isActive }) => `inline-flex min-h-11 items-center whitespace-nowrap no-underline transition-colors ${isActive ? "text-prune" : "text-brume hover:text-prune"}`}>
-                  {l.label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
+          <NavMenus groups={groups} links={[brands]} />
         </nav>
         <div className="ms-auto -me-2.5 flex items-center">
-          <Link to={alternatePath(pathname, other)} lang={other} hrefLang={other === "ar" ? "ar-DZ" : "fr-DZ"} aria-label={t("nav.switchLanguageLabel")} className="border-ligne text-brume hover:text-prune hover:border-ligne-forte relative me-1 min-w-11 rounded-xs border px-2.5 text-center py-1.5 text-[0.8125rem] no-underline after:absolute after:inset-x-0 after:-inset-y-1.5">
-            {t("nav.switchLanguage")}
+          {/* Named by the other language in that language, like the admin sidebar's button; icon alone under 360 px. */}
+          <Link to={alternatePath(pathname, other)} lang={other} hrefLang={other === "ar" ? "ar-DZ" : "fr-DZ"} className="text-brume hover:text-prune hover:bg-poudre flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xs px-1.5 text-[0.8125rem] no-underline transition-colors duration-150">
+            <Icon name="translate" className="size-5 shrink-0" />
+            <span className="max-[359px]:sr-only">{t("nav.switchLanguage")}</span>
           </Link>
           <button ref={searchToggle} type="button" className="hover:bg-poudre grid size-11 place-items-center rounded-xs" aria-label={t("nav.search")} aria-expanded={search} onClick={() => setSearch((s) => !s)}>
             <Icon name="search" />
@@ -96,7 +98,8 @@ export function Header({ categories }: { categories: Category[] }) {
       {menu && (
         <nav id="site-menu" aria-label={t("nav.main")} className="border-ligne bg-creme max-h-[calc(100svh-4rem)] overflow-y-auto border-t lg:hidden">
           <ul className="px-4 py-3">
-            {[{ to: "/parfums", label: t("nav.all") }, ...links, { to: "/favoris", label: t("nav.wishlist") }, { to: "/suivi", label: t("nav.track") }].map((l) => (
+            {groups.map((g) => <MobileNavGroup key={g.id} group={g} defaultOpen={g.id === "perfumes"} />)}
+            {[brands, { to: "/favoris", label: t("nav.wishlist") }, { to: "/suivi", label: t("nav.track") }].map((l) => (
               <li key={l.to} className="border-ligne border-b last:border-0">
                 <Link to={path(l.to)} className="opsz-24 font-display block py-3.5 text-xl no-underline">{l.label}</Link>
               </li>

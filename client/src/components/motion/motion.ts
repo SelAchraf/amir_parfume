@@ -17,7 +17,36 @@ export const prefersReducedMotion = () =>
 /** Page content arriving after a client-side navigation: a short rise from an already-legible start. */
 export function pageEnter(el: Element) {
   if (prefersReducedMotion()) return;
-  animate(el, { opacity: [0.35, 1], transform: ["translateY(8px)", "translateY(0)"] }, { duration: DURATION.ui, ease: EASE_EXPO });
+  void animate(el, { opacity: [0.35, 1], transform: ["translateY(8px)", "translateY(0)"] }, { duration: DURATION.ui, ease: EASE_EXPO }).then(() => clear(el));
+}
+
+/** Motion leaves its last frame inline, and any transform isolates blend modes (white boxes round the logos) and traps `fixed` children. */
+function clear(el: Element) {
+  if (el instanceof HTMLElement) el.style.opacity = el.style.transform = "";
+}
+
+/**
+ * Staggered rise the first time `root` scrolls into view. Opt-in: without JS, with reduced motion, or when it is
+ * already on screen, the items just stay visible. Returns the cleanup.
+ */
+export function revealOnScroll(root: Element, items: HTMLElement[]) {
+  if (prefersReducedMotion() || root.getBoundingClientRect().top < window.innerHeight) return () => {};
+  for (const el of items) el.style.opacity = "0";
+  const io = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry?.isIntersecting) return;
+      io.disconnect();
+      items.forEach((el, i) => {
+        void animate(el, { opacity: [0, 1], transform: ["translateY(20px)", "translateY(0)"] }, { duration: DURATION.reveal, delay: i * 0.06, ease: EASE_EXPO }).then(() => clear(el));
+      });
+    },
+    { rootMargin: "0px 0px -12% 0px" },
+  );
+  io.observe(root);
+  return () => {
+    io.disconnect();
+    items.forEach(clear);
+  };
 }
 
 /** The cart button acknowledges a new item. */

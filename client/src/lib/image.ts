@@ -23,7 +23,6 @@ export const IMAGE_PRESETS = {
   "brand-logo": { ratio: 2, mode: "logo", inset: 0, widths: [80, 160, 240, 320, 480], sizes: "160px", blur: false },
   "category-tile": { ratio: 4 / 3, mode: "fill", inset: 0, widths: [180, 320, 480, 680, 960, 1280], sizes: "(min-width: 1320px) 299px, (min-width: 1024px) 23vw, 44vw", blur: true },
   "category-lead": { ratio: 1, mode: "fill", inset: 0, widths: [360, 480, 680, 960, 1400], sizes: "(min-width: 1024px) 700px, 92vw", blur: true },
-  "category-hero": { ratio: 2, mode: "fill", inset: 0, widths: [360, 480, 720, 960, 1280], sizes: "(min-width: 1320px) 572px, (min-width: 768px) 45vw, 92vw", blur: true },
   "note-chip": { ratio: 1, mode: "fill", inset: 0, widths: [56, 112, 168], sizes: "56px", blur: false },
 } as const satisfies Record<string, Preset>;
 
@@ -36,7 +35,9 @@ export const isCloudinary = (src: string) => CLOUDINARY.test(src);
 function transform({ ratio, mode, inset }: Preset, w: number): string {
   const h = Math.round(w / ratio);
   if (mode === "fill") return `c_fill,g_auto,w_${w},h_${h}`;
-  if (mode === "logo") return `c_pad,b_transparent,w_${w},h_${h}`;
+  // White ground removed (white only: a white logo on a dark plate keeps its plate), then blank margins trimmed,
+  // so every logo fills the same box.
+  if (mode === "logo") return `co_white,e_make_transparent:10/e_trim/c_pad,b_transparent,w_${w},h_${h}`;
   // Fit first, then pad without scaling back up: that is what keeps the margin.
   const keep = 1 - 2 * inset;
   return `c_fit,w_${Math.round(w * keep)},h_${Math.round(h * keep)}/c_lpad,b_auto,w_${w},h_${h}`;

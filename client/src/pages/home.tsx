@@ -2,19 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/home";
 import { store } from "~/services/store";
-import { localeFromPath } from "~/lib/i18n";
+import { localeFromPath, type Locale } from "~/lib/i18n";
 import { buildMeta, jsonLd, storeJsonLd } from "~/lib/seo";
 import { useLocale } from "~/lib/use-locale";
-import { whatsappLink } from "~/lib/phone";
 import { useShell } from "~/app/locale-boundary";
 import { Icon, type IconName } from "~/components/store/icons";
-import { BrandLogo } from "~/components/store/brand-logo";
-import { HoursTable } from "~/components/store/hours";
+import { BrandMarquee } from "~/components/store/brand-marquee";
+import { tabBarClass, tabClass, useActiveInView } from "~/components/store/tabs";
 import { ProductCard } from "~/components/product/product-card";
 import { Picture } from "~/components/ui/picture";
-import { pageEnter } from "~/components/motion/motion";
-import { AddToCart } from "~/components/product/add-to-cart";
-import type { Card } from "~/types/store";
+import { pageEnter, revealOnScroll } from "~/components/motion/motion";
+import type { Card, ScentFamily } from "~/types/store";
 
 export async function loader() {
   return { home: await store.home() };
@@ -34,6 +32,8 @@ export function meta({ location, matches }: Route.MetaArgs) {
       pathname: location.pathname,
       locale,
     }),
+    // Here, not in `links`: only `meta` knows the language, and each language has its own picture.
+    ...Object.values(heroImages(locale)).map((p) => ({ tagName: "link" as const, rel: "preload", as: "image", type: "image/webp", media: p.media, imageSrcSet: p.srcSet, imageSizes: p.sizes, fetchPriority: "high" })),
     ...(ld ? [jsonLd(ld)] : []),
   ];
 }
@@ -42,79 +42,63 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const { home } = loaderData;
   return (
     <>
-      <Vitrine hero={home.hero} />
+      <Hero />
       <Ledger />
       <Shop newest={home.newest} best={home.best} promo={home.promo} />
       <Families families={home.families} />
-      {home.inspired[0] && <Inspired card={home.inspired[0]} />}
       <Categories categories={home.categories} />
-      {home.brands.length > 0 && <BrandStrip brands={home.brands} />}
-      <Visit />
+      {home.brands.length > 0 && <BrandMarquee brands={home.brands} />}
     </>
   );
 }
 
 const WRAP = "mx-auto max-w-330 px-4 sm:px-8";
 
-// ───────────── Hero: the lit shop window ─────────────
-function Vitrine({ hero }: { hero: Route.ComponentProps["loaderData"]["home"]["hero"] }) {
-  const { t, pick, path } = useLocale();
-  const ref = useRef<HTMLElement>(null);
-  const bottle = useRef<HTMLDivElement>(null);
+// ───────────── Hero: the owner's picture, edge to edge ─────────────
+// Two crops, each mirrored for Arabic so the bottles stay opposite the words. `media` matches the `wide:` variant.
+const WIDE = "(min-aspect-ratio: 1/1)";
+function heroImages(locale: Locale) {
+  const rtl = locale === "ar" ? "-rtl" : "";
+  const set = (name: string, widths: number[]) => widths.map((w) => `/hero/${name}${rtl}-${w}.webp ${w}w`).join(", ");
+  return {
+    // The box is never taller than 56vw, so the picture is drawn at most 131vw wide.
+    wide: { media: WIDE, srcSet: set("hero", [1280, 1916]), sizes: "131vw", width: 1916, height: 821 },
+    tall: { media: `not all and ${WIDE}`, src: `/hero/hero-mobile${rtl}-750.webp`, srcSet: set("hero-mobile", [750, 1122]), sizes: "100vw", width: 1122, height: 1402 },
+  };
+}
 
-  // Signature moment (DESIGN.md §6): the spotlight follows the pointer, the flacon drifts on scroll.
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const move = (e: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      el.style.setProperty("--mx", `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
-    };
-    const leave = () => el.style.removeProperty("--mx");
-    const scroll = () => bottle.current?.style.setProperty("--py", `${(Math.min(window.scrollY, 600) * -0.12).toFixed(1)}px`);
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerleave", leave);
-    window.addEventListener("scroll", scroll, { passive: true });
-    return () => {
-      el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerleave", leave);
-      window.removeEventListener("scroll", scroll);
-    };
-  }, []);
-
-  const name = hero ? pick(hero.nameFr, hero.nameAr) : "";
-  const description = hero ? pick(hero.descriptionFr ?? "", hero.descriptionAr) : "";
-
+function Hero() {
+  const { t, path, locale } = useLocale();
+  const { wide, tall } = heroImages(locale);
+  // CSS, not Motion: it runs on the server-rendered page before any JS arrives (D-074).
+  const rise = "motion-safe:animate-[rise_900ms_var(--ease-expo)_both]";
   return (
-    <section ref={ref} aria-labelledby="h1" className="border-ligne bg-creme relative isolate overflow-hidden border-b">
-      <div aria-hidden className="vitrine-light pointer-events-none absolute inset-0 -z-10" />
-      <div className={`${WRAP} grid grid-cols-1 items-end gap-y-6 py-8 lg:min-h-[min(88svh,820px)] lg:grid-cols-12 lg:py-12`}>
+    <section aria-labelledby="h1" className="bg-prune relative isolate h-[clamp(30rem,82svh,56rem)] overflow-hidden wide:h-[max(22rem,min(88svh,820px,56vw))]">
+      <picture>
+        <source media={wide.media} srcSet={wide.srcSet} sizes={wide.sizes} width={wide.width} height={wide.height} />
+        <img
+          src={tall.src}
+          srcSet={tall.srcSet}
+          sizes={tall.sizes}
+          width={tall.width}
+          height={tall.height}
+          alt=""
+          fetchPriority="high"
+          className="absolute inset-0 -z-20 size-full object-cover object-[58%_100%] motion-safe:animate-[hero-in_1600ms_var(--ease-expo)] rtl:object-[42%_100%] wide:object-[88%_50%] wide:rtl:object-[12%_50%]"
+        />
+      </picture>
+      <div aria-hidden className="hero-scrim absolute inset-0 -z-10" />
+      <div className={`${WRAP} text-nacre flex h-full flex-col items-start justify-between gap-8 py-8 wide:justify-center`}>
         <h1
           id="h1"
-          className="font-display opsz-60 relative z-10 max-w-[13ch] text-[clamp(2.6rem,11vw,3.6rem)] leading-[1.02] rtl:leading-[1.5] lg:col-start-1 lg:col-end-13 lg:row-start-1 lg:self-start lg:pt-14 lg:text-[clamp(3.4rem,6.4vw,6rem)] [&_em]:text-accent [&_em]:not-italic"
+          className={`font-display opsz-60 max-w-[15ch] text-[clamp(2.1rem,9.4vw,3.5rem)] leading-[1.06] rtl:leading-[1.4] wide:text-[clamp(2rem,5vw,4.75rem)] [&_em]:not-italic ${rise} [animation-delay:200ms]`}
           dangerouslySetInnerHTML={{ __html: t("home.heroTitle") }}
         />
-        {hero && (
-          <>
-            <div
-              ref={bottle}
-              className="relative mx-auto aspect-4/5 w-[68%] mix-blend-multiply max-w-105 translate-y-(--py,0) lg:col-span-6 lg:col-start-6 lg:row-span-2 lg:row-start-1 lg:w-full lg:self-end"
-            >
-              <Picture preset="product-stage" src={hero.images[0]?.url} source={hero.images[0]} alt={`${hero.brand.name} ${name}`} sizes="(min-width: 1024px) 420px, 62vw" priority flySource fill />
-            </div>
-            <div className="border-ligne bg-nacre relative z-10 grid gap-4 border p-5 sm:p-6 lg:col-span-5 lg:row-start-2 lg:max-w-105">
-              <div className="flex items-baseline justify-between gap-4">
-                <span className="micro text-brume">{hero.brand.name}</span>
-                {hero.variants[0]?.concentration && <span className="micro text-brume">{t(`concentration.${hero.variants[0].concentration}`)}</span>}
-              </div>
-              <h2 className="font-display opsz-40 text-3xl">
-                <Link to={path(`/parfum/${hero.slug}`)} className="no-underline hover:underline">{name}</Link>
-              </h2>
-              {description && <p className="text-brume line-clamp-3 text-sm">{description}</p>}
-              <AddToCart product={hero} compact />
-            </div>
-          </>
-        )}
+        <div className={`${rise} [animation-delay:340ms]`}>
+          <Link to={path("/parfums")} prefetch="intent" className="btn-primary focus-visible:outline-nacre h-13 px-7 text-base">
+            {t("home.heroCta")} <Icon name="arrow" className="flip-rtl size-4.5" />
+          </Link>
+        </div>
       </div>
     </section>
   );
@@ -158,6 +142,7 @@ function Shop({ newest, best, promo }: { newest: Card[]; best: Card[]; promo: Ca
   const [active, setActive] = useState(tabs[0]?.key);
   const panel = useRef<HTMLDivElement>(null);
   const current = tabs.find((x) => x.key === active) ?? tabs[0];
+  const bar = useActiveInView<HTMLDivElement>(current?.key);
   if (!current) return null;
   const items = current.items.slice(0, 5);
   return (
@@ -169,7 +154,7 @@ function Shop({ newest, best, promo }: { newest: Card[]; best: Card[]; promo: Ca
             {t("home.allPerfumes")} <Icon name="arrow" className="flip-rtl size-4" />
           </Link>
         </div>
-        <div role="tablist" aria-label={t("home.shopTitle")} className="border-ligne flex gap-5 overflow-x-auto border-b sm:gap-6">
+        <div ref={bar} role="tablist" aria-label={t("home.shopTitle")} className={tabBarClass}>
           {tabs.map((tab) => (
             <button
               key={tab.key}
@@ -181,7 +166,7 @@ function Shop({ newest, best, promo }: { newest: Card[]; best: Card[]; promo: Ca
                 setActive(tab.key);
                 if (tab.key !== current.key && panel.current) pageEnter(panel.current);
               }}
-              className="aria-selected:border-accent aria-selected:text-prune text-brume hover:text-prune -mb-px border-b-2 border-transparent min-h-11 min-w-11 text-sm font-medium whitespace-nowrap transition-colors sm:text-[0.9375rem]"
+              className={tabClass}
             >
               {tab.label}
             </button>
@@ -199,59 +184,48 @@ function Shop({ newest, best, promo }: { newest: Card[]; best: Card[]; promo: Ca
   );
 }
 
-// ───────────── Families index ─────────────
-function Families({ families }: { families: { slug: string; labelFr: string; labelAr: string }[] }) {
-  const { t, pick, path } = useLocale();
+// ───────────── Scent families: a ruled index ─────────────
+// Flex, not grid: the last row always fills its width, whatever number of families the owner keeps.
+function Families({ families }: { families: ScentFamily[] }) {
+  const { t, pick, path, locale } = useLocale();
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (list.current) return revealOnScroll(list.current, [...list.current.querySelectorAll<HTMLElement>("[data-reveal]")]);
+  }, []);
   if (!families.length) return null;
   return (
     <section aria-labelledby="h-fam" className="bg-poudre py-16 lg:py-28">
-      <div className={`${WRAP} grid gap-10 lg:grid-cols-[5fr_7fr]`}>
-        <div>
+      <div className={WRAP}>
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
           <h2 id="h-fam" className="font-display opsz-40 text-[clamp(1.9rem,4.2vw,3.25rem)] leading-tight rtl:leading-[1.35]">{t("home.familiesTitle")}</h2>
-          <p className="text-brume mt-4 max-w-[38ch]">{t("home.familiesBody")}</p>
+          <p className="text-brume max-w-[38ch]">{t("home.familiesBody")}</p>
         </div>
-        <ul>
+        {/* The 1 px gaps show the list's own ground: hairlines that never double up, in either direction. */}
+        <ul ref={list} className="bg-ligne-forte/40 border-ligne-forte/40 mt-8 flex flex-wrap gap-px border-y lg:mt-12">
           {families.map((f) => (
-            <li key={f.slug} className="border-ligne-forte/40 border-b first:border-t">
-              <Link to={`${path("/parfums")}?famille=${f.slug}`} className="group flex items-baseline justify-between gap-4 py-3 no-underline">
-                <span className="font-display opsz-24 group-hover:text-accent text-[clamp(1.8rem,3.6vw,2.75rem)] leading-tight transition-[color,translate] duration-300 group-hover:translate-x-2 rtl:group-hover:-translate-x-2">
-                  {pick(f.labelFr, f.labelAr)}
-                </span>
-                <Icon name="arrow" className="flip-rtl text-brume group-hover:text-accent size-5 shrink-0" />
+            <li key={f.slug} className="bg-poudre min-w-0 grow basis-[calc(50%-1px)] lg:basis-[calc(25%-1px)]">
+              <Link
+                to={`${path("/parfums")}?famille=${f.slug}`}
+                className="group before:bg-accent before:ease-expo relative isolate flex h-full min-h-40 no-underline before:absolute before:inset-0 before:-z-10 before:origin-bottom before:scale-y-0 before:transition-[scale] before:duration-320 hover:before:scale-y-100 focus-visible:-outline-offset-4 sm:min-h-48 lg:min-h-60"
+              >
+                <div data-reveal className="flex min-w-0 flex-1 flex-col justify-between gap-6 p-4 lg:p-6">
+                  <span className="text-brume group-hover:text-on-accent flex items-center justify-between gap-2 text-[0.8125rem] transition-colors duration-160">
+                    <span className="num">{t("listing.count", { count: f.count })}</span>
+                    <Icon name="arrow" className="flip-rtl ease-expo size-4.5 shrink-0 transition-[translate] duration-320 group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
+                  </span>
+                  <div className="grid gap-1.5">
+                    <h3 className="font-display opsz-24 group-hover:text-on-accent text-[clamp(1.375rem,2.5vw,2.125rem)] leading-tight transition-colors duration-160">{pick(f.labelFr, f.labelAr)}</h3>
+                    {f.notes.length > 0 && (
+                      <span className="text-brume group-hover:text-on-accent text-[0.8125rem] leading-snug transition-colors duration-160">
+                        {f.notes.map((n) => pick(n.nameFr, n.nameAr)).join(locale === "ar" ? "، " : ", ")}
+                      </span>
+                    )}
+                  </div>
+                </div>
               </Link>
             </li>
           ))}
         </ul>
-      </div>
-    </section>
-  );
-}
-
-// ───────────── « Inspiré de » pairing ─────────────
-function Inspired({ card }: { card: Card }) {
-  const { t, pick, path, price } = useLocale();
-  const [origName, origHouse] = (card.inspiredByName ?? "").split(/\s+[—–-]\s+/);
-  return (
-    <section aria-labelledby="h-insp" className="py-16 lg:py-28">
-      <div className={WRAP}>
-        <h2 id="h-insp" className="font-display opsz-40 text-[clamp(1.9rem,4.2vw,3.25rem)] leading-tight rtl:leading-[1.35]">{t("home.inspiredTitle")}</h2>
-        <p className="text-brume mt-4 max-w-[52ch]">{t("home.inspiredBody")}</p>
-        <div className="mt-10 grid items-stretch gap-6 md:grid-cols-[1fr_auto_1fr]">
-          <div className="border-ligne grid content-start gap-2 border p-6 sm:p-8">
-            <h3 dir="auto" className="font-display opsz-24 text-[1.75rem] rtl:text-right">{origName}</h3>
-            <p className="text-brume text-sm">{t("home.original")}{origHouse ? ` · ${origHouse}` : ""}</p>
-          </div>
-          <div className="text-accent grid place-items-center gap-2 text-center" aria-hidden>
-            <Icon name="arrow" className="flip-rtl size-7 rotate-90 md:rotate-0" />
-            <span className="micro">{t("inspired.label")}</span>
-          </div>
-          <Link to={path(`/parfum/${card.slug}`)} className="bg-nacre border-accent/45 grid content-start gap-2 border p-6 no-underline sm:p-8">
-            <h3 dir="auto" className="font-display opsz-24 text-[1.75rem] rtl:text-right">{pick(card.nameFr, card.nameAr)}</h3>
-            <p className="text-sm"><span className="text-accent">{t("home.atAmir")}</span><span className="text-brume"> · {card.brand.name}</span></p>
-            <span className="num mt-1 font-semibold">{price(card.priceDa)}</span>
-          </Link>
-        </div>
-        <p className="text-brume mt-5 max-w-[70ch] text-sm">{t("inspired.disclaimer")}</p>
       </div>
     </section>
   );
@@ -276,7 +250,7 @@ function Categories({ categories }: { categories: Route.ComponentProps["loaderDa
   const list = categories.filter((c) => c.count > 0);
   if (!list.length) return null;
   return (
-    <section aria-labelledby="h-cat" className="pb-16 lg:pb-28">
+    <section aria-labelledby="h-cat" className="py-16 lg:py-28">
       <div className={WRAP}>
         <h2 id="h-cat" className="font-display opsz-40 text-[clamp(1.9rem,4.2vw,3.25rem)] leading-tight rtl:leading-[1.35]">{t("home.categoriesTitle")}</h2>
         <ul className="mt-8 grid auto-rows-48 grid-cols-2 gap-3 sm:auto-rows-64 sm:gap-5 lg:auto-rows-60 lg:grid-cols-4">
@@ -304,78 +278,6 @@ function Categories({ categories }: { categories: Route.ComponentProps["loaderDa
             );
           })}
         </ul>
-      </div>
-    </section>
-  );
-}
-
-// ───────────── Brand marquee: the houses' logos ─────────────
-function BrandStrip({ brands }: { brands: Route.ComponentProps["loaderData"]["home"]["brands"] }) {
-  const { t, path } = useLocale();
-  // WCAG 2.2.2: a loop longer than 5 s gets a visible pause control (hover alone misses touch and keyboard).
-  const [paused, setPaused] = useState(false);
-  // The second copy only fills the loop: hidden from keyboard and screen readers.
-  const row = (copy: boolean) => (
-    <ul aria-hidden={copy || undefined} className={`flex shrink-0 items-center gap-8 pe-8 sm:gap-14 sm:pe-14 ${copy ? "motion-reduce:hidden" : ""}`}>
-      {brands.map((b) => (
-        <li key={b.slug}>
-          <Link to={path(`/marques/${b.slug}`)} tabIndex={copy ? -1 : undefined} aria-label={b.name} className="block py-2 transition-opacity -outline-offset-2 hover:opacity-70">
-            <BrandLogo brand={b} sizes="(min-width: 640px) 144px, 112px" className="w-28 sm:w-36" />
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-  return (
-    <section aria-label={t("nav.brands")} className="border-ligne bg-creme isolate flex items-center gap-3 border-y pe-4 sm:pe-8">
-      {/* The mask isolates what is inside it, so the blend that melts the logos' white ground sits here. */}
-      <div className="no-scrollbar min-w-0 flex-1 overflow-hidden mix-blend-multiply mask-[linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)] motion-reduce:overflow-x-auto">
-        <div className={`flex w-max animate-[marquee_48s_linear_infinite] py-6 focus-within:[animation-play-state:paused] hover:[animation-play-state:paused] motion-reduce:animate-none rtl:animate-[marquee-rtl_48s_linear_infinite] motion-reduce:rtl:animate-none ${paused ? "[animation-play-state:paused]!" : ""}`}>
-          {row(false)}
-          {row(true)}
-        </div>
-      </div>
-      <button
-        type="button"
-        onClick={() => setPaused((p) => !p)}
-        aria-pressed={paused}
-        aria-label={t(paused ? "home.playBrands" : "home.pauseBrands")}
-        className="bg-creme text-brume hover:text-prune border-ligne-forte grid size-11 shrink-0 place-items-center rounded-xs border transition-colors motion-reduce:hidden"
-      >
-        <Icon name={paused ? "play" : "pause"} className="size-4" />
-      </button>
-    </section>
-  );
-}
-
-// ───────────── Visit the shop ─────────────
-function Visit() {
-  const { t, locale } = useLocale();
-  const { settings } = useShell();
-  const s = settings.store;
-  if (!s) return null;
-  return (
-    <section aria-labelledby="h-visit" className="py-16 lg:py-28">
-      <div className={`${WRAP} grid gap-12 lg:grid-cols-[6fr_5fr]`}>
-        <div>
-          <h2 id="h-visit" className="font-display opsz-40 text-[clamp(1.9rem,4.2vw,3.25rem)] leading-tight rtl:leading-[1.35]">{t("home.visitTitle")}</h2>
-          <p className="text-brume mt-4 max-w-[46ch]">{t("home.visitBody")}</p>
-          <p className="mt-5 flex items-start gap-3">
-            <Icon name="pin" className="text-accent mt-1 size-5 shrink-0" />
-            <span>
-              {locale === "ar" ? s.nameAr : s.name}
-              <br />
-              <span className="text-brume">{locale === "ar" ? s.addressAr : s.addressFr}</span>
-            </span>
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <a href={whatsappLink(s.whatsapp)} className="btn-primary h-12 px-6">
-              <Icon name="chat" className="size-4.5" /> {t("home.writeWhatsapp")}
-            </a>
-            <a href={s.mapsUrl} className="btn-ghost h-12 px-6">{t("home.directions")}</a>
-          </div>
-        </div>
-        {settings.hours && <HoursTable hours={settings.hours} />}
       </div>
     </section>
   );

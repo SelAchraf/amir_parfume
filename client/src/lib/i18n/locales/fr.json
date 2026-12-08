@@ -8,8 +8,7 @@
   "nav": {
     "skip": "Aller au contenu",
     "home": "Accueil",
-    "switchLanguage": "عربي",
-    "switchLanguageLabel": "Afficher le site en arabe",
+    "switchLanguage": "العربية",
     "homme": "Homme",
     "femme": "Femme",
     "mixte": "Mixte",
@@ -23,7 +22,9 @@
     "menu": "Menu",
     "close": "Fermer",
     "track": "Suivre ma commande",
-    "main": "Navigation principale"
+    "main": "Navigation principale",
+    "perfumes": "Parfums",
+    "categories": "Catégories"
   },
   "search": {
     "placeholder": "Nom, marque, note, « inspiré de »…",
@@ -51,18 +52,11 @@
     "allPerfumes": "Tous les parfums",
     "familiesTitle": "Choisir par l’odeur",
     "familiesBody": "Vous ne connaissez pas le nom ? Partez de ce que vous aimez sentir.",
-    "inspiredTitle": "« Inspiré de », en toute clarté",
-    "inspiredBody": "Certains de nos parfums reprennent le profil olfactif d’un grand classique. Nous citons l’original pour que vous sachiez à quoi vous attendre.",
-    "original": "L’original",
-    "atAmir": "Chez Amir",
     "categoriesTitle": "Par rayon",
-    "visitTitle": "La boutique, à Mohammadia",
-    "visitBody": "Venez sentir avant de choisir. Horaires ci-dessous, à jour chaque semaine.",
-    "directions": "Itinéraire",
-    "writeWhatsapp": "Écrire sur WhatsApp",
     "today": "aujourd’hui",
     "pauseBrands": "Mettre le défilement des marques en pause",
-    "playBrands": "Relancer le défilement des marques"
+    "playBrands": "Relancer le défilement des marques",
+    "heroCta": "Découvrir les parfums"
   },
   "inspired": {
     "label": "Inspiré de",
@@ -288,7 +282,8 @@
     "about2": "À propos",
     "terms": "CGV",
     "privacy": "Confidentialité",
-    "rights": "© {{year}} Amir Parfume"
+    "rights": "© {{year}} Amir Parfume. Tous droits réservés.",
+    "developedBy": "Développé par"
   },
   "notFound": {
     "title": "Page introuvable",
@@ -307,5 +302,39 @@
   "cms": {
     "updated": "Mis à jour le {{date}}",
     "map": "Carte de la boutique"
+  },
+  "help": {
+    "onThisPage": "Sur cette page",
+    "introDelivery": "Dans les 69 wilayas, à domicile ou en stop-desk, avec paiement en espèces à la réception.",
+    "introFaq": "Nos réponses sur la commande, la livraison et les parfums.",
+    "stepsTitle": "Comment se passe votre commande",
+    "steps": [
+      {
+        "title": "Vous commandez",
+        "text": "Sur le site, avec votre nom, votre téléphone et votre adresse."
+      },
+      {
+        "title": "Nous vous appelons",
+        "text": "La commande est confirmée par téléphone avant l’expédition."
+      },
+      {
+        "title": "Nous expédions",
+        "text": "Le transporteur livre à domicile ou en stop-desk, selon votre choix."
+      },
+      {
+        "title": "Vous payez à la réception",
+        "text": "En espèces, quand le colis vous est remis."
+      }
+    ],
+    "feesTitle": "Frais et délais par wilaya",
+    "feesHint": "Le montant exact s’affiche aussi avant la validation de la commande.",
+    "findWilaya": "Chercher une wilaya",
+    "noWilaya": "Aucune wilaya trouvée. Essayez son nom ou son numéro.",
+    "address": "Adresse",
+    "phone": "Téléphone",
+    "needTitle": "Besoin d’aide ?",
+    "needText": "Appelez-nous ou écrivez-nous sur WhatsApp.",
+    "today": "Aujourd’hui à la boutique :",
+    "contactLink": "Adresse et horaires"
   }
 }

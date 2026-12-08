@@ -178,11 +178,16 @@
     radial-gradient(42% 6% at 50% 90%, color-mix(in oklab, var(--color-prune) 7%, transparent), transparent 100%),
     radial-gradient(70% 62% at 50% 40%, var(--color-nacre) 0%, var(--color-nacre) 30%, var(--color-poudre) 100%);
 }
-/* Hero light: a window glow that follows the pointer (DESIGN.md §6), drawn in tokens. */
-@utility vitrine-light {
-  background:
-    radial-gradient(42% 40% at var(--mx, 66%) 56%, var(--color-nacre), transparent 72%),
-    radial-gradient(90% 70% at 100% 100%, color-mix(in oklab, var(--color-poudre) 80%, transparent), transparent 70%);
+/* Home hero: a portrait crop on upright screens, the wide picture on the others (same query as its <source>). */
+@custom-variant wide (@media (min-aspect-ratio: 1/1));
+/* Plum shade under the hero words only: from the top on upright screens, from the reading side on wide ones. */
+@utility hero-scrim {
+  --shade: var(--color-prune);
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--shade) 68%, transparent), color-mix(in oklab, var(--shade) 46%, transparent) 30%, transparent 46%);
+  @media (min-aspect-ratio: 1/1) {
+    background: linear-gradient(to right, color-mix(in oklab, var(--shade) 72%, transparent), color-mix(in oklab, var(--shade) 52%, transparent) 38%, transparent 66%);
+    [dir="rtl"] & { background: linear-gradient(to left, color-mix(in oklab, var(--shade) 72%, transparent), color-mix(in oklab, var(--shade) 52%, transparent) 38%, transparent 66%); }
+  }
 }
 /* One button pair (DESIGN.md §5): steps on hover, presses on click. Height and padding are set where used. */
 @utility btn-primary {
@@ -246,14 +251,19 @@
 @utility prose-amir {
   color: var(--color-brume);
   line-height: 1.75;
-  max-width: 60ch;
-  & h2 { color: var(--color-prune); font-size: 1.75rem; line-height: 1.2; margin: 2.5rem 0 0.75rem; font-variation-settings: "opsz" 28; }
-  & h3 { color: var(--color-prune); font-size: 1.3rem; line-height: 1.25; margin: 2rem 0 0.5rem; }
-  & p, & ul, & ol { margin: 0 0 1rem; }
-  & ul { list-style: disc; padding-inline-start: 1.25rem; }
-  & ol { list-style: decimal; padding-inline-start: 1.25rem; }
+  max-width: 60ch; /* Manrope's 0 is wide: about 75 characters a line */
+  & > * + * { margin-top: 1rem; }
+  & h3 { color: var(--color-prune); font-size: 1.25rem; line-height: 1.3; margin-top: 2rem; }
+  & h3 + * { margin-top: 0.5rem; }
+  & :is(ul, ol) { padding-inline-start: 1.5rem; }
+  & ul { list-style: disc; }
+  & ol { list-style: decimal; }
+  & li + li { margin-top: 0.5rem; }
+  & li::marker { color: var(--color-accent); font-weight: 600; }
   & strong { color: var(--color-prune); font-weight: 600; }
   & a { color: var(--color-accent); }
+  /* Callout: a full tint, no side bar. */
+  & blockquote { background: var(--color-poudre); color: var(--color-prune); padding: 1rem 1.25rem; }
 }
 
 @utility opsz-24 {
@@ -273,8 +283,8 @@
 
 @keyframes drawer-in { from { transform: translateX(100%); } }
 @keyframes drawer-in-rtl { from { transform: translateX(-100%); } }
-@keyframes marquee { to { transform: translateX(-50%); } }
-@keyframes marquee-rtl { to { transform: translateX(50%); } }
+/* Starts part-faded, not invisible: the picture is the LCP element and counts from its first paint. */
+@keyframes hero-in { from { opacity: 0.4; transform: scale(1.06); } }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
 
 @media (prefers-reduced-motion: reduce) {

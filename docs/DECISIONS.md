@@ -449,3 +449,20 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - **Plurals** use i18next suffixes: `_one` / `_other` in French, all six forms in Arabic. `meta` functions run outside i18next and use `pluralKey()`. The dictionary test compares keys without their suffix and requires every form of each language. One key, `listing.count`, replaces three copies of « parfum(s) ».
 - **French spacing:** `frenchSpaces()` adds no-break spaces to category, brand and product descriptions and CMS pages when they are displayed. The stored text is not changed, so staff can type normally.
 - **Arabic fonts** (Tajawal regular, Amiri bold, about 90 KB) are preloaded on Arabic pages only.
+
+## D-074 — Full-bleed hero, shorter header, draggable brand strip (2026-12-08)
+- **Hero:** the owner's pictures in `client/public/hero/` replace the hero product, the pointer light and the add-to-cart card. The preload is in the route's `meta`, not `links`: only `meta` knows the language, and each language has its own crop.
+- **No LazyMotion `m`** (the brief asked for it): about 20 KB gzip more (D-047) would put the home page near 185 KB, over the 170 KB budget, and `m` would keep the server-rendered title hidden until the JS arrives. The hero entrance is CSS; the families reveal uses `motion/mini`. Same movement, no motion under `prefers-reduced-motion`. The picture fades from 40 %, not 0, so it counts for LCP from its first paint.
+- **`GET /store/home`:** `hero` and `inspired` removed. `families` gain `count` and `notes` (the three notes frequent in that family and rarer elsewhere, from the catalogue); families without perfumes are left out.
+- **White boxes round logos:** the page-enter animation left a `transform` on `<main>` after each in-app navigation, which isolates `mix-blend-multiply`. It is now cleared, and `<main>` has its own cream ground. Cloudinary also removes white (only white, so a white logo on a dark plate keeps its plate) and trims the margins.
+- **Brand strip:** one speed drives drift, throw and stop (`brand-marquee.tsx`). After a drag it moves on even with the mouse over it.
+- **Admin « Mis en avant sur l’accueil »** no longer picks a home product; it still ranks « Les plus demandés ».
+
+## D-075 — « Aide » pages: structure from the template, text from the CMS (2026-12-08)
+- **No schema change, same allow-list.** The loader cuts the sanitized HTML at each `<h2>` (`lib/cms-sections.ts`); anchor ids are made there, on the server. A first paragraph before any `<h2>` is the intro; Livraison and FAQ have one in the dictionary.
+- **FAQ:** each `<h2>` is a question. No topic groups for five questions.
+- **Livraison:** the order steps (dictionary) and the fees (delivery settings) follow the first CMS section.
+- **« Aide » in the breadcrumb is text:** it has no page. `BreadcrumbList` leaves it out, since a middle item needs a URL.
+- **No « Besoin d’aide ? » on Contact:** that page already shows the same phone, WhatsApp and hours.
+- **Sections list** sits under the current page's name rather than in a third column; shown from three sections up.
+- Seeds never overwrite pages (D-026): a database seeded before this date keeps its old texts, which still display correctly.

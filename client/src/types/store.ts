@@ -40,13 +40,15 @@ export type Hours = { day: number; open?: string; close?: string; allDay?: boole
 export type Settings = {
   store: { name: string; nameAr: string; taglineAr?: string; addressFr: string; addressAr: string; geo: { lat: number; lng: number }; mapsUrl: string; phone: string; whatsapp: string; email: string | null } | null;
   hours: Hours | null;
-  socials: { instagram?: string; tiktok?: string } | null;
+  socials: { instagram?: string; tiktok?: string; facebook?: string } | null;
   announcement: { enabled: boolean; fr: string; ar: string } | null;
 };
 export type Nav = { categories: Category[]; brands: Brand[]; attributes: Attribute[] };
+/** `count`: perfumes in it; `notes`: up to three notes that set it apart from the others. */
+export type ScentFamily = { slug: string; labelFr: string; labelAr: string; count: number; notes: { nameFr: string; nameAr: string }[] };
 export type Home = {
-  hero: Product | null; newest: Card[]; best: Card[]; promo: Card[]; inspired: Card[];
-  categories: Category[]; brands: Brand[]; families: { slug: string; labelFr: string; labelAr: string }[];
+  newest: Card[]; best: Card[]; promo: Card[];
+  categories: Category[]; brands: Brand[]; families: ScentFamily[];
 };
 export type Wilaya = { code: number; nameFr: string; nameAr: string; homeFeeDa: number; deskFeeDa: number; homeEnabled: boolean; deskEnabled: boolean; delayMinDays: number; delayMaxDays: number };
 export type Commune = { id: number; nameFr: string; nameAr: string; postCode: string | null };

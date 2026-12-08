@@ -35,8 +35,8 @@ describe("image presets", () => {
       expect(presetImage(cld, name)?.srcSet).toMatch(/c_fit,.*c_lpad,b_auto/);
       expect(presetImage(cld, name)?.srcSet).not.toContain("c_fill");
     }
-    expect(presetImage(cld, "brand-logo")?.src).toContain("c_pad,b_transparent");
-    for (const name of ["category-lead", "category-tile", "category-hero", "note-chip"] as const) expect(presetImage(cld, name)?.src).toContain("c_fill,g_auto");
+    expect(presetImage(cld, "brand-logo")?.src).toContain("/co_white,e_make_transparent:10/e_trim/c_pad,b_transparent,");
+    for (const name of ["category-lead", "category-tile", "note-chip"] as const) expect(presetImage(cld, name)?.src).toContain("c_fill,g_auto");
   });
   it("keeps a margin round the bottle", () => {
     expect(presetImage(cld, "product-card")?.srcSet).toContain("c_fit,w_269,h_336/c_lpad,b_auto,w_320,h_400/");

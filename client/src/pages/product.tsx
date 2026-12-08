@@ -11,6 +11,7 @@ import { useLocale } from "~/lib/use-locale";
 import { useAddToCart } from "~/features/cart/fly";
 import { BrandLogo } from "~/components/store/brand-logo";
 import { Icon } from "~/components/store/icons";
+import { Select } from "~/components/store/select";
 import { AddToCart, defaultVariant } from "~/components/product/add-to-cart";
 import { Gallery } from "~/components/product/gallery";
 import { Breadcrumbs } from "~/components/store/breadcrumbs";
@@ -284,17 +285,17 @@ function DeliveryEstimate() {
   return (
     <section className="grid gap-3" aria-labelledby="h-deliv">
       <h2 id="h-deliv" className="font-sans text-[0.9375rem] font-semibold">{t("product.deliveryEstimate")}</h2>
-      <select
+      <Select
         value={code}
         onFocus={load}
         onPointerDown={load}
         onChange={(e) => setCode(e.target.value)}
         aria-label={t("product.chooseWilaya")}
-        className="field h-12 px-3"
+        className="h-12"
       >
         <option value="">{t("product.chooseWilaya")}</option>
         {(wilayas ?? []).map((x) => <option key={x.code} value={x.code}>{String(x.code).padStart(2, "0")} · {pick(x.nameFr, x.nameAr)}</option>)}
-      </select>
+      </Select>
       {w && (
         <dl className="grid grid-cols-2 gap-3 text-sm">
           <div className="border-ligne border p-3">

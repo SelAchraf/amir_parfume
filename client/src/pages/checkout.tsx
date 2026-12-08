@@ -12,6 +12,7 @@ import { useQuote } from "~/features/cart/use-quote";
 import { Icon } from "~/components/store/icons";
 import { Picture } from "~/components/ui/picture";
 import { EmptyState } from "~/components/store/empty-state";
+import { Select } from "~/components/store/select";
 import { LineSkeleton } from "~/components/ui/skeleton";
 import type { Commune } from "~/types/store";
 import { LAST_ORDER_KEY } from "~/features/cart/last-order";
@@ -161,18 +162,18 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid content-start gap-1.5">
                 <label htmlFor="f-wilaya" className={label}>{t("checkout.wilaya")}</label>
-                <select id="f-wilaya" value={wilayaCode} onChange={(e) => { setWilayaCode(e.target.value ? Number(e.target.value) : ""); setCommuneId(""); setCommunes([]); }} aria-invalid={Boolean(errors.wilaya)} aria-describedby={desc("wilaya")} className={field}>
+                <Select id="f-wilaya" value={wilayaCode} onChange={(e) => { setWilayaCode(e.target.value ? Number(e.target.value) : ""); setCommuneId(""); setCommunes([]); }} aria-invalid={Boolean(errors.wilaya)} aria-describedby={desc("wilaya")} className="h-12">
                   <option value="">{t("checkout.chooseWilaya")}</option>
                   {wilayas.map((w) => <option key={w.code} value={w.code}>{String(w.code).padStart(2, "0")} · {pick(w.nameFr, w.nameAr)}</option>)}
-                </select>
+                </Select>
                 {err("wilaya")}
               </div>
               <div className="grid content-start gap-1.5">
                 <label htmlFor="f-commune" className={label}>{t("checkout.commune")}</label>
-                <select id="f-commune" value={communeId} disabled={!wilayaCode || communes.length === 0} onChange={(e) => setCommuneId(e.target.value ? Number(e.target.value) : "")} aria-invalid={Boolean(errors.commune)} aria-describedby={desc("commune")} className={`${field} disabled:opacity-50`}>
+                <Select id="f-commune" value={communeId} disabled={!wilayaCode || communes.length === 0} onChange={(e) => setCommuneId(e.target.value ? Number(e.target.value) : "")} aria-invalid={Boolean(errors.commune)} aria-describedby={desc("commune")} className="h-12">
                   <option value="">{t("checkout.chooseCommune")}</option>
                   {communes.map((c) => <option key={c.id} value={c.id}>{pick(c.nameFr, c.nameAr)}</option>)}
-                </select>
+                </Select>
                 {err("commune")}
               </div>
             </div>

@@ -5,7 +5,7 @@ Product photos are covered by D-014 and D-069: the brand's own website where it 
 | Slot | Where | Spec | Source | Status |
 |---|---|---|---|---|
 | Logo set | header, footer, favicon, OG | SVG / PNG | `docs/design/logo/` (drawn from scratch) | done (proposal) |
-| Hero flacon | Home hero | transparent PNG or WebP, ≥ 1600 px tall, lit from above | photo of a featured bottle in the shop, cut out | needed |
+| Hero picture | Home hero | WebP 1916×821 (wide) and 1122×1402 (portrait), each also mirrored for Arabic, plus 1280 / 750 px copies | owner's files in `client/public/hero/` | done |
 | Category tiles | Home, category pages | 1:1 and 2:1, bottle cut out on a transparent background (sits on the light stage, D-051) | one representative bottle per category | needed (8) |
 | Boutique | Home "La boutique", Contact | 4:3, real shop interior (daylight or warm interior light suits the light storefront, D-051) | owner's phone, landscape, lights on | needed |
 | Brand logos | Brands page | monochrome SVG | Wikimedia Commons where a free file exists (D-068): Dior, Saint Laurent, Jean Paul Gaultier, Creed; the brand's own site (D-069): Afnan, Armaf, Rasasi; text wordmarks for the others | 7 of 13 (admin only for now) |
