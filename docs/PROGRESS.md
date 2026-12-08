@@ -687,3 +687,8 @@
 - Credits: new kind « Supplied by the shop owner » (no source page); the credits test accepts it, and `CREDITS.md` shows the original file name instead of a link.
 - `seeds.test.ts`: with no brand left without a logo, the test now checks that Ard Al Zaafaran gets the owner's logo.
 - Seed run on the local database: every brand has its logo. `pnpm check`: green (client 69, server 350).
+
+## 2026-12-08 — Unused pictures removed
+- Removed `client/public/perfumes/` (5 placeholders) and the 6 old brand-site photos at the root of `catalog/products/`, with their sources in `image-sources.json` and their credits. Every other picture under `client/public` is used by the code, the seeds or the logo/favicon build.
+- Bakhoor Dirham has `images: []` until the owner adds a photo; the product card and page show the empty stage.
+- Demo seed on the local database: 22 product pictures, none under `/perfumes/`. `pnpm check`: green (client 69, server 350).

@@ -449,24 +449,6 @@
     "width": 351,
     "height": 767
   },
-  "catalog/products/afnan-9-pm-1.jpg": {
-    "file": "https://afnan.com/cdn/shop/files/9PM-Product-01_ac1d61da-68bc-4cf8-8086-8cdc3accfbdf.jpg?v=1727709082&width=1080",
-    "source": "https://afnan.com/products/9-pm",
-    "author": "afnan.com",
-    "license": "Official brand image",
-    "licenseUrl": null,
-    "width": 1080,
-    "height": 1080
-  },
-  "catalog/products/afnan-9-pm-2.jpg": {
-    "file": "https://afnan.com/cdn/shop/files/03_9PM_4a939ec1-6ca1-4efb-9943-2956a7cf1311.jpg?v=1727709082&width=1080",
-    "source": "https://afnan.com/products/9-pm",
-    "author": "afnan.com",
-    "license": "Official brand image",
-    "licenseUrl": null,
-    "width": 1080,
-    "height": 1350
-  },
   "catalog/products/afnan-9-pm/afnan-9-pm-1.png": {
     "file": "https://fimgs.net/mdimg/perfume/o.65414.jpg",
     "source": "https://www.fragrantica.com/perfume/Afnan/9pm-65414.html",
@@ -475,24 +457,6 @@
     "licenseUrl": null,
     "width": 337,
     "height": 720
-  },
-  "catalog/products/afnan-supremacy-collectors-edition-1.jpg": {
-    "file": "https://afnan.com/cdn/shop/files/SupremacyCollectionsEditionFront_Gray.png?v=1729755757&width=1080",
-    "source": "https://afnan.com/products/supremacy-collectors-edition",
-    "author": "afnan.com",
-    "license": "Official brand image",
-    "licenseUrl": null,
-    "width": 1080,
-    "height": 1080
-  },
-  "catalog/products/afnan-supremacy-collectors-edition-2.png": {
-    "file": "https://afnan.com/cdn/shop/files/Untitled_design_66.png?v=1731326555&width=1080",
-    "source": "https://afnan.com/products/supremacy-collectors-edition",
-    "author": "afnan.com",
-    "license": "Official brand image",
-    "licenseUrl": null,
-    "width": 1080,
-    "height": 1080
   },
   "catalog/products/afnan-supremacy-collectors-edition/afnan-supremacy-collectors-edition-1.jpg": {
     "file": "https://fimgs.net/mdimg/perfume/o.98689.jpg",
@@ -538,24 +502,6 @@
     "licenseUrl": null,
     "width": 296,
     "height": 690
-  },
-  "catalog/products/armaf-club-de-nuit-intense-man-1.jpg": {
-    "file": "https://armaf.com/cdn/shop/files/Intense_Man_Bottle-2_copy.jpg?v=1779824613&width=1080",
-    "source": "https://armaf.com/products/club-de-nuit-intense-man-4",
-    "author": "armaf.com",
-    "license": "Official brand image",
-    "licenseUrl": null,
-    "width": 1080,
-    "height": 1080
-  },
-  "catalog/products/armaf-club-de-nuit-intense-man-2.jpg": {
-    "file": "https://armaf.com/cdn/shop/files/Intense_Group-1_copy.jpg?v=1779824642&width=1080",
-    "source": "https://armaf.com/products/club-de-nuit-intense-man-4",
-    "author": "armaf.com",
-    "license": "Official brand image",
-    "licenseUrl": null,
-    "width": 1080,
-    "height": 1080
   },
   "catalog/products/armaf-club-de-nuit-intense-man/armaf-club-de-nuit-intense-man-1.jpg": {
     "file": "https://fimgs.net/mdimg/perfume/o.34696.jpg",

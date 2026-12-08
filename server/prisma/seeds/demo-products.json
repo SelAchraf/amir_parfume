@@ -777,7 +777,7 @@
       "isNew": false,
       "isBestSeller": false,
       "isFeatured": false,
-      "images": ["b5.png"],
+      "images": [],
       "notes": {
         "TOP": [],
         "HEART": ["rose"],
