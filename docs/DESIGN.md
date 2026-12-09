@@ -91,6 +91,8 @@ Phone buy bar: shown while the main « Ajouter au panier » is not fully on scre
 
 Header: Parfums and Catégories (disclosure lists on `nacre`, flush under the bar) and Marques. Language switch as in the admin sidebar: translate icon and the other language's name. Selects use the storefront `Select` only (own chevron, 12 px from the inline end).
 
+« Comment commander » (home, last section): a `poudre` band on the footer's hairline; heading and actions on the start side, three steps on the end side with large Bodoni numerals joined by a 1 px accent thread that draws with the scroll (CSS only, static without support or with reduced motion). The call step has the accent numeral.
+
 Help pages (D-075): title and intro over a hairline, then a 13 rem sticky list and a 40 rem column (Contact uses the full width). Sections are ruled, never boxed; a `blockquote` is a `poudre` callout; step numbers and FAQ questions use the sans. Each page ends with the `poudre` « Besoin d’aide ? » block.
 
 ## 6. Motion

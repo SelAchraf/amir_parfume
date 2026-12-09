@@ -59,6 +59,26 @@
     "playBrands": "Relancer le défilement des marques",
     "heroCta": "Voir les parfums"
   },
+  "howto": {
+    "title": "Comment commander",
+    "lede": "Trois étapes, et vous ne payez qu’à la réception.",
+    "steps": [
+      {
+        "title": "Vous commandez sur le site",
+        "text": "Choisissez votre parfum et sa taille, puis indiquez votre nom, votre téléphone et le lieu de livraison. Pas de compte, pas de carte bancaire."
+      },
+      {
+        "title": "Nous vous appelons pour confirmer",
+        "text": "Nous vérifions avec vous le parfum, la taille et l’adresse."
+      },
+      {
+        "title": "Vous payez à la livraison",
+        "text": "Le colis arrive à domicile ou au stop-desk, dans les 69 wilayas. Vous payez en espèces à la réception, jamais avant."
+      }
+    ],
+    "answer": "Répondez à cet appel : sans confirmation, la commande n’est pas expédiée.",
+    "ask": "Une question ? Écrivez-nous sur WhatsApp"
+  },
   "inspired": {
     "label": "Inspiré de",
     "disclaimer": "Les parfums « inspirés de » sont des créations d’autres maisons. Ce ne sont pas des copies et ils ne sont pas affiliés à la marque d’origine."

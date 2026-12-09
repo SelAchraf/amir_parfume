@@ -7,7 +7,7 @@ import pg from "pg";
  * Requires the dev Postgres: `pnpm db:up`.
  */
 export default async function setup() {
-  const url = new URL(process.env.TEST_DATABASE_URL ?? "postgresql://amir:amir_dev_password@localhost:5433/amir_test");
+  const url = new URL(process.env.TEST_DATABASE_URL ?? "postgresql://amir:amir_dev@localhost:5432/amir_parfume_test");
   const dbName = url.pathname.slice(1);
   const admin = new URL(url);
   admin.pathname = "/postgres";

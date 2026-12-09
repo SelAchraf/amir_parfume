@@ -336,3 +336,9 @@
 - [ ] **Owner:** the shop email in the settings is `amirparfume@exemple.com` (placeholder?): set the real one or clear it
 - [x] Home hero title: a line about perfume in general (« Le parfum arrive avant vous et reste après vous »)
 - [ ] **Owner:** read the new hero title in both languages
+
+## Home: « Comment commander » (owner brief, 2026-12-09) ✅ (awaiting owner review)
+- [x] Closing section after the brand logos: three steps (order, confirmation call, cash on receipt), « Voir les parfums » and WhatsApp (when set); FR + AR; scroll-drawn thread (CSS only)
+- [x] Test: FR + AR render, ordered steps, WhatsApp link only with a number
+- [ ] **Owner:** read the section on a phone and a computer, FR and « العربية », including the new Arabic texts
+- [ ] **Owner:** if the confirmation calls later come from one fixed number, it can be shown in step 2

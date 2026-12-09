@@ -10,6 +10,7 @@ import { useLocale } from "~/lib/use-locale";
 import { useShell } from "~/app/locale-boundary";
 import { Icon } from "~/components/store/icons";
 import { BrandMarquee } from "~/components/store/brand-marquee";
+import { HowToOrder } from "~/components/store/how-to-order";
 import { tabBarClass, tabClass, useActiveInView } from "~/components/store/tabs";
 import { ProductCard } from "~/components/product/product-card";
 import { Picture } from "~/components/ui/picture";
@@ -48,6 +49,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       <Families families={home.families} />
       <Categories categories={home.categories} />
       {home.brands.length > 0 && <BrandMarquee brands={home.brands} />}
+      <HowToOrder whatsapp={useShell().settings.store?.whatsapp} />
     </>
   );
 }

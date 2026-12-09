@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 
-const TEST_DB = process.env.TEST_DATABASE_URL ?? "postgresql://amir:amir_dev_password@localhost:5433/amir_test";
+const TEST_DB = process.env.TEST_DATABASE_URL ?? "postgresql://amir:amir_dev@localhost:5432/amir_parfume_test";
 
 export default defineConfig({
   test: {
