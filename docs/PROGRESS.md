@@ -903,3 +903,26 @@
 ## 2026-12-09 — « Aide » links: Contact before À propos (owner request)
 - `components/store/help-pages.ts`: Contact now follows FAQ, before À propos (practical help first, then the shop, then legal). Applies to the footer and the help pages' navigation.
 - Client lint, typecheck and tests green.
+
+## 2026-12-09 — Owner's picture for the demo product « Bakhoor Dirham » (owner request)
+- The owner's file `client/public/catalog/products/Bakhoor Dirham/bakhoor_irham.avif` (1080 × 1080, no transparency) is now `catalog/products/ard-al-zaafaran-bakhoor-dirham/ard-al-zaafaran-bakhoor-dirham-1.jpg` (D-071 layout). The « Bakhoor Dirham » folder is gone.
+- **Why JPG, not AVIF:** the seed upload (Cloudinary takes AVIF) and the page pictures (`lib/image.ts`, `f_auto`) handle AVIF. But the product page passes the picture's raw Cloudinary URL to `og:image` and to the JSON-LD `image`, with no `f_auto`. An AVIF there gives link previews (WhatsApp, Facebook) a file they may not show. Converted with ImageMagick: quality 92, 4:4:4 chroma, metadata stripped. PSNR 54.9 dB against the original, 72 KB. The same raw-URL `og:image` applied to AVIF files uploaded in the admin (already accepted); fixed in the next entry.
+- `demo-products.json`: the product's `images` now lists the file. `image-credits.json`: entry « Supplied by the shop owner », author Amir Parfume, `file` `bakhoor_irham.avif`, 1080 × 1080 (read from the file). `CREDITS.md` regenerated with the script's own `creditsMarkdown` (it matched the JSON before the change, so the diff is the one new line).
+- **Re-seed:** `SEED_DEMO=true pnpm --filter server db:seed`, with the password from `server/.env`: 22 demo products, 5 demo users, 40 orders already there. The database now has one picture for the product: Cloudinary `amir_parfume/seed/products/ard-al-zaafaran-bakhoor-dirham/ard-al-zaafaran-bakhoor-dirham-1`, 1080 × 1080. Its alt text was the seed's generic « Bakhoor Dirham, flacon »; corrected in a later entry.
+- **Checked** in headless Chrome against the running dev servers. Admin « Produits » (search « bakhoor ») shows the thumbnail. Product page in FR and AR, at 1440 and 360: picture loaded through `f_auto,q_auto`, `og:image` ends in `.jpg`, no overflow.
+- `pnpm check`: green (client 134, server 354, catalog-images included; `pnpm audit --prod` no known vulnerabilities).
+
+## 2026-12-09 — Link previews always get a JPEG (owner request)
+- `og:image` asked Cloudinary for the stored file as is, so an AVIF uploaded in the admin went to WhatsApp and Facebook previews as `.avif`. `lib/image.ts` gains `shareImageUrl()`: a Cloudinary picture becomes `f_jpg,q_auto,c_limit,w_1200/<public id>.jpg`, and a local file (`/og-image.png`, `/catalog/…`) is left alone. `buildMeta` applies it, so every page with its own picture gets it (product, category listing).
+- JSON-LD `image` (product, item lists, brand logos) keeps the stored URL: Google reads AVIF, and those were not part of the request.
+- **Tests:** `image.test.ts` (JPEG and AVIF Cloudinary sources, local files), `seo.test.ts` (`og:image` of an AVIF upload, default picture).
+- **Checked:** the dev server's SSR for « Bakhoor Dirham » (FR and AR) gives `…/upload/f_jpg,q_auto,c_limit,w_1200/v…/ard-al-zaafaran-bakhoor-dirham-1.jpg`. Cloudinary answers it with `image/jpeg`, 1080 × 1080. The home page keeps `/og-image.png`. Not tried: an AVIF actually stored on Cloudinary (none exists), and a real WhatsApp or Facebook preview (needs a public URL).
+- **Performance** (gzip, same method as the D-080 entry, committed version → now): home 167.4 → 167.4, Arabic home 167.7 → 167.8, product 169.2 → 169.3, Arabic product 169.6 → 169.7 (budget 170).
+- `pnpm check`: green (client 138, server 354; `pnpm audit --prod` no known vulnerabilities).
+
+## 2026-12-09 — Alt text of the « Bakhoor Dirham » photo (owner request)
+- The seed wrote « <name>, flacon » / « <name>، القارورة » for every product photo, but this one shows a jar and its box. A demo product can now carry `imageAlt` (`fr` + `ar`) in `demo-products.json`, which replaces « flacon » / « القارورة ». Bakhoor Dirham: « Bakhoor Dirham, pot et sa boîte » / « بخور درهم، الوعاء وعلبته ». Every other product is unchanged.
+- It lives in the seed and not only in the database because the seed rebuilds a demo product's photos on every run: an edit made only in the admin would be lost at the next re-seed.
+- **Test** (`seeds.test.ts`): an `imageAlt` needs photos, non-empty French and Arabic text.
+- **Re-seeded and checked:** database row and the `alt` on the product page in FR and AR; Khamrah still « flacon ».
+- `pnpm check`: green (client 138, server 355; `pnpm audit --prod` no known vulnerabilities).

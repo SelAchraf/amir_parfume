@@ -1,5 +1,6 @@
 import type { Locale } from "./i18n";
 import type { Listing } from "~/types/store";
+import { shareImageUrl } from "./image";
 import { alternatePath, localizePath } from "./paths";
 
 export const SITE_URL =
@@ -14,7 +15,7 @@ type MetaInput = {
   noindex?: boolean;
 };
 
-/** Title, description, canonical, hreflang (fr-DZ / ar-DZ / x-default) and Open Graph for a route's `meta`. */
+/** Title, description, canonical, hreflang (fr-DZ / ar-DZ / x-default) and Open Graph for a route's `meta`. A Cloudinary `og:image` is served as JPEG. */
 export function buildMeta({
   title,
   description,
@@ -40,7 +41,7 @@ export function buildMeta({
     { property: "og:title", content: title },
     { property: "og:description", content: description },
     { property: "og:url", content: abs(pathname) },
-    { property: "og:image", content: abs(image) },
+    { property: "og:image", content: abs(shareImageUrl(image)) },
     { name: "twitter:card", content: "summary_large_image" },
   ];
 }

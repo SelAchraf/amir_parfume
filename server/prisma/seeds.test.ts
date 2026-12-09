@@ -39,6 +39,7 @@ type Product = {
   attributes: Record<string, string[]>;
   variants: Variant[];
   images: string[];
+  imageAlt?: { fr: string; ar: string };
 };
 
 const { wilayas } = read<{ wilayas: Wilaya[] }>("delivery-rates.json");
@@ -133,6 +134,15 @@ describe("demo products seed", () => {
         codes.push(...v.barcodes);
       }
     expect(new Set(codes).size).toBe(codes.length);
+  });
+  it("gives a photo description in both languages, only to products that have photos", () => {
+    const described = products.filter((p) => p.imageAlt);
+    expect(described.map((p) => p.slug)).toContain("ard-al-zaafaran-bakhoor-dirham");
+    for (const p of described) {
+      expect(p.images.length, p.slug).toBeGreaterThan(0);
+      expect(p.imageAlt!.fr.trim(), p.slug).not.toBe("");
+      expect(p.imageAlt!.ar, p.slug).toMatch(/[\u0600-\u06FF]/);
+    }
   });
   it("has unique slugs", () =>
     expect(new Set(products.map((p) => p.slug)).size).toBe(products.length));

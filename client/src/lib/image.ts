@@ -81,3 +81,14 @@ export function imageUrl(src: string, width?: number): string {
   const t = ["f_auto", "q_auto", "c_limit", width ? `w_${width}` : null].filter(Boolean).join(",");
   return `${m[1]}${t}/${m[2]}`;
 }
+
+/**
+ * Link-preview picture (`og:image`): always a JPEG, at most 1200 wide. `f_auto` would let Cloudinary answer with
+ * AVIF or WebP, and an uploaded AVIF is kept as is; WhatsApp and Facebook previews do not show every format.
+ */
+export function shareImageUrl(src: string): string {
+  const m = CLOUDINARY.exec(src);
+  if (!m) return src;
+  // Strip the stored extension too, so the URL itself ends in .jpg for crawlers that judge by it.
+  return `${m[1]}f_jpg,q_auto,c_limit,w_1200/${(m[2] ?? "").replace(/\.[a-z0-9]+$/i, "")}.jpg`;
+}

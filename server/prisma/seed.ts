@@ -96,6 +96,8 @@ export type ProductSeed = {
   isBestSeller: boolean;
   isFeatured: boolean;
   images: string[];
+  /** What the photos show, when not a bottle (« pot et sa boîte »): replaces « flacon » / « القارورة » in their alt text. */
+  imageAlt?: { fr: string; ar: string };
   notes: Record<NoteLayer, string[]>;
   attributes: Record<string, string[]>;
   variants: VariantSeed[];
@@ -289,10 +291,10 @@ async function seedDemoProducts() {
           sort,
           // Bare file names are the placeholders in perfumes/; others are the brand's own photos (D-069).
           altFr: p.images[sort]?.includes("/")
-            ? `${p.nameFr}, flacon`
+            ? `${p.nameFr}, ${p.imageAlt?.fr ?? "flacon"}`
             : `${p.nameFr}, flacon (visuel provisoire)`,
           altAr: p.images[sort]?.includes("/")
-            ? `${p.nameAr ?? p.nameFr}، القارورة`
+            ? `${p.nameAr ?? p.nameFr}، ${p.imageAlt?.ar ?? "القارورة"}`
             : `${p.nameAr ?? p.nameFr}، صورة مؤقتة`,
         })),
       });

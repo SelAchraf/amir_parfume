@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IMAGE_PRESETS, imageUrl, presetImage, type ImagePreset } from "./image";
+import { IMAGE_PRESETS, imageUrl, presetImage, shareImageUrl, type ImagePreset } from "./image";
 
 const base = "https://res.cloudinary.com/demo/image/upload/";
 const cld = `${base}v1/amir_parfume/products/khamrah.jpg`;
@@ -58,5 +58,16 @@ describe("imageUrl", () => {
   it("limits the width on Cloudinary and leaves local files alone", () => {
     expect(imageUrl(cld, 480)).toBe(`${base}f_auto,q_auto,c_limit,w_480/v1/amir_parfume/products/khamrah.jpg`);
     expect(imageUrl(local, 480)).toBe(local);
+  });
+});
+
+describe("shareImageUrl", () => {
+  it("serves a Cloudinary picture as a JPEG at most 1200 wide, whatever its stored format", () => {
+    expect(shareImageUrl(cld)).toBe(`${base}f_jpg,q_auto,c_limit,w_1200/v1/amir_parfume/products/khamrah.jpg`);
+    expect(shareImageUrl(`${base}v1/amir_parfume/products/bakhoor.avif`)).toBe(`${base}f_jpg,q_auto,c_limit,w_1200/v1/amir_parfume/products/bakhoor.jpg`);
+  });
+  it("leaves local files alone", () => {
+    expect(shareImageUrl(local)).toBe(local);
+    expect(shareImageUrl("/og-image.png")).toBe("/og-image.png");
   });
 });

@@ -777,7 +777,8 @@
       "isNew": false,
       "isBestSeller": false,
       "isFeatured": false,
-      "images": [],
+      "images": ["catalog/products/ard-al-zaafaran-bakhoor-dirham/ard-al-zaafaran-bakhoor-dirham-1.jpg"],
+      "imageAlt": { "fr": "pot et sa boîte", "ar": "الوعاء وعلبته" },
       "notes": {
         "TOP": [],
         "HEART": ["rose"],
