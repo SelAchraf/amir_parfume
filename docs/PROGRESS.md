@@ -888,3 +888,9 @@
 - The hero title was about the shop's range (« Les ouds d’Orient et l’inspiration des grandes maisons »). It is now a line about perfume itself, its sillage: « Le parfum arrive avant vous et reste après vous » / « العطر يسبقك ويبقى بعدك » (`home.heroTitle`).
 - **Checked** on the production build at 1440 and 360, FR + AR: three lines in French, one in Arabic, no overflow, no console error.
 - `pnpm check`: green (client 134, server 354).
+
+## 2026-12-09 — Admin product thumbnails no longer cropped (owner request)
+- **Problem:** in the admin « Produits » table and in an order's « Articles » lines, product pictures looked zoomed in. They were drawn with `object-cover` in a square, so a portrait bottle photo lost its top and bottom.
+- **Fix:** both now show the whole picture (`object-contain`) on the light thumbnail ground with a hairline border and a small margin, like brand logos. `mix-blend-multiply` lets a white photo background melt into that ground. The « Produits » table also asks Cloudinary for an 88 px file (`imageUrl`) instead of the full original. `Thumb`'s `contain` mode gains the multiply blend (also seen on the brands list, where logos are transparent anyway).
+- Files: `pages/admin/products.tsx`, `pages/admin/order.tsx` (both item lists, read-only and edit), `components/admin/catalog-table.tsx`.
+- Client lint, typecheck and tests (134) green. **Not done here:** `pnpm check` with server tests (no Docker in this container for Postgres) and a visual check in the browser.

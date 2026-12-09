@@ -294,7 +294,7 @@ function Items({ order: o, editable, draft, setDraft, dirty, onSaved }: {
         <ul className="divide-trait divide-y text-sm">
           {o.items.map((i) => (
             <li key={i.id} className="flex items-start gap-3 py-3">
-              <Thumb src={i.variant?.product.images[0]?.url} name={i.productNameSnapshot} />
+              <Thumb src={i.variant?.product.images[0]?.url} name={i.productNameSnapshot} fit="contain" />
               <div className="min-w-0 flex-1">
                 {i.variant ? <Link to={`/admin/produits/${i.variant.product.id}`} className="font-semibold no-underline hover:underline">{i.productNameSnapshot}</Link> : <span className="font-semibold">{i.productNameSnapshot}</span>}
                 <p className="text-encre-2 flex flex-wrap gap-x-3 text-xs">
@@ -318,7 +318,7 @@ function Items({ order: o, editable, draft, setDraft, dirty, onSaved }: {
             <ul id="order-lines" tabIndex={-1} aria-label={t("order.items.editing")} className="divide-trait divide-y">
               {lines.map((l, idx) => (
                 <li key={l.variantId} className="flex flex-wrap items-center gap-3 py-3 text-sm">
-                  <Thumb src={l.image} name={l.name} />
+                  <Thumb src={l.image} name={l.name} fit="contain" />
                   <div className="min-w-40 flex-1">
                     <span className="font-semibold">{l.name}</span> <Num className="text-encre-2">{l.label}</Num>
                     <p className="text-encre-2 text-xs"><Num>{fmt.money(l.unitPriceDa)}</Num> · <span className="num">{t("order.items.available", { count: l.max })}</span></p>
