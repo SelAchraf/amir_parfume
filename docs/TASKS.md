@@ -314,3 +314,14 @@
 
 ## Forms (owner request, 2026-12-08) ✅
 - [x] Red star after the label of every mandatory field, shop and admin
+
+## Order pages, PDF summary, product photos (owner brief, 2026-12-09; D-080) ✅ (awaiting owner review)
+- [x] « Merci, commande reçue »: large number with « Copier le numéro », three next steps with the real phone, delay, place and total; « Suivre ma commande », « Continuer mes achats », PDF button; fallback unchanged for a typed or shared link
+- [x] Owner request: tracking page without the « Articles » section; « Suivi » timeline beside the status card (end side) from 1024 px, under it on phones; « À payer à la livraison » added to the card
+- [x] Owner request: no check mark beside the title and no « Articles » section on the confirmation page (the PDF and the tracking page carry the details)
+- [x] « Suivre ma commande »: number prefilled from `?commande=`, format checked (AP-YYYY-NNNNNN), searching state, « Commande introuvable » with what to check and the shop's call and WhatsApp links, too-many-searches message, status card (status since, order date, expected delay, carrier, tracking number), timeline, items; cancelled and returned orders get their own card; focus moves to the result
+- [x] OrderSummary: unit price per line, delivery mode and place, subtotal, delivery fee, discount when above 0, « À payer à la livraison »
+- [x] PDF summary made in the browser (D-080): automatic once per order after checkout, button on both pages, FR and AR (RTL), customer block only from the tab that ordered
+- [x] Product photos full screen: arrows on the photo's start and end sides, « 2 / 5 », swipe, mirrored in Arabic; arrows on the page photo on mouse hover
+- [ ] **Owner:** place an order on an iPhone (Safari) and an Android phone: does the PDF save or open, and does the button work after?
+- [ ] **Owner:** open an Arabic PDF and read it (names, communes, amounts)

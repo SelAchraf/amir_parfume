@@ -168,7 +168,7 @@ export async function track(number: string, rawPhone: string) {
       commune: { select: { nameFr: true, nameAr: true } },
       items: {
         select: {
-          productNameSnapshot: true, variantLabelSnapshot: true, qty: true, lineTotalDa: true,
+          productNameSnapshot: true, variantLabelSnapshot: true, unitPriceDa: true, qty: true, lineTotalDa: true,
           variant: { select: { product: { select: { images: { take: 1, orderBy: { sort: "asc" }, select: { url: true } } } } } },
         },
       },

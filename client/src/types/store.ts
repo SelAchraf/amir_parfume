@@ -67,6 +67,6 @@ export type Tracked = {
   number: string; status: OrderStatus; createdAt: string; deliveryMode: "HOME" | "DESK" | "PICKUP"; carrierName: string | null; trackingNumber: string | null;
   subtotalDa: number; deliveryFeeDa: number; discountDa: number; totalDa: number;
   wilaya: { nameFr: string; nameAr: string; delayMinDays: number; delayMaxDays: number } | null; commune: { nameFr: string; nameAr: string } | null;
-  items: { image: string | null; productNameSnapshot: string; variantLabelSnapshot: string; qty: number; lineTotalDa: number }[];
+  items: { image: string | null; productNameSnapshot: string; variantLabelSnapshot: string; unitPriceDa: number; qty: number; lineTotalDa: number }[];
   statusEvents: { toStatus: OrderStatus; createdAt: string }[];
 };

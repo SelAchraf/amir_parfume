@@ -237,10 +237,20 @@
     "title": "Merci, commande reçue",
     "number": "Numéro de commande",
     "next": "Nous vous appelons au {{phone}} pour confirmer. Gardez votre téléphone à portée de main.",
-    "codNote": "Vous paierez {{total}} en espèces à la livraison.",
     "track": "Suivre ma commande",
     "continue": "Continuer mes achats",
-    "lost": "Gardez votre numéro de commande pour la suivre."
+    "lost": "Gardez votre numéro de commande pour la suivre.",
+    "copy": "Copier le numéro",
+    "copied": "Numéro copié",
+    "nextTitle": "La suite",
+    "step1": "Nous vous appelons au {{phone}} pour confirmer la commande. Gardez votre téléphone à portée de main.",
+    "step2": "Nous préparons votre colis et l’expédions vers {{place}}. Comptez {{min}} à {{max}} jours.",
+    "step2Short": "Nous préparons votre colis.",
+    "step3": "Vous payez {{total}} en espèces à la livraison.",
+    "pdf": "Télécharger le récapitulatif (PDF)",
+    "pdfBusy": "Préparation du PDF…",
+    "pdfFailed": "Le PDF n’a pas pu être créé. Réessayez avec le bouton.",
+    "pdfDone": "Récapitulatif téléchargé."
   },
   "track": {
     "title": "Suivre ma commande",
@@ -251,11 +261,42 @@
     "submit": "Voir ma commande",
     "notFound": "Aucune commande ne correspond à ce numéro et ce téléphone.",
     "placed": "Passée le {{date}}",
-    "items": "Articles",
     "status": "Suivi",
     "carrier": "Transporteur",
     "trackingNumber": "N° de suivi",
-    "errNumber": "Indiquez votre numéro de commande."
+    "errNumber": "Indiquez votre numéro de commande.",
+    "errFormat": "Le numéro s’écrit comme AP-2026-000123 : AP, l’année, puis 6 chiffres.",
+    "searching": "Recherche de votre commande…",
+    "submitBusy": "Recherche…",
+    "notFoundTitle": "Commande introuvable",
+    "tipPhone": "Saisissez le téléphone donné lors de la commande.",
+    "tipContact": "Toujours rien ? La boutique vous répond :",
+    "call": "Appeler",
+    "whatsapp": "WhatsApp",
+    "since": "Depuis le {{date}}",
+    "shop": "Voir les parfums",
+    "headline": {
+      "NOUVELLE": "Commande reçue",
+      "CONFIRMEE": "Commande confirmée",
+      "PREPAREE": "Commande préparée",
+      "EXPEDIEE": "Commande expédiée",
+      "LIVREE": "Commande livrée",
+      "RETOURNEE": "Colis retourné",
+      "ANNULEE": "Commande annulée"
+    },
+    "hint": {
+      "NOUVELLE": "Nous vous appelons pour la confirmer.",
+      "CONFIRMEE": "Nous préparons votre colis.",
+      "PREPAREE": "Votre colis part bientôt chez le transporteur.",
+      "EXPEDIEE": "Votre colis est en route. Vous payez {{total}} en espèces à la livraison.",
+      "LIVREE": "Votre colis vous a été remis.",
+      "RETOURNEE": "Le colis est revenu à la boutique. Une question ? Contactez-nous.",
+      "ANNULEE": "Cette commande ne sera pas livrée. Une question ? Contactez-nous."
+    },
+    "date": "Date de commande",
+    "delay": "Livraison estimée",
+    "days": "{{min}} à {{max}} jours",
+    "errTooMany": "Trop de recherches en peu de temps. Réessayez dans un quart d’heure, ou contactez la boutique."
   },
   "status": {
     "NOUVELLE": "Reçue",
@@ -336,5 +377,14 @@
     "needText": "Appelez-nous ou écrivez-nous sur WhatsApp.",
     "today": "Aujourd’hui à la boutique :",
     "contactLink": "Adresse et horaires"
+  },
+  "order": {
+    "modes": {
+      "HOME": "À domicile",
+      "DESK": "Stop-desk, au bureau du transporteur",
+      "PICKUP": "Retrait à la boutique"
+    },
+    "place": "{{commune}}, {{wilaya}}",
+    "due": "À payer à la livraison"
   }
 }

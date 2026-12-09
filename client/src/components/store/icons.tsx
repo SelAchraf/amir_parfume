@@ -22,6 +22,8 @@ const P: Record<string, string> = {
   trash: "M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 10.5v5.5M13.8 10.5v5.5",
   filter: "M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4",
   check: "M5 12.5 10 17 19 7",
+  copy: "M9 9h10.5v10.5H9zM15 9V4.5H4.5V15H9",
+  download: "M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14",
   pause: "M9 6v12M15 6v12",
   play: "M8 5.5v13l10.5-6.5z",
   chevron: "M6 9.5l6 6 6-6",

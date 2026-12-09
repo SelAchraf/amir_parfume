@@ -104,7 +104,7 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
         elapsedMs: Date.now() - openedAt.current, locale,
       });
       try {
-        sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify({ number: order.number, phone }));
+        sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify({ number: order.number, phone, name: name.trim(), address: mode === "HOME" ? address.trim() : "" }));
       } catch {
         // sessionStorage unavailable: the confirmation page falls back to the number only
       }

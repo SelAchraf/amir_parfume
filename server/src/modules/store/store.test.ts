@@ -191,7 +191,7 @@ describe("tracking", () => {
   it("gives each line the product's first photo, or null, and no catalogue internals", async () => {
     const { body } = await order().expect(201);
     const track = () => request(app).post("/api/v1/store/orders/track").send({ number: body.number, phone: "0661234567" }).expect(200);
-    const line = { productNameSnapshot: "Lattafa Khamrah", variantLabelSnapshot: "EDP 100 ml", qty: 1, lineTotalDa: 6900 };
+    const line = { productNameSnapshot: "Lattafa Khamrah", variantLabelSnapshot: "EDP 100 ml", unitPriceDa: 6900, qty: 1, lineTotalDa: 6900 };
     await prisma.productImage.deleteMany({ where: { productId: fx.khamrah.id } });
     expect((await track()).body.items).toEqual([{ ...line, image: null }]);
     await prisma.productImage.createMany({
@@ -207,6 +207,9 @@ describe("tracking", () => {
     expect(ok.headers["cache-control"]).toBe("no-store");
     expect(ok.body).toMatchObject({ number: body.number, status: "NOUVELLE", totalDa: 7300 });
     expect(JSON.stringify(ok.body)).not.toContain("661");
+    // Name and address stay off the public view: the PDF takes them from the tab that placed the order.
+    expect(ok.body).not.toHaveProperty("customerName");
+    expect(ok.body).not.toHaveProperty("address");
     await track(body.number, "0770000000").expect(404);
     await track("AP-2026-999999", "0661234567").expect(404);
     // The phone never travels in a URL (access logs): the old GET form is gone.

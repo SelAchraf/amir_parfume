@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Subsets the OFL fonts in docs/design/fonts to WOFF2 in public/fonts (Latin + Arabic only).
-# Needs fonttools + brotli:  pip install fonttools brotli
+# Needs fonttools + brotli (pyftsubset and fonttools on the PATH):  pip install fonttools brotli
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SRC=../docs/design/fonts
@@ -21,3 +21,21 @@ sub Tajawal-Regular.ttf "$ARABIC,U+0020-0040" tajawal-regular.woff2
 sub Tajawal-Medium.ttf "$ARABIC,U+0020-0040" tajawal-medium.woff2
 sub Tajawal-Bold.ttf "$ARABIC,U+0020-0040" tajawal-bold.woff2
 ls -la "$OUT"
+
+# Order summary PDF (D-080): TrueType, because the PDF library cannot read WOFF2. Loaded only when a PDF is made.
+# The variable Latin faces are fixed at one weight first: the library would take their default (Manrope 200).
+PDF="$OUT/pdf"
+TMP=$(mktemp -d)
+mkdir -p "$PDF"
+fonttools varLib.instancer -q "$SRC/Manrope.ttf" wght=400 -o "$TMP/manrope-400.ttf"
+fonttools varLib.instancer -q "$SRC/Manrope.ttf" wght=700 -o "$TMP/manrope-700.ttf"
+fonttools varLib.instancer -q "$SRC/BodoniModa.ttf" wght=500 opsz=28 -o "$TMP/bodoni-500.ttf"
+pdf() { pyftsubset "$1" --unicodes="$2" --layout-features="$4" --output-file="$PDF/$3"; }
+pdf "$TMP/manrope-400.ttf" "$LATIN" manrope-regular.ttf "kern,liga"
+pdf "$TMP/manrope-700.ttf" "$LATIN" manrope-bold.ttf "kern,liga"
+pdf "$TMP/bodoni-500.ttf" "$LATIN" bodoni-moda.ttf "kern,liga"
+# Arabic headings use Tajawal Bold: Amiri Bold would weigh 108 KB gzip for one title.
+pdf "$SRC/Tajawal-Regular.ttf" "$ARABIC,U+0020-0040" tajawal-regular.ttf "$SHAPING"
+pdf "$SRC/Tajawal-Bold.ttf" "$ARABIC,U+0020-0040" tajawal-bold.ttf "$SHAPING"
+rm -r "$TMP"
+ls -la "$PDF"
