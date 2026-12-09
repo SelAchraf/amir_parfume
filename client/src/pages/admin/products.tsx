@@ -9,6 +9,7 @@ import { ROW, RowActions, TD_NUM, TH_NUM } from "~/components/admin/catalog-tabl
 import { GENDER_KEYS, PRODUCT_STATUS_KEYS, adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import type { ProductRow } from "~/types/admin";
 import { useCan } from "./layout";
+import { imageUrl } from "~/lib/image";
 
 export const meta: Route.MetaFunction = () => adminTitle("products.title");
 
@@ -185,8 +186,8 @@ export default function Products({ loaderData }: Route.ComponentProps) {
                     {writable && <td className="px-0.5"><RowCheck checked={selected.has(p.id)} onChange={() => toggle(p.id)} label={t("products.select", { name: pick(p.nameFr, p.nameAr) })} /></td>}
                     <td className="px-3 py-2">
                       <span className="flex items-center gap-3">
-                        <span className="bg-poudre size-11 shrink-0 overflow-hidden rounded-xs">
-                          {p.images[0] && <img src={p.images[0].url} alt="" width={44} height={44} loading="lazy" className="size-full object-cover" />}
+                        <span className={cx("size-11 shrink-0 overflow-hidden rounded-xs", p.images[0] ? "border-trait bg-nacre border p-1" : "bg-poudre")}>
+                          {p.images[0] && <img src={imageUrl(p.images[0].url, 88)} alt="" width={44} height={44} loading="lazy" decoding="async" className="size-full object-contain mix-blend-multiply" />}
                         </span>
                         <span>
                           <span className="text-encre-2 block text-micro font-semibold">{p.brand.name}</span>
