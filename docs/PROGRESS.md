@@ -894,3 +894,8 @@
 - **Fix:** both now show the whole picture (`object-contain`) on the light thumbnail ground with a hairline border and a small margin, like brand logos. `mix-blend-multiply` lets a white photo background melt into that ground. The « Produits » table also asks Cloudinary for an 88 px file (`imageUrl`) instead of the full original. `Thumb`'s `contain` mode gains the multiply blend (also seen on the brands list, where logos are transparent anyway).
 - Files: `pages/admin/products.tsx`, `pages/admin/order.tsx` (both item lists, read-only and edit), `components/admin/catalog-table.tsx`.
 - Client lint, typecheck and tests (134) green. **Not done here:** `pnpm check` with server tests (no Docker in this container for Postgres) and a visual check in the browser.
+
+## 2026-12-09 — Admin « Pages » tabs showed the first page's form (owner report)
+- **Problem:** after opening one page (e.g. CGV), switching to another tab changed the heading and the URL but the form (title, content, SEO, Adresse) still showed the first page. All six tabs render the same route component, which read its draft into `useState` only on mount. Saving on another tab would have sent the first page's text to it (the system-slug guard would have refused the save, so no data was overwritten).
+- **Fix:** `pages/admin/page-edit.tsx` renders the editor with `key={page.id}`, so each page gets fresh state, like `product-edit.tsx` already does. Database content was never wrong.
+- Client lint, typecheck and tests green. **Not done here:** `pnpm check` with server tests (no Postgres in this container) and a browser check.

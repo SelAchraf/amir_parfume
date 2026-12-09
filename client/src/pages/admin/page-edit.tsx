@@ -17,8 +17,12 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
 type Draft = Pick<CmsPage, "slug" | "titleFr" | "titleAr" | "bodyFr" | "bodyAr" | "seoTitleFr" | "seoTitleAr" | "seoDescFr" | "seoDescAr" | "isPublished">;
 const blank: Draft = { slug: "", titleFr: "", titleAr: "", bodyFr: "", bodyAr: "", seoTitleFr: null, seoTitleAr: null, seoDescFr: null, seoDescAr: null, isPublished: false };
 
+// The tabs reuse this route component, so key the editor by page: its draft state is read once on mount.
 export default function PageEdit({ loaderData }: Route.ComponentProps) {
-  const { page } = loaderData;
+  return <PageEditor key={loaderData.page?.id ?? "new"} page={loaderData.page} />;
+}
+
+function PageEditor({ page }: { page: Route.ComponentProps["loaderData"]["page"] }) {
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   const toast = useToast();
