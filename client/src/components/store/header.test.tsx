@@ -4,20 +4,22 @@ import { I18nextProvider } from "react-i18next";
 import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
 import { createI18n } from "~/lib/i18n";
 import ar from "~/lib/i18n/locales/ar.json";
+import fr from "~/lib/i18n/locales/fr.json";
 import { TYPING_DELAY } from "~/lib/use-debounced-callback";
 import { CartProvider } from "~/features/cart/cart";
 import { WishlistProvider } from "~/features/wishlist/wishlist";
 import type { Category } from "~/types/store";
 import { Header } from "./header";
 
-const i18n = createI18n("ar", ar);
+const i18n = { ar: createI18n("ar", ar), fr: createI18n("fr", fr) };
 const category = (slug: string, nameAr: string, count: number): Category => ({ slug, nameFr: slug, nameAr, count, descriptionFr: null, descriptionAr: null, imageUrl: null, seoTitleFr: null, seoTitleAr: null, seoDescFr: null, seoDescAr: null });
 const categories = [category("bakhoor", "بخور", 2), category("niche", "نيش", 1), category("vide", "فارغ", 0)];
 async function renderHeader(url: string) {
+  const lang = url.startsWith("/ar") ? "ar" : "fr";
   const router = createMemoryRouter(
     [{
-      Component: () => <I18nextProvider i18n={i18n}><WishlistProvider><CartProvider><Header categories={categories} /><Outlet /></CartProvider></WishlistProvider></I18nextProvider>,
-      children: [{ path: "/ar", Component: () => null }, { path: "/ar/rayon/:slug", Component: () => null }, { path: "/ar/recherche", loader: () => null, Component: () => null }],
+      Component: () => <I18nextProvider i18n={i18n[lang]}><WishlistProvider><CartProvider><Header categories={categories} /><Outlet /></CartProvider></WishlistProvider></I18nextProvider>,
+      children: [...["/", "/suivi", "/ar", "/ar/suivi", "/ar/rayon/:slug"].map((path) => ({ path, Component: () => null })), { path: "/ar/recherche", loader: () => null, Component: () => null }],
       HydrateFallback: () => null,
     }],
     { initialEntries: [url] },
@@ -79,10 +81,10 @@ describe("header navigation", () => {
   const expanded = () => trigger().getAttribute("aria-expanded");
   const frame = () => wait(20);
 
-  it("keeps three entries: perfumes, categories, brands; empty categories are left out", async () => {
+  it("keeps four entries: perfumes, categories, brands, order tracking; empty categories are left out", async () => {
     await renderHeader("/ar");
     const nav = screen.getByRole("navigation", { name: ar.nav.main });
-    expect([...nav.querySelectorAll(":scope > ul > li > :first-child")].map((x) => x.textContent)).toEqual([ar.nav.perfumes, ar.nav.categories, ar.nav.brands]);
+    expect([...nav.querySelectorAll(":scope > ul > li > :first-child")].map((x) => x.textContent)).toEqual([ar.nav.perfumes, ar.nav.categories, ar.nav.brands, ar.nav.track]);
     expect(screen.queryByRole("link", { name: "بخور" })).toBeNull();
     fireEvent.click(trigger());
     expect(screen.getByRole("link", { name: "بخور" }).getAttribute("href")).toBe("/ar/rayon/bakhoor");
@@ -133,5 +135,34 @@ describe("header navigation", () => {
     await renderHeader("/ar/rayon/niche");
     const link = screen.getByRole("link", { name: "Français" });
     expect([link.getAttribute("href"), link.getAttribute("lang"), link.getAttribute("hreflang")]).toEqual(["/rayon/niche", "fr", "fr-DZ"]);
+  });
+});
+
+describe("header: order tracking", () => {
+  it.each([
+    ["fr", "/suivi", fr.nav],
+    ["ar", "/ar/suivi", ar.nav],
+  ])("desktop: « Suivre ma commande » after « Marques », styled and marked like it (%s)", async (_, href, { main, track, brands }) => {
+    await renderHeader(href);
+    const link = within(screen.getByRole("navigation", { name: main })).getByRole("link", { name: track });
+    expect(link.getAttribute("href")).toBe(href);
+    expect(link.getAttribute("aria-current")).toBe("page");
+    expect(link.closest("li")?.previousElementSibling?.textContent).toBe(brands);
+    const brandsLink = within(link.closest("ul") as HTMLElement).getByRole("link", { name: brands });
+    expect(brandsLink.getAttribute("aria-current")).toBeNull();
+    // Same classes as « Marques » but for the active tone.
+    expect(link.className.replace("text-prune", "text-brume")).toBe(brandsLink.className);
+  });
+
+  it.each([
+    ["fr", "/", fr],
+    ["ar", "/ar", ar],
+  ])("phone menu (%s): keeps its own « Suivre ma commande » link, and no contact block", async (_, url, dict) => {
+    await renderHeader(url);
+    fireEvent.click(screen.getByRole("button", { name: dict.nav.menu }));
+    const menu = document.getElementById("site-menu") as HTMLElement;
+    expect(within(menu).getAllByRole("link", { name: dict.nav.track }).map((a) => a.getAttribute("href"))).toEqual([`${url === "/" ? "" : url}/suivi`]);
+    expect(within(menu).queryByRole("heading")).toBeNull();
+    expect(menu.querySelector('a[href^="tel:"]')).toBeNull();
   });
 });

@@ -29,6 +29,7 @@ const P: Record<string, string> = {
   chevron: "M6 9.5l6 6 6-6",
   // A script glyph beside a Latin A, as in the admin sidebar.
   translate: "M3.5 5.5h9M8 3.5v2M10.5 5.5c-.8 3.2-3 5.8-6 7.5M5.5 8.5c1.2 2 3 3.6 5.5 4.6M12.5 20.5l4-9.5 4 9.5M14 17h5",
+  mail: "M3.5 6h17v12h-17zM3.5 6.5l8.5 6.5 8.5-6.5",
   phone: "M6.5 3.5h3l1.5 4-2 1.3a11 11 0 0 0 6.2 6.2l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2z",
 };
 export type IconName = keyof typeof P;

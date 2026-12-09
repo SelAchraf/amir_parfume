@@ -325,3 +325,14 @@
 - [x] Product photos full screen: arrows on the photo's start and end sides, « 2 / 5 », swipe, mirrored in Arabic; arrows on the page photo on mouse hover
 - [ ] **Owner:** place an order on an iPhone (Safari) and an Android phone: does the PDF save or open, and does the button work after?
 - [ ] **Owner:** open an Arabic PDF and read it (names, communes, amounts)
+
+## Navbar and footer tweaks (owner request, 2026-12-09) ✅ (awaiting owner review)
+- [x] Desktop navbar: « Suivre ma commande » after « Marques »
+- [x] Phone menu « Nous joindre »: removed at the owner's request (built first; open/closed line dropped for the JS budget)
+- [x] Footer: « Favoris » out of « Boutique »; shop email after WhatsApp when set
+- [x] i18n: `footer.follow` deleted, `footer.about2` → `footer.aboutPage`
+- [x] Footer: « CGV » spelled out (« Conditions générales de vente »); the « Aide » side navigation keeps « CGV »
+- [ ] **Owner:** review the desktop nav at 1024 and 1440, and the footer on a phone, FR and « العربية »
+- [ ] **Owner:** the shop email in the settings is `amirparfume@exemple.com` (placeholder?): set the real one or clear it
+- [x] Home hero title: a line about perfume in general (« Le parfum arrive avant vous et reste après vous »)
+- [ ] **Owner:** read the new hero title in both languages

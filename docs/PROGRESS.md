@@ -870,3 +870,21 @@
 - `components/store/order-summary.tsx` → `order-status.tsx` (timeline only); unused strings removed (« Articles », delivery block, fee, discount).
 - **Checked** on the production build, shipped order AP-2026-990010 at 1440 FR + AR and 360 FR: positions as above, no overflow, no console error. JS (gzip): home 167.2, product 169.1, Arabic product 169.5, tracking 166.1 KB.
 - Lint, typecheck, client tests (130) green.
+
+## 2026-12-09 — Storefront navbar and footer tweaks (owner request)
+- **Desktop navbar:** « Suivre ma commande » (`/suivi`) after « Marques », through `NavMenus`' `links`: same classes as « Marques », ink tone and `aria-current="page"` on `/suivi`. The phone menu keeps its own entry, unchanged.
+- **Phone menu « Nous joindre »:** built (call and WhatsApp links, open/closed now from `settings.hours` in Africa/Algiers, with a tested helper), then cut back at the owner's request. First the open/closed line was dropped: it put the Arabic product page over budget (170.4 KB). Then the whole block was removed. Nothing of it is left: no `lib/hours.ts`, no `nav.contact` or `hours.*` strings, `Header` takes no `settings`, `ShopContact` is unchanged.
+- **Footer:** « Favoris » removed from « Boutique » (the others keep their order). The shop email after the WhatsApp link (`mailto:`, LTR run, wraps at 360), only when set; no `tel:` link. The store icon set had no `mail` icon: one was added in its stroke style.
+- **i18n:** `footer.follow` deleted, `footer.about2` → `footer.aboutPage` (FR, AR, `help-pages.ts`); grep finds no other use.
+- **Footer « CGV »** (owner request): the footer link now reads « Conditions générales de vente » / « الشروط العامة للبيع » (`footer.termsFull`, through an optional `footer` label in `HELP_PAGES`). The « Aide » side navigation keeps « CGV » / « شروط البيع »: its 13 rem desktop column cannot hold the long form on one line. Checked at 1440 and 360 (wraps on two lines), FR + AR. JS after this: home 167.4, Arabic home 167.7, product 169.2, Arabic product 169.6 KB.
+- **Tests** (`header.test.tsx`, FR + AR): four desktop entries in order, the track link's href, active state and classes, and the phone menu with a single « Suivre ma commande » and no contact block.
+- **Checked** in headless Chrome on the production build (dev API behind a local proxy that can blank the email), FR + AR. At 1440: nav order, active state on `/suivi`. At 1024: the four entries fit, no overflow. At 360: menu open, footer with the email, with a 63-character email (wraps) and without an email. Results: RTL mirrored (icon on the start side, address LTR), no overflow, no target under 44 px in the menu or footer, no console error.
+- **Not exercised:** a real phone, a screen reader, `mailto:` opening a mail app.
+- **Impeccable:** source scan of header, footer, nav-menus and icons: 0 findings. No live scan.
+- **Performance** (gzip, same method as the D-080 entry, committed version → now): home 167.2 → 167.3, Arabic home 167.6 → 167.7, product 169.1 → 169.2, Arabic product 169.5 → 169.5 (budget 170). The full contact block cost about 0.9 KB. Loading it on demand would have cost more: about 1.5 KB of Vite preload helper on every page.
+- `pnpm check`: green (client 134, server 354; `pnpm audit --prod` no known vulnerabilities).
+
+## 2026-12-09 — Home hero title (owner request)
+- The hero title was about the shop's range (« Les ouds d’Orient et l’inspiration des grandes maisons »). It is now a line about perfume itself, its sillage: « Le parfum arrive avant vous et reste après vous » / « العطر يسبقك ويبقى بعدك » (`home.heroTitle`).
+- **Checked** on the production build at 1440 and 360, FR + AR: three lines in French, one in Arabic, no overflow, no console error.
+- `pnpm check`: green (client 134, server 354).

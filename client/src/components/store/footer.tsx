@@ -36,6 +36,12 @@ export function Footer({ settings }: { settings: Settings }) {
                 <Icon name="whatsapp" className="size-5 shrink-0" />
                 <span><span className="num" dir="ltr">{formatAlgerianMobile(s.whatsapp)}</span><span className="sr-only"> (WhatsApp)</span></span>
               </a>
+              {s.email && (
+                <a href={`mailto:${s.email}`} className={`${contact} max-w-full`}>
+                  <Icon name="mail" className="size-5 shrink-0" />
+                  <bdi dir="ltr" className="min-w-0 wrap-anywhere">{s.email}</bdi>
+                </a>
+              )}
             </address>
           )}
         </div>
@@ -46,14 +52,13 @@ export function Footer({ settings }: { settings: Settings }) {
             <li><Link to={path("/parfums/femme")} className={link}>{t("nav.femme")}</Link></li>
             <li><Link to={path("/parfums/mixte")} className={link}>{t("nav.mixte")}</Link></li>
             <li><Link to={path("/marques")} className={link}>{t("nav.brands")}</Link></li>
-            <li><Link to={path("/favoris")} className={link}>{t("nav.wishlist")}</Link></li>
           </ul>
         </div>
         <div>
           <h2 className={col}>{t("footer.help")}</h2>
           <ul className="grid">
             <li><Link to={path("/suivi")} className={link}>{t("nav.track")}</Link></li>
-            {HELP_PAGES.map((p) => <li key={p.slug}><Link to={path(`/page/${p.slug}`)} className={link}>{t(p.label)}</Link></li>)}
+            {HELP_PAGES.map((p) => <li key={p.slug}><Link to={path(`/page/${p.slug}`)} className={link}>{t("footer" in p ? p.footer : p.label)}</Link></li>)}
           </ul>
         </div>
         <div className="max-lg:col-span-2">

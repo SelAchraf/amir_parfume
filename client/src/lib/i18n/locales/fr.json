@@ -45,7 +45,7 @@
     "label": "Livraison et boutique"
   },
   "home": {
-    "heroTitle": "Les ouds d’Orient et l’inspiration des grandes maisons",
+    "heroTitle": "Le parfum arrive avant vous et reste après vous",
     "shopTitle": "Nos parfums",
     "tabNew": "Nouveautés",
     "tabBest": "Meilleures ventes",
@@ -316,12 +316,12 @@
     "about": "Ouds orientaux authentiques et alternatives aux parfums internationaux. Mohammadia, Alger.",
     "shop": "Boutique",
     "help": "Aide",
-    "follow": "Suivre",
     "contact": "Contact",
     "faq": "FAQ",
     "delivery": "Livraison & retours",
-    "about2": "À propos",
+    "aboutPage": "À propos",
     "terms": "CGV",
+    "termsFull": "Conditions générales de vente",
     "privacy": "Confidentialité",
     "rights": "© {{year}} Amir Parfume. Tous droits réservés.",
     "developedBy": "Développé par"
