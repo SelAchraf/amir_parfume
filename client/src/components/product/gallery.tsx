@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { presetImage } from "~/lib/image";
 import { useLocale } from "~/lib/use-locale";
 import { Icon } from "~/components/store/icons";
 import { Picture } from "~/components/ui/picture";
@@ -7,9 +6,6 @@ import type { Img, Product } from "~/types/store";
 
 /** Phones: a third of the screen, so size and price fit under the photo; a tap opens it full screen. */
 const STAGE = "max-md:h-[max(13rem,32svh)] md:aspect-4/5";
-
-/** Hover zoom shows the photo at 180 %: only worth it when the original is that large. */
-const canZoom = (img: Img) => Math.max(img.width, img.height * 0.8) >= 900;
 
 /**
  * Product photos: one scroll-snap track (swipe on phones, mirrored by the browser in RTL), thumbnails that drive it,
@@ -154,30 +150,11 @@ function StepButton({ dir, label, onClick, hover = false }: { dir: -1 | 1; label
 
 function Slide({ img, alt, first, active, onOpen }: { img: Img; alt: string; first: boolean; active: boolean; onOpen: () => void }) {
   const { t } = useLocale();
-  const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
-  const large = canZoom(img) ? presetImage(img.url, "product-stage", img) : null;
-  const zoomUrl = large?.srcSet?.split(", ").at(-1)?.split(" ")[0] ?? large?.src;
-  // The photo stays until the large file is there: no empty stage on a slow line.
-  const [zoomReady, setZoomReady] = useState(false);
-  const warmUp = () => {
-    if (!zoomUrl || zoomReady) return;
-    const file = new Image();
-    file.onload = () => setZoomReady(true);
-    file.src = zoomUrl;
-  };
-  const zoomed = zoom && zoomReady;
   return (
     <button
       type="button"
       tabIndex={active ? undefined : -1}
       onClick={onOpen}
-      onPointerEnter={(e) => e.pointerType === "mouse" && warmUp()}
-      onPointerMove={(e) => {
-        if (e.pointerType !== "mouse" || !zoomUrl) return;
-        const r = e.currentTarget.getBoundingClientRect();
-        setZoom({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
-      }}
-      onPointerLeave={() => setZoom(null)}
       aria-label={`${t("product.zoom")} : ${alt}`}
       className={`stage relative block w-full cursor-zoom-in overflow-hidden -outline-offset-2 ${STAGE}`}
     >
@@ -190,11 +167,7 @@ function Slide({ img, alt, first, active, onOpen }: { img: Img; alt: string; fir
         priority={first}
         flySource={active}
         fill
-        imgClassName={zoomed ? "lg:opacity-0" : ""}
       />
-      {zoomed && (
-        <span aria-hidden className="absolute inset-0 hidden bg-no-repeat mix-blend-multiply lg:block" style={{ backgroundImage: `url("${zoomUrl}")`, backgroundSize: "180%", backgroundPosition: `${zoom.x}% ${zoom.y}%` }} />
-      )}
     </button>
   );
 }

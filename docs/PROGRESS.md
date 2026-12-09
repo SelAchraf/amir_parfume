@@ -926,3 +926,12 @@
 - **Test** (`seeds.test.ts`): an `imageAlt` needs photos, non-empty French and Arabic text.
 - **Re-seeded and checked:** database row and the `alt` on the product page in FR and AR; Khamrah still « flacon ».
 - `pnpm check`: green (client 138, server 355; `pnpm audit --prod` no known vulnerabilities).
+
+## 2026-12-09 — Hover magnifier removed from the product photos (owner request)
+- `components/product/gallery.tsx`: the hover « loupe » is gone for good. That covers the `canZoom` size rule, the `Slide` zoom state, the preloading of the large file, the pointer handlers, the hidden photo and the 180 % background layer. `presetImage` is no longer imported. The earlier gallery entry's line « Hover zoom only on photos large enough for it » no longer applies.
+- **Unchanged:** a click or tap on the photo still opens the full-screen viewer (`product-stage`), with `cursor-zoom-in` and the « Agrandir l'image » / « تكبير الصورة » label (`product.zoom`, both keys kept). Swipe, hover arrows, thumbnails, keyboard, `priority` on the first photo and `flySource` are also unchanged. Nothing else in `client/src` (tests included) used `canZoom` or the hover zoom.
+- **Checked** in headless Chrome on the dev servers at 1440 and 360, FR and AR. The products were YSL Libre (800 × 1174), Bakhoor Dirham (1080 × 1080) and Creed Aventus (374 × 659). After mouse moves over the photo there is no zoom layer and the photo stays at opacity 1. A click opens the dialog with its picture loaded. `dir` was correct, there was no overflow and no console error.
+- **Impeccable audit:** removal only, with no new UI, strings or tokens. The photo reads the same at rest. Hovering no longer swaps it for a cropped, magnified copy, so the zoom-in cursor now promises only the click. No findings.
+- **Performance** (gzip, same method as above, committed version → now): product 169.3 → 169.0, Arabic product 169.7 → 169.3, home unchanged at 167.5 / 167.8 (budget 170).
+- `docs/TASKS.md`: « gallery + zoom » → « gallery + full-screen viewer ».
+- `pnpm check`: green (client 138, server 355; `pnpm audit --prod` no known vulnerabilities).
