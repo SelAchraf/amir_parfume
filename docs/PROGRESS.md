@@ -899,3 +899,7 @@
 - **Problem:** after opening one page (e.g. CGV), switching to another tab changed the heading and the URL but the form (title, content, SEO, Adresse) still showed the first page. All six tabs render the same route component, which read its draft into `useState` only on mount. Saving on another tab would have sent the first page's text to it (the system-slug guard would have refused the save, so no data was overwritten).
 - **Fix:** `pages/admin/page-edit.tsx` renders the editor with `key={page.id}`, so each page gets fresh state, like `product-edit.tsx` already does. Database content was never wrong.
 - Client lint, typecheck and tests green. **Not done here:** `pnpm check` with server tests (no Postgres in this container) and a browser check.
+
+## 2026-12-09 — « Aide » links: Contact before À propos (owner request)
+- `components/store/help-pages.ts`: Contact now follows FAQ, before À propos (practical help first, then the shop, then legal). Applies to the footer and the help pages' navigation.
+- Client lint, typecheck and tests green.

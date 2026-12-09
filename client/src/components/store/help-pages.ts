@@ -5,8 +5,8 @@
 export const HELP_PAGES = [
   { slug: "livraison-retours", label: "footer.delivery" },
   { slug: "faq", label: "footer.faq" },
-  { slug: "a-propos", label: "footer.aboutPage" },
   { slug: "contact", label: "footer.contact" },
+  { slug: "a-propos", label: "footer.aboutPage" },
   { slug: "cgv", label: "footer.terms", footer: "footer.termsFull" },
   { slug: "confidentialite", label: "footer.privacy" },
 ] as const;
