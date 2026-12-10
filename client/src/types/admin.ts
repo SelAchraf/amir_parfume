@@ -140,9 +140,9 @@ export type StockRow = {
   /** D-082, on a décant: the bottle it is poured from and that bottle's pool. */
   decantOf: { id: string; label: string; openMl: number; reservedMl: number } | null;
   /** D-082, on a bottle with décants: its opened ml and how many of each décant they make. */
-  pool: { openMl: number; reservedMl: number; decants: { id: string; label: string; size: number; isActive: boolean; available: number }[] } | null;
+  pool: { openMl: number; reservedMl: number; low: boolean; decants: { id: string; label: string; size: number; isActive: boolean; available: number }[] } | null;
 };
-export type StockList = Paged<StockRow> & { counts: { all: number; low: number; out: number; decants: number; units: number; reserved: number } };
+export type StockList = Paged<StockRow> & { counts: { all: number; low: number; out: number; decants: number; lowPools: number; units: number; reserved: number } };
 export type StockMovement = {
   /** D-082: ml moved in a bottle's décant pool; `delta` then counts décants (0 for the pool itself). */
   id: string; delta: number; quantityMl: number | null; reason: StockReason; note: string | null; createdAt: string; user: { name: string } | null;
@@ -177,7 +177,7 @@ export type CmsPageRow = { id: string; slug: string; titleFr: string; titleAr: s
 export type CmsPage = CmsPageRow & Seo & { bodyFr: string; bodyAr: string };
 
 // ───────────── Phase 6: POS ─────────────
-export type PosItem = { variantId: string; sku: string; label: string; name: string; priceDa: number; available: number; decant: boolean; image: string | null; online: boolean; barcode: string | null };
+export type PosItem = { variantId: string; sku: string; label: string; name: string; priceDa: number; available: number; decant: boolean; freeMl: number | null; image: string | null; online: boolean; barcode: string | null };
 export type SaleDiscount = { type: "AMOUNT" | "PERCENT"; value: number };
 export type SaleResult = { id: string; number: string; subtotalDa: number; discountDa: number; totalDa: number };
 export type SalesDay = {

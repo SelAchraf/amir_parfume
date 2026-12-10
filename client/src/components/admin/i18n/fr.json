@@ -446,7 +446,19 @@
     "soleSize": "Une seule contenance pour l’instant. Ajoutez un autre format ou un décant pour proposer un choix sur la fiche.",
     "barcodeCount": "{{count}} codes-barres",
     "barcodeCount_one": "{{count}} code-barres",
-    "barcodeCount_zero": "aucun code-barres"
+    "barcodeCount_zero": "aucun code-barres",
+    "bottles": {
+      "title": "Flacons ouverts pour les décants",
+      "hint": "Les décants de ce produit se remplissent depuis ces flacons. Ces actions comptent tout de suite, sans enregistrer le produit.",
+      "sealed": "Flacons scellés : <0>{{count}}</0>",
+      "open": "Flacon ouvert : <0>{{ml}}</0>",
+      "reserved": "dont <0>{{ml}}</0> réservés",
+      "adjust": "Ajuster les ml",
+      "hintRead": "Les décants de ce produit se remplissent depuis ces flacons."
+    },
+    "convert": "À l’enregistrement, son stock (<0>{{units}}</0>) passe dans le flacon ouvert : <0>{{ml}}</0> de plus.",
+    "convertHeld": "<0>{{count}}</0> unités sont réservées par des commandes en cours : elle ne devient un décant qu’une fois ces commandes expédiées ou annulées.",
+    "convertHeld_one": "<0>{{count}}</0> unité est réservée par une commande en cours : elle ne devient un décant qu’une fois cette commande expédiée ou annulée."
   },
   "images": {
     "added": "{{count}} images ajoutées.",
@@ -1436,7 +1448,10 @@
       "openTitle": "Ouvrir un flacon : {{name}} ?",
       "openBody": "Le stock de flacons passe de {{stock}} à {{after}}, et {{ml}} ml s’ajoutent au flacon ouvert pour les décants. À faire au moment où vous débouchez le flacon.",
       "opened": "Flacon ouvert : {{ml}} ml de plus pour les décants.",
-      "noFree": "Aucun flacon libre à ouvrir"
+      "noFree": "Aucun flacon libre à ouvrir",
+      "low": "<0>{{ml}}</0> restants : moins qu’un décant de <0>{{size}}</0>",
+      "lowSummary": "{{count}} flacons ouverts ne remplissent plus leur plus petit décant : ouvrez un flacon ou ajustez les ml.",
+      "lowSummary_one": "{{count}} flacon ouvert ne remplit plus son plus petit décant : ouvrez un flacon ou ajustez les ml."
     },
     "pool": {
       "title": "Flacon ouvert : {{name}}",
@@ -1521,6 +1536,7 @@
   "decant": {
     "tag": "(décant)",
     "of": "Décant de <0>{{bottle}}</0>",
-    "pool": "<0>{{open}}</0> ouverts · <0>{{reserved}}</0> réservés"
+    "pool": "<0>{{open}}</0> ouverts · <0>{{reserved}}</0> réservés",
+    "free": "<0>{{ml}}</0> dispo"
   }
 }

@@ -30,7 +30,10 @@ type Row = Prisma.VariantGetPayload<{ select: typeof itemSelect }>;
 const toItem = (v: Row) => ({
   variantId: v.id, sku: v.sku, label: variantLabel(v), name: `${v.product.brand.name} ${v.product.nameFr}`, priceDa: v.priceDa,
   // A décant sells from its opened bottle's ml (D-082); the till shows it as such.
-  available: availableOf(v), decant: Boolean(v.decantSourceId), image: v.product.images[0]?.url ?? null, online: v.product.status === "ACTIVE",
+  available: availableOf(v), decant: Boolean(v.decantSourceId),
+  // D-084: the till shows a décant as the free ml of its bottle (« 64 ml dispo »).
+  freeMl: v.decantSourceId && v.decantSource ? Math.max(0, v.decantSource.openMl - v.decantSource.reservedMl) : null,
+  image: v.product.images[0]?.url ?? null, online: v.product.status === "ACTIVE",
   barcode: v.barcodes[0]?.code ?? null,
 });
 

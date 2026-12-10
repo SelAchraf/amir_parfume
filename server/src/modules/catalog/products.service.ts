@@ -4,6 +4,7 @@ import { badRequest, conflict, notFound } from "../../lib/errors.js";
 import { paged, skipTake } from "../../lib/pagination.js";
 import { prisma } from "../../lib/prisma.js";
 import { availableOf } from "../../lib/decant.js";
+import { convertToDecant } from "../../lib/stock.js";
 import { slugify } from "../../lib/slug.js";
 import type { AuthUser } from "../../middleware/auth.js";
 import { decantSourceOf, type ProductCreateInput, type ProductInput, type productListQuery, type bulkSchema } from "./catalog.schema.js";
@@ -147,8 +148,8 @@ const HOLDING_STATUSES = ["NOUVELLE", "CONFIRMEE", "PREPAREE"] as const;
 const variantIssue = (i: number, message: string) => badRequest(message, [{ path: `variants.${i}.decantSourceId`, message }]);
 
 /**
- * D-082 rules that need the database: a size becomes a décant only with no stock of its own and
- * no open pool; a décant's size or bottle never changes under an open web order (its ml are held
+ * D-082 rules that need the database: a size becomes a décant only with no units held by open
+ * orders and no open pool (its sealed units are turned into ml afterwards, D-084); a décant's size or bottle never changes under an open web order (its ml are held
  * on that bottle); a bottle that still feeds décants, or holds opened ml, is never removed.
  */
 async function assertDecants(tx: Tx, input: ProductInput, existing: { id: string; sku: string; stock: number; reserved: number; openMl: number; reservedMl: number; size: unknown; decantSourceId: string | null }[]) {
@@ -164,8 +165,8 @@ async function assertDecants(tx: Tx, input: ProductInput, existing: { id: string
     if (sourceLine) {
       const removed = sourceLine.id === undefined ? null : existing.find((e) => e.id === sourceLine.id);
       if (sourceLine.id && !removed) throw variantIssue(i, "Le flacon d’origine d’un décant doit être une contenance de ce produit.");
-      if (current && !current.decantSourceId && (current.stock > 0 || current.reserved > 0)) {
-        throw variantIssue(i, `Cette contenance a encore ${current.stock} en stock : passez son stock à 0 dans Stock avant d’en faire un décant.`);
+      if (current && !current.decantSourceId && current.reserved > 0) {
+        throw variantIssue(i, `Des commandes en cours tiennent ${current.reserved} unité(s) de cette contenance : elle devient un décant une fois ces commandes expédiées ou annulées.`);
       }
       if (current && (current.openMl > 0 || current.reservedMl > 0)) throw variantIssue(i, "Ce flacon a des ml ouverts : il ne peut pas devenir un décant.");
     }
@@ -216,12 +217,21 @@ async function syncVariants(tx: Tx, productId: string, slug: string, input: Prod
       await tx.barcode.upsert({ where: { code }, create: { code, variantId }, update: {} });
     }
   }
-  for (const i of input.variants.keys()) {
+  const converted: { sku: string; units: number; ml: number }[] = [];
+  for (const [i, v] of input.variants.entries()) {
     const j = decantSourceOf(input.variants, i);
     const id = ids[i];
     const sourceId = j === null || j < 0 ? undefined : ids[j];
-    if (id && sourceId) await tx.variant.update({ where: { id }, data: { decantSourceId: sourceId } });
+    if (!id || !sourceId) continue;
+    await tx.variant.update({ where: { id }, data: { decantSourceId: sourceId } });
+    // D-084: a size that was a bottle until this save hands its sealed units to the pool, as ml.
+    const current = v.id ? existing.find((e) => e.id === v.id) : undefined;
+    if (current && !current.decantSourceId && current.stock > 0) {
+      const moved = await convertToDecant(tx, id, sourceId, { userId: by.id });
+      if (moved.units > 0) converted.push({ sku: current.sku, ...moved });
+    }
   }
+  return converted;
 }
 
 /** `images`: photos uploaded from the create form (the stock import creates products without any). */
@@ -265,7 +275,7 @@ export async function update(by: AuthUser, id: string, input: ProductInput, ip?:
           update: { targetId: id },
         });
       }
-      await syncVariants(tx, id, slug, input, by);
+      const converted = await syncVariants(tx, id, slug, input, by);
       await syncRelations(tx, id, input);
       // Price changes are called out explicitly in the audit trail.
       const prices = input.variants
@@ -279,7 +289,7 @@ export async function update(by: AuthUser, id: string, input: ProductInput, ip?:
       const { variants: _v, ...beforeFields } = before;
       await audit(tx, {
         userId: by.id, action: "product.update", entity: "Product", entityId: id, ip,
-        diff: { ...diffOf(beforeFields, { ...productData(input), slug }), ...(prices.length ? { prices } : {}) } as Prisma.InputJsonValue,
+        diff: { ...diffOf(beforeFields, { ...productData(input), slug }), ...(prices.length ? { prices } : {}), ...(converted.length ? { decantConversions: converted } : {}) } as Prisma.InputJsonValue,
       });
       return id;
     })

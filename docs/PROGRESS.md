@@ -1034,3 +1034,25 @@
 - **Not exercised:** a real save against the server (the stubbed save returned the product or an error), a real phone, a screen reader.
 - **Performance:** admin code only; storefront bundles unchanged.
 - `pnpm check`: green (client 150, server 381; `pnpm audit --prod` no known vulnerabilities).
+
+## 2026-12-10 — « Flacon ouvert » (D-084), Phase 1: server
+- The owner's « Option B » brief was already mostly built by D-082, so D-084 lists only the gaps (the brief's number D-081 was taken). Owner's choices: a size's units turn into ml automatically, and ml stay whole.
+- **Conversion:** turning a size with stock into a décant no longer asks for the stock to be 0 first. `convertToDecant` (`lib/stock.ts`) sets its stock to 0 and adds `stock × size` ml to the bottle's open ml, with two INVENTAIRE movements « Passage en décant : n × s ml » and `decantConversions` in the `product.update` audit. It is still refused while web orders hold units of that size.
+- **Low pools:** the stock list gives each bottle with décants `pool.low` (opened, and its free ml fill none of its smallest décant on sale) and `counts.lowPools`. The UI comes in Phase 2.
+- **Tests** (`decant.test.ts`, 13 → 16): conversion with movements, audit and a second save that changes nothing; refusal while an order holds the size; low-pool flag (off-sale décants ignored, unopened bottle not flagged); a size in grams keeps unit stock and cannot be opened.
+- `pnpm check`: green (client 150 tests, server 384, no known vulnerabilities).
+- Not done yet (Phase 2): the product-editor bottle card, the conversion hint in the size sheet, the stock-page warning, « 64 ml dispo » in the POS, and the impeccable audit.
+
+## 2026-12-10 — « Flacon ouvert » (D-084), Phase 2: admin UI
+- **Product editor, « Contenances et prix »:** a « Flacons ouverts pour les décants » panel under the sizes. Each bottle that feeds décants shows « Flacons scellés : 3 · Flacon ouvert : 64 ml · dont 10 ml réservés », with « Ouvrir un flacon » (confirmation; disabled when no bottle is free, with « Aucun flacon libre à ouvrir » written under it and linked by `aria-describedby`) and « Ajuster les ml ». The actions write to the stock at once, apart from the product save. Read-only roles see the figures only.
+- **Size sheet:** choosing « Décant de… » on a saved size with stock says « son stock (2) passe dans le flacon ouvert : 120 ml de plus ». If orders hold the size, a warning says it can only become a décant after they are shipped or cancelled (singular and plural forms).
+- **Stock → Décants:** a warning note (« 1 flacon ouvert ne remplit plus son plus petit décant… »); on the row, the open ml in `avis` and « 4 ml restants : moins qu’un décant de 10 ml ».
+- **POS:** a décant line reads « 54 ml dispo » (`freeMl`, the bottle's free ml); a décant that cannot be filled still reads « Rupture ».
+- **Code:** `components/admin/decant-pool.tsx` (`useOpenBottle`, `PoolSheet`, touch-target classes) moved out of `stock.tsx` and is shared with the product editor. Server: `freeMl` on POS items, asserted in `decant.test.ts`.
+- **Impeccable audit:**
+  - Headless Chrome against the dev server with `/api/v1` stubbed. Checked: product editor, open confirmation, size sheet (conversion and held), Stock → Décants and POS search, in FR and AR at 1280 px and 360 px, plus a read-only role at 1280 px. No horizontal overflow at 360 px, no console errors.
+  - Fixed after the first look: bottle rows wrapped their buttons differently from one row to the next (now always under the figures); « 1 réservés » (now plural forms); the panel told read-only roles that « ces actions comptent tout de suite » (now a shorter text for them).
+  - Contrast: `avis` #8A5A0B is 5.1:1 on its tint and more on the paper. Arabic ml figures follow the site's rule for DA amounts (unit to the left of the figure).
+  - The detector found nothing, but it only ran its regex rules on the files.
+- `pnpm check`: green (client 150, server 384, no known vulnerabilities).
+- **Not verified:** a real click-through against the database (opening a bottle and converting a size were checked only by the server tests and with stubbed screens). The confirmation's « Ouvrir » button and the ml sheet's save were not clicked in the stubbed run.

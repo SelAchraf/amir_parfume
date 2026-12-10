@@ -65,7 +65,9 @@ describe("pool maths", () => {
     expect(rows.items[0]).toMatchObject({ sku: "KH-100", pool: { openMl: 37, reservedMl: 0, decants: [{ size: 5, available: 7 }, { size: 10, available: 3 }] } });
     const d10 = (await vendeur.get(`${S}?q=KH-10`).expect(200)).body.items.find((v: { sku: string }) => v.sku === "KH-10");
     expect(d10).toMatchObject({ available: 3, decantOf: { id: kh100, label: "EDP 100 ml", openMl: 37 } });
-    expect((await vendeur.get(`/api/v1/admin/pos/lookup?code=KH-5`).expect(200)).body).toMatchObject({ available: 7, decant: true });
+    expect((await vendeur.get(`/api/v1/admin/pos/lookup?code=KH-5`).expect(200)).body).toMatchObject({ available: 7, decant: true, freeMl: 37 });
+    // D-084: the till shows a décant's free ml; a full bottle has none.
+    expect((await vendeur.get(`/api/v1/admin/pos/lookup?code=KH-100`).expect(200)).body).toMatchObject({ decant: false, freeMl: null });
   });
 });
 
@@ -216,12 +218,59 @@ describe("product editor", () => {
     await issue((vs) => vs.filter((v) => v.sku !== "KH-100").map((v) => ({ ...v, decantSourceId: null })), /37 ml ouverts/);
   });
 
-  it("refuses to turn a size with stock into a décant, or to move a décant held by an open order", async () => {
+  it("D-084: turns a size's sealed units into ml in its bottle, with two movements and an audit line", async () => {
+    await prisma.variant.update({ where: { id: kh5 }, data: { decantSourceId: null, stock: 3 } });
+    const r = await admin.put(`${P}/${fx.khamrah.id}`, await body((vs) => { by(vs, "KH-5").decantSourceId = kh100; return vs; })).expect(200);
+    expect(r.body.variants.find((x: { sku: string }) => x.sku === "KH-5")).toMatchObject({ decantSourceId: kh100, stock: 0 });
+    expect(await pool()).toMatchObject({ stock: 5, openMl: 52, reservedMl: 0 });
+    const moves = await prisma.stockMovement.findMany({ where: { variantId: { in: [kh5, kh100] } }, orderBy: { createdAt: "asc" } });
+    expect(moves.map((m) => [m.variantId, m.reason, m.delta, m.quantityMl, m.note])).toEqual([
+      [kh5, "INVENTAIRE", -3, null, "Passage en décant : 3 × 5 ml"],
+      [kh100, "INVENTAIRE", 0, 15, "Passage en décant : 3 × 5 ml"],
+    ]);
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { action: "product.update", entityId: fx.khamrah.id } });
+    expect(log.diff).toMatchObject({ decantConversions: [{ sku: "KH-5", units: 3, ml: 15 }] });
+    // Saving again moves nothing more: the size is already a décant.
+    await admin.put(`${P}/${fx.khamrah.id}`, await body((vs) => vs)).expect(200);
+    expect(await pool()).toMatchObject({ openMl: 52 });
+  });
+
+  it("refuses to turn a size held by open orders into a décant, or to move a décant held by an open order", async () => {
     await prisma.variant.update({ where: { id: kh5 }, data: { decantSourceId: null, stock: 2 } });
-    await issue((vs) => { by(vs, "KH-5").decantSourceId = kh100; return vs; }, /encore 2 en stock/);
-    await prisma.variant.update({ where: { id: kh5 }, data: { decantSourceId: kh100, stock: 0 } });
+    await place([{ variantId: kh5, qty: 1 }]).expect(201);
+    await issue((vs) => { by(vs, "KH-5").decantSourceId = kh100; return vs; }, /commandes en cours tiennent 1 unité/);
+    expect(await prisma.variant.findUniqueOrThrow({ where: { id: kh5 } })).toMatchObject({ stock: 2, reserved: 1, decantSourceId: null });
+    expect(await pool()).toMatchObject({ openMl: 37 });
+    await prisma.variant.update({ where: { id: kh5 }, data: { decantSourceId: kh100, stock: 0, reserved: 0 } });
     await place([{ variantId: kh10, qty: 1 }]).expect(201);
     await issue((vs) => { by(vs, "KH-10").size = 8; return vs; }, /commandes en cours/);
     await issue((vs) => { by(vs, "KH-10").decantSourceId = null; return vs; }, /commandes en cours/);
+  });
+});
+
+describe("D-084: low pools, and sizes in grams", () => {
+  it("flags an opened bottle that no longer fills its smallest décant on sale", async () => {
+    const row = async () => (await admin.get(`${S}?filter=decants`).expect(200)).body;
+    expect((await row()).items[0].pool).toMatchObject({ openMl: 37, low: false });
+    await prisma.variant.update({ where: { id: kh100 }, data: { openMl: 4 } });
+    const low = await row();
+    expect(low.items[0].pool).toMatchObject({ openMl: 4, low: true });
+    expect(low.counts.lowPools).toBe(1);
+    // Only décants on sale count: with the 5 ml off sale, 4 ml still fill nothing, 10 ml is the smallest.
+    await prisma.variant.update({ where: { id: kh5 }, data: { isActive: false } });
+    expect((await row()).items[0].pool.low).toBe(true);
+    // A bottle never opened is not « low »: it reads « Aucun flacon ouvert ».
+    await prisma.variant.update({ where: { id: kh100 }, data: { openMl: 0 } });
+    expect((await row()).counts.lowPools).toBe(0);
+  });
+
+  it("leaves a size in grams on its own unit stock: it sells, reserves and adjusts as before, and never opens", async () => {
+    const g = await prisma.variant.create({ data: { productId: fx.asad.id, sku: "AS-50G", size: 50, sizeUnit: "G", priceDa: 1200, stock: 3 } });
+    await admin.post(`${S}/open-bottle`, { variantId: g.id }).expect(409);
+    await place([{ variantId: g.id, qty: 2 }]).expect(201);
+    await admin.post(`${S}/adjust`, { variantId: g.id, reason: "RECEPTION", quantity: 4 }).expect(200);
+    expect(await prisma.variant.findUniqueOrThrow({ where: { id: g.id } })).toMatchObject({ stock: 7, reserved: 2, openMl: 0, reservedMl: 0, decantSourceId: null });
+    const moves = await prisma.stockMovement.findMany({ where: { variantId: g.id }, orderBy: { createdAt: "asc" } });
+    expect(moves.map((m) => [m.reason, m.delta, m.quantityMl])).toEqual([["RESERVATION", 2, null], ["RECEPTION", 4, null]]);
   });
 });

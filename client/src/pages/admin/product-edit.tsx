@@ -3,7 +3,7 @@ import { Link, useBlocker, useLocation, useNavigate, useSearchParams, type Shoul
 import { Trans } from "react-i18next";
 import type { Route } from "./+types/product-edit";
 import { catalog, toApiError, type ApiError } from "~/services/admin";
-import type { Attribute, Note, NoteLayer, ProductDetail, ProductImage, ProductInput, VariantInput } from "~/types/admin";
+import type { Attribute, Note, NoteLayer, ProductDetail, ProductImage, ProductInput, Variant, VariantInput } from "~/types/admin";
 import { discountPercent } from "~/lib/format";
 import { Badge, Button, buttonClass, Check, Counter, ErrorNote, Field, Input, Num, PageHeader, Panel, SaveBar, Select, Sheet, SheetCancel, Switch, Textarea, cx, sectionPanelProps, SectionTabs, useConfirm, useLeaveGuard, useToast, type SectionTab } from "~/components/admin/ui";
 import { CONCENTRATION_KEYS, GENDER_KEYS, LAYER_KEYS, PRODUCT_STATUS_KEYS, useAdminI18n, useLabels } from "~/components/admin/i18n";
@@ -14,6 +14,7 @@ import { useDirty } from "~/components/admin/use-dirty";
 import { AdminIcon } from "~/components/admin/icons";
 import { sameValues } from "~/components/admin/use-dirty";
 import { VariantTable, type VariantRow } from "~/components/admin/variant-table";
+import { PoolSheet, TOUCH_SM, useOpenBottle, type PoolTarget } from "~/components/admin/decant-pool";
 import { applyDraft, decantsOf, draftChanged, draftProblems, emptyVariant, hasProblems, newDraft, sourceIndexOf, variantPath, withoutLine } from "~/components/admin/variant-draft";
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
@@ -224,10 +225,25 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
   ].map((x) => ({ ...x, errors: errorsBySection.get(x.id as Section) }) as SectionTab<Section>);
   const panel = (id: Section) => sectionPanelProps("product", id, section);
   const priceError = (v: VariantInput, i: number) => (v.priceDa > 0 ? undefined : error?.details?.find((d) => d.path === `variants.${i}.priceDa`)?.message);
-  const bottleLabel = (v: VariantInput) => `${v.concentration ? `${labels.concentration(v.concentration)} ` : ""}${fmt.size(v.size, v.sizeUnit)}`;
+  const bottleLabel = (v: Pick<VariantInput, "concentration" | "size" | "sizeUnit">) => `${v.concentration ? `${labels.concentration(v.concentration)} ` : ""}${fmt.size(v.size, v.sizeUnit)}`;
   /** « Eau de parfum · 100 ml »: how a size is named in the table, its actions and the sheet title. */
   const sizeLabel = (v: VariantInput) => `${v.concentration ? `${labels.concentration(v.concentration)} · ` : ""}${fmt.size(v.size, v.sizeUnit)}`;
   const savedVariant = (id: string | undefined) => (id ? product?.variants.find((x) => x.id === id) : undefined);
+  /**
+   * D-084: saved full bottles that feed décants (or still hold opened ml), with live stock figures.
+   * Opening and adjusting write to the stock at once, outside the product's save.
+   */
+  const bottles = (product?.variants ?? []).filter((b) => !b.decantSourceId && b.sizeUnit === "ML" && (b.openMl > 0 || product?.variants.some((d) => d.decantSourceId === b.id)));
+  const { open: openBottle, opening } = useOpenBottle();
+  const [poolOf, setPoolOf] = useState<PoolTarget | null>(null);
+  const openOne = async (b: Variant, name: string) => {
+    const r = await openBottle({ id: b.id, name, stock: b.stock, size: b.size });
+    if (!r) return;
+    // The size's stock is shown from the form: keep it, and the saved copy, in step with the bottle just opened.
+    const sync = (f: ProductInput) => ({ ...f, variants: f.variants.map((v) => (v.id === b.id ? { ...v, stock: r.stock } : v)) });
+    setForm(sync);
+    setSaved(sync);
+  };
   /** Errors of the last failed save that still concern line `i` (it has not changed since). */
   const rowErrors = (i: number) =>
     error?.details && errorVariants && sameValues(errorVariants[i], form.variants[i]) ? error.details.filter((d) => variantPath(d.path)?.index === i).map((d) => d.message) : [];
@@ -292,6 +308,11 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
   };
   /** D-082: the full bottles the draft can be poured from (ml, not a décant, not itself); none when other lines pour from it. */
   const draftSource = draft ? sourceIndexOf(form.variants, draft) : null;
+  /** D-084: the saved bottle size this draft turns into a décant, if any (its stock moves into the bottle on save). */
+  const convertFrom = (() => {
+    const was = draftSource === null ? undefined : savedVariant(editing?.original.id);
+    return was && !was.decantSourceId ? was : undefined;
+  })();
   const draftBottles = draft && (editing?.index == null || decantsOf(form.variants, editing.index) === 0)
     ? form.variants.flatMap((v, j) => (j !== editing?.index && v.sizeUnit === "ML" && sourceIndexOf(form.variants, v) === null ? [{ v, j }] : []))
     : [];
@@ -474,6 +495,43 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
               </div>
             )}
           </Panel>
+          {bottles.length > 0 && (
+            <Panel title={t("productEdit.bottles.title")} description={t(can("stock:open") || can("stock:write") ? "productEdit.bottles.hint" : "productEdit.bottles.hintRead")} className="mt-4">
+              <ul className="divide-trait -my-3 divide-y">
+                {bottles.map((b) => {
+                  const free = b.stock - b.reserved;
+                  const name = `${product ? pick(product.nameFr, product.nameAr) : ""} ${bottleLabel(b)}`;
+                  const reasonId = `bottle-${b.id}-nofree`;
+                  return (
+                    <li key={b.id} className="grid gap-3 py-3">
+                      <div className="grid gap-1 text-sm">
+                        <span className="font-semibold"><Num>{bottleLabel(b)}</Num></span>
+                        <span className="text-encre-2 flex flex-wrap gap-x-3 gap-y-0.5">
+                          <span className={cx(free < 1 && "text-alerte")}><Trans t={t} i18nKey="productEdit.bottles.sealed" values={{ count: Math.max(0, free) }} components={[<Num key="n" className="text-encre font-semibold">{""}</Num>]} /></span>
+                          <span aria-hidden="true">·</span>
+                          <span><Trans t={t} i18nKey="productEdit.bottles.open" values={{ ml: fmt.size(b.openMl, "ML") }} components={[<Num key="n" className="text-encre font-semibold">{""}</Num>]} /></span>
+                          {b.reservedMl > 0 && <span><Trans t={t} i18nKey="productEdit.bottles.reserved" values={{ ml: fmt.size(b.reservedMl, "ML") }} components={[<Num key="n">{""}</Num>]} /></span>}
+                        </span>
+                        {free < 1 && can("stock:open") && <span id={reasonId} className="text-encre-2 text-xs">{t("stock.dec.noFree")}</span>}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {can("stock:open") && (
+                          <Button size="sm" className={TOUCH_SM} busy={opening === b.id} disabled={free < 1} aria-describedby={free < 1 ? reasonId : undefined} onClick={() => void openOne(b, name)}>
+                            {t("stock.dec.open")}
+                          </Button>
+                        )}
+                        {can("stock:write") && (
+                          <Button size="sm" className={TOUCH_SM} onClick={() => setPoolOf({ id: b.id, name, openMl: b.openMl, reservedMl: b.reservedMl })}>
+                            {t("productEdit.bottles.adjust")}
+                          </Button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Panel>
+          )}
           </div>
 
           <div {...panel("pyramide")}>
@@ -621,6 +679,17 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
                     ) : (
                       <Trans t={t} i18nKey="productEdit.drawnFromNew" values={{ bottle: bottleLabel(form.variants[draftSource]) }} components={[<Num key="n" className="text-encre font-semibold">{""}</Num>]} />
                     )}
+                    {/* D-084: a saved size that becomes a décant here hands its units to the bottle, as ml, on save. */}
+                    {convertFrom && convertFrom.reserved > 0 && (
+                      <span role="alert" className="text-alerte mt-1.5 block font-medium">
+                        <Trans t={t} i18nKey="productEdit.convertHeld" values={{ count: convertFrom.reserved }} components={[<Num key="n">{""}</Num>]} />
+                      </span>
+                    )}
+                    {convertFrom && convertFrom.reserved === 0 && convertFrom.stock > 0 && (
+                      <span className="text-encre mt-1.5 block">
+                        <Trans t={t} i18nKey="productEdit.convert" values={{ units: convertFrom.stock, ml: fmt.size(convertFrom.stock * draft.size, "ML") }} components={[<Num key="n" className="font-semibold">{""}</Num>]} />
+                      </span>
+                    )}
                   </p>
                 ) : editing.original.id ? (
                   <p className="col-span-2 text-sm">
@@ -645,6 +714,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
         </form>
       )}
     </Sheet>
+    {poolOf && <PoolSheet key={poolOf.id} target={poolOf} onClose={() => setPoolOf(null)} />}
     </>
   );
 }

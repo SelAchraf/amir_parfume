@@ -144,3 +144,27 @@ export async function adjustPool(tx: Tx, sourceId: string, deltaMl: number, reas
   if (ok !== 1) throw new AppError(409, "POOL_BELOW_RESERVED", "Le flacon ouvert ne peut pas descendre sous les ml réservés par des commandes en cours.");
   await movement(tx, sourceId, 0, reason, ctx, deltaMl);
 }
+
+/**
+ * D-084: a size turned into a décant hands its own sealed units to its bottle's pool: its stock
+ * goes to 0 and `stock × size` ml go into the bottle's opened ml. Refused while web orders hold
+ * any of its units (they were promised units, not ml). Two movements, as for an opening: the
+ * units leaving the size, the ml entering the pool. Returns what moved, for the audit.
+ */
+export async function convertToDecant(tx: Tx, variantId: string, sourceId: string, ctx: Ctx) {
+  const [row] = await tx.$queryRaw<{ stock: number; reserved: number; size: unknown }[]>`SELECT "stock", "reserved", "size" FROM "variants" WHERE "id" = ${variantId} FOR UPDATE`;
+  if (!row) throw notFound("Contenance introuvable");
+  if (row.reserved > 0) {
+    throw new AppError(409, "DECANT_RESERVED", `Des commandes en cours tiennent ${row.reserved} unité(s) de cette contenance : elle devient un décant une fois ces commandes expédiées ou annulées.`);
+  }
+  const units = row.stock;
+  if (units <= 0) return { units: 0, ml: 0 };
+  const ml = mlOf(row.size) * units;
+  const ok = await tx.$executeRaw`UPDATE "variants" SET "stock" = 0 WHERE "id" = ${variantId} AND "stock" = ${units} AND "reserved" = 0`;
+  if (ok !== 1) throw stockState();
+  await tx.$executeRaw`UPDATE "variants" SET "openMl" = "openMl" + ${ml} WHERE "id" = ${sourceId}`;
+  const note = ctx.note ?? `Passage en décant : ${units} × ${mlOf(row.size)} ml`;
+  await movement(tx, variantId, -units, "INVENTAIRE", { ...ctx, note });
+  await movement(tx, sourceId, 0, "INVENTAIRE", { ...ctx, note }, ml);
+  return { units, ml };
+}

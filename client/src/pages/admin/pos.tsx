@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Link } from "react-router";
+import { Trans } from "react-i18next";
 import type { Route } from "./+types/pos";
 import { pos, toApiError } from "~/services/admin";
 import { isAlgerianMobile } from "~/lib/phone";
@@ -372,7 +373,13 @@ export default function Pos() {
                       <span>
                         <span className="font-semibold">{r.name}</span> <span className="num text-encre-2">{r.label}</span>{r.decant && <span className="text-encre-2"> {t("decant.tag")}</span>}
                       </span>
-                      <span className="num text-encre-2 whitespace-nowrap">{r.available > 0 ? <><Num>{fmt.money(r.priceDa)}</Num> · {t("order.items.inStock", { count: r.available })}</> : t("order.items.out")}</span>
+                      <span className="num text-encre-2 whitespace-nowrap">{r.available > 0 ? (
+                          <>
+                            <Num>{fmt.money(r.priceDa)}</Num> ·{" "}
+                            {/* D-084: a décant shows the free ml of its opened bottle (« 64 ml dispo »). */}
+                            {r.freeMl !== null ? <Trans t={t} i18nKey="decant.free" values={{ ml: fmt.size(r.freeMl, "ML") }} components={[<Num key="n">{""}</Num>]} /> : t("order.items.inStock", { count: r.available })}
+                          </>
+                        ) : t("order.items.out")}</span>
                     </li>
                   ))}
                 </ul>

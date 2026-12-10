@@ -358,7 +358,7 @@
 - [x] Tests: `decant.test.ts` (13), role matrix (+4), `seeds.test.ts` décant and ml-ledger rules
 - [ ] **Owner:** open a bottle and sell a décant in the admin (Stock → Décants), FR and « العربية »
 - [ ] **Owner:** check the demo prices (Khamrah 5 ml 700 / 30 ml 2 900, Sauvage 2 000 / 3 500, Aventus 4 500 / 8 000)
-- [ ] **Owner:** on the real catalogue, mark each décant size « Décant de… » its bottle once its own stock is 0
+- [ ] **Owner:** on the real catalogue, mark each décant size « Décant de… » its bottle (since D-084 its remaining units become ml in the bottle; first ship or cancel the open orders that hold it)
 
 ## « Contenances et prix »: size table + size sheet (owner brief, 2026-12-10, D-083) ✅ (awaiting owner review)
 - [x] Overview table (stacked rows under 640 px): size, SKU + barcode count, price with struck price and −x %, stock with low / out badges or the décant's open ml, on sale / disabled, « Modifier » / « Supprimer » (confirmed, only with another size)
@@ -367,3 +367,9 @@
 - [x] `variant-draft.ts` + tests, `variant-table.tsx`; FR + AR strings
 - [ ] **Owner:** edit, add and remove a size on a real product, FR and « العربية », phone and computer, then save
 
+
+## « Flacon ouvert » — brief of 2026-12-10, gaps over D-082 (D-084) ✅ (awaiting owner review)
+- [x] **Owner:** OK on D-084 (2026-12-10): turn a size's stock into ml automatically; keep whole ml
+- [x] Phase 1 (server): `convertToDecant` in `lib/stock.ts` (refused while orders hold units; two INVENTAIRE movements « Passage en décant : n × s ml »; `decantConversions` in the `product.update` audit); `pool.low` + `counts.lowPools` in the stock list; tests (conversion, refusal while held, low pool, grams untouched). `pnpm check` green
+- [x] Phase 2 (admin UI): « Flacons ouverts pour les décants » panel in the product editor (sealed / open / reserved, « Ouvrir un flacon » with confirmation and its reason when disabled, « Ajuster les ml »); conversion note and « held by orders » warning in the size sheet; low-bottle note and row flag on Stock → Décants; « 54 ml dispo » on POS décant lines (`freeMl`); shared `components/admin/decant-pool.tsx`; FR + AR; 360 px and RTL checked; impeccable audit; `pnpm check` green
+- [ ] **Owner:** in the admin, open a bottle from a product's « Contenances et prix » tab, turn a size with stock into a décant, then sell a décant at the POS, FR and « العربية »

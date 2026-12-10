@@ -3,11 +3,12 @@ import { Form, Link, useRevalidator } from "react-router";
 import { Trans } from "react-i18next";
 import type { Route } from "./+types/stock";
 import { catalog, stock, toApiError } from "~/services/admin";
-import { Badge, Button, useConfirm, EmptyState, ListPanel, LoadState, ErrorNote, Field, Input, Num, PageHeader, Select, Sheet, cx, useToast, SheetCancel, NUM_COL, tabBarClass, tabClass, Pager, ListSearchInput, ListStatus, useListParams, useListSearch } from "~/components/admin/ui";
+import { Badge, Button, EmptyState, ListPanel, LoadState, ErrorNote, Field, Input, Num, PageHeader, Select, Sheet, cx, useToast, SheetCancel, NUM_COL, tabBarClass, tabClass, Pager, ListSearchInput, ListStatus, useListParams, useListSearch } from "~/components/admin/ui";
 import { ADMIN_PAGE_SIZE } from "~/components/admin/list-page";
 import { adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import type { StockMovement, StockReason, StockRow } from "~/types/admin";
 import { useCan } from "./layout";
+import { PoolSheet, TOUCH_SM, useOpenBottle, type PoolTarget } from "~/components/admin/decant-pool";
 
 export const meta: Route.MetaFunction = () => adminTitle("stock.title");
 
@@ -23,15 +24,6 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
 const TABS = ["all", "low", "out", "reserved", "decants"] as const;
 const STOCK_REASON_KEYS: StockReason[] = ["RECEPTION", "CASSE", "INVENTAIRE", "RETOUR", "VENTE_WEB", "VENTE_BOUTIQUE", "RESERVATION", "LIBERATION", "OUVERTURE_FLACON"];
 
-/**
- * DESIGN.md: 44 px targets on touch screens. The admin's small buttons are 32 px (40 px default);
- * on a coarse pointer an invisible pseudo-element extends the new décant controls to 44 px.
- */
-const TOUCH_SM = "relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.5 pointer-coarse:after:content-['']";
-const TOUCH_MD = "relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-0.5 pointer-coarse:after:content-['']";
-
-/** D-082: an opened bottle, as the ml sheet and the history need it. */
-type PoolTarget = { id: string; name: string; openMl: number; reservedMl: number };
 type HistoryScope = { kind: "all" } | { kind: "variant"; row: StockRow } | { kind: "pool"; id: string; name: string };
 
 export default function Stock({ loaderData }: Route.ComponentProps) {
@@ -90,6 +82,12 @@ export default function Stock({ loaderData }: Route.ComponentProps) {
         </Select>
       </Form>
       <ListStatus total={list.total} />
+      {/* D-084: opened bottles that no longer fill their smallest décant; each row says how many ml are left. */}
+      {filter === "decants" && list.counts.lowPools > 0 && (
+        <p role="status" className="border-avis/25 bg-avis-fond text-avis mb-3 rounded-xs border px-4 py-3 text-sm font-medium">
+          {t("stock.dec.lowSummary", { count: list.counts.lowPools })}
+        </p>
+      )}
 
       <ListPanel loading={loading}>
         {list.items.length === 0 ? (
@@ -358,35 +356,23 @@ function HistorySheet({ scope, onClose }: { scope: HistoryScope; onClose: () => 
 function PoolTable({ rows, nameOf, onAdjust, onHistory }: { rows: StockRow[]; nameOf: (v: StockRow) => string; onAdjust: (v: StockRow) => void; onHistory: (v: StockRow) => void }) {
   const { t, fmt, locale } = useAdminI18n();
   const can = useCan();
-  const toast = useToast();
-  const confirm = useConfirm();
-  const revalidator = useRevalidator();
-  const [opening, setOpening] = useState<string | null>(null);
+  const { open: openBottle, opening } = useOpenBottle();
   const or = new Intl.ListFormat(locale, { type: "disjunction" });
-
-  const open = async (v: StockRow) => {
-    if (!(await confirm({
-      title: t("stock.dec.openTitle", { name: `${nameOf(v)} ${v.label}` }),
-      body: t("stock.dec.openBody", { stock: v.stock, after: v.stock - 1, ml: v.size }),
-      confirmLabel: t("stock.dec.open"),
-    }))) return;
-    setOpening(v.id);
-    try {
-      const r = await stock.openBottle(v.id);
-      toast("success", t("stock.dec.opened", { ml: r.ml }));
-      void revalidator.revalidate();
-    } catch (err) {
-      toast("error", toApiError(err).message);
-    } finally {
-      setOpening(null);
-    }
-  };
+  const open = (v: StockRow) => openBottle({ id: v.id, name: `${nameOf(v)} ${v.label}`, stock: v.stock, size: v.size });
 
   /** « 6 × 10 ml ou 12 × 5 ml », largest first; each count-and-size kept as one left-to-right run. */
   const makes = (pool: NonNullable<StockRow["pool"]>) => {
     const free = pool.openMl - pool.reservedMl;
     const sizes = pool.decants.filter((d) => d.isActive && d.available > 0).sort((a, b) => b.size - a.size);
     if (pool.openMl === 0) return <span className="text-encre-2">{t("stock.dec.closed")}</span>;
+    if (pool.low) {
+      const smallest = Math.min(...pool.decants.filter((d) => d.isActive).map((d) => d.size));
+      return (
+        <span className="text-avis font-medium">
+          <Trans t={t} i18nKey="stock.dec.low" values={{ ml: fmt.size(free, "ML"), size: fmt.size(smallest, "ML") }} components={[<Num key="n" className="font-semibold">{""}</Num>]} />
+        </span>
+      );
+    }
     if (!sizes.length) return <span className="text-encre-2"><Num>{fmt.size(free, "ML")}</Num></span>;
     const parts = or.formatToParts(sizes.map((d) => `${d.available} × ${fmt.size(d.size, "ML")}`));
     return (
@@ -422,7 +408,7 @@ function PoolTable({ rows, nameOf, onAdjust, onHistory }: { rows: StockRow[]; na
                 </Link>
               </td>
               <td className={cx(NUM_COL, "num px-3 py-2", free < 1 && "text-alerte font-semibold")}>{free}</td>
-              <td className={cx(NUM_COL, "px-3 py-2 font-semibold")}><Num>{fmt.size(pool.openMl, "ML")}</Num></td>
+              <td className={cx(NUM_COL, "px-3 py-2 font-semibold", pool.low && "text-avis")}><Num>{fmt.size(pool.openMl, "ML")}</Num></td>
               <td className={cx(NUM_COL, "text-encre-2 px-3 py-2")}>{pool.reservedMl ? <Num>{fmt.size(pool.reservedMl, "ML")}</Num> : "—"}</td>
               <td className="px-3 py-2">{makes(pool)}</td>
               <td className="px-3 py-2">
@@ -444,86 +430,3 @@ function PoolTable({ rows, nameOf, onAdjust, onHistory }: { rows: StockRow[]; na
   );
 }
 
-type PoolReason = "CASSE" | "INVENTAIRE";
-
-/** D-082: ml lost from an opened bottle, or measured; never below the ml open orders hold. */
-function PoolSheet({ target, onClose }: { target: PoolTarget; onClose: () => void }) {
-  const toast = useToast();
-  const { t, fmt } = useAdminI18n();
-  const labels = useLabels();
-  const revalidator = useRevalidator();
-  const [reason, setReason] = useState<PoolReason>("CASSE");
-  const [ml, setMl] = useState("");
-  const [note, setNote] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const n = Math.trunc(Number(ml));
-  const valid = ml !== "" && Number.isFinite(n) && (reason === "INVENTAIRE" ? n >= 0 : n > 0);
-  const after = !valid ? null : reason === "INVENTAIRE" ? n : target.openMl - n;
-  const belowReserved = after !== null && after < target.reservedMl;
-
-  const save = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const r = await stock.adjustOpenMl(reason === "INVENTAIRE" ? { variantId: target.id, reason, counted: n, note } : { variantId: target.id, reason, ml: n, note });
-      toast("success", r.deltaMl === 0 ? t("stock.pool.noDiff") : t("stock.pool.done", { ml: r.openMl }));
-      void revalidator.revalidate();
-      onClose();
-    } catch (err) {
-      setError(toApiError(err).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Sheet
-      open
-      onClose={onClose}
-      dirty={ml !== "" || note.trim() !== "" || reason !== "CASSE"}
-      busy={busy}
-      title={t("stock.pool.title", { name: target.name })}
-      footer={
-        <>
-          <SheetCancel variant="ghost" />
-          <Button variant="primary" className={TOUCH_MD} busy={busy} disabled={belowReserved} pristine={!valid} onClick={save}>{t("common.save")}</Button>
-        </>
-      }
-    >
-      <div className="grid gap-5">
-        <dl className="border-trait divide-trait grid grid-cols-3 divide-x rounded-xs border text-center rtl:divide-x-reverse">
-          {([["stock.dec.col.open", target.openMl], ["stock.dec.col.reserved", target.reservedMl], ["stock.pool.free", target.openMl - target.reservedMl]] as const).map(([l, v]) => (
-            <div key={l} className="p-3">
-              <dt className="text-encre-2 text-xs">{t(l)}</dt>
-              <dd className="text-xl font-bold"><Num>{fmt.size(v, "ML")}</Num></dd>
-            </div>
-          ))}
-        </dl>
-        {error && <ErrorNote>{error}</ErrorNote>}
-        <fieldset className="grid gap-2">
-          <legend className="mb-1 text-[13px] font-semibold">{t("stock.adj.reason")}</legend>
-          {(["CASSE", "INVENTAIRE"] as const).map((r) => (
-            <label key={r} className={cx("border-trait flex min-h-11 cursor-pointer gap-3 rounded-xs border px-3 py-2.5 text-sm", reason === r && "border-accent bg-accent-fond")}>
-              <input type="radio" name="pool-reason" className="accent-accent mt-0.5 size-4" checked={reason === r} onChange={() => setReason(r)} />
-              <span>
-                <span className="font-semibold">{labels.stockReason(r)}</span>
-                <span className="text-encre-2 block text-xs">{t(`stock.pool.help.${r}`)}</span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-        <Field
-          label={t(reason === "INVENTAIRE" ? "stock.pool.counted" : "stock.pool.removed")}
-          error={belowReserved ? t("stock.pool.belowReserved", { ml: target.reservedMl }) : undefined}
-          hint={after !== null ? <>{t("stock.pool.after")} <strong><Num>{fmt.size(after, "ML")}</Num></strong></> : undefined}
-        >
-          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={belowReserved || undefined} type="number" min={0} inputMode="numeric" className="num w-32 pointer-coarse:h-11" value={ml} onChange={(e) => setMl(e.target.value)} autoFocus />}
-        </Field>
-        <Field label={t("order.status.note")} hint={t("stock.adj.noteHint")}>
-          {(id, d) => <Input id={id} aria-describedby={d} value={note} onChange={(e) => setNote(e.target.value)} />}
-        </Field>
-      </div>
-    </Sheet>
-  );
-}

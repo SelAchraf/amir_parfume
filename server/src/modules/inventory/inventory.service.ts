@@ -12,6 +12,15 @@ import { variantLabel } from "../store/checkout.service.js";
 import type { AdjustInput, MovementsQuery, PoolAdjustInput, StockListQuery } from "./inventory.schema.js";
 
 /**
+ * D-084: an opened bottle whose free ml no longer fill its smallest décant on sale (« 4 ml restants »
+ * for 5 ml décants). A bottle not opened yet is not flagged: it shows « Aucun flacon ouvert ».
+ */
+function poolLow(pool: { openMl: number; reservedMl: number }, decants: { size: unknown; isActive: boolean }[]) {
+  const sizes = decants.filter((d) => d.isActive).map((d) => Number(d.size));
+  return pool.openMl > 0 && sizes.length > 0 && pool.openMl - pool.reservedMl < Math.min(...sizes);
+}
+
+/**
  * Stock list. The catalogue is small (D-033), and "available ≤ threshold" compares two columns,
  * so rows are filtered in memory after one query.
  */
@@ -39,6 +48,7 @@ export async function list(q: StockListQuery) {
       pool: decants.length || openMl > 0
         ? {
             openMl, reservedMl,
+            low: poolLow({ openMl, reservedMl }, decants),
             decants: decants.map((d) => ({ id: d.id, label: variantLabel(d), size: Number(d.size), isActive: d.isActive, available: decantsFrom({ openMl, reservedMl }, d.size) })),
           }
         : null,
@@ -60,6 +70,7 @@ export async function list(q: StockListQuery) {
     low: rows.filter((v, i) => v.isActive && (all[i] ?? 0) <= v.lowStockThreshold).length,
     out: rows.filter((v, i) => v.isActive && (all[i] ?? 0) <= 0).length,
     decants: rows.filter((v) => v.decants.length || v.openMl > 0).length,
+    lowPools: rows.filter((v) => poolLow(v, v.decants)).length,
     units: rows.reduce((s, v) => s + v.stock, 0),
     reserved: rows.reduce((s, v) => s + v.reserved, 0),
   };
