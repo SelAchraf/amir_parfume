@@ -137,6 +137,11 @@ export const stock = {
   adjust: (body: { variantId: string; reason: "RECEPTION" | "RETOUR" | "CASSE"; quantity: number; note?: string } | { variantId: string; reason: "INVENTAIRE"; counted: number; note?: string }) =>
     data<{ stock: number; reserved: number; available: number; delta: number }>(adminApi.post("/admin/stock/adjust", body)),
   setThreshold: (id: string, lowStockThreshold: number) => adminApi.patch(`/admin/stock/${id}`, { lowStockThreshold }),
+  /** D-082: one full bottle off the shelf, its ml into the décant pool. */
+  openBottle: (variantId: string) => data<{ ml: number; stock: number; openMl: number; reservedMl: number }>(adminApi.post("/admin/stock/open-bottle", { variantId })),
+  /** D-082: ml lost (CASSE) or measured (INVENTAIRE) in an opened bottle. */
+  adjustOpenMl: (body: { variantId: string; reason: "CASSE"; ml: number; note?: string } | { variantId: string; reason: "INVENTAIRE"; counted: number; note?: string }) =>
+    data<{ openMl: number; reservedMl: number; deltaMl: number }>(adminApi.post("/admin/stock/open-ml", body)),
   import: (file: File, dryRun: boolean) => {
     const fd = new FormData();
     fd.append("file", file);

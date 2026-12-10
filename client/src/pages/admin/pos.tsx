@@ -370,7 +370,7 @@ export default function Pos() {
                       )}
                     >
                       <span>
-                        <span className="font-semibold">{r.name}</span> <span className="num text-encre-2">{r.label}</span>
+                        <span className="font-semibold">{r.name}</span> <span className="num text-encre-2">{r.label}</span>{r.decant && <span className="text-encre-2"> {t("decant.tag")}</span>}
                       </span>
                       <span className="num text-encre-2 whitespace-nowrap">{r.available > 0 ? <><Num>{fmt.money(r.priceDa)}</Num> · {t("order.items.inStock", { count: r.available })}</> : t("order.items.out")}</span>
                     </li>
@@ -410,7 +410,7 @@ export default function Pos() {
                       <span className="col-span-2 min-w-0 sm:col-span-1">
                         <span className="line-clamp-2 font-semibold">{l.item.name}</span>
                         <span className="num text-encre-2 text-xs">
-                          {l.item.label} · <Num>{fmt.money(l.item.priceDa)}</Num>
+                          {l.item.label}{l.item.decant && ` ${t("decant.tag")}`} · <Num>{fmt.money(l.item.priceDa)}</Num>
                           {!l.item.online && <span className="ms-1"><Badge>{t("pos.offline")}</Badge></span>}
                         </span>
                       </span>

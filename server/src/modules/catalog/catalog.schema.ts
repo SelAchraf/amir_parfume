@@ -106,6 +106,12 @@ export const variantSchema = z
     lowStockThreshold: z.number().int().min(0).max(1000).default(2),
     isActive: z.boolean().default(true),
     barcodes: z.array(barcodeSchema).max(20).default([]),
+    /**
+     * D-082: the full bottle this décant is poured from, by id (a saved size of this product) or by
+     * its index in `variants` (a bottle added in the same save). null: not a décant.
+     */
+    decantSourceId: z.string().min(1).max(40).nullable().default(null),
+    decantSourceIndex: z.number().int().min(0).max(19).nullable().default(null),
   })
   .refine((v) => v.compareAtDa == null || v.compareAtDa > v.priceDa, { message: "Le prix barré doit être supérieur au prix", path: ["compareAtDa"] });
 
@@ -131,7 +137,43 @@ const productFields = z.object({
   notes: z.object({ TOP: ids, HEART: ids, BASE: ids }).default({ TOP: [], HEART: [], BASE: [] }),
   attributeValueIds: z.array(z.string().min(1).max(40)).max(60).default([]),
 });
+type DecantLine = {
+  id?: string; concentration: string | null; size: number; sizeUnit: "ML" | "G"; decantSourceId: string | null; decantSourceIndex: number | null;
+};
+
+/** Index of the line a décant is poured from; null when the line is not a décant, -1 when the reference is unknown. */
+export function decantSourceOf(variants: DecantLine[], i: number): number | null {
+  const v = variants[i];
+  if (!v) return null;
+  if (v.decantSourceIndex != null) return v.decantSourceIndex < variants.length ? v.decantSourceIndex : -1;
+  if (v.decantSourceId) return variants.findIndex((x) => x.id === v.decantSourceId);
+  return null;
+}
+
+/** D-082 rules a décant line must meet within the form: same product, ml, smaller, same concentration. */
+export function decantIssues(variants: DecantLine[]): { path: (string | number)[]; message: string }[] {
+  const out: { path: (string | number)[]; message: string }[] = [];
+  variants.forEach((v, i) => {
+    const j = decantSourceOf(variants, i);
+    if (j === null) return;
+    const path = ["variants", i, "decantSourceId"];
+    const add = (message: string) => out.push({ path, message });
+    if (v.decantSourceId && v.decantSourceIndex != null) return add("Choisissez le flacon d’origine une seule fois.");
+    if (j < 0) return add("Le flacon d’origine d’un décant doit être une contenance de ce produit.");
+    if (j === i) return add("Une contenance ne peut pas être son propre décant.");
+    const src = variants[j];
+    if (!src) return add("Le flacon d’origine d’un décant doit être une contenance de ce produit.");
+    if (decantSourceOf(variants, j) !== null) return add("Le flacon d’origine est lui-même un décant : choisissez un flacon entier.");
+    if (v.sizeUnit !== "ML" || src.sizeUnit !== "ML") return add("Un décant et son flacon se mesurent en ml.");
+    if (!Number.isInteger(v.size)) return add("La taille d’un décant se donne en ml entiers.");
+    if (v.size >= src.size) return add(`Un décant doit être plus petit que son flacon (${src.size} ml).`);
+    if (v.concentration !== src.concentration) return add("Un décant a la même concentration que son flacon d’origine.");
+  });
+  return out;
+}
+
 function refineProduct(p: z.infer<typeof productFields>, ctx: z.RefinementCtx) {
+  for (const issue of decantIssues(p.variants)) ctx.addIssue({ code: "custom", ...issue });
   const codes = p.variants.flatMap((v) => v.barcodes);
   const dup = codes.find((c, i) => codes.indexOf(c) !== i);
   if (dup) ctx.addIssue({ code: "custom", message: `Code-barres en double : ${dup}`, path: ["variants"] });

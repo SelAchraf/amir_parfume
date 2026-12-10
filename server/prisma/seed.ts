@@ -11,7 +11,8 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { prisma } from "../src/lib/prisma.js";
 import { hashPassword } from "../src/lib/password.js";
-import type { Concentration, Gender, NoteLayer, SizeUnit } from "../src/generated/prisma/client.js";
+import type { Concentration, Gender, NoteLayer, Prisma, SizeUnit } from "../src/generated/prisma/client.js";
+import { mlOf } from "../src/lib/decant.js";
 import { cloudinarySettings, isSeedPicture } from "../src/lib/cloudinary-config.js";
 import { seedImage } from "./lib/seed-images.js";
 import { demoConfig, seedDemoOrders, seedDemoUsers, type SeedEnv } from "./lib/demo-seed.js";
@@ -81,6 +82,10 @@ type VariantSeed = {
   compareAtDa: number | null;
   stock: number;
   barcodes: string[];
+  /** D-082: SKU of the full bottle (same product) this décant is poured from. A décant has no stock of its own. */
+  decantOf?: string;
+  /** D-082, on a full bottle: ml in its opened bottle, set the first time only (like stock). */
+  openMl?: number;
 };
 export type ProductSeed = {
   slug: string;
@@ -235,6 +240,49 @@ async function seedSuperAdmin(env: NodeJS.ProcessEnv) {
   return `created ${username}`;
 }
 
+/**
+ * D-082 demo décants. A bottle's pool gets its `openMl` once, before any ml has moved (a re-seed
+ * never resets it under orders or an opening done in the admin). A size that becomes a décant on a
+ * database seeded before D-082 hands its open reservations to the bottle's pool (`reservedMl`) and
+ * its leftover unit stock goes to 0, each with a movement, so open demo orders still balance.
+ */
+async function seedDecants(tx: Prisma.TransactionClient, p: ProductSeed, ids: Map<string, string>) {
+  const NOTE = "Passage en décant (démo)";
+  for (const v of p.variants) {
+    if (v.openMl === undefined) continue;
+    const id = ids.get(v.sku);
+    if (!id) throw new Error(`${v.sku}: not seeded`);
+    const moved = await tx.stockMovement.count({ where: { quantityMl: { not: null }, OR: [{ variantId: id }, { variant: { decantSourceId: id } }] } });
+    const bottle = await tx.variant.findUniqueOrThrow({ where: { id } });
+    if (moved === 0 && bottle.openMl === 0 && v.openMl > 0) {
+      await tx.variant.update({ where: { id }, data: { openMl: v.openMl } });
+      await tx.stockMovement.create({ data: { variantId: id, delta: 0, quantityMl: v.openMl, reason: "OUVERTURE_FLACON", note: "Flacon ouvert (démo)" } });
+    }
+  }
+  for (const v of p.variants) {
+    if (!v.decantOf) continue;
+    const id = ids.get(v.sku);
+    if (!id) throw new Error(`${v.sku}: not seeded`);
+    const sourceId = ids.get(v.decantOf);
+    if (!sourceId) throw new Error(`${v.sku}: décant of unknown ${v.decantOf}`);
+    const d = await tx.variant.findUniqueOrThrow({ where: { id } });
+    if (d.decantSourceId === sourceId) continue;
+    if (d.reserved > 0) {
+      const ml = d.reserved * mlOf(d.size);
+      const ok = await tx.$executeRaw`UPDATE "variants" SET "reservedMl" = "reservedMl" + ${ml} WHERE "id" = ${sourceId} AND "openMl" - "reservedMl" >= ${ml}`;
+      if (ok !== 1) throw new Error(`${v.sku}: the opened bottle cannot hold the ${ml} ml its open orders reserve`);
+      await tx.stockMovement.createMany({
+        data: [
+          { variantId: id, delta: -d.reserved, reason: "LIBERATION", note: NOTE },
+          { variantId: id, delta: d.reserved, quantityMl: ml, reason: "RESERVATION", note: NOTE },
+        ],
+      });
+    }
+    if (d.stock > 0) await tx.stockMovement.create({ data: { variantId: id, delta: -d.stock, reason: "INVENTAIRE", note: NOTE } });
+    await tx.variant.update({ where: { id }, data: { decantSourceId: sourceId, stock: 0, reserved: 0 } });
+  }
+}
+
 async function seedDemoProducts() {
   const { products } = read<{ products: ProductSeed[] }>("demo-products.json");
   const [categories, brands, notes, values] = await Promise.all([
@@ -316,15 +364,29 @@ async function seedDemoProducts() {
         ),
       });
 
+      const ids = new Map<string, string>();
       for (const [sort, v] of p.variants.entries()) {
         // Stock is set once: after that it moves only through orders and adjustments (D-029),
-        // so a second seed never resets it under the demo orders.
-        const { barcodes, stock, ...vData } = v;
+        // so a second seed never resets it under the demo orders. A décant has none (D-082).
+        const { barcodes, stock, decantOf, openMl: _ml, ...vData } = v;
         const variant = await tx.variant.upsert({
           where: { sku: v.sku },
-          create: { ...vData, stock, productId: product.id, sort },
+          create: { ...vData, stock: decantOf ? 0 : stock, productId: product.id, sort },
           update: { ...vData, sort },
         });
+        ids.set(v.sku, variant.id);
+        for (const code of barcodes) {
+          await tx.barcode.upsert({
+            where: { code },
+            create: { code, variantId: variant.id },
+            update: { variantId: variant.id },
+          });
+        }
+      }
+      await seedDecants(tx, p, ids);
+      for (const v of p.variants) {
+        if (v.decantOf) continue; // a décant's movements count décants, not stock (D-082)
+        const variant = await tx.variant.findUniqueOrThrow({ where: { sku: v.sku } });
         // Opening balance: the movements of a demo variant add up to its stock (« Stock » history).
         const ledger = await tx.stockMovement.aggregate({
           where: { variantId: variant.id, reason: { notIn: ["RESERVATION", "LIBERATION"] } },
@@ -339,13 +401,6 @@ async function seedDemoProducts() {
               reason: "RECEPTION",
               note: "Stock initial (démo)",
             },
-          });
-        }
-        for (const code of barcodes) {
-          await tx.barcode.upsert({
-            where: { code },
-            create: { code, variantId: variant.id },
-            update: { variantId: variant.id },
           });
         }
       }

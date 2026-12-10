@@ -3,9 +3,10 @@ import { audit, diffOf } from "../../lib/audit.js";
 import { badRequest, conflict, notFound } from "../../lib/errors.js";
 import { paged, skipTake } from "../../lib/pagination.js";
 import { prisma } from "../../lib/prisma.js";
+import { availableOf } from "../../lib/decant.js";
 import { slugify } from "../../lib/slug.js";
 import type { AuthUser } from "../../middleware/auth.js";
-import type { ProductCreateInput, ProductInput, productListQuery, bulkSchema } from "./catalog.schema.js";
+import { decantSourceOf, type ProductCreateInput, type ProductInput, type productListQuery, type bulkSchema } from "./catalog.schema.js";
 import { consumePending } from "./pending-images.js";
 import type { z } from "zod";
 import { uniqueSlug } from "./slugs.js";
@@ -53,13 +54,17 @@ export async function list(q: z.infer<typeof productListQuery>) {
         brand: { select: { name: true } },
         category: { select: { nameFr: true, nameAr: true } },
         images: { take: 1, orderBy: { sort: "asc" }, select: { url: true } },
-        variants: { orderBy: { sort: "asc" }, select: { id: true, size: true, sizeUnit: true, concentration: true, priceDa: true, compareAtDa: true, stock: true, reserved: true, lowStockThreshold: true, isActive: true } },
+        variants: { orderBy: { sort: "asc" }, select: { id: true, size: true, sizeUnit: true, concentration: true, priceDa: true, compareAtDa: true, stock: true, reserved: true, lowStockThreshold: true, isActive: true, decantSourceId: true, decantSource: { select: { openMl: true, reservedMl: true } } } },
       },
     }),
     prisma.product.count({ where }),
   ]);
-  let items = rows.map((p) => ({ ...p, variants: p.variants.map((v) => ({ ...v, size: Number(v.size) })) }));
-  if (q.lowStock === "true") items = items.filter((p) => p.variants.some((v) => v.isActive && v.stock - v.reserved <= v.lowStockThreshold));
+  // `available`: stock − reserved for a bottle, its opened bottle's share for a décant (D-082).
+  let items = rows.map((p) => ({
+    ...p,
+    variants: p.variants.map(({ decantSource: _p, ...v }) => ({ ...v, size: Number(v.size), decant: Boolean(v.decantSourceId), available: availableOf({ ...v, decantSource: _p }) })),
+  }));
+  if (q.lowStock === "true") items = items.filter((p) => p.variants.some((v) => v.isActive && v.available <= v.lowStockThreshold));
   return paged(items, total, q);
 }
 
@@ -138,36 +143,84 @@ async function syncRelations(tx: Tx, productId: string, input: ProductInput) {
   }
 }
 
+const HOLDING_STATUSES = ["NOUVELLE", "CONFIRMEE", "PREPAREE"] as const;
+const variantIssue = (i: number, message: string) => badRequest(message, [{ path: `variants.${i}.decantSourceId`, message }]);
+
+/**
+ * D-082 rules that need the database: a size becomes a décant only with no stock of its own and
+ * no open pool; a décant's size or bottle never changes under an open web order (its ml are held
+ * on that bottle); a bottle that still feeds décants, or holds opened ml, is never removed.
+ */
+async function assertDecants(tx: Tx, input: ProductInput, existing: { id: string; sku: string; stock: number; reserved: number; openMl: number; reservedMl: number; size: unknown; decantSourceId: string | null }[]) {
+  const kept = new Set(input.variants.map((v) => v.id).filter(Boolean));
+  for (const old of existing) {
+    if (kept.has(old.id)) continue;
+    if (old.openMl > 0 || old.reservedMl > 0) throw badRequest(`Le flacon ${old.sku} a ${old.openMl} ml ouverts : ajustez-les à 0 dans Stock avant de retirer cette contenance.`);
+  }
+  for (const [i, v] of input.variants.entries()) {
+    const j = decantSourceOf(input.variants, i);
+    const current = v.id ? existing.find((e) => e.id === v.id) : undefined;
+    const sourceLine = j === null || j < 0 ? undefined : input.variants[j];
+    if (sourceLine) {
+      const removed = sourceLine.id === undefined ? null : existing.find((e) => e.id === sourceLine.id);
+      if (sourceLine.id && !removed) throw variantIssue(i, "Le flacon d’origine d’un décant doit être une contenance de ce produit.");
+      if (current && !current.decantSourceId && (current.stock > 0 || current.reserved > 0)) {
+        throw variantIssue(i, `Cette contenance a encore ${current.stock} en stock : passez son stock à 0 dans Stock avant d’en faire un décant.`);
+      }
+      if (current && (current.openMl > 0 || current.reservedMl > 0)) throw variantIssue(i, "Ce flacon a des ml ouverts : il ne peut pas devenir un décant.");
+    }
+    if (!current?.decantSourceId) continue;
+    const newSource = sourceLine ? (sourceLine.id ?? "new") : null;
+    if (newSource === current.decantSourceId && Number(current.size) === v.size) continue;
+    const held = await tx.orderItem.count({ where: { variantId: current.id, order: { source: "WEB", status: { in: [...HOLDING_STATUSES] } } } });
+    if (held) throw variantIssue(i, `Des commandes en cours tiennent ce décant (${current.sku}) : son flacon et sa taille ne changent qu’une fois ces commandes expédiées ou annulées.`);
+  }
+}
+
 async function syncVariants(tx: Tx, productId: string, slug: string, input: ProductInput, by: AuthUser) {
   const existing = await tx.variant.findMany({ where: { productId }, include: { _count: { select: { orderItems: true } } } });
+  await assertDecants(tx, input, existing);
   const keep = new Set(input.variants.map((v) => v.id).filter(Boolean));
+  // Décants first lose their link, so a bottle they pointed at can be removed in the same save.
+  await tx.variant.updateMany({ where: { productId, decantSourceId: { not: null } }, data: { decantSourceId: null } });
   for (const old of existing) {
     if (keep.has(old.id)) continue;
     // A variant already sold stays for history; otherwise it is removed.
     if (old._count.orderItems > 0) await tx.variant.update({ where: { id: old.id }, data: { isActive: false } });
     else await tx.variant.delete({ where: { id: old.id } });
   }
+  const ids: string[] = [];
   for (const [sort, v] of input.variants.entries()) {
-    const { id, barcodes, stock, sku, ...fields } = v;
+    const { id, barcodes, stock, sku, decantSourceId: _d, decantSourceIndex: _x, ...fields } = v;
     const current = id ? existing.find((e) => e.id === id) : undefined;
     if (id && !current) throw badRequest("Contenance inconnue pour ce produit");
+    // A décant has no stock of its own (D-082): it sells from its bottle's opened ml.
+    const isDecant = decantSourceOf(input.variants, sort) !== null;
     let variantId: string;
     if (current) {
       await tx.variant.update({ where: { id: current.id }, data: { ...fields, sort, ...(sku && sku !== current.sku ? { sku: await uniqueSku(tx, sku) } : {}) } });
       variantId = current.id;
     } else {
+      const initial = isDecant ? 0 : stock;
       const created = await tx.variant.create({
-        data: { ...fields, sort, stock, productId, sku: await uniqueSku(tx, sku ?? skuFor(slug, v)) },
+        data: { ...fields, sort, stock: initial, productId, sku: await uniqueSku(tx, sku ?? skuFor(slug, v)) },
       });
       variantId = created.id;
-      if (stock > 0) {
-        await tx.stockMovement.create({ data: { variantId, delta: stock, reason: "RECEPTION", userId: by.id, note: "Stock initial" } });
+      if (initial > 0) {
+        await tx.stockMovement.create({ data: { variantId, delta: initial, reason: "RECEPTION", userId: by.id, note: "Stock initial" } });
       }
     }
+    ids.push(variantId);
     await tx.barcode.deleteMany({ where: { variantId, code: { notIn: barcodes } } });
     for (const code of barcodes) {
       await tx.barcode.upsert({ where: { code }, create: { code, variantId }, update: {} });
     }
+  }
+  for (const i of input.variants.keys()) {
+    const j = decantSourceOf(input.variants, i);
+    const id = ids[i];
+    const sourceId = j === null || j < 0 ? undefined : ids[j];
+    if (id && sourceId) await tx.variant.update({ where: { id }, data: { decantSourceId: sourceId } });
   }
 }
 

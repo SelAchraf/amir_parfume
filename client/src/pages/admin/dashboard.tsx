@@ -46,7 +46,8 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
   const { stats, toConfirm, drafts, low } = loaderData;
   const mine = stats.scope === "me";
   const lowRows = low.flatMap((p) =>
-    p.variants.filter((v) => v.isActive && v.stock - v.reserved <= v.lowStockThreshold).map((v) => ({ p, v, available: v.stock - v.reserved })),
+    // `available` follows the opened bottle for a décant (D-082).
+    p.variants.filter((v) => v.isActive && v.available <= v.lowStockThreshold).map((v) => ({ p, v, available: v.available })),
   );
 
   return (

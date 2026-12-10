@@ -8,6 +8,7 @@ import { paged, skipTake, type PageQuery } from "../../lib/pagination.js";
 import { formatAlgerianMobile, phoneSearch } from "../../lib/phone.js";
 import { prisma } from "../../lib/prisma.js";
 import { can } from "../../lib/roles.js";
+import { availableOf } from "../../lib/decant.js";
 import { adjust, release, reserve, sellReserved } from "../../lib/stock.js";
 import type { AuthUser } from "../../middleware/auth.js";
 import { deliveryProvider } from "../delivery/provider.js";
@@ -237,7 +238,8 @@ export async function detail(id: string) {
         include: {
           variant: {
             select: {
-              id: true, sku: true, stock: true, reserved: true, isActive: true, priceDa: true,
+              id: true, sku: true, stock: true, reserved: true, isActive: true, priceDa: true, size: true,
+              decantSourceId: true, decantSource: { select: { openMl: true, reservedMl: true } },
               product: { select: { id: true, nameFr: true, images: { take: 1, orderBy: { sort: "asc" }, select: { url: true } } } },
               barcodes: { select: { code: true }, take: 1 },
             },
@@ -264,9 +266,14 @@ export async function detail(id: string) {
   // « À rappeler » (D-009): the latest call asked to call back, and the order still waits for its confirmation.
   const last = o.callAttempts[0];
   const nextCallAt = o.status === "NOUVELLE" && last?.outcome === "RAPPELER" ? last.callbackAt : null;
-  const { ipHash: _ip, ...rest } = o;
+  const { ipHash: _ip, items, ...rest } = o;
   return {
-    ...rest, phoneDisplay: formatAlgerianMobile(o.phoneNormalized), next: FLOW[o.status as Status], otherOrders: others, blacklist: blocked,
+    ...rest,
+    // `available` follows the opened bottle for a décant (D-082); `decant` marks the line « (décant) ».
+    items: items.map(({ variant, ...i }) => ({
+      ...i,
+      variant: variant && (({ decantSource: _p, size, ...v }) => ({ ...v, size: Number(size), decant: Boolean(v.decantSourceId), available: availableOf(variant) }))(variant),
+    })), phoneDisplay: formatAlgerianMobile(o.phoneNormalized), next: FLOW[o.status as Status], otherOrders: others, blacklist: blocked,
     phoneHistory: history.get(o.phoneNormalized) ?? { total: 0, delivered: 0, returned: 0, cancelled: 0 }, nextCallAt,
   };
 }

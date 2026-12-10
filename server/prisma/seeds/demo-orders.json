@@ -127,7 +127,7 @@
      "qty": 1
     },
     {
-     "sku": "DEMO-DIRHAM-10",
+     "sku": "DEMO-DIRHAM-100",
      "qty": 1
     }
    ],
@@ -260,8 +260,8 @@
    "address": "Rue des Frères Bouadou, n° 45",
    "items": [
     {
-     "sku": "DEMO-KHAMRAH-10",
-     "qty": 2
+     "sku": "DEMO-KHAMRAH-100",
+     "qty": 1
     },
     {
      "sku": "DEMO-DIRHAM-100",
@@ -774,7 +774,7 @@
    "seller": "demo.yanis",
    "items": [
     {
-     "sku": "DEMO-KHAMRAH-10",
+     "sku": "DEMO-KHAMRAH-100",
      "qty": 1
     },
     {
@@ -810,8 +810,8 @@
    "seller": "demo.amine",
    "items": [
     {
-     "sku": "DEMO-DIRHAM-10",
-     "qty": 2
+     "sku": "DEMO-DIRHAM-100",
+     "qty": 1
     },
     {
      "sku": "DEMO-MOUSUF-100",

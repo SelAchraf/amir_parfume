@@ -45,7 +45,7 @@ flowchart LR
 | storefront | public read endpoints: listing + facets, product, search, CMS pages, settings (cached) |
 | checkout | quote (server-side totals) and place order: validation, anti-fraud, stock reservation |
 | orders | admin list and detail, status flow, call attempts, item and fee edits, invoice / delivery note, export: Excel workbook (Commandes, Articles, Résumé) and CSV from shared columns in `orders.export.ts`, written by `lib/xlsx-writer.ts` (D-066) |
-| inventory | stock adjustments, movements, low-stock list; product import from the xlsx model or CSV (`import.service.ts`, model built by `import-template.ts` on `lib/xlsx.ts`, D-062; admin page under Produits, `/admin/produits/importer`, D-064) |
+| inventory | stock adjustments, movements, low-stock list; décant pools: open a bottle (`POST /admin/stock/open-bottle`, `stock:open`), adjust open ml (`POST /admin/stock/open-ml`, `stock:write`), D-082; product import from the xlsx model or CSV (`import.service.ts`, model built by `import-template.ts` on `lib/xlsx.ts`, D-062; admin page under Produits, `/admin/produits/importer`, D-064) |
 | pos | scan lookup by barcode, counter sale, receipt data |
 | delivery | wilaya / commune rates; `DeliveryProvider` interface (manual implementation only, D-007) |
 | pages | CMS (sanitized rich text, FR/AR) |
@@ -112,6 +112,9 @@ erDiagram
     int stock
     int reserved
     int lowStockThreshold
+    string decantSourceId "nullable, bottle a décant is poured from (D-082)"
+    int openMl "ml open for décants"
+    int reservedMl "ml held by web orders"
   }
   Barcode { string code UK }
   Attribute {
@@ -147,7 +150,7 @@ erDiagram
     int qty
   }
   CallAttempt { enum outcome "PAS_DE_REPONSE|RAPPELER|CONFIRMEE|ANNULEE|FAUX_NUMERO" datetime callbackAt }
-  StockMovement { int delta enum reason "RECEPTION|CASSE|INVENTAIRE|RETOUR|VENTE_WEB|VENTE_BOUTIQUE|RESERVATION|LIBERATION" }
+  StockMovement { int delta int quantityMl "nullable, ml moved (D-082)" enum reason "RECEPTION|CASSE|INVENTAIRE|RETOUR|VENTE_WEB|VENTE_BOUTIQUE|RESERVATION|LIBERATION|OUVERTURE_FLACON" }
   User { enum role "SUPER_ADMIN|ADMIN|VENDEUR" bool isActive int failedLogins datetime lockedUntil }
   Session { string tokenHash UK datetime expiresAt }
 ```
@@ -156,7 +159,7 @@ Tables not drawn above: `Page` (CMS, FR/AR sanitized HTML, `needsReview`), `Sett
 
 **Indexes:** slug columns (unique); `Product(categoryId, status)`, `Product(brandId)`, `Product(gender)`, `Product(createdAt)`; `Variant(productId)`, `Variant(priceDa)`; `Barcode(code)` unique; `Order(status, createdAt)`, `Order(phoneNormalized)`, `Order(wilayaCode)`, `Order(source, createdAt)`; `Session(expiresAt)`.
 
-**Stock rule:** `available = stock − reserved`. A web order reserves stock. Confirmed → Expédiée turns the reservation into a sale. Annulée or Retournée releases it. A POS sale decrements stock directly. Every change writes a `StockMovement` in the same transaction.
+**Stock rule:** `available = stock − reserved`. A web order reserves stock. Confirmed → Expédiée turns the reservation into a sale. Annulée or Retournée releases it. A POS sale decrements stock directly. Every change writes a `StockMovement` in the same transaction. **Décants (D-082)** have no stock of their own: `available = floor((openMl − reservedMl) / size)` on their bottle; the same steps move ml on the bottle (`reservedMl` held, `openMl` sold or returned), « Ouvrir un flacon » turns one free bottle into open ml (`lib/stock.ts`, `lib/decant.ts`).
 
 **POS sale:** `Order` with `source BOUTIQUE`, `status LIVREE`, `paymentMethod CASH`, `deliveryMode PICKUP` and the seller (D-043). The till sends only the lines, an optional customer and an optional discount (D-058); the server recomputes subtotal, discount and total. The customer pays the exact total in cash, so no cash received or change is entered or stored (D-063).
 

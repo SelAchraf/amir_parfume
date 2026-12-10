@@ -6,6 +6,8 @@ import { lineTotal, sumDa } from "../../lib/money.js";
 import { normalizeAlgerianMobile } from "../../lib/phone.js";
 import { prisma } from "../../lib/prisma.js";
 import { invalidateCache } from "../../lib/cache.js";
+import { availableOf } from "../../lib/decant.js";
+import { reserve } from "../../lib/stock.js";
 import type { OrderInput } from "./store.schema.js";
 
 type Db = Prisma.TransactionClient | typeof prisma;
@@ -32,6 +34,7 @@ export async function quote(db: Db, items: Line[], wilayaCode?: number, delivery
   const variants = await db.variant.findMany({
     where: { id: { in: [...merged.keys()] } },
     include: {
+      decantSource: { select: { openMl: true, reservedMl: true } },
       product: {
         select: { slug: true, nameFr: true, nameAr: true, status: true, deletedAt: true, brand: { select: { name: true } }, images: { take: 1, orderBy: { sort: "asc" }, select: { url: true } } },
       },
@@ -41,7 +44,8 @@ export async function quote(db: Db, items: Line[], wilayaCode?: number, delivery
     const v = variants.find((x) => x.id === variantId);
     const sellable = v && v.isActive && v.product.status === "ACTIVE" && !v.product.deletedAt;
     if (!v || !sellable) return { variantId, qty, unavailable: true as const };
-    const available = Math.max(0, v.stock - v.reserved);
+    // A décant counts from its bottle's ml pool (D-082), never from a client-sent figure.
+    const available = availableOf(v);
     return {
       variantId, qty, unavailable: false as const,
       available, enough: available >= qty,
@@ -101,12 +105,6 @@ export async function placeOrder(input: OrderInput, ip?: string) {
     if (!q.delivery?.available) throw refused("Ce mode de livraison n’est pas disponible pour cette wilaya.");
     const lines = q.lines.filter((l): l is Extract<(typeof q.lines)[number], { unavailable: false }> => !l.unavailable);
 
-    // Reserve stock atomically: the guarded UPDATE fails if another order took the last units.
-    for (const l of lines) {
-      const ok = await tx.$executeRaw`UPDATE "variants" SET "reserved" = "reserved" + ${l.qty} WHERE "id" = ${l.variantId} AND "stock" - "reserved" >= ${l.qty}`;
-      if (ok !== 1) throw new AppError(409, "OUT_OF_STOCK", `Stock insuffisant pour ${l.productNameFr} ${l.label}. Réduisez la quantité.`);
-    }
-
     const windowStart = new Date(Date.now() - (cfg.duplicateWindowMinutes ?? 30) * 60_000);
     const recent = await tx.order.findMany({
       where: { phoneNormalized: phone, source: "WEB", createdAt: { gte: windowStart }, status: { notIn: ["ANNULEE"] } },
@@ -145,9 +143,11 @@ export async function placeOrder(input: OrderInput, ip?: string) {
       },
       select: { id: true, number: true, totalDa: true },
     });
-    await tx.stockMovement.createMany({
-      data: lines.map((l) => ({ variantId: l.variantId, delta: l.qty, reason: "RESERVATION" as const, orderId: created.id, note: created.number })),
-    });
+    // Reserve stock atomically: the guarded UPDATE fails if another order took the last units (or,
+    // for a décant, the last ml of its opened bottle), and the whole order rolls back with it.
+    for (const l of lines) {
+      await reserve(tx, l.variantId, l.qty, `${l.productNameFr} ${l.label}`, { orderId: created.id, note: created.number }, "Réduisez la quantité.");
+    }
     return created;
   });
   invalidateCache(); // availability changed

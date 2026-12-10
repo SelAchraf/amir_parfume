@@ -150,7 +150,8 @@
       "VENTE_WEB": "Vente site",
       "VENTE_BOUTIQUE": "Vente boutique",
       "RESERVATION": "Réservation",
-      "LIBERATION": "Libération"
+      "LIBERATION": "Libération",
+      "OUVERTURE_FLACON": "Ouverture d’un flacon"
     },
     "source": {
       "WEB": "Site",
@@ -364,7 +365,6 @@
     "variantsHint": "Une ligne par format vendu (ex. EDP 100 ml, décant 10 ml). Prix en dinars, sans centimes.",
     "addVariant": "Ajouter une contenance",
     "newVariant": "Nouvelle contenance",
-    "disabled": " · désactivée",
     "concentration": "Concentration",
     "noConcentration": "Sans (bakhoor…)",
     "size": "Taille",
@@ -381,7 +381,6 @@
     "barcodes": "Codes-barres",
     "barcodesOf": "Codes-barres de la contenance {{n}}",
     "onSale": "En vente",
-    "removeVariant": "Retirer cette contenance",
     "pyramid": "Pyramide olfactive",
     "pyramidHint": "Les notes viennent de la <0>bibliothèque de notes</0>.",
     "attributes": "Attributs",
@@ -413,7 +412,41 @@
     "toComplete": "Il manque une information.",
     "firstSize": "Première contenance",
     "firstSizeHint": "Prix barré, alerte de stock et autres contenances : onglet « Contenances et prix ».",
-    "priceMissing": "Indiquez le prix."
+    "priceMissing": "Indiquez le prix.",
+    "decantOf": "Décant de…",
+    "decantNone": "Non, flacon entier",
+    "decantHint": "Un décant se vend sur les ml du flacon ouvert, sans stock à lui.",
+    "drawnFrom": "Puisé dans : <0>{{bottle}}</0> — <0>{{ml}}</0> ouverts",
+    "drawnFromNew": "Puisé dans : <0>{{bottle}}</0>. Ouvrez un flacon dans Stock après l’enregistrement.",
+    "sizeCol": "Contenance",
+    "priceCol": "Prix",
+    "offSale": "Désactivée",
+    "stockLow": "Stock bas",
+    "stockOut": "En rupture",
+    "toFix": "À corriger",
+    "notSavedYet": "Pas encore enregistrée",
+    "decantOfBottle": "décant de {{bottle}}",
+    "openMl": "<0>{{ml}}</0> ouverts",
+    "noPrice": "Prix à fixer",
+    "editVariant": "Modifier la contenance {{name}}",
+    "groupFormat": "Format",
+    "groupPrice": "Prix",
+    "groupStock": "Stock",
+    "sheetNote": "Les changements rejoignent le produit : enregistrez-le ensuite pour les garder.",
+    "sizeInvalid": "Indiquez une taille supérieure à 0.",
+    "duplicate": "{{name}} existe déjà dans ce produit.",
+    "compareAtLow": "Le prix barré doit être plus élevé que le prix, sinon aucun badge ne s’affiche.",
+    "preview": "Sur la boutique",
+    "stockElsewhere": "il se modifie dans Stock (réception, inventaire).",
+    "onSaleHint": "Désactivée, elle n’est plus proposée à la vente.",
+    "decantLocked": "Celle du flacon d’origine.",
+    "removeSizeConfirm": "Retirer la contenance {{name}} ?",
+    "removeSizeBody": "Elle disparaîtra à l’enregistrement du produit.",
+    "removeSizeBodyDecants": "Elle disparaîtra à l’enregistrement du produit. Les décants puisés dedans redeviendront des flacons entiers, sans stock.",
+    "soleSize": "Une seule contenance pour l’instant. Ajoutez un autre format ou un décant pour proposer un choix sur la fiche.",
+    "barcodeCount": "{{count}} codes-barres",
+    "barcodeCount_one": "{{count}} code-barres",
+    "barcodeCount_zero": "aucun code-barres"
   },
   "images": {
     "added": "{{count}} images ajoutées.",
@@ -1334,7 +1367,8 @@
       "all": "Toutes les contenances",
       "low": "Stock bas",
       "out": "En rupture",
-      "reserved": "Réservées"
+      "reserved": "Réservées",
+      "decants": "Décants"
     },
     "searchPlaceholder": "Nom, marque, SKU ou scanner un code-barres",
     "searchLabel": "Rechercher une contenance",
@@ -1386,6 +1420,37 @@
       "none": "Aucun mouvement.",
       "reserved": "réservé",
       "more": "Afficher plus"
+    },
+    "dec": {
+      "col": {
+        "bottle": "Flacon",
+        "bottles": "Flacons libres",
+        "open": "Ouvert",
+        "reserved": "Réservé",
+        "makes": "Décants possibles"
+      },
+      "closed": "Aucun flacon ouvert",
+      "empty": "Aucun décant au catalogue",
+      "emptyBody": "Dans la fiche produit, choisissez « Décant de… » sur une contenance pour la vendre depuis un flacon ouvert.",
+      "open": "Ouvrir un flacon",
+      "openTitle": "Ouvrir un flacon : {{name}} ?",
+      "openBody": "Le stock de flacons passe de {{stock}} à {{after}}, et {{ml}} ml s’ajoutent au flacon ouvert pour les décants. À faire au moment où vous débouchez le flacon.",
+      "opened": "Flacon ouvert : {{ml}} ml de plus pour les décants.",
+      "noFree": "Aucun flacon libre à ouvrir"
+    },
+    "pool": {
+      "title": "Flacon ouvert : {{name}}",
+      "free": "Libre",
+      "help": {
+        "CASSE": "Évaporation, fuite, échantillon offert : retire des ml.",
+        "INVENTAIRE": "Après une mesure : saisissez les ml réellement présents dans le flacon."
+      },
+      "removed": "ml retirés",
+      "counted": "ml mesurés",
+      "after": "Flacon ouvert après :",
+      "belowReserved": "Impossible : {{ml}} ml sont réservés par des commandes en cours.",
+      "done": "Flacon ouvert : {{ml}} ml.",
+      "noDiff": "Aucun écart : flacon ouvert inchangé."
     }
   },
   "users": {
@@ -1452,5 +1517,10 @@
     "checkout": "Encaisser",
     "next": "Client suivant, après une vente",
     "print": "Imprimer le ticket, après une vente"
+  },
+  "decant": {
+    "tag": "(décant)",
+    "of": "Décant de <0>{{bottle}}</0>",
+    "pool": "<0>{{open}}</0> ouverts · <0>{{reserved}}</0> réservés"
   }
 }

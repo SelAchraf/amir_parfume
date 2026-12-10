@@ -342,3 +342,28 @@
 - [x] Test: FR + AR render, ordered steps, WhatsApp link only with a number
 - [ ] **Owner:** read the section on a phone and a computer, FR and « العربية », including the new Arabic texts
 - [ ] **Owner:** if the confirmation calls later come from one fixed number, it can be shown in step 2
+
+## Docker removed, local PostgreSQL 18 for development (owner request, 2026-12-09, D-081) ✅ (awaiting owner review)
+- [x] `docker-compose.yml` and `pnpm db:up` removed; `.env.example`, test setup, README « Local database », AGENTS.md, D-025/D-031/D-081 updated
+- [x] `db:migrate`, `db:seed` and `pnpm check` green against `localhost:5432`
+- [x] Old docker container `amir_parfume-db-1` and volume `amir_parfume_amir_pg` removed (owner request)
+- [ ] **Owner:** review the diff
+
+## Décants poured from opened bottles (owner brief, 2026-12-09, D-082) ✅ (awaiting owner review)
+- [x] Migration `20261209181021_decant_pool`: `Variant.decantSourceId`, `openMl`, `reservedMl` (CHECKs), `StockReason.OUVERTURE_FLACON`, `StockMovement.quantityMl`
+- [x] Server: availability from the bottle's ml, used by the store, quote, checkout, POS and admin; order reserve / confirm / ship / cancel / return on the ml; POS sale from the open ml; « Ouvrir un flacon » (`stock:open`, admins) and open-ml adjust (`CASSE` / `INVENTAIRE`, never below reserved), both audited; product editor validation
+- [x] Admin: « Décant de… » and « Puisé dans » in the product editor; Stock → Décants tab, « Ouvrir un flacon » with confirmation, « Ajuster », ml history; « (décant) » on order and POS lines; FR + AR
+- [x] Storefront: no new text or block; the size picker and cart use the new count
+- [x] Demo data: Khamrah, Sauvage, Aventus, Dirham Oud décants; unconfirmed orders hold décant ml; existing databases converted once by the seed
+- [x] Tests: `decant.test.ts` (13), role matrix (+4), `seeds.test.ts` décant and ml-ledger rules
+- [ ] **Owner:** open a bottle and sell a décant in the admin (Stock → Décants), FR and « العربية »
+- [ ] **Owner:** check the demo prices (Khamrah 5 ml 700 / 30 ml 2 900, Sauvage 2 000 / 3 500, Aventus 4 500 / 8 000)
+- [ ] **Owner:** on the real catalogue, mark each décant size « Décant de… » its bottle once its own stock is 0
+
+## « Contenances et prix »: size table + size sheet (owner brief, 2026-12-10, D-083) ✅ (awaiting owner review)
+- [x] Overview table (stacked rows under 640 px): size, SKU + barcode count, price with struck price and −x %, stock with low / out badges or the décant's open ml, on sale / disabled, « Modifier » / « Supprimer » (confirmed, only with another size)
+- [x] Size sheet for new and existing sizes on a local draft: Format (with « Décant de… »), Prix (shop preview), Stock, Codes-barres, En vente; duplicate / size / price checks before « Ajouter » / « Appliquer »; discard prompt; read-only « Voir »
+- [x] Save errors flag their row and open the size on the field; first tab of a new product unchanged (D-079)
+- [x] `variant-draft.ts` + tests, `variant-table.tsx`; FR + AR strings
+- [ ] **Owner:** edit, add and remove a size on a real product, FR and « العربية », phone and computer, then save
+

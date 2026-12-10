@@ -6,6 +6,7 @@ import { prisma } from "../../lib/prisma.js";
 import { can } from "../../lib/roles.js";
 import { sellDirect } from "../../lib/stock.js";
 import { fold } from "../../lib/text.js";
+import { availableOf } from "../../lib/decant.js";
 import { invalidateCache } from "../../lib/cache.js";
 import { algiersDay, dayRange } from "../../lib/days.js";
 import type { AuthUser } from "../../middleware/auth.js";
@@ -20,6 +21,7 @@ const sellableWhere = { isActive: true, product: { deletedAt: null } } satisfies
 
 const itemSelect = {
   id: true, sku: true, concentration: true, size: true, sizeUnit: true, priceDa: true, compareAtDa: true, stock: true, reserved: true,
+  decantSourceId: true, decantSource: { select: { openMl: true, reservedMl: true } },
   barcodes: { select: { code: true } },
   product: { select: { id: true, nameFr: true, status: true, brand: { select: { name: true } }, images: { take: 1, orderBy: { sort: "asc" }, select: { url: true } } } },
 } satisfies Prisma.VariantSelect;
@@ -27,7 +29,8 @@ const itemSelect = {
 type Row = Prisma.VariantGetPayload<{ select: typeof itemSelect }>;
 const toItem = (v: Row) => ({
   variantId: v.id, sku: v.sku, label: variantLabel(v), name: `${v.product.brand.name} ${v.product.nameFr}`, priceDa: v.priceDa,
-  available: Math.max(0, v.stock - v.reserved), image: v.product.images[0]?.url ?? null, online: v.product.status === "ACTIVE",
+  // A décant sells from its opened bottle's ml (D-082); the till shows it as such.
+  available: availableOf(v), decant: Boolean(v.decantSourceId), image: v.product.images[0]?.url ?? null, online: v.product.status === "ACTIVE",
   barcode: v.barcodes[0]?.code ?? null,
 });
 

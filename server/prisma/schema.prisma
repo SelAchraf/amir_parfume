@@ -104,6 +104,8 @@ enum StockReason {
   VENTE_BOUTIQUE
   RESERVATION
   LIBERATION
+  /// A full bottle opened for décants (D-082): stock − 1 on the bottle, + its size in ml to the pool.
+  OUVERTURE_FLACON
 }
 
 enum RedirectEntity {
@@ -313,16 +315,25 @@ model Variant {
   lowStockThreshold Int            @default(2)
   isActive          Boolean        @default(true)
   sort              Int            @default(0)
+  /// D-082: set on a décant, the full bottle (same product, same concentration, ml) it is poured
+  /// from. A décant's own `stock` and `reserved` stay 0; it sells from the bottle's ml pool.
+  decantSourceId    String?
+  /// D-082, on a full bottle only: ml left in its opened bottle(s), and ml held by open web orders.
+  openMl            Int            @default(0)
+  reservedMl        Int            @default(0)
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
 
   product        Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  decantSource   Variant?        @relation("DecantSource", fields: [decantSourceId], references: [id], onDelete: Restrict)
+  decants        Variant[]       @relation("DecantSource")
   barcodes       Barcode[]
   stockMovements StockMovement[]
   orderItems     OrderItem[]
 
   @@index([productId])
   @@index([priceDa])
+  @@index([decantSourceId])
   @@map("variants")
 }
 
@@ -607,7 +618,11 @@ model StockMovement {
   id        String      @id @default(cuid())
   variantId String
   /// Signed change applied to `stock` (or to `reserved` for RESERVATION / LIBERATION).
+  /// On a décant line (D-082) it counts décants, and `quantityMl` is what moved in the pool.
   delta     Int
+  /// D-082: signed ml applied to the source bottle's pool: `reservedMl` for RESERVATION /
+  /// LIBERATION, `openMl` otherwise. Null on a plain unit movement.
+  quantityMl Int?
   reason    StockReason
   orderId   String?
   userId    String?

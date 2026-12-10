@@ -29,14 +29,37 @@
       },
       "variants": [
         {
+          "sku": "DEMO-KHAMRAH-5",
+          "concentration": "EDP",
+          "size": 5,
+          "sizeUnit": "ML",
+          "priceDa": 700,
+          "compareAtDa": null,
+          "stock": 0,
+          "barcodes": ["2000000000282"],
+          "decantOf": "DEMO-KHAMRAH-100"
+        },
+        {
           "sku": "DEMO-KHAMRAH-10",
           "concentration": "EDP",
           "size": 10,
           "sizeUnit": "ML",
           "priceDa": 1200,
           "compareAtDa": null,
-          "stock": 15,
-          "barcodes": ["2000000000015"]
+          "stock": 0,
+          "barcodes": ["2000000000015"],
+          "decantOf": "DEMO-KHAMRAH-100"
+        },
+        {
+          "sku": "DEMO-KHAMRAH-30",
+          "concentration": "EDP",
+          "size": 30,
+          "sizeUnit": "ML",
+          "priceDa": 2900,
+          "compareAtDa": null,
+          "stock": 0,
+          "barcodes": ["2000000000299"],
+          "decantOf": "DEMO-KHAMRAH-100"
         },
         {
           "sku": "DEMO-KHAMRAH-100",
@@ -46,7 +69,8 @@
           "priceDa": 6900,
           "compareAtDa": null,
           "stock": 8,
-          "barcodes": ["2000000000022"]
+          "barcodes": ["2000000000022"],
+          "openMl": 63
         }
       ]
     },
@@ -211,8 +235,9 @@
           "sizeUnit": "ML",
           "priceDa": 800,
           "compareAtDa": null,
-          "stock": 25,
-          "barcodes": ["2000000000077"]
+          "stock": 0,
+          "barcodes": ["2000000000077"],
+          "decantOf": "DEMO-DIRHAM-100"
         },
         {
           "sku": "DEMO-DIRHAM-100",
@@ -222,7 +247,8 @@
           "priceDa": 3900,
           "compareAtDa": null,
           "stock": 14,
-          "barcodes": ["2000000000084"]
+          "barcodes": ["2000000000084"],
+          "openMl": 40
         }
       ]
     },
@@ -534,6 +560,28 @@
       },
       "variants": [
         {
+          "sku": "DEMO-SAUVAGE-EDP-5",
+          "concentration": "EDP",
+          "size": 5,
+          "sizeUnit": "ML",
+          "priceDa": 2000,
+          "compareAtDa": null,
+          "stock": 0,
+          "barcodes": ["2000000000305"],
+          "decantOf": "DEMO-SAUVAGE-EDP-100"
+        },
+        {
+          "sku": "DEMO-SAUVAGE-EDP-10",
+          "concentration": "EDP",
+          "size": 10,
+          "sizeUnit": "ML",
+          "priceDa": 3500,
+          "compareAtDa": null,
+          "stock": 0,
+          "barcodes": ["2000000000312"],
+          "decantOf": "DEMO-SAUVAGE-EDP-100"
+        },
+        {
           "sku": "DEMO-SAUVAGE-EDT-100",
           "concentration": "EDT",
           "size": 100,
@@ -551,7 +599,8 @@
           "priceDa": 25500,
           "compareAtDa": null,
           "stock": 2,
-          "barcodes": ["2000000000176"]
+          "barcodes": ["2000000000176"],
+          "openMl": 8
         }
       ]
     },
@@ -673,6 +722,28 @@
       },
       "variants": [
         {
+          "sku": "DEMO-AVENTUS-5",
+          "concentration": "EDP",
+          "size": 5,
+          "sizeUnit": "ML",
+          "priceDa": 4500,
+          "compareAtDa": null,
+          "stock": 0,
+          "barcodes": ["2000000000329"],
+          "decantOf": "DEMO-AVENTUS-100"
+        },
+        {
+          "sku": "DEMO-AVENTUS-10",
+          "concentration": "EDP",
+          "size": 10,
+          "sizeUnit": "ML",
+          "priceDa": 8000,
+          "compareAtDa": null,
+          "stock": 0,
+          "barcodes": ["2000000000336"],
+          "decantOf": "DEMO-AVENTUS-100"
+        },
+        {
           "sku": "DEMO-AVENTUS-100",
           "concentration": "EDP",
           "size": 100,
@@ -680,7 +751,8 @@
           "priceDa": 58000,
           "compareAtDa": null,
           "stock": 1,
-          "barcodes": ["2000000000213"]
+          "barcodes": ["2000000000213"],
+          "openMl": 0
         }
       ]
     },
@@ -778,7 +850,10 @@
       "isBestSeller": false,
       "isFeatured": false,
       "images": ["catalog/products/ard-al-zaafaran-bakhoor-dirham/ard-al-zaafaran-bakhoor-dirham-1.jpg"],
-      "imageAlt": { "fr": "pot et sa boîte", "ar": "الوعاء وعلبته" },
+      "imageAlt": {
+        "fr": "pot et sa boîte",
+        "ar": "الوعاء وعلبته"
+      },
       "notes": {
         "TOP": [],
         "HEART": ["rose"],

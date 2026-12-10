@@ -23,7 +23,10 @@ type Commune = { id: number; wilayaCode: number; nameFr: string; nameAr: string 
 type Variant = {
   sku: string;
   concentration: string | null;
+  size: number;
   sizeUnit: string;
+  decantOf?: string;
+  openMl?: number;
   priceDa: number;
   compareAtDa: number | null;
   stock: number;
@@ -143,6 +146,23 @@ describe("demo products seed", () => {
       expect(p.imageAlt!.fr.trim(), p.slug).not.toBe("");
       expect(p.imageAlt!.ar, p.slug).toMatch(/[\u0600-\u06FF]/);
     }
+  });
+  it("pours each décant from a larger full bottle of the same product, in ml, same concentration (D-082)", () => {
+    const decants = products.flatMap((p) => p.variants.filter((v) => v.decantOf).map((v) => ({ p, v })));
+    expect(decants.length).toBeGreaterThanOrEqual(7);
+    for (const { p, v } of decants) {
+      const src = p.variants.find((x) => x.sku === v.decantOf);
+      expect(src, `${v.sku}: source in the same product`).toBeDefined();
+      expect(src!.decantOf, `${v.sku}: the source is not itself a décant`).toBeUndefined();
+      expect(v.sizeUnit, v.sku).toBe("ML");
+      expect(src!.sizeUnit, v.sku).toBe("ML");
+      expect(Number.isInteger(v.size), v.sku).toBe(true);
+      expect(v.size, v.sku).toBeLessThan(src!.size);
+      expect(v.concentration, v.sku).toBe(src!.concentration);
+      expect(v.stock, `${v.sku}: no stock of its own`).toBe(0);
+      expect(v.openMl, `${v.sku}: a décant has no pool`).toBeUndefined();
+    }
+    for (const p of products) for (const v of p.variants) if (v.openMl !== undefined) expect(Number.isInteger(v.openMl) && v.openMl >= 0, v.sku).toBe(true);
   });
   it("has unique slugs", () =>
     expect(new Set(products.map((p) => p.slug)).size).toBe(products.length));
@@ -397,13 +417,21 @@ describe("demo seed in the database (D-065)", () => {
   it("keeps stock equal to its movements, and reserved equal to the open web orders", async () => {
     const variants = await prisma.variant.findMany({
       where: { sku: { startsWith: "DEMO-" } },
-      include: { stockMovements: true },
+      include: { stockMovements: true, decants: { include: { stockMovements: true } } },
     });
     const open = await prisma.orderItem.findMany({
       where: { order: { source: "WEB", status: { in: ["NOUVELLE", "CONFIRMEE", "PREPAREE"] } } },
+      include: { variant: { select: { size: true } } },
     });
+    const held = (r: string) => r === "RESERVATION" || r === "LIBERATION";
+    const ml = (ms: { reason: string; quantityMl: number | null }[], h: boolean) =>
+      ms.filter((m) => held(m.reason) === h).reduce((s, m) => s + (m.quantityMl ?? 0), 0);
     for (const v of variants) {
-      const held = (r: string) => r === "RESERVATION" || r === "LIBERATION";
+      if (v.decantSourceId) {
+        // D-082: a décant has no stock of its own; its moves are counted on its bottle below.
+        expect([v.stock, v.reserved], v.sku).toEqual([0, 0]);
+        continue;
+      }
       expect(v.stock, v.sku).toBe(
         v.stockMovements.filter((m) => !held(m.reason)).reduce((s, m) => s + m.delta, 0),
       );
@@ -413,7 +441,21 @@ describe("demo seed in the database (D-065)", () => {
       expect(v.reserved, v.sku).toBe(
         open.filter((i) => i.variantId === v.id).reduce((s, i) => s + i.qty, 0),
       );
+      // The pool: its own openings and counts, plus its décants' sales and returns, in ml.
+      const all = [...v.stockMovements, ...v.decants.flatMap((d) => d.stockMovements)];
+      expect(v.openMl, v.sku).toBe(ml(all, false));
+      expect(v.reservedMl, v.sku).toBe(ml(all, true));
+      const ids = new Set(v.decants.map((d) => d.id));
+      expect(v.reservedMl, v.sku).toBe(
+        open.filter((i) => i.variantId && ids.has(i.variantId)).reduce((s, i) => s + i.qty * Number(i.variant!.size), 0),
+      );
     }
+    // The demo pools the brief describes (D-082).
+    const pool = (sku: string) => variants.find((v) => v.sku === sku)!;
+    expect(pool("DEMO-KHAMRAH-100")).toMatchObject({ openMl: 63, reservedMl: 30 });
+    expect(pool("DEMO-SAUVAGE-EDP-100")).toMatchObject({ openMl: 8, reservedMl: 0 });
+    expect(pool("DEMO-AVENTUS-100")).toMatchObject({ openMl: 0, reservedMl: 0, stock: 1 });
+    expect(pool("DEMO-DIRHAM-100")).toMatchObject({ openMl: 40, reservedMl: 20 });
   });
 
   it("writes a dated history by demo staff, calls on web orders, and flags the duplicate pair", async () => {

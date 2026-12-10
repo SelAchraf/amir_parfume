@@ -233,9 +233,10 @@ function Items({ order: o, editable, draft, setDraft, dirty, onSaved }: {
     const first: Line[] = o.items
       .filter((i) => i.variantId && i.variant)
       .map((i) => ({
-        variantId: i.variantId as string, qty: i.qty, label: i.variantLabelSnapshot, name: i.productNameSnapshot, image: i.variant?.product.images[0]?.url ?? null, unitPriceDa: i.unitPriceDa,
-        // This order already holds its own units, so they count as available to it.
-        max: (i.variant ? i.variant.stock - i.variant.reserved : 0) + i.qty,
+        variantId: i.variantId as string, qty: i.qty, label: `${i.variantLabelSnapshot}${i.variant?.decant ? ` ${t("decant.tag")}` : ""}`, name: i.productNameSnapshot, image: i.variant?.product.images[0]?.url ?? null, unitPriceDa: i.unitPriceDa,
+        // This order already holds its own units, so they count as available to it. A décant counts
+        // from its opened bottle (D-082); the server checks the pool again on save.
+        max: (i.variant ? i.variant.available : 0) + i.qty,
       }));
     setDraft({ start: first, lines: first });
     focusSoon("order-lines", { preventScroll: true });
@@ -298,7 +299,7 @@ function Items({ order: o, editable, draft, setDraft, dirty, onSaved }: {
               <div className="min-w-0 flex-1">
                 {i.variant ? <Link to={`/admin/produits/${i.variant.product.id}`} className="font-semibold no-underline hover:underline">{i.productNameSnapshot}</Link> : <span className="font-semibold">{i.productNameSnapshot}</span>}
                 <p className="text-encre-2 flex flex-wrap gap-x-3 text-xs">
-                  <Num>{i.variantLabelSnapshot}</Num>
+                  <span><Num>{i.variantLabelSnapshot}</Num>{i.variant?.decant && ` ${t("decant.tag")}`}</span>
                   {i.variant ? <Num className="min-w-0 break-words">{i.variant.sku}</Num> : <span>{t("order.items.removed")}</span>}
                 </p>
                 <p className="mt-0.5">{/* Nested run: « دج » next to the quantity would otherwise reorder it. */}<Num><Num>{fmt.money(i.unitPriceDa)}</Num> × {i.qty}</Num></p>
@@ -368,7 +369,7 @@ function Items({ order: o, editable, draft, setDraft, dirty, onSaved }: {
             {choices.length > 0 && (
               <ul className="grid gap-1">
                 {choices.map(({ p, v }) => {
-                  const avail = v.stock - v.reserved;
+                  const avail = v.available;
                   return (
                     <li key={v.id}>
                       <button
@@ -377,14 +378,14 @@ function Items({ order: o, editable, draft, setDraft, dirty, onSaved }: {
                         onClick={() => {
                           setLines([...lines, {
                             variantId: v.id, qty: 1, name: `${p.brand.name} ${pick(p.nameFr, p.nameAr)}`, image: p.images[0]?.url ?? null,
-                            label: `${v.concentration ? `${labels.concentration(v.concentration)} ` : ""}${fmt.size(v.size, v.sizeUnit)}`, unitPriceDa: v.priceDa, max: avail,
+                            label: `${v.concentration ? `${labels.concentration(v.concentration)} ` : ""}${fmt.size(v.size, v.sizeUnit)}${v.decant ? ` ${t("decant.tag")}` : ""}`, unitPriceDa: v.priceDa, max: avail,
                           }]);
                           focusSoon("order-items-search", { preventScroll: true });
                         }}
                         className="hover:bg-papier flex min-h-10 w-full items-center justify-between gap-3 rounded-xs px-2 py-1.5 text-start text-sm disabled:opacity-50"
                       >
                         <span>
-                          {p.brand.name} {pick(p.nameFr, p.nameAr)} <Num className="text-encre-2">{fmt.size(v.size, v.sizeUnit)}</Num>
+                          {p.brand.name} {pick(p.nameFr, p.nameAr)} <Num className="text-encre-2">{fmt.size(v.size, v.sizeUnit)}</Num>{v.decant && <span className="text-encre-2"> {t("decant.tag")}</span>}
                         </span>
                         <span className="num text-encre-2 text-xs whitespace-nowrap">{avail > 0 ? <><Num>{fmt.money(v.priceDa)}</Num> · {t("order.items.inStock", { count: avail })}</> : t("order.items.out")}</span>
                       </button>

@@ -22,7 +22,7 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - Dupe link: optional `inspiredByName` text, plus an optional relation to a catalog product.
 
 ## D-004 — Extra product types
-- **Décants** are variants (5 / 10 ml) of the same product, not separate products.
+- **Décants** are variants (5 / 10 ml) of the same product, not separate products. **Amended by D-082:** a décant has no stock of its own; it is poured from an opened bottle of the same product.
 - **Coffrets** form a category. Contents are described in the description for now; a structured pack model comes with promotions (D-008).
 - **Body mists and oils** are products whose variant concentration is `BRUME` or `HUILE`.
 - **Bakhoor (confirmed 2026-12-02):** its own category, « Bakhoor » / « بخور ». Bakhoor products use `gender = MIXTE`. A variant's `concentration` is **nullable** (null for bakhoor), and its size is in **grams**, so the variant gets `sizeUnit: ML | G`. Notes and family attributes still apply. Product pages hide the concentration, the longevity/sillage indicators and the « Inspiré de » block when they don't apply.
@@ -120,6 +120,7 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - Native build scripts are limited to `argon2`, `esbuild` and `prisma` (`allowBuilds` in `pnpm-workspace.yaml`).
 
 ## D-025 — Development database in Docker
+- **Replaced by D-081** (2026-12-09): development now uses the machine's own PostgreSQL 18 on 5432, and the Docker setup was removed.
 - `docker compose up -d db` (Postgres 18) on `127.0.0.1:5433`, so it doesn't touch the machine's own PostgreSQL on 5432.
 
 ## D-026 — Seed policy
@@ -147,7 +148,7 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - With no `CLOUDINARY_URL`, uploads are written to `client/public/uploads/` (served by the web app, never by the API), and to the OS temp directory during tests. In production a missing `CLOUDINARY_URL` returns 503. Every upload passes multer limits (5 MB, 10 files, declared type) **and** a magic-byte check with `file-type`.
 
 ## D-031 — Integration tests use a real Postgres
-- Server tests run against `amir_test` on the dev container. The database is created and migrated automatically by `src/test/global-setup.ts`, and tables are truncated between tests. Test files run one after another. `pnpm db:up` must be running for `pnpm check`.
+- Server tests run against `amir_parfume_test` on the local PostgreSQL (`TEST_DATABASE_URL`, default `postgresql://amir:amir_dev@localhost:5432/amir_parfume_test`; D-081). The database is created and migrated automatically by `src/test/global-setup.ts`, and tables are truncated between tests. Test files run one after another. The local PostgreSQL must be running for `pnpm check`.
 
 ## D-032 — Staff log in with a username (owner request, 2026-12-02)
 - **Decision:** Admin login is **identifiant + mot de passe**. The username is unique and lowercase, 3–32 characters from `a-z 0-9 . - _`, and login matches it case-insensitively with spaces trimmed. Each account also has a **full name** (shown in the admin and later on POS receipts) and an optional **phone** (Algerian mobile, stored as +213…) and optional **email**. Phone and email are contact details only; the login refuses an email.
@@ -506,3 +507,59 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - **Weight:** about 516 KB gzip in one chunk (`make-order-pdf`), loaded with `import()` only when a PDF is made, plus 5 TrueType fonts (about 75 KB gzip) from `/fonts/pdf/`. None of it is in a page's initial JS. The PDF's own words live in `features/order-pdf/{fr,ar}.json`, in that chunk, not in every page's dictionary (key-parity test included). Vite's chunk-size warning for that chunk is expected.
 - **Fonts:** fontkit 1.1.1 cannot read WOFF2, so `scripts/subset-fonts.sh` also writes TrueType subsets of the same OFL fonts: Manrope 400/700 and Bodoni Moda 500 (the variable fonts are fixed at one weight first: fontkit would take Manrope's default 200), Tajawal 400/700 for Arabic. Arabic headings use Tajawal Bold: Amiri Bold would add 108 KB gzip for one title.
 - **Known limit:** copying Arabic text out of the PDF may give the letters in visual order (no ToUnicode reordering); reading and printing are right.
+
+## D-081 — Development database is the local PostgreSQL 18, Docker removed (2026-12-09)
+- **Owner request:** stop using Docker for development. Replaces D-025.
+- **Decision:** the dev database is the machine's own PostgreSQL 18 (18.6, Ubuntu) on `localhost:5432`: role `amir` (password `amir_dev`, `CREATEDB`), dev database `amir_parfume`, test database `amir_parfume_test` (created and migrated by the tests, D-031). Setup commands are in README « Local database ».
+- **Removed:** `docker-compose.yml` and the `pnpm db:up` script. `server/.env.example`, the test defaults (`server/vitest.config.ts`, `server/src/test/global-setup.ts`), README and AGENTS.md now point at the local server.
+- **Production unaffected:** it already used the VPS PostgreSQL (`docs/DEPLOYMENT.md`); nothing in `deploy/` depended on docker-compose.
+
+## D-082 — Décants poured from opened bottles (2026-12-09)
+- **Owner request:** a décant is filled from a bottle the shop has opened. Selling a 10 ml décant must not count as a separate stock line. Amends D-004.
+- **Model:**
+  - `Variant.decantSourceId` points at a bottle of the same product, the same concentration, in ml, larger than the décant.
+  - The bottle gains `openMl`: ml poured out of opened bottles and still unsold. It also gains `reservedMl`: ml held by web orders.
+  - A décant's own `stock` and `reserved` stay 0.
+  - Database CHECKs: `0 ≤ reservedMl ≤ openMl`, and a variant is never its own source.
+  - `StockReason` gains `OUVERTURE_FLACON`. `StockMovement.quantityMl` (nullable) records the ml moved: on `reservedMl` for RESERVATION and LIBERATION, on `openMl` otherwise. A décant's movement keeps `delta` in décants and is written on the décant itself.
+- **Availability:** a décant's available count is `floor((openMl − reservedMl) / size)`, worked out from its bottle. The storefront's size picker, the cart, the quote and checkout, the POS and the admin all read the same value, and the server works it out again at every quote and checkout (rule 2). On the storefront nothing changed except the number: no new text, badge or block.
+- **Lifecycle:** the same as bottles (D-020).
+  - A web order reserves the ml on the bottle.
+  - Confirmée keeps them reserved.
+  - Expédiée takes them out of `openMl` (the sale).
+  - Annulée releases them.
+  - Retournée puts them back into `openMl`.
+  - The POS sells straight from `openMl`.
+  - Every write is a guarded `UPDATE … WHERE`, as for bottles, so the last ml goes to a single order (tested with three racing orders).
+- **Opening a bottle:** « Ouvrir un flacon » on Stock → Décants, behind a confirmation.
+  - One write takes one bottle out of free stock (`stock − 1`, refused with 409 when every bottle is reserved or none is left) and adds its size to `openMl`. It writes two OUVERTURE_FLACON movements (−1 bottle, +N ml) and is audited (`stock.openBottle`).
+  - New permission `stock:open`: super-admin and admin; a vendeur only reads stock (D-015).
+- **Adjusting the open ml:** « Ajuster » with `CASSE` (ml lost) or `INVENTAIRE` (ml counted). It never goes below `reservedMl`. It needs `stock:write` and is audited (`stock.adjustOpenMl`). A décant's own unit adjustment is refused (409 `DECANT_STOCK`); a RETOUR movement is still allowed.
+- **Product editor:** « Décant de… » on each size line. A décant line shows « Puisé dans : EDP 100 ml — 63 ml ouverts » in place of its stock field.
+  - The server refuses:
+    - a source from another product, a source that is itself a décant, a décant that is not smaller, in whole ml, or of the same concentration;
+    - making a décant of a size that still has stock or open ml;
+    - removing a bottle that still holds open or reserved ml;
+    - changing a décant's bottle or size while open web orders hold it.
+- **Admin labels:** order and POS lines read « EDP 10 ml (décant) ».
+- **Rejected:**
+  - **A per-product ml pool:** two concentrations of one product are different liquids.
+  - **Décants with their own stock:** this is the old model. It counts the same liquid twice and lets a décant sell after its bottle is gone.
+  - **Taking ml off at Confirmée:** the owner chose « Expédiée », the same as bottles.
+- **Demo data (D-065):**
+  - Khamrah: 5 ml (700 DA), 10 ml and 30 ml (2 900 DA) are décants of the EDP 100 ml, 63 ml open.
+  - Sauvage: 5 ml (2 000) and 10 ml (3 500) décants of the EDP 100 ml, 8 ml open (so 1 × 5 ml, 0 × 10 ml).
+  - Aventus: 5 ml (4 500) and 10 ml (8 000), nothing open, 1 bottle left.
+  - Dirham Oud (Ard Al Zaafaran): 10 ml is a décant of the 100 ml, 40 ml open.
+  - Unconfirmed demo orders hold Khamrah 10 ml and Dirham 10 ml.
+  - On an existing database the seed turns the old 10 ml lines into décants once. It moves their reservations onto the bottle's `reservedMl` and zeroes their stock with « Passage en décant (démo) » movements. Four demo orders (5, 10, 31, 33) that sold those 10 ml lines in shipped states now sell the 100 ml bottle, so a fresh and a converted database end the same.
+  - `seeds.test.ts` checks the décant rules and that each pool's `openMl` and `reservedMl` equal the sum of its ml movements and of its open orders.
+- **FAQ:** unchanged; « un décant de 10 ml, pour les parfums qui en ont un » is still true.
+
+## D-083 — Product sizes: an overview table, each size edited in a sheet (2026-12-10)
+- **What:** « Contenances et prix » no longer stacks one open fieldset per size. It is a table, one row per size: concentration · size, SKU and barcode count, price (struck price and « −x % » when set), stock with « Stock bas » / « En rupture » (D-082 décants show the bottle's open ml), « En vente » / « Désactivée », then « Modifier » and « Supprimer ». Under 640 px the same rows are a stacked list. « Modifier » and « Ajouter une contenance » open the side `Sheet` (not a centred dialog: ten fields in four groups fit the 560 px sheet, and every other admin editor uses it).
+- **A draft, one save:** the sheet edits a copy of the size. « Ajouter » / « Appliquer » puts it into the product form, « Annuler », Escape or the backdrop drop it (a changed draft asks first). The product is still saved once, with the save bar; no new route. Before applying, the browser refuses a size or price of 0 and a concentration + size + unit the product already has; the server still checks everything (rule 2).
+- **Delete** asks first and says when décants poured from that bottle become full bottles again. It is offered only while the product keeps another size.
+- **Errors after a save:** the row is tinted and names its error until it changes; a server error on a size opens that size's sheet on the field.
+- **Read-only roles:** « Voir » opens the same sheet with every field off. To allow it, each panel of the editor now disables its own fields instead of one fieldset around the whole page (which also disabled the section bar for those roles).
+- **Unchanged:** a new product's first size stays on the first tab (D-079); the field renderers are shared by both places.

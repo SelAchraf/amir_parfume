@@ -177,7 +177,7 @@ export function Switch({ checked, onChange, label, hint }: { checked: boolean; o
         aria-describedby={hint ? `${id}-h` : undefined}
         onClick={() => onChange(!checked)}
         className={cx(
-          "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 ease-expo",
+          "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 ease-expo disabled:cursor-not-allowed disabled:opacity-50",
           checked ? "bg-accent border-accent hover:bg-accent-vif" : "bg-poudre border-trait-fort hover:border-encre-2",
         )}
       >

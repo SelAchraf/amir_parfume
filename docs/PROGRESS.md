@@ -949,3 +949,88 @@
 - **Performance** (gzip, same method as the D-080 entry, committed version → now): home 167.5 → 168.3, Arabic home 167.8 → 168.6, product 169.0 → 169.2, Arabic product 169.3 → 169.5 (budget 170). The strings are in every page's dictionary (D-046): about 0.2 KB on pages without the section.
 - **Not exercised:** a real phone, a screen reader, scroll timelines in Firefox and Safari (they get the static line).
 - `pnpm check`: green (client 141, server 355; `pnpm audit --prod` no known vulnerabilities).
+
+## 2026-12-09 — Docker removed: dev database is the local PostgreSQL 18 (owner request, D-081)
+- **What:** development and tests now use the machine's own PostgreSQL 18.6 on `localhost:5432` (role `amir`, password `amir_dev`, `CREATEDB`; dev database `amir_parfume`, test database `amir_parfume_test` created and migrated by the tests). D-025 is marked « replaced by D-081 »; D-031 no longer mentions the dev container or `pnpm db:up`.
+- **Changed:** `docker-compose.yml` deleted; `db:up` script removed from the root `package.json`; `server/.env.example` comment now points at the local server; `server/src/test/global-setup.ts` comment and « unreachable » error point at README « Local database » (the test URL defaults in it and in `server/vitest.config.ts` were already the new ones); README: `pnpm db:up` gone, new « Local database » section with the `CREATE USER` / `createdb` commands; AGENTS.md: `pnpm db:up` row removed, `pnpm check` note says the local PostgreSQL must be running.
+- **Repo search** (`docker`, `db:up`, `5433`, `amir_dev_password`, outside `node_modules`, `.git` and older dated entries here): only the D-025 history, D-081 and README's « no Docker » remain. `deploy/` did not use docker-compose and is untouched. Production is unaffected (VPS PostgreSQL).
+- **Local database:** `server/.env` already had the new `DATABASE_URL`. `pnpm --filter server db:migrate`: already in sync. `pnpm --filter server db:seed`: ran clean (69 wilayas, 1,541 communes, 22 demo products, 5 demo users, 40 demo orders already there).
+- `pnpm check`: green (client 141, server 355 against `amir_parfume_test` on 5432; `pnpm audit --prod` no known vulnerabilities).
+
+## 2026-12-09 — Décants poured from opened bottles (owner brief, D-082)
+- **What:** a décant (5, 10, 30 ml…) no longer has stock of its own. It is poured from an opened bottle of the same product and concentration. The bottle carries `openMl` (ml open, unsold) and `reservedMl` (ml held by web orders); a décant's available count is `floor((openMl − reservedMl) / size)`. D-004 is amended by D-082 (D-081 was already taken by the Docker change).
+- **Owner's answers:** décant ml leave the bottle at « Expédiée », like bottles (Confirmée keeps them reserved); decision number D-082.
+- **Database:** new migration `20261209181021_decant_pool` (no applied migration edited): three `Variant` columns with CHECKs `0 ≤ reservedMl ≤ openMl` and « not its own source », `OUVERTURE_FLACON` reason, nullable `StockMovement.quantityMl`.
+- **Server:**
+  - `lib/decant.ts` (availability) and `lib/stock.ts`: `reserve`, `release`, `sellReserved`, `sellDirect` and `adjust` work on the bottle's ml for a décant, with the same guarded `UPDATE … WHERE` as bottles. New `openBottle` and `adjustPool`.
+  - Checkout now reserves through `reserve()` line by line, after creating the order.
+  - Store, quote, checkout, POS, orders, products and stock read the same `available`.
+  - New routes `POST /admin/stock/open-bottle` (`stock:open`, admins only) and `POST /admin/stock/open-ml` (`stock:write`), both Zod-validated and audited. `GET /admin/stock` gained the `decants` filter and `movements` the `poolOf` scope.
+  - The catalog validates `decantSourceId` / `decantSourceIndex` (form rules in Zod; database rules in `assertDecants`).
+- **Admin UI:**
+  - Product editor: « Décant de… » select per line. A décant shows « Puisé dans : Eau de parfum 100 ml — 53 ml ouverts » instead of its stock field.
+  - Stock: a « Décants » tab with columns bottle, free bottles, open, reserved, possible décants. « Ouvrir un flacon » (secondary button, disabled when no bottle is free, confirmation dialog stating the bottle stock before → after and the ml added). « Ajuster » opens a sheet (ml lost / ml counted, refused below the reserved ml, the value after the change shown). « Historique » covers the bottle and its décants, in ml.
+  - On the main stock list a décant row shows « — » for stock and reserved plus « Décant de … ».
+  - Order and POS lines read « EDP 10 ml (décant) ». The order editor's quantity limits use the new count.
+  - All new strings are in FR + AR (« عينة », as in the FAQ). Numbers with units are LTR runs.
+- **Storefront:** no new string, block or badge. Only the counts behind the size picker and cart changed.
+- **Demo data:**
+  - Khamrah 5 / 10 / 30 ml from the EDP 100 ml (63 ml open).
+  - Sauvage EDP 5 / 10 ml (8 ml open).
+  - Aventus 5 / 10 ml (0 ml open, 1 bottle).
+  - Dirham Oud 10 ml (40 ml open).
+  - Unconfirmed orders hold 30 ml of Khamrah and 20 ml of Dirham.
+  - The seed converts an existing database once, with movements. Four shipped demo orders now sell the 100 ml, so fresh and converted databases match. The dev database was re-seeded this way.
+- **Tests:**
+  - `decant.test.ts` (13 tests): pool maths; store, stock and POS counts; opening and its refusals; pool adjust; ship, return and cancel; order line edits; three orders racing for the last ml (one wins); POS sale; product-editor validation.
+  - Role matrix +4.
+  - `seeds.test.ts`: décant rules, and each pool's ml equal to the sum of its movements and open orders.
+- **Checked** in headless Chrome on the owner's dev servers (5173 / 4000), at 1440 and 360, FR and AR:
+  - A 10 ml Khamrah ordered through the real checkout (order AP-2026-000001, left in the dev database) held 10 ml (reserved 30 → 40). Confirmée kept 63 / 40; Expédiée gave 53 / 30.
+  - « Ouvrir un flacon » on Aventus (done in the dev database): bottles 1 → 0, 100 ml open. The storefront then offered 5 and 10 ml and showed the 100 ml as sold out.
+  - Arabic confirmation dialog, ml sheet and history correct.
+  - No console error, no horizontal overflow, `dir` right.
+  - On touch screens the stock page's small buttons reach 44 px through a `pointer-coarse` hit area (`::after`, measured).
+- **Impeccable audit** (stock, product editor, order, POS):
+  - Source scan of the four files: 0 findings. The live scan cannot reach admin pages behind a login; the rendered checks above stand in for it.
+  - Changes made during the audit:
+    - « Ouvrir un flacon » made a secondary button (one primary action per screen).
+    - 44 px touch targets on the stock page.
+    - The confirmation text now gives the bottle stock before → after.
+    - The editor's threshold column widened so its label stays on one line at 1440.
+  - Of the taste skill, only its restraint, hierarchy and 44 px rules apply to an admin screen; its marketing-page rules do not.
+  - **Pre-existing, not changed:** admin-wide 32 / 40 px buttons and inputs (including the product editor), the storefront note chips and related-product links.
+- **FAQ:** unchanged, still true.
+- **Performance** (gzip, same method as the D-080 entry, before → after): home 168.3 → 168.3, Arabic home 168.6 → 168.6, product 169.2 → 169.2, Arabic product 169.5 → 169.5 (budget 170). Admin code only.
+- `pnpm check`: green (client 141, server 381; `pnpm audit --prod` no known vulnerabilities).
+
+## 2026-12-10 — « Contenances et prix »: size table and size sheet (owner brief, D-083)
+- **Critique of the old tab** (Impeccable, before building): every size was an open fieldset of 10+ controls, so a product with six sizes was a long scroll where prices and stock could not be compared; the price was repeated at the bottom of each block; « Retirer cette contenance » removed at once, without asking; nothing showed low stock or which line a save error belonged to.
+- **What changed:**
+  - `components/admin/variant-table.tsx`: one row per size. From 640 px a table (caption, column and row headers, flush with the panel edges, no card in a card); under it a list with `dt`/`dd` pairs and 44 px buttons. Rows are read, not clicked, as in the catalogue tables. Disabled sizes are muted; a row with a save error is tinted `alerte-fond` and names the error. « Stock bas » (warning) / « En rupture » (danger) use the existing badge tones; a décant shows its bottle's open ml.
+  - Size sheet (in `product-edit.tsx`, outside the product form so Enter applies the size and never saves the product): title « Nouvelle contenance » / « Modifier la contenance Eau de parfum · 100 ml ». The size name is used rather than the SKU: a SKU broke at its hyphens in Arabic, and the name is what the owner recognises. Groups: Format (+ « Décant de… », with concentration and unit locked to the bottle) → Prix (with a « Sur la boutique » preview of the struck price and badge, or why no badge shows) → Stock (initial stock for a new size, read-only count plus alert threshold otherwise) → Codes-barres → « En vente » switch.
+  - Focus: first field on open, the faulty field after a refused apply or a server error, back to the row's button on close (also when the opener was lost during a failed save), to « Ajouter une contenance » after a delete.
+  - `components/admin/variant-draft.ts`: draft, duplicate, apply, stock-state and error-path helpers; `emptyVariant`, `sourceIndexOf`, `withoutLine` moved there from the page.
+  - The editor's field renderers now take a patch callback, so the first tab of a new product (D-079) and the sheet share them.
+  - Read-only: the page-wide `<fieldset disabled>` became one per panel. The old one also disabled the section bar's tabs for read-only roles; they work now.
+  - `Switch` (ui.tsx) gained a disabled look (50 % opacity, not-allowed cursor).
+  - On phones « Ajouter une contenance » sits under the list at full width; beside the title it squeezed the title and hint into narrow columns.
+  - « Ajouter une contenance » is a secondary button: the save bar's « Enregistrer » stays the screen's one filled button (DESIGN.md §9).
+- **Strings:** 26 new `productEdit.*` keys plus `barcodeCount` (with `_one` and `_zero`) in FR + AR (« سعة » as elsewhere in the editor). `removeVariant` and `disabled` were removed. In French a count of 0 reads « aucun code-barres » (`_zero`).
+- **Tests:** `variant-draft.test.ts` (9): new-size defaults, duplicates (the line itself ignored), size or price 0, deep dirty compare, apply, décants freed when their bottle goes, stock states, error paths.
+- **Checked** in headless Chrome on the owner's dev server (5173), with `/api/v1` stubbed in the browser, at 1440 and 360, FR and AR:
+  - Products tested: Khamrah with six sizes (struck price, low stock, out of stock, three décants, two disabled) and Bakhoor with one size in grams.
+  - Flows: add with a duplicate and no price (inline errors), add a valid size, a server error on a size after save (row flagged, sheet opened on « Prix »), a changed draft dismissed with Escape (discard prompt, form untouched), delete confirmation, read-only role (« Voir », fields off, tabs usable).
+  - No console error. No horizontal overflow at 360: one found, from the SKU · barcode-count line, and fixed by letting its parts wrap. `dir` correct, Arabic mirrored, figures with units as LTR runs.
+- **Fixed after the first look:**
+  - The size label wrapped over three lines at 1440: the barcode column folded into the SKU line and the label kept on one line.
+  - The duplicate message was squeezed under the size field: now a line under the Format row (`role="alert"`).
+  - The read-only stock showed « Stock » twice: now one line, « 2 en stock · il se modifie dans Stock ».
+- **Impeccable audit:**
+  - Detector source scan of `product-edit.tsx`, `variant-table.tsx`, `ui.tsx`: 0 findings. The live scan cannot reach admin pages behind a login; the rendered checks above stand in for it.
+  - Of the taste skill, only restraint, hierarchy, hover/press states and 44 px targets apply to this Operate screen. Its marketing-page gate does not apply.
+  - No motion was added beyond the existing colour transitions.
+  - **Pre-existing, not changed:** 40 px admin inputs with 14 px text (iOS zooms on focus) in the sheet as everywhere else in the admin.
+- **Not exercised:** a real save against the server (the stubbed save returned the product or an error), a real phone, a screen reader.
+- **Performance:** admin code only; storefront bundles unchanged.
+- `pnpm check`: green (client 150, server 381; `pnpm audit --prod` no known vulnerabilities).

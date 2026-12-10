@@ -1,7 +1,7 @@
 export type Role = "SUPER_ADMIN" | "ADMIN" | "VENDEUR";
 export type Permission =
   | "dashboard:read" | "dashboard:read_own" | "pos:use" | "pos:discount" | "orders:read" | "orders:confirm" | "orders:write"
-  | "catalog:read" | "catalog:write" | "stock:read" | "stock:write" | "delivery:write" | "settings:write"
+  | "catalog:read" | "catalog:write" | "stock:read" | "stock:write" | "stock:open" | "delivery:write" | "settings:write"
   | "pages:write" | "users:read" | "users:write" | "audit:read";
 
 export type Me = { id: string; username: string; name: string; role: Role; permissions: Permission[] };
@@ -36,6 +36,8 @@ export type ProductImage = { id: string; url: string; width: number; height: num
 export type Variant = {
   id: string; sku: string; concentration: Concentration | null; size: number; sizeUnit: SizeUnit; priceDa: number; compareAtDa: number | null;
   stock: number; reserved: number; lowStockThreshold: number; isActive: boolean; barcodes: { id: string; code: string }[];
+  /** D-082: the full bottle a décant is poured from; a bottle's opened ml and the ml orders hold. */
+  decantSourceId: string | null; openMl: number; reservedMl: number;
 };
 export type ProductDetail = Seo & {
   id: string; slug: string; nameFr: string; nameAr: string | null; gender: Gender; status: ProductStatus;
@@ -48,7 +50,10 @@ export type ProductDetail = Seo & {
 export type ProductRow = {
   id: string; slug: string; nameFr: string; nameAr: string | null; gender: Gender; status: ProductStatus; isNew: boolean; isBestSeller: boolean; isFeatured: boolean; updatedAt: string;
   brand: { name: string }; category: { nameFr: string; nameAr: string }; images: { url: string }[];
-  variants: Pick<Variant, "id" | "size" | "sizeUnit" | "concentration" | "priceDa" | "compareAtDa" | "stock" | "reserved" | "lowStockThreshold" | "isActive">[];
+  variants: (Pick<Variant, "id" | "size" | "sizeUnit" | "concentration" | "priceDa" | "compareAtDa" | "stock" | "reserved" | "lowStockThreshold" | "isActive"> & {
+    /** Sellable now: stock − reserved, or the opened bottle's share for a décant (D-082). */
+    available: number; decant: boolean;
+  })[];
 };
 export type Paged<T> = { items: T[]; page: number; pageSize: number; total: number; pages: number };
 /** One page of an admin table: optional search, page number, page size. */
@@ -75,6 +80,8 @@ export type DashboardStats = {
 export type VariantInput = {
   id?: string; sku?: string; concentration: Concentration | null; size: number; sizeUnit: SizeUnit; priceDa: number; compareAtDa: number | null;
   stock: number; lowStockThreshold: number; isActive: boolean; barcodes: string[];
+  /** D-082: a décant's bottle, by id when saved, by its line index when added in the same save. */
+  decantSourceId: string | null; decantSourceIndex: number | null;
 };
 export type ProductInput = Seo & {
   slug?: string; nameFr: string; nameAr: string | null; gender: Gender; status: ProductStatus; categoryId: string; brandId: string;
@@ -87,7 +94,7 @@ export type ProductInput = Seo & {
 export type OrderStatus = "NOUVELLE" | "CONFIRMEE" | "PREPAREE" | "EXPEDIEE" | "LIVREE" | "RETOURNEE" | "ANNULEE";
 export type CallOutcome = "PAS_DE_REPONSE" | "RAPPELER" | "CONFIRMEE" | "ANNULEE" | "FAUX_NUMERO";
 export type DeliveryMode = "HOME" | "DESK" | "PICKUP";
-export type StockReason = "RECEPTION" | "CASSE" | "INVENTAIRE" | "RETOUR" | "VENTE_WEB" | "VENTE_BOUTIQUE" | "RESERVATION" | "LIBERATION";
+export type StockReason = "RECEPTION" | "CASSE" | "INVENTAIRE" | "RETOUR" | "VENTE_WEB" | "VENTE_BOUTIQUE" | "RESERVATION" | "LIBERATION" | "OUVERTURE_FLACON";
 
 export type OrderRow = {
   id: string; number: string; createdAt: string; source: "WEB" | "BOUTIQUE"; status: OrderStatus; customerName: string; phone: string;
@@ -101,7 +108,7 @@ export type PhoneHistory = { total: number; delivered: number; returned: number;
 
 export type OrderItem = {
   id: string; variantId: string | null; productNameSnapshot: string; variantLabelSnapshot: string; unitPriceDa: number; qty: number; lineTotalDa: number;
-  variant: { id: string; sku: string; stock: number; reserved: number; isActive: boolean; priceDa: number; product: { id: string; nameFr: string; images: { url: string }[] }; barcodes: { code: string }[] } | null;
+  variant: { id: string; sku: string; stock: number; reserved: number; available: number; decant: boolean; isActive: boolean; priceDa: number; product: { id: string; nameFr: string; images: { url: string }[] }; barcodes: { code: string }[] } | null;
 };
 export type OrderDetail = {
   id: string; number: string; source: "WEB" | "BOUTIQUE"; status: OrderStatus; customerName: string; phone: string; phoneNormalized: string; phoneDisplay: string;
@@ -130,11 +137,16 @@ export type StockRow = {
   id: string; sku: string; label: string; size: number; sizeUnit: SizeUnit; priceDa: number; stock: number; reserved: number; available: number;
   lowStockThreshold: number; isActive: boolean; low: boolean; barcodes: { code: string }[];
   product: { id: string; nameFr: string; nameAr: string | null; status: ProductStatus; brand: { name: string }; images: { url: string }[] };
+  /** D-082, on a décant: the bottle it is poured from and that bottle's pool. */
+  decantOf: { id: string; label: string; openMl: number; reservedMl: number } | null;
+  /** D-082, on a bottle with décants: its opened ml and how many of each décant they make. */
+  pool: { openMl: number; reservedMl: number; decants: { id: string; label: string; size: number; isActive: boolean; available: number }[] } | null;
 };
-export type StockList = Paged<StockRow> & { counts: { all: number; low: number; out: number; units: number; reserved: number } };
+export type StockList = Paged<StockRow> & { counts: { all: number; low: number; out: number; decants: number; units: number; reserved: number } };
 export type StockMovement = {
-  id: string; delta: number; reason: StockReason; note: string | null; createdAt: string; user: { name: string } | null;
-  order: { id: string; number: string } | null; variant: { sku: string; label: string; product: { nameFr: string; nameAr: string | null; brand: { name: string } } };
+  /** D-082: ml moved in a bottle's décant pool; `delta` then counts décants (0 for the pool itself). */
+  id: string; delta: number; quantityMl: number | null; reason: StockReason; note: string | null; createdAt: string; user: { name: string } | null;
+  order: { id: string; number: string } | null; variant: { sku: string; label: string; decant: boolean; product: { nameFr: string; nameAr: string | null; brand: { name: string } } };
 };
 export type ImportReport = {
   /** Rows with a value, the model's example rows excluded; `examples` counts those skipped untouched. */
@@ -165,7 +177,7 @@ export type CmsPageRow = { id: string; slug: string; titleFr: string; titleAr: s
 export type CmsPage = CmsPageRow & Seo & { bodyFr: string; bodyAr: string };
 
 // ───────────── Phase 6: POS ─────────────
-export type PosItem = { variantId: string; sku: string; label: string; name: string; priceDa: number; available: number; image: string | null; online: boolean; barcode: string | null };
+export type PosItem = { variantId: string; sku: string; label: string; name: string; priceDa: number; available: number; decant: boolean; image: string | null; online: boolean; barcode: string | null };
 export type SaleDiscount = { type: "AMOUNT" | "PERCENT"; value: number };
 export type SaleResult = { id: string; number: string; subtotalDa: number; discountDa: number; totalDa: number };
 export type SalesDay = {

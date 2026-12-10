@@ -179,8 +179,9 @@ export default function Products({ loaderData }: Route.ComponentProps) {
             </thead>
             <tbody className="divide-trait divide-y">
               {list.items.map((p) => {
-                const avail = p.variants.filter((v) => v.isActive).reduce((s, v) => s + v.stock - v.reserved, 0);
-                const low = p.variants.some((v) => v.isActive && v.stock - v.reserved <= v.lowStockThreshold);
+                // Bottles only: a décant has no stock of its own, it sells from an opened bottle (D-082).
+                const avail = p.variants.filter((v) => v.isActive && !v.decant).reduce((s, v) => s + v.available, 0);
+                const low = p.variants.some((v) => v.isActive && v.available <= v.lowStockThreshold);
                 return (
                   <tr key={p.id} className={cx(ROW, selected.has(p.id) && "bg-accent-fond")}>
                     {writable && <td className="px-0.5"><RowCheck checked={selected.has(p.id)} onChange={() => toggle(p.id)} label={t("products.select", { name: pick(p.nameFr, p.nameAr) })} /></td>}

@@ -7,7 +7,7 @@ import { actor, requirePermission } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { buildImportTemplate, TEMPLATE_FILENAME, XLSX_TYPE } from "./import-template.js";
 import { importProducts } from "./import.service.js";
-import { adjustSchema, importQuery, movementsQuery, stockListQuery, thresholdSchema, variantParam } from "./inventory.schema.js";
+import { adjustSchema, importQuery, movementsQuery, openBottleSchema, poolAdjustSchema, stockListQuery, thresholdSchema, variantParam } from "./inventory.schema.js";
 import * as inventory from "./inventory.service.js";
 
 const CSV_TYPES = new Set(["text/csv", "text/plain", "application/vnd.ms-excel", "application/csv", "text/x-csv", "application/octet-stream"]);
@@ -53,6 +53,15 @@ stockRouter.get("/movements", requirePermission("stock:read"), validate({ query:
 
 stockRouter.post("/adjust", requirePermission("stock:write"), validate({ body: adjustSchema }), async (req, res) => {
   res.json(await inventory.adjustStock(actor(req), req.body, req.ip));
+});
+
+// D-082: open a full bottle for décants, and correct the ml left in it.
+stockRouter.post("/open-bottle", requirePermission("stock:open"), validate({ body: openBottleSchema }), async (req, res) => {
+  res.json(await inventory.openBottle(actor(req), req.body, req.ip));
+});
+
+stockRouter.post("/open-ml", requirePermission("stock:write"), validate({ body: poolAdjustSchema }), async (req, res) => {
+  res.json(await inventory.adjustOpenMl(actor(req), req.body, req.ip));
 });
 
 stockRouter.patch("/:id", requirePermission("stock:write"), validate({ params: variantParam, body: thresholdSchema }), async (req, res) => {

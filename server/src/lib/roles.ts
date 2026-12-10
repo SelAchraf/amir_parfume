@@ -18,6 +18,8 @@ export const PERMISSIONS = [
   "catalog:write",
   "stock:read",
   "stock:write",
+  /** Open a full bottle for décants (D-082): admins, like every other stock change. */
+  "stock:open",
   "delivery:write",
   "settings:write",
   "pages:write",

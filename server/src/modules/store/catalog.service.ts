@@ -1,5 +1,6 @@
 import type { Concentration, Gender, SizeUnit } from "../../generated/prisma/client.js";
 import { cached } from "../../lib/cache.js";
+import { availableOf } from "../../lib/decant.js";
 import { gone, notFound } from "../../lib/errors.js";
 import { discountPercent } from "../../lib/money.js";
 import { prisma } from "../../lib/prisma.js";
@@ -38,7 +39,10 @@ async function loadIndex(): Promise<IndexedProduct[]> {
       variants: {
         where: { isActive: true },
         orderBy: { sort: "asc" },
-        select: { id: true, concentration: true, size: true, sizeUnit: true, priceDa: true, compareAtDa: true, stock: true, reserved: true },
+        select: {
+          id: true, concentration: true, size: true, sizeUnit: true, priceDa: true, compareAtDa: true, stock: true, reserved: true,
+          decantSourceId: true, decantSource: { select: { openMl: true, reservedMl: true } },
+        },
       },
       attributes: { select: { attributeValue: { select: { slug: true, attribute: { select: { slug: true } } } } } },
       notes: { select: { note: { select: { nameFr: true, nameAr: true } } } },
@@ -58,7 +62,7 @@ async function loadIndex(): Promise<IndexedProduct[]> {
         createdAt: p.createdAt.toISOString(), images: p.images,
         variants: p.variants.map((v) => ({
           id: v.id, concentration: v.concentration, size: Number(v.size), sizeUnit: v.sizeUnit,
-          priceDa: v.priceDa, compareAtDa: v.compareAtDa, available: Math.max(0, v.stock - v.reserved),
+          priceDa: v.priceDa, compareAtDa: v.compareAtDa, available: availableOf(v),
         })),
         attrs,
         notes: p.notes.map((n) => n.note),
@@ -256,7 +260,7 @@ export async function product(slug: string) {
       brand: { select: { slug: true, name: true, country: true, logoUrl: true, isActive: true } },
       inspiredBy: { select: { slug: true, nameFr: true, nameAr: true, status: true, deletedAt: true } },
       images: { orderBy: { sort: "asc" }, select: { url: true, width: true, height: true, altFr: true, altAr: true } },
-      variants: { where: { isActive: true }, orderBy: { sort: "asc" } },
+      variants: { where: { isActive: true }, orderBy: { sort: "asc" }, include: { decantSource: { select: { openMl: true, reservedMl: true } } } },
       notes: { orderBy: [{ layer: "asc" }, { sort: "asc" }], select: { layer: true, note: { select: { slug: true, nameFr: true, nameAr: true, imageUrl: true } } } },
       attributes: { select: { attributeValue: { select: { slug: true, labelFr: true, labelAr: true, sort: true, attribute: { select: { slug: true, nameFr: true, nameAr: true, sort: true } } } } } },
     },
@@ -301,7 +305,7 @@ export async function product(slug: string) {
     images: p.images,
     variants: p.variants.map((v) => ({
       id: v.id, concentration: v.concentration, size: Number(v.size), sizeUnit: v.sizeUnit, priceDa: v.priceDa, compareAtDa: v.compareAtDa,
-      discountPercent: discountPercent(v.priceDa, v.compareAtDa), available: Math.max(0, v.stock - v.reserved),
+      discountPercent: discountPercent(v.priceDa, v.compareAtDa), available: availableOf(v),
     })),
     notes: groupNotes(p.notes),
     attributes: [...attrs.values()].sort((a, b) => a.sort - b.sort).map(({ sort: _s, ...a }) => a),

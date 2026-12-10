@@ -1,17 +1,20 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useBlocker, useLocation, useNavigate, useSearchParams, type ShouldRevalidateFunctionArgs } from "react-router";
 import { Trans } from "react-i18next";
 import type { Route } from "./+types/product-edit";
 import { catalog, toApiError, type ApiError } from "~/services/admin";
 import type { Attribute, Note, NoteLayer, ProductDetail, ProductImage, ProductInput, VariantInput } from "~/types/admin";
 import { discountPercent } from "~/lib/format";
-import { Badge, Button, buttonClass, Check, Counter, ErrorNote, Field, Input, Num, PageHeader, Panel, SaveBar, Select, Textarea, cx, sectionPanelProps, SectionTabs, useConfirm, useLeaveGuard, useToast, type SectionTab } from "~/components/admin/ui";
+import { Badge, Button, buttonClass, Check, Counter, ErrorNote, Field, Input, Num, PageHeader, Panel, SaveBar, Select, Sheet, SheetCancel, Switch, Textarea, cx, sectionPanelProps, SectionTabs, useConfirm, useLeaveGuard, useToast, type SectionTab } from "~/components/admin/ui";
 import { CONCENTRATION_KEYS, GENDER_KEYS, LAYER_KEYS, PRODUCT_STATUS_KEYS, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import { BarcodeInput } from "~/components/admin/barcode-input";
 import { ImageManager } from "~/components/admin/image-manager";
 import { useCan } from "./layout";
 import { useDirty } from "~/components/admin/use-dirty";
 import { AdminIcon } from "~/components/admin/icons";
+import { sameValues } from "~/components/admin/use-dirty";
+import { VariantTable, type VariantRow } from "~/components/admin/variant-table";
+import { applyDraft, decantsOf, draftChanged, draftProblems, emptyVariant, hasProblems, newDraft, sourceIndexOf, variantPath, withoutLine } from "~/components/admin/variant-draft";
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const [categories, brands, attributes, notes, product] = await Promise.all([
@@ -55,10 +58,6 @@ export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate 
   return defaultShouldRevalidate;
 }
 
-const emptyVariant = (): VariantInput => ({
-  concentration: "EDP", size: 100, sizeUnit: "ML", priceDa: 0, compareAtDa: null, stock: 0, lowStockThreshold: 2, isActive: true, barcodes: [],
-});
-
 function toInput(p: ProductDetail | null): ProductInput {
   if (!p) {
     return {
@@ -78,6 +77,7 @@ function toInput(p: ProductDetail | null): ProductInput {
     variants: p.variants.map((v) => ({
       id: v.id, sku: v.sku, concentration: v.concentration, size: v.size, sizeUnit: v.sizeUnit, priceDa: v.priceDa, compareAtDa: v.compareAtDa,
       stock: v.stock, lowStockThreshold: v.lowStockThreshold, isActive: v.isActive, barcodes: v.barcodes.map((b) => b.code),
+      decantSourceId: v.decantSourceId, decantSourceIndex: null,
     })),
     notes,
     attributeValueIds: p.attributes.map((a) => a.attributeValue.id),
@@ -108,6 +108,12 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
   const [images, setImages] = useState<ProductImage[]>(product?.images ?? []);
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
+  /** The sizes as they were sent when the last save failed: a row keeps its error flag until it changes. */
+  const [errorVariants, setErrorVariants] = useState<VariantInput[] | null>(null);
+  /** The size sheet: a draft of one line (index null: a new size), applied to the form only on « Ajouter » / « Appliquer ». */
+  const [editing, setEditing] = useState<{ index: number | null; original: VariantInput; draft: VariantInput } | null>(null);
+  const [tried, setTried] = useState(false);
+  const sheetFormId = useId();
 
   const first = form.variants[0];
   const { dirty: formDirty } = useDirty(saved, form);
@@ -173,10 +179,14 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
     } catch (err) {
       const e = toApiError(err);
       setError(e);
+      setErrorVariants(form.variants);
       // Show the first section that has a problem.
       const first = SECTIONS.find((sec) => (e.details?.length ? e.details.some((d) => sectionOf(d.path, d.message) === sec) : sectionOf(null, e.message) === sec));
       if (first) goTo(first);
-      window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      // A size's error opens that size, on the field named by the server.
+      const line = first === "contenances" ? e.details?.map((d) => variantPath(d.path)).find((x) => x && form.variants[x.index]) : undefined;
+      if (line) openSize(line.index, line.field ?? undefined);
+      else window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     } finally {
       setBusy(false);
     }
@@ -214,41 +224,140 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
   ].map((x) => ({ ...x, errors: errorsBySection.get(x.id as Section) }) as SectionTab<Section>);
   const panel = (id: Section) => sectionPanelProps("product", id, section);
   const priceError = (v: VariantInput, i: number) => (v.priceDa > 0 ? undefined : error?.details?.find((d) => d.path === `variants.${i}.priceDa`)?.message);
-  /** The fields of a size, shared by « Contenances et prix » and the first tab of a new product. */
+  const bottleLabel = (v: VariantInput) => `${v.concentration ? `${labels.concentration(v.concentration)} ` : ""}${fmt.size(v.size, v.sizeUnit)}`;
+  /** « Eau de parfum · 100 ml »: how a size is named in the table, its actions and the sheet title. */
+  const sizeLabel = (v: VariantInput) => `${v.concentration ? `${labels.concentration(v.concentration)} · ` : ""}${fmt.size(v.size, v.sizeUnit)}`;
+  const savedVariant = (id: string | undefined) => (id ? product?.variants.find((x) => x.id === id) : undefined);
+  /** Errors of the last failed save that still concern line `i` (it has not changed since). */
+  const rowErrors = (i: number) =>
+    error?.details && errorVariants && sameValues(errorVariants[i], form.variants[i]) ? error.details.filter((d) => variantPath(d.path)?.index === i).map((d) => d.message) : [];
+
+  // ── The size sheet ──
+  const focusIn = (key: string) => {
+    const dialog = document.querySelector("dialog[open]");
+    const el = dialog?.querySelector<HTMLElement>(`[data-field="${key}"]`);
+    const target = el && !el.matches(":disabled") && el.tabIndex >= 0 ? el : el?.querySelector<HTMLElement>("input:not(:disabled),select:not(:disabled)");
+    (target ?? dialog?.querySelector<HTMLElement>("[data-field]:not(:disabled)"))?.focus();
+  };
+  /** Opens a size (or a new one, index null) on a draft; `field` is the server's field name to focus. */
+  function openSize(index: number | null, field?: string) {
+    const original = index === null ? newDraft(form.variants) : form.variants[index];
+    if (!original) return;
+    setEditing({ index, original, draft: original });
+    setTried(false);
+    const key = `variants.${index ?? form.variants.length}.${field ?? "concentration"}`;
+    // After the dialog has opened (its own effect) and set its initial focus.
+    requestAnimationFrame(() => requestAnimationFrame(() => focusIn(key)));
+  }
+  /** The first element matching `sel` that is laid out (the table and the phone list both exist in the page). */
+  const visible = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].find((el) => el.offsetParent !== null);
+  const closeSize = () => {
+    const index = editing?.index;
+    setEditing(null);
+    // The dialog gives focus back to its opener; when that was lost (a save that failed), the size's own button takes it.
+    requestAnimationFrame(() => {
+      if (index != null && (!document.activeElement || document.activeElement === document.body)) visible(`[data-edit-size="${index}"]`)?.focus();
+    });
+  };
+  const patchDraft = (p: Partial<VariantInput>) => setEditing((e) => e && { ...e, draft: { ...e.draft, ...p } });
+  const draft = editing?.draft;
+  const draftIndex = editing ? (editing.index ?? form.variants.length) : 0;
+  const draftDirty = editing ? draftChanged(editing.original, editing.draft) : false;
+  const problems = editing ? draftProblems(form.variants, editing.draft, editing.index) : {};
+  const duplicate = problems.duplicate === undefined ? undefined : form.variants[problems.duplicate];
+  const applySize = (e?: FormEvent) => {
+    e?.preventDefault();
+    if (!editing || readOnly) return;
+    if (hasProblems(problems)) {
+      setTried(true);
+      focusIn(`variants.${draftIndex}.${problems.size || duplicate ? "size" : "priceDa"}`);
+      return;
+    }
+    setForm((f) => ({ ...f, variants: applyDraft(f.variants, editing.draft, editing.index) }));
+    closeSize();
+  };
+  const removeSize = async (i: number) => {
+    const v = form.variants[i];
+    if (!v || form.variants.length < 2) return;
+    const ok = await confirm({
+      title: t("productEdit.removeSizeConfirm", { name: sizeLabel(v) }),
+      body: t(decantsOf(form.variants, i) ? "productEdit.removeSizeBodyDecants" : "productEdit.removeSizeBody"),
+      danger: true,
+      confirmLabel: t("common.delete"),
+    });
+    if (!ok) return;
+    setForm((f) => ({ ...f, variants: withoutLine(f.variants, i) }));
+    // The row's buttons are gone: focus goes to the panel's own action (the one shown at this width).
+    requestAnimationFrame(() => visible("[data-add-size]")?.focus());
+  };
+  /** D-082: the full bottles the draft can be poured from (ml, not a décant, not itself); none when other lines pour from it. */
+  const draftSource = draft ? sourceIndexOf(form.variants, draft) : null;
+  const draftBottles = draft && (editing?.index == null || decantsOf(form.variants, editing.index) === 0)
+    ? form.variants.flatMap((v, j) => (j !== editing?.index && v.sizeUnit === "ML" && sourceIndexOf(form.variants, v) === null ? [{ v, j }] : []))
+    : [];
+  const chooseDraftSource = (value: string) => {
+    if (!value) return patchDraft({ decantSourceId: null, decantSourceIndex: null });
+    const j = Number(value);
+    const src = form.variants[j];
+    if (!src) return;
+    // A décant shares its bottle's concentration and is measured in ml; the server checks it too.
+    patchDraft({ ...(src.id ? { decantSourceId: src.id, decantSourceIndex: null } : { decantSourceId: null, decantSourceIndex: j }), concentration: src.concentration, sizeUnit: "ML" });
+  };
+
+  type Patch = (p: Partial<VariantInput>) => void;
+  /** The fields of a size, shared by the size sheet and the first tab of a new product (D-079). */
   const variantField = {
-    concentration: (v: VariantInput, i: number) => (
-      <Field label={t("productEdit.concentration")}>
-        {(id) => (
-          <Select id={id} value={v.concentration ?? ""} onChange={(e) => setVariant(i, { concentration: (e.target.value || null) as VariantInput["concentration"] })}>
+    concentration: (v: VariantInput, i: number, on: Patch, locked?: boolean) => (
+      <Field label={t("productEdit.concentration")} hint={locked ? t("productEdit.decantLocked") : undefined}>
+        {(id, d) => (
+          <Select id={id} aria-describedby={d} data-field={`variants.${i}.concentration`} disabled={locked} value={v.concentration ?? ""} onChange={(e) => on({ concentration: (e.target.value || null) as VariantInput["concentration"] })}>
             {CONCENTRATION_KEYS.map((c) => <option key={c} value={c}>{labels.concentration(c)}</option>)}
             <option value="">{t("productEdit.noConcentration")}</option>
           </Select>
         )}
       </Field>
     ),
-    size: (v: VariantInput, i: number) => (
-      <Field label={t("productEdit.size")} required>{(id) => <Input id={id} type="number" min={0} step="0.5" inputMode="decimal" className="num" value={v.size} onChange={(e) => setVariant(i, { size: Number(e.target.value) })} />}</Field>
-    ),
-    unit: (v: VariantInput, i: number) => (
-      <Field label={t("productEdit.unit")} required>
-        {(id) => <Select id={id} value={v.sizeUnit} onChange={(e) => setVariant(i, { sizeUnit: e.target.value as VariantInput["sizeUnit"] })}><option value="ML">{t("enum.unit.ML")}</option><option value="G">{t("enum.unit.G")}</option></Select>}
+    size: (v: VariantInput, i: number, on: Patch, err?: string) => (
+      <Field label={t("productEdit.size")} required error={err}>
+        {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={err ? true : undefined} data-field={`variants.${i}.size`} type="number" min={0} step="0.5" inputMode="decimal" className="num" value={v.size || ""} onChange={(e) => on({ size: Number(e.target.value) })} />}
       </Field>
     ),
-    price: (v: VariantInput, i: number) => (
-      <Field label={t("productEdit.price")} required error={priceError(v, i)}>{(id, d) => <Input id={id} data-field={`variants.${i}.priceDa`} aria-describedby={d} aria-invalid={priceError(v, i) ? true : undefined} type="number" min={0} step={50} inputMode="numeric" className="num" value={v.priceDa || ""} onChange={(e) => setVariant(i, { priceDa: int(e.target.value) })} />}</Field>
+    unit: (v: VariantInput, i: number, on: Patch, locked?: boolean) => (
+      <Field label={t("productEdit.unit")} required>
+        {(id) => <Select id={id} data-field={`variants.${i}.sizeUnit`} disabled={locked} value={v.sizeUnit} onChange={(e) => on({ sizeUnit: e.target.value as VariantInput["sizeUnit"] })}><option value="ML">{t("enum.unit.ML")}</option><option value="G">{t("enum.unit.G")}</option></Select>}
+      </Field>
     ),
-    stock: (v: VariantInput, i: number) => (
-      <Field label={t("productEdit.initialStock")} hint={t("productEdit.initialStockHint")}>{(id) => <Input id={id} type="number" min={0} inputMode="numeric" className="num" value={v.stock || ""} onChange={(e) => setVariant(i, { stock: int(e.target.value) })} />}</Field>
+    price: (v: VariantInput, i: number, on: Patch, err?: string) => (
+      <Field label={t("productEdit.price")} required error={err}>{(id, d) => <Input id={id} data-field={`variants.${i}.priceDa`} aria-describedby={d} aria-invalid={err ? true : undefined} type="number" min={0} step={50} inputMode="numeric" className="num" value={v.priceDa || ""} onChange={(e) => on({ priceDa: int(e.target.value) })} />}</Field>
     ),
-    barcodes: (v: VariantInput, i: number) => (
-      <div className="grid content-start gap-1.5">
-        <span className="text-[13px] font-semibold">{t("productEdit.barcodes")}</span>
-        <BarcodeInput value={v.barcodes} onChange={(barcodes) => setVariant(i, { barcodes })} disabled={readOnly} label={t("productEdit.barcodesOf", { n: i + 1 })} />
+    stock: (v: VariantInput, i: number, on: Patch) => (
+      <Field label={t("productEdit.initialStock")} hint={t("productEdit.initialStockHint")}>{(id, d) => <Input id={id} aria-describedby={d} data-field={`variants.${i}.stock`} type="number" min={0} inputMode="numeric" className="num" value={v.stock || ""} onChange={(e) => on({ stock: int(e.target.value) })} />}</Field>
+    ),
+    barcodes: (v: VariantInput, i: number, on: Patch) => (
+      <div className="grid content-start gap-1.5" data-field={`variants.${i}.barcodes`}>
+        <span className="text-small font-semibold">{t("productEdit.barcodes")}</span>
+        <BarcodeInput value={v.barcodes} onChange={(barcodes) => on({ barcodes })} disabled={readOnly} label={t("productEdit.barcodesOf", { n: i + 1 })} />
       </div>
     ),
   };
+  const setFirst: Patch = (p) => setVariant(0, p);
+
+  const rows: VariantRow[] = form.variants.map((v, i) => {
+    const src = sourceIndexOf(form.variants, v);
+    const srcLine = src === null ? undefined : form.variants[src];
+    const srcSaved = savedVariant(srcLine?.id);
+    return {
+      v,
+      index: i,
+      concentration: v.concentration ? labels.concentration(v.concentration) : null,
+      label: sizeLabel(v),
+      decant: srcLine ? { bottle: bottleLabel(srcLine), openMl: srcSaved ? srcSaved.openMl : null } : null,
+      errors: rowErrors(i),
+    };
+  });
 
   return (
+    <>
     <form onSubmit={save} noValidate>
       <Link to="/admin/produits" className={cx(buttonClass("ghost", "sm"), "-ms-2 mb-3 gap-1 px-2")}>
         <AdminIcon name="chevron-start" className="size-4 rtl:-scale-x-100" />
@@ -284,12 +393,13 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
       )}
       {readOnly && <p className="bg-avis-fond text-avis mb-4 rounded-xs px-4 py-2.5 text-sm">{t("common.readOnly")}</p>}
 
-      <fieldset disabled={readOnly} className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+      {/* Read-only roles: each panel disables its own fields, so the section bar and the sizes' « Voir » still work. */}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="grid min-w-0 content-start gap-5">
           <SectionTabs idBase="product" label={t("productEdit.sections")} tabs={tabs} active={section} onSelect={goTo} />
           <div {...panel("informations")}>
           <Panel title={t("productEdit.info")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <fieldset disabled={readOnly} className="grid min-w-0 gap-4 md:grid-cols-2">
               <Field label={t("common.nameFr")} required>{(id) => <Input id={id} dir="ltr" lang="fr" value={form.nameFr} onChange={(e) => set("nameFr", e.target.value)} />}</Field>
               <Field label={t("common.nameAr")} hint={t("productEdit.nameArHint")}>
                 {(id) => <Input id={id} dir="rtl" lang="ar" value={form.nameAr ?? ""} onChange={(e) => set("nameAr", str(e.target.value))} />}
@@ -327,15 +437,15 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
               {/* A new product: what it takes to sell it, on one tab (D-079). Same data as « Contenances et prix ». */}
               {!product && first && (
                 <fieldset className="border-trait grid gap-3 border-y pt-2 pb-5 md:col-span-2">
-                  <legend className="pe-2 text-[13px] font-semibold">{t("productEdit.firstSize")}</legend>
+                  <legend className="pe-2 text-small font-semibold">{t("productEdit.firstSize")}</legend>
                   <div className="grid grid-cols-2 gap-3 lg:grid-cols-[1.4fr_.7fr_.7fr_1fr_1fr]">
-                    <div className="max-lg:col-span-2">{variantField.concentration(first, 0)}</div>
-                    {variantField.size(first, 0)}
-                    {variantField.unit(first, 0)}
-                    {variantField.price(first, 0)}
-                    {variantField.stock(first, 0)}
+                    <div className="max-lg:col-span-2">{variantField.concentration(first, 0, setFirst)}</div>
+                    {variantField.size(first, 0, setFirst)}
+                    {variantField.unit(first, 0, setFirst)}
+                    {variantField.price(first, 0, setFirst, priceError(first, 0))}
+                    {variantField.stock(first, 0, setFirst)}
                   </div>
-                  {variantField.barcodes(first, 0)}
+                  {variantField.barcodes(first, 0, setFirst)}
                   <p className="text-encre-2 text-xs">{t("productEdit.firstSizeHint")}</p>
                 </fieldset>
               )}
@@ -345,7 +455,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
               <Field label={t("common.descriptionAr")} className="md:col-span-2">
                 {(id) => <Textarea id={id} rows={4} dir="rtl" lang="ar" value={form.descriptionAr ?? ""} onChange={(e) => set("descriptionAr", str(e.target.value))} />}
               </Field>
-            </div>
+            </fieldset>
           </Panel>
           </div>
 
@@ -353,73 +463,36 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
           <Panel
             title={t("productEdit.variants")}
             description={t("productEdit.variantsHint")}
-            actions={!readOnly && <Button size="sm" onClick={() => set("variants", [...form.variants, { ...emptyVariant(), concentration: form.variants[0]?.concentration ?? "EDP", size: 10 }])}>{t("productEdit.addVariant")}</Button>}
+            actions={!readOnly && <Button data-add-size className="shrink-0 max-sm:hidden" onClick={() => openSize(null)}>{t("productEdit.addVariant")}</Button>}
           >
-            {/* Variants are separated by a hairline the legend sits on, not boxed inside the panel (no card in a card). */}
-            <div className="divide-trait grid divide-y">
-              {form.variants.map((v, i) => {
-                const pct = discountPercent(v.priceDa, v.compareAtDa);
-                const isNew = !v.id;
-                return (
-                  <fieldset key={v.id ?? `new-${i}`} className={cx("grid gap-3 pt-2 pb-5 last:pb-0", !v.isActive && "text-encre-2")}>
-                    <legend className="text-encre-2 pe-2 text-xs font-semibold">
-                      {v.sku ? <Num>{v.sku}</Num> : t("productEdit.newVariant")}
-                      {!v.isActive && t("productEdit.disabled")}
-                    </legend>
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_.8fr_.7fr_1fr_1fr]">
-                      {variantField.concentration(v, i)}
-                      {variantField.size(v, i)}
-                      {variantField.unit(v, i)}
-                      {variantField.price(v, i)}
-                      <Field label={t("productEdit.compareAt")} hint={pct ? t("productEdit.badge", { pct }) : t("productEdit.optional")}>
-                        {(id) => <Input id={id} type="number" min={0} step={50} inputMode="numeric" className="num" value={v.compareAtDa ?? ""} onChange={(e) => setVariant(i, { compareAtDa: e.target.value === "" ? null : int(e.target.value) })} />}
-                      </Field>
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_.7fr_2fr]">
-                      {isNew ? (
-                        variantField.stock(v, i)
-                      ) : (
-                        <div className="grid content-start gap-1.5">
-                          <span className="text-[13px] font-semibold">{t("productEdit.stock")}</span>
-                          <span className="num flex h-10 items-center text-sm">{t("productEdit.inStock", { count: v.stock })}</span>
-                        </div>
-                      )}
-                      <Field label={t("productEdit.lowAlert")}>{(id) => <Input id={id} type="number" min={0} inputMode="numeric" className="num" value={v.lowStockThreshold} onChange={(e) => setVariant(i, { lowStockThreshold: int(e.target.value) })} />}</Field>
-                      {variantField.barcodes(v, i)}
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <Check label={t("productEdit.onSale")} checked={v.isActive} onChange={(e) => setVariant(i, { isActive: e.target.checked })} />
-                      <span className="text-encre-2 text-xs">{v.priceDa > 0 && <Num>{fmt.money(v.priceDa)}</Num>}</span>
-                      {!readOnly && form.variants.length > 1 && (
-                        <Button size="sm" variant="ghost" className="hover:text-alerte" onClick={() => set("variants", form.variants.filter((_, j) => j !== i))}>
-                          {t("productEdit.removeVariant")}
-                        </Button>
-                      )}
-                    </div>
-                  </fieldset>
-                );
-              })}
-            </div>
+            <VariantTable rows={rows} readOnly={readOnly} onEdit={(i) => openSize(i)} onRemove={(i) => void removeSize(i)} />
+            {rows.length === 1 && !readOnly && <p className="text-encre-2 border-trait -mx-5 mt-5 -mb-5 border-t px-5 py-3 text-xs">{t("productEdit.soleSize")}</p>}
+            {/* Phones: the action under the list, full width, instead of squeezed beside the title. */}
+            {!readOnly && (
+              <div className="border-trait -mx-5 mt-5 -mb-5 border-t px-5 py-4 sm:hidden">
+                <Button data-add-size className="h-11 w-full" onClick={() => openSize(null)}>{t("productEdit.addVariant")}</Button>
+              </div>
+            )}
           </Panel>
           </div>
 
           <div {...panel("pyramide")}>
           <Panel title={t("productEdit.pyramid")} description={<Trans t={t} i18nKey="productEdit.pyramidHint" components={[<Link key="l" to="/admin/notes" />]} />}>
-            <div className="grid gap-4 md:grid-cols-3">
+            <fieldset disabled={readOnly} className="grid min-w-0 gap-4 md:grid-cols-3">
               {LAYER_KEYS.map((layer) => (
                 <NotePicker key={layer} id={layer} label={labels.layer(layer)} all={notes} value={form.notes[layer]} onChange={(ids) => set("notes", { ...form.notes, [layer]: ids })} disabled={readOnly} />
               ))}
-            </div>
+            </fieldset>
           </Panel>
           </div>
 
           <div {...panel("attributs")}>
           <Panel title={t("productEdit.attributes")} description={t("productEdit.attributesHint")}>
-            <div className="grid gap-5">
+            <fieldset disabled={readOnly} className="grid min-w-0 gap-5">
               {attributes.map((a) => (
                 <AttributePicker key={a.id} attribute={a} value={form.attributeValueIds} onChange={(ids) => set("attributeValueIds", ids)} />
               ))}
-            </div>
+            </fieldset>
           </Panel>
           </div>
 
@@ -432,7 +505,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
 
         <div className="grid content-start gap-6">
           <Panel title={t("productEdit.publication")}>
-            <div className="grid gap-4">
+            <fieldset disabled={readOnly} className="grid min-w-0 gap-4">
               <Field label={t("productEdit.status")} required>
                 {(id) => <Select id={id} value={form.status} onChange={(e) => set("status", e.target.value as ProductInput["status"])}>{PRODUCT_STATUS_KEYS.map((v) => <option key={v} value={v}>{labels.productStatus(v)}</option>)}</Select>}
               </Field>
@@ -446,11 +519,11 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
                   {(id) => <Input id={id} dir="ltr" className="num" value={form.slug ?? ""} onChange={(e) => set("slug", e.target.value.toLowerCase())} />}
                 </Field>
               )}
-            </div>
+            </fieldset>
           </Panel>
 
           <Panel title={t("common.seo")} description={t("productEdit.seoHint")}>
-            <div className="grid gap-4">
+            <fieldset disabled={readOnly} className="grid min-w-0 gap-4">
               <Field label={t("common.seoTitleFr")} hint={<span className="flex justify-between gap-2"><span className="truncate" dir="ltr">{seoTitleFallback}</span><Counter value={form.seoTitleFr} max={70} /></span>}>
                 {(id, d) => <Input id={id} aria-describedby={d} dir="ltr" lang="fr" value={form.seoTitleFr ?? ""} placeholder={seoTitleFallback} onChange={(e) => set("seoTitleFr", str(e.target.value))} />}
               </Field>
@@ -463,10 +536,10 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
               <Field label={t("common.seoDescAr")} hint={<Counter value={form.seoDescAr} max={160} />}>
                 {(id, d) => <Textarea id={id} aria-describedby={d} dir="rtl" lang="ar" rows={3} value={form.seoDescAr ?? ""} onChange={(e) => set("seoDescAr", str(e.target.value))} />}
               </Field>
-            </div>
+            </fieldset>
           </Panel>
         </div>
-      </fieldset>
+      </div>
 
       {!readOnly && (
         <SaveBar>
@@ -476,7 +549,133 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
         </SaveBar>
       )}
     </form>
+
+    {/* Outside the product form: its own form, so Enter applies the size and never saves the product. */}
+    <Sheet
+      open={editing !== null}
+      onClose={closeSize}
+      dirty={!readOnly && draftDirty}
+      title={editing?.index == null ? t("productEdit.newVariant") : t("productEdit.editVariant", { name: `\u2068${sizeLabel(editing.original)}\u2069` })}
+      footer={
+        readOnly ? (
+          <SheetCancel>{t("common.close")}</SheetCancel>
+        ) : (
+          <>
+            <SheetCancel />
+            <Button type="submit" form={sheetFormId} variant="primary" pristine={editing?.index != null && !draftDirty}>
+              {t(editing?.index == null ? "common.add" : "common.apply")}
+            </Button>
+          </>
+        )
+      }
+    >
+      {editing && draft && (
+        <form id={sheetFormId} onSubmit={applySize} noValidate>
+          <fieldset disabled={readOnly} className="grid min-w-0 gap-6">
+            {!readOnly && <p className="text-encre-2 text-xs">{t("productEdit.sheetNote")}</p>}
+            {editing.index !== null && rowErrors(editing.index).length > 0 && (
+              <ErrorNote>
+                <ul className="grid gap-1">{rowErrors(editing.index).map((m) => <li key={m}>{m}</li>)}</ul>
+              </ErrorNote>
+            )}
+
+            <SheetGroup title={t("productEdit.groupFormat")}>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1.5fr_1fr_1fr]">
+                <div className="max-sm:col-span-2">{variantField.concentration(draft, draftIndex, patchDraft, draftSource !== null)}</div>
+                {variantField.size(draft, draftIndex, patchDraft, tried && problems.size ? t("productEdit.sizeInvalid") : undefined)}
+                {variantField.unit(draft, draftIndex, patchDraft, draftSource !== null)}
+              </div>
+              {tried && duplicate && <p role="alert" className="text-alerte text-xs font-medium">{t("productEdit.duplicate", { name: sizeLabel(duplicate) })}</p>}
+              {/* D-082: a décant sells from its bottle's opened ml, so it has no stock of its own. */}
+              {(draftBottles.length > 0 || draftSource !== null) && (
+                <Field label={t("productEdit.decantOf")} hint={draftSource === null ? undefined : t("productEdit.decantHint")}>
+                  {(id, d) => (
+                    <Select id={id} aria-describedby={d} data-field={`variants.${draftIndex}.decantSourceId`} value={draftSource === null ? "" : String(draftSource)} onChange={(e) => chooseDraftSource(e.target.value)}>
+                      <option value="">{t("productEdit.decantNone")}</option>
+                      {draftSource !== null && !draftBottles.some(({ j }) => j === draftSource) && form.variants[draftSource] && (
+                        <option value={draftSource}>{bottleLabel(form.variants[draftSource])}</option>
+                      )}
+                      {draftBottles.map(({ v: b, j }) => <option key={j} value={j}>{bottleLabel(b)}</option>)}
+                    </Select>
+                  )}
+                </Field>
+              )}
+            </SheetGroup>
+
+            <SheetGroup title={t("productEdit.groupPrice")}>
+              <div className="grid grid-cols-2 gap-3">
+                {variantField.price(draft, draftIndex, patchDraft, tried && problems.price ? t("productEdit.priceMissing") : undefined)}
+                <Field label={t("productEdit.compareAt")} hint={t("productEdit.optional")}>
+                  {(id, d) => <Input id={id} aria-describedby={d} data-field={`variants.${draftIndex}.compareAtDa`} type="number" min={0} step={50} inputMode="numeric" className="num" value={draft.compareAtDa ?? ""} onChange={(e) => patchDraft({ compareAtDa: e.target.value === "" ? null : int(e.target.value) })} />}
+                </Field>
+              </div>
+              <PricePreview v={draft} />
+            </SheetGroup>
+
+            <SheetGroup title={t("productEdit.groupStock")}>
+              <div className="grid grid-cols-2 gap-3">
+                {draftSource !== null && form.variants[draftSource] ? (
+                  <p className="text-encre-2 col-span-2 text-sm">
+                    {savedVariant(form.variants[draftSource]?.id) ? (
+                      <Trans t={t} i18nKey="productEdit.drawnFrom" values={{ bottle: bottleLabel(form.variants[draftSource]), ml: fmt.size(savedVariant(form.variants[draftSource]?.id)?.openMl ?? 0, "ML") }} components={[<Num key="n" className="text-encre font-semibold">{""}</Num>]} />
+                    ) : (
+                      <Trans t={t} i18nKey="productEdit.drawnFromNew" values={{ bottle: bottleLabel(form.variants[draftSource]) }} components={[<Num key="n" className="text-encre font-semibold">{""}</Num>]} />
+                    )}
+                  </p>
+                ) : editing.original.id ? (
+                  <p className="col-span-2 text-sm">
+                    <span className="num font-semibold">{t("productEdit.inStock", { count: draft.stock })}</span>
+                    <span className="text-encre-2"> · {t("productEdit.stockElsewhere")}</span>
+                  </p>
+                ) : (
+                  variantField.stock(draft, draftIndex, patchDraft)
+                )}
+                <Field label={t("productEdit.lowAlert")}>
+                  {(id) => <Input id={id} data-field={`variants.${draftIndex}.lowStockThreshold`} type="number" min={0} inputMode="numeric" className="num" value={draft.lowStockThreshold} onChange={(e) => patchDraft({ lowStockThreshold: int(e.target.value) })} />}
+                </Field>
+              </div>
+            </SheetGroup>
+
+            <div className="border-trait border-t pt-5">{variantField.barcodes(draft, draftIndex, patchDraft)}</div>
+
+            <div className="border-trait border-t pt-5">
+              <Switch label={t("productEdit.onSale")} hint={t("productEdit.onSaleHint")} checked={draft.isActive} onChange={(isActive) => patchDraft({ isActive })} />
+            </div>
+          </fieldset>
+        </form>
+      )}
+    </Sheet>
+    </>
   );
+}
+
+/** A group of the size sheet: a hairline above, its own heading (Format, Prix, Stock). */
+function SheetGroup({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="border-trait grid gap-3 border-t pt-5 first-of-type:border-t-0 first-of-type:pt-0">
+      <h3 id={id} className="text-sm font-bold">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+/** What the shop will show for this price: the struck price and its badge, or why there is none. */
+function PricePreview({ v }: { v: VariantInput }) {
+  const { t, fmt } = useAdminI18n();
+  const pct = discountPercent(v.priceDa, v.compareAtDa);
+  if (pct && v.compareAtDa != null) {
+    return (
+      <p className="bg-papier border-trait flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xs border px-3 py-2 text-sm" aria-live="polite">
+        <span className="text-encre-2 text-xs">{t("productEdit.preview")}</span>
+        <s className="text-encre-2"><Num>{fmt.money(v.compareAtDa)}</Num></s>
+        <Num className="font-semibold">{fmt.money(v.priceDa)}</Num>
+        <Badge><Num>{`−${pct} %`}</Num></Badge>
+      </p>
+    );
+  }
+  if (v.compareAtDa != null && v.compareAtDa > 0 && v.priceDa > 0) return <p className="text-avis text-xs" aria-live="polite">{t("productEdit.compareAtLow")}</p>;
+  return null;
 }
 
 function NotePicker({ id: layerId, label, all, value, onChange, disabled }: { id: NoteLayer; label: string; all: Note[]; value: string[]; onChange: (ids: string[]) => void; disabled?: boolean }) {
@@ -490,7 +689,7 @@ function NotePicker({ id: layerId, label, all, value, onChange, disabled }: { id
   };
   return (
     <div className="grid content-start gap-2">
-      <span className="text-[13px] font-semibold">{label}</span>
+      <span className="text-small font-semibold">{label}</span>
       <ul className="flex min-h-8 flex-wrap gap-1">
         {value.map((id) => {
           const n = all.find((x) => x.id === id);
@@ -535,7 +734,7 @@ function AttributePicker({ attribute, value, onChange }: { attribute: Attribute;
   };
   return (
     <fieldset>
-      <legend className="mb-2 text-[13px] font-semibold">
+      <legend className="mb-2 text-small font-semibold">
         {pick(attribute.nameFr, attribute.nameAr)} <span className="text-encre-2 font-normal">· {t(attribute.type === "SINGLE" ? "productEdit.oneChoice" : "productEdit.manyChoices")}</span>
       </legend>
       <div className="flex flex-wrap gap-1.5">
@@ -548,7 +747,7 @@ function AttributePicker({ attribute, value, onChange }: { attribute: Attribute;
               role={attribute.type === "SINGLE" ? "radio" : "checkbox"}
               aria-checked={on}
               onClick={() => toggle(v.id)}
-              className={cx("h-8 rounded-xs border px-3 text-[13px] transition-colors", on ? "border-accent bg-accent-fond text-accent font-semibold shadow-[inset_0_0_0_1px_var(--color-accent)]" : "border-trait-fort bg-nacre hover:border-encre")}
+              className={cx("h-8 rounded-xs border px-3 text-small transition-colors", on ? "border-accent bg-accent-fond text-accent font-semibold shadow-[inset_0_0_0_1px_var(--color-accent)]" : "border-trait-fort bg-nacre hover:border-encre")}
             >
               {pick(v.labelFr, v.labelAr)}
             </button>
