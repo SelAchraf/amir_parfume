@@ -4,17 +4,19 @@ import { useLocale } from "~/lib/use-locale";
 import { useAddToCart } from "~/features/cart/fly";
 import { Icon } from "~/components/store/icons";
 
-/** Pre-selected size: the full bottle if in stock, else the largest size in stock, else the full bottle. */
-export function defaultVariant(product: Product) {
+/** Pre-selected size: the one the link asked for (`?v=`, a décant card, D-086), else the full bottle if in stock, else the largest size in stock, else the full bottle. */
+export function defaultVariant(product: Product, asked?: string | null) {
+  const wanted = product.variants.find((v) => v.id === asked);
+  if (wanted) return wanted;
   const bySize = [...product.variants].sort((a, b) => b.size - a.size);
   return bySize.find((v) => v.available > 0) ?? bySize[0];
 }
 
 /** Size chips → live price & stock → quantity → add to cart. Product page. */
-export function AddToCart({ product, onSelect }: { product: Product; onSelect?: (variantId: string) => void }) {
+export function AddToCart({ product, initial, onSelect }: { product: Product; initial?: string; onSelect?: (variantId: string) => void }) {
   const { t, price, size } = useLocale();
   const addToCart = useAddToCart();
-  const firstAvailable = defaultVariant(product);
+  const firstAvailable = defaultVariant(product, initial);
   const [variantId, setVariantId] = useState(firstAvailable?.id ?? "");
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);

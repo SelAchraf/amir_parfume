@@ -1100,3 +1100,63 @@
 - **Proposed, not built:** a quiet card line « aussi en décant » under the size on listing cards. It would help people who browse without the filter, but it costs card space and dictionary bytes on every page, with the product page at 169.7 KB. Owner's call.
 - **To decide (owner):** a décant whose bottle is switched off is still sold on its product page from the bottle's open ml (D-082 availability), but the new filter leaves it out (as the brief asks). Should switching a bottle off also stop its décants?
 - `pnpm check`: green (client 153 tests, server 387, no known vulnerabilities).
+
+## 2026-12-10 — « Décants »: /decants, nav link, home section in place of « Comment commander » (D-086)
+- **Critique of the home page before the change** (impeccable critique, Persuade mode, scoped by the brief to section order, rhythm and where décants sit). Run in one context: the detector and a second reviewer were not run separately, so treat it as a design read, not a scored audit. Seen on the dev server with the demo seed at 1440 and 360 px.
+  1. **Order and rhythm:** hero → trust ledger → « Nos parfums » (cream, card grid) → « Choisir par l’odeur » (`poudre` band) → « Par rayon » (cream, photo mosaic) → brand marquee → « Comment commander » (`poudre` band, flush on the footer). The bands alternate cream / poudre / cream / poudre, so a closing poudre band still ends the page well; the new section can keep that place and that join.
+  2. **Décants are invisible from the home page.** Nothing on it says the shop sells a perfume in a small size, which is the cheapest way in for a first order from Instagram. Today the only way is the listing's « Disponible en décant » filter, three clicks deep and `noindex`.
+  3. **« Comment commander » repeats the ledger.** Two of its three steps (pay on delivery, 69 wilayas) are already the ledger's first two cells, at the top of the page. Its one fact the page says nowhere else is the confirmation call. A fourth ledger cell can carry that, and checkout and the confirmation page already say it at the moment it matters.
+  4. **Risk for the new section: two big photos on the start side in a row.** « Par rayon » opens with a tall photo on the start side; a décants photo on the start side right after it (only the marquee between) would read as the same layout twice. The décants section must differ: a powder band, a smaller picture with a different shape (square beside text and cards, not a tall tile in a mosaic), and product cards instead of photo tiles.
+  5. **Last place is low on a long page** (≈ 5 700 px at 1440). The section works as a closing offer, not as discovery. Discovery comes from the header link (« Décants » after « Parfums », on every page) and from the indexable /decants page.
+  6. **The ledger with a fourth fact:** with WhatsApp set it becomes five cells. On phones (two per row) the fifth must span the row; from `lg` five columns still fit (about 190 px each at 1024).
+  7. **Keep:** the hero (one picture, one button), the families index, the restraint (one filled button per screen, no eyebrows, hairlines instead of boxes).
+- **Placement chosen:** the brief's place (last section, on the footer's hairline), for the reasons in 1 and 5.
+- **What changed:**
+  - **/decants and /ar/decants:** the listing route with `decant=1` forced, own H1 and intro, SEO as D-086 (self-canonical, hreflang, BreadcrumbList + ItemList, sitemap; filtered URLs `noindex,follow`). No listing code duplicated: one `decants` context in `pages/listing.tsx`.
+  - **Décant cards** (server `toCard(p, decant)`): on the décant views a card shows the décant's size and price and opens the product page on that size (`?v=`); price sort and filter follow. The product page reads `?v=` (`defaultVariant(product, asked)`).
+  - **Header:** « Décants » right after « Parfums », desktop and phone menu; `NavMenus` takes one ordered list (`NavEntry`). The phone menu's plain links now show the active page in accent, as its group links do.
+  - **Home:** `components/store/decants-section.tsx` replaces `HowToOrder` as the last section (`poudre` band, `-mb-24` join kept). Data from `home.decants = { minPrice, products }`. The trust strip gains « Appel de confirmation avant l’envoi ».
+  - **Removed:** `how-to-order.tsx`, its test, the `howto.*` keys, the `thread-draw` utility (grep: nothing else used them).
+  - **Picture:** the owner-committed `decants` crops (wide, mirrored for Arabic), lazy, explicit size, FR / AR alt; scroll-settle in CSS (`settle-in`). The square crops are not used by the final layout.
+- **Strings (FR / AR):** `nav.decants` « Décants » / « العينات »; `decants.title` « Décants de parfum » / « عينات العطور »; `decants.intro` (two sentences, also the meta description); `decants.from` « Dès » / « ابتداءً من »; `decants.cta` « Voir tous les décants » / « تصفح كل العينات »; `decants.imageAlt`; `trust.call` « Appel de confirmation avant l’envoi » / « مكالمة تأكيد قبل الإرسال », `trust.callSub` « Sans confirmation, la commande ne part pas » / « لا نرسل الطلب قبل تأكيده ». Removed: `howto.*`.
+- **Tests:**
+  - `store.test.ts` +3, real Postgres:
+    - décant cards: size, price, `decant`, `defaultVariantId`, sort and price filter on the décant price;
+    - `home.decants`: fillable perfumes first; the lowest fillable price, ignoring a cheaper unfillable one; the lowest price once none can be filled; empty when no décant is on sale;
+    - `sitemap.decants` set, then null.
+  - `header.test.tsx`: order now Parfums, Décants, Catégories, Marques, Suivi; +4 cases (desktop and phone menu, FR / AR, current page).
+  - `decants-section.test.tsx` (3): FR / AR heading, isolated amount, mirrored picture, `?v=` card link, CTA, nothing rendered without décants.
+  - `sitemap.test.ts` +1: /decants listed after the gender listings only with a date.
+- **Checked** (system headless Chrome over CDP against the owner's dev server, demo seed):
+  - home and /decants at 1440 and 360 px, FR and /ar: no horizontal overflow; Arabic mirrored (picture, grid, arrows); amounts isolated, with « دج » on the side the site uses elsewhere;
+  - trust strip with five cells at 360, 768 and 1440 px, FR and AR;
+  - keyboard (real Tab presses): skip link → logo → « Parfums » → « Décants » (current, ring visible) on desktop; in the phone menu « Décants » comes right after the « Parfums » group's links;
+  - SSR head of /decants, /ar/decants and /decants?brand=lattafa (canonical, hreflang, robots, JSON-LD);
+  - `?v=` preselects the décant on the server-rendered page; an unknown id falls back to the bottle;
+  - LCP is still the hero picture (home FR / AR at 360 and 1440);
+  - console: no errors from the page. The only messages are `ERR_FAILED` on Cloudinary category blur placeholders: this machine's network, and they were there before;
+  - hidden section: covered by the component test and the server test (no décant on sale → empty list); not seen in a browser, since the dev database has décants.
+- **Hero link (proposal, not built):** a text link « Ou en décant, dès 700 DA » beside « Voir les parfums ». At 1440 it fits; at 360 it wraps under the button onto the bright foot of the picture, where the phone scrim gives it no contrast (`docs/design/home/proposal-hero-link-360.jpg`). The header link already gives one click from every page.
+- **Audit (impeccable) and fixes:**
+  - First build: four cards in a 2 × 2 grid inside seven columns were 340 px wide each, and the square picture left an empty area under it. Rebuilt: a 16:10 picture beside the text, one row of four cards across the full width, the button after the cards on phones. The server now sends four.
+  - A lone card in a three-column row (demo has four perfumes with décants): gone with the row of four.
+  - The « Disponible en décant » box was a dead control on /decants: hidden there.
+  - Detector: nothing in the changed source files; on the rendered home and /ar/decants (1440 and 360) only `cream-palette`, the approved `creme` token (D-051).
+  - Run in one context: no separate reviewer or detector sub-agents, and no scored heuristics.
+  - The design-taste skill's static-site gate was not run: it builds pages from its own starter, not this React storefront. Its hierarchy and restraint rules were followed (one action per block, real photographs, no captions, no scroll fades).
+- **Performance** (gzip, D-080 method; before = HEAD built in a scratch worktree, after = working tree):
+
+  | Page | Before | After |
+  |---|---|---|
+  | Home | 168.3 | 168.2 |
+  | Arabic home | 168.7 | 168.6 |
+  | Listing | 168.1 | 168.2 |
+  | Arabic listing | 168.4 | 168.6 |
+  | /decants | – | 168.2 |
+  | Arabic /decants | – | 168.6 |
+  | Product | 169.4 | 169.4 |
+  | Arabic product | 169.7 | 169.8 |
+
+  All in KB, budget 170. The Arabic product page has 0.2 KB left.
+- **Not done by me:** in `listing.tsx`, `[scrollbar-width:thin]` became `scrollbar-thin` during the session (an editor's class tidy-up, not this change). It is a built-in Tailwind 4.3 utility with the same effect, so I left it.
+- `pnpm check`: green (client 158 tests, server 390, no known vulnerabilities).

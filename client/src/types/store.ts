@@ -10,6 +10,8 @@ export type Card = {
   concentration: Concentration | null; size: number; sizeUnit: SizeUnit;
   priceDa: number; compareAtDa: number | null; discountPercent: number | null; hasPromo: boolean; multipleSizes: boolean;
   inStock: boolean; defaultVariantId: string;
+  /** D-086: a décant card (size and price of the décant); the card opens the product page on that size. */
+  decant?: true;
 };
 
 export type Category = { slug: string; nameFr: string; nameAr: string; descriptionFr: string | null; descriptionAr: string | null; imageUrl: string | null; count: number; seoTitleFr: string | null; seoTitleAr: string | null; seoDescFr: string | null; seoDescAr: string | null };
@@ -49,6 +51,8 @@ export type ScentFamily = { slug: string; labelFr: string; labelAr: string; coun
 export type Home = {
   newest: Card[]; best: Card[]; promo: Card[];
   categories: Category[]; brands: Brand[]; families: ScentFamily[];
+  /** D-086: the « Décants » section; `minPrice` is null when no perfume is sold as a décant. */
+  decants: { minPrice: number | null; products: Card[] };
 };
 export type Wilaya = { code: number; nameFr: string; nameAr: string; homeFeeDa: number; deskFeeDa: number; homeEnabled: boolean; deskEnabled: boolean; delayMinDays: number; delayMaxDays: number };
 export type Commune = { id: number; nameFr: string; nameAr: string; postCode: string | null };

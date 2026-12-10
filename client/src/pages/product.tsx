@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/product";
 import { followMoves, store } from "~/services/store";
 import { localeFromPath } from "~/lib/i18n";
@@ -77,7 +77,8 @@ function ProductView({ product: p }: { product: Product }) {
   const addToCart = useAddToCart();
   const name = pick(p.nameFr, p.nameAr);
   const description = pick(p.descriptionFr ?? "", p.descriptionAr);
-  const [selected, setSelected] = useState(() => defaultVariant(p)?.id ?? "");
+  const [params] = useSearchParams();
+  const [selected, setSelected] = useState(() => defaultVariant(p, params.get("v"))?.id ?? "");
   const buyRef = useRef<HTMLDivElement>(null);
   const [buyVisible, setBuyVisible] = useState(true);
   const v = p.variants.find((x) => x.id === selected) ?? p.variants[0];
@@ -122,7 +123,7 @@ function ProductView({ product: p }: { product: Product }) {
           </header>
 
           <div ref={buyRef}>
-            <AddToCart product={p} onSelect={setSelected} />
+            <AddToCart product={p} initial={selected} onSelect={setSelected} />
           </div>
 
           {description && <p className="max-w-[60ch] leading-relaxed whitespace-pre-line">{locale === "fr" ? frenchSpaces(description) : description}</p>}

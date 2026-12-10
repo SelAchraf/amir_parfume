@@ -13,6 +13,7 @@ French is the default and has no prefix; Arabic is under `/ar`. Slugs are Latin 
 | Home | `/` | `/ar` |
 | Shop | `/parfums` | `/ar/parfums` |
 | Gender | `/parfums/homme` · `/femme` · `/mixte` | `/ar/parfums/homme`… |
+| Décants (D-086) | `/decants` (the listing with `decant=1` forced; own title, intro, `ItemList`; in the sitemap while a perfume is sold as a décant) | `/ar/decants` |
 | Category | `/rayon/orientaux` | `/ar/rayon/orientaux` |
 | Brand list / page | `/marques` · `/marques/lattafa` | `/ar/marques/lattafa` |
 | Product | `/parfum/lattafa-khamrah` | `/ar/parfum/lattafa-khamrah` |

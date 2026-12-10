@@ -5,14 +5,17 @@ import { Icon } from "./icons";
 
 export type NavItem = { to: string; label: string };
 export type NavGroup = { id: string; label: string; items: NavItem[] };
+/** One entry of the bar, in order: a group that opens a list, or a plain link. */
+export type NavEntry = NavGroup | NavItem;
+export const isGroup = (e: NavEntry): e is NavGroup => "items" in e;
 
 const CLOSE_DELAY = 140; // ms: the pointer may cut a corner on its way to the list
 
 /**
- * Desktop navigation: groups that open a list of links (hover with a mouse, click, Enter or arrow down), then plain
- * links. Plain disclosures, not role="menu": these are links. The lists stay in the HTML, hidden, for crawlers.
+ * Desktop navigation, in the given order: groups that open a list of links (hover with a mouse, click, Enter or arrow
+ * down) and plain links. Plain disclosures, not role="menu": these are links. The lists stay in the HTML, hidden, for crawlers.
  */
-export function NavMenus({ groups, links }: { groups: NavGroup[]; links: NavItem[] }) {
+export function NavMenus({ entries }: { entries: NavEntry[] }) {
   const { path } = useLocale();
   const { pathname } = useLocation();
   // `pinned`: opened by a click or the keyboard, so moving the mouse away does not close it.
@@ -62,7 +65,15 @@ export function NavMenus({ groups, links }: { groups: NavGroup[]; links: NavItem
   const tone = (on: boolean) => `hover:text-accent ${on ? "text-prune" : "text-brume"}`;
   return (
     <ul ref={root} className="flex gap-7 text-base">
-      {groups.map((g) => {
+      {entries.map((g) => {
+        if (!isGroup(g))
+          return (
+            <li key={g.to} className="flex h-16 items-center">
+              <NavLink to={path(g.to)} prefetch="intent" className={({ isActive }) => `${top} ${tone(isActive)}`}>
+                {g.label}
+              </NavLink>
+            </li>
+          );
         const shown = open?.id === g.id;
         const here = g.items.some((x) => path(x.to) === pathname);
         return (
@@ -107,13 +118,6 @@ export function NavMenus({ groups, links }: { groups: NavGroup[]; links: NavItem
           </li>
         );
       })}
-      {links.map((l) => (
-        <li key={l.to} className="flex h-16 items-center">
-          <NavLink to={path(l.to)} prefetch="intent" className={({ isActive }) => `${top} ${tone(isActive)}`}>
-            {l.label}
-          </NavLink>
-        </li>
-      ))}
     </ul>
   );
 }

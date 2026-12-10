@@ -170,6 +170,47 @@ describe("« Disponible en décant » (D-085)", () => {
     expect((await get("/products?decant=1").expect(200)).body.facets.inStock).toBe(1);
   });
 
+  it("shows the décant's size and price on décant cards, and sorts by it (D-086)", async () => {
+    const dec = await get("/products?decant=1&sort=price-asc").expect(200);
+    expect(dec.body.items.map((c: { slug: string; size: number; priceDa: number; decant?: boolean; inStock: boolean }) => [c.slug, c.size, c.priceDa, c.decant, c.inStock])).toEqual([
+      ["lattafa-khamrah", 10, 1200, true, true],
+      ["creed-aventus", 10, 8000, true, false],
+    ]);
+    const kh10 = fx.khamrah.variants.find((v) => v.sku === "KH-10")!.id;
+    expect(dec.body.items[0].defaultVariantId).toBe(kh10);
+    // Elsewhere the card is still the full bottle, without the flag.
+    const kh = (await get("/products").expect(200)).body.items.find((c: { slug: string }) => c.slug === "lattafa-khamrah");
+    expect(kh).toMatchObject({ size: 100, priceDa: 6900 });
+    expect(kh).not.toHaveProperty("decant");
+    // The price filter reads the décant price too.
+    expect(slugs(await get("/products?decant=1&priceMax=1500").expect(200))).toEqual(["lattafa-khamrah"]);
+  });
+
+  it("gives the home page its décants: fillable first, the lowest fillable price, nothing when there is none (D-086)", async () => {
+    const { decants } = (await get("/home").expect(200)).body;
+    expect(decants.products.map((c: { slug: string; size: number }) => [c.slug, c.size])).toEqual([["lattafa-khamrah", 10], ["creed-aventus", 10]]);
+    // Aventus 10 ml (8 000) cannot be filled and Oud Mood's bottle is off sale: only Khamrah 10 ml counts.
+    expect(decants.minPrice).toBe(1200);
+    // A cheaper décant that cannot be filled does not lower the price.
+    await prisma.variant.updateMany({ where: { sku: "AV-10" }, data: { priceDa: 500 } });
+    invalidateCache();
+    expect((await get("/home").expect(200)).body.decants.minPrice).toBe(1200);
+    // Once nothing can be filled, the lowest price of the décants on sale.
+    await prisma.variant.updateMany({ where: { sku: "KH-100" }, data: { openMl: 0 } });
+    invalidateCache();
+    expect((await get("/home").expect(200)).body.decants.minPrice).toBe(500);
+    await prisma.variant.updateMany({ where: { decantSourceId: { not: null } }, data: { isActive: false } });
+    invalidateCache();
+    expect((await get("/home").expect(200)).body.decants).toEqual({ minPrice: null, products: [] });
+  });
+
+  it("dates /decants in the sitemap while a perfume is sold as a décant (D-086)", async () => {
+    expect((await get("/sitemap").expect(200)).body.decants).toEqual(expect.any(String));
+    await prisma.variant.updateMany({ where: { decantSourceId: { not: null } }, data: { isActive: false } });
+    invalidateCache();
+    expect((await get("/sitemap").expect(200)).body.decants).toBeNull();
+  });
+
   it("refuses an invalid value, and the product page marks its décant sizes", async () => {
     await get("/products?decant=yes").expect(400);
     const kh = await get("/products/lattafa-khamrah").expect(200);

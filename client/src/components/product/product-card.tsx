@@ -48,7 +48,7 @@ export function ProductCard({ card, priority, large }: { card: Card; priority?: 
       </button>
       <div className="grid gap-1">
         <h3 className={`opsz-24 leading-tight ${large ? "text-2xl" : "text-lg sm:text-xl"}`}>
-          <Link to={path(`/parfum/${card.slug}`)} prefetch="intent" dir="auto" className="focus-visible:after:outline-accent group-hover:text-accent transition-colors duration-160 outline-none group-hover:underline after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:outline-offset-4">
+          <Link to={path(`/parfum/${card.slug}`) + (card.decant ? `?v=${card.defaultVariantId}` : "")} prefetch="intent" dir="auto" className="focus-visible:after:outline-accent group-hover:text-accent transition-colors duration-160 outline-none group-hover:underline after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:outline-offset-4">
             {name}
           </Link>
         </h3>

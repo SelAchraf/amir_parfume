@@ -81,7 +81,7 @@ Home hero (D-074): the owner's picture edge to edge, `nacre` title and one prima
 
 Families index: a `--poudre` band with ruled tiles (two per row on phones, four on desktop, the last row fills its width): perfume count, serif name, three notes. On hover an `accent` fill rises from the bottom.
 
-Trust strip: text only, no icons; four ruled cells, the WhatsApp one is a link. Product characteristics are underlined text links, not chips. Footer column and filter group titles: 14 px semibold sans, normal case. Filters: Genre and Famille start open, plus any group in use; the price sits right after Genre.
+Trust strip: text only, no icons; ruled cells: cash on delivery, 69 wilayas, the shop, the confirmation call (D-086), and WhatsApp when set (a link). One row from `lg` (four or five columns); two per row below, the odd last cell spanning the row. Product characteristics are underlined text links, not chips. Footer column and filter group titles: 14 px semibold sans, normal case. Filters: Genre and Famille start open, plus any group in use; the price sits right after Genre.
 
 Text links (`text-link`): accent and underlined on hover, the global ring on focus. Header bar, tiles and tabs change colour only; buttons and filter rows keep their own states.
 
@@ -89,9 +89,13 @@ Product photo on phones: 32 % of the screen height (at least 13 rem), the whole 
 
 Phone buy bar: shown while the main « Ajouter au panier » is not fully on screen; the page keeps room for it under the footer.
 
-Header: Parfums and Catégories (disclosure lists on `nacre`, flush under the bar) and Marques. Language switch as in the admin sidebar: translate icon and the other language's name. Selects use the storefront `Select` only (own chevron, 12 px from the inline end).
+Header, in order: Parfums (disclosure list on `nacre`, flush under the bar), Décants (a plain link, D-086), Catégories (disclosure list), Marques, Suivre ma commande; the phone menu keeps the same order, then Favoris. Language switch as in the admin sidebar: translate icon and the other language's name. Selects use the storefront `Select` only (own chevron, 12 px from the inline end).
 
-« Comment commander » (home, last section): a `poudre` band on the footer's hairline; heading and actions on the start side, three steps on the end side with large Bodoni numerals joined by a 1 px accent thread that draws with the scroll (CSS only, static without support or with reduced motion). The call step has the accent numeral.
+Home sections, in order (D-086): hero · trust strip · « Nos parfums » (tabs, lead card 2×2) · « Choisir par l’odeur » (`poudre` band) · « Par rayon » (photo mosaic) · brand marquee · « Décants » (`poudre` band, last).
+
+« Décants » (home, last section, D-086): a `poudre` band on the footer's hairline (`-mb-24`). From `lg`: the editorial picture (16:10, 5 columns) on the start side, beside it the Bodoni heading, the one-paragraph explanation, « Dès 700 DA » (the server's lowest fillable décant price, amount in a `bdi`) and the primary button « Voir tous les décants »; under both, one row of four product cards showing the décant's size and price, each opening the product page on that size (`?v=`). Phones: picture, text, the four cards two per row, then the full-width button. Hidden when no perfume is sold as a décant. The picture is mirrored for Arabic and settles from 104 % as it scrolls in (CSS scroll timeline, `settle-in`; static without support or with reduced motion).
+
+Generated imagery (D-086): an editorial mood picture may be generated only when it shows no brand, logo, label, readable text or recognisable product (plain unbranded glass), in the palette; the owner's own photo replaces it when supplied.
 
 Help pages (D-075): title and intro over a hairline, then a 13 rem sticky list and a 40 rem column (Contact uses the full width). Sections are ruled, never boxed; a `blockquote` is a `poudre` callout; step numbers and FAQ questions use the sans. Each page ends with the `poudre` « Besoin d’aide ? » block.
 
@@ -99,6 +103,7 @@ Help pages (D-075): title and intro over a hairline, then a 13 rem sticky list a
 
 - Easing `cubic-bezier(0.16, 1, 0.3, 1)` (expo out). Durations 160 (state) / 320 (UI) / 640 ms (reveal). Transform and opacity only.
 - **One signature moment per direction.** A: the hero picture settles from 106 % to 100 %, then the title and the button rise in turn (CSS, before any JS). B: choosing a flacon on the lit shelf raises it and fills the quick-buy bar.
+- Scroll-linked touches are CSS scroll timelines only (`settle-in` on the home décants picture): no JS, static without support or with reduced motion, never on an above-the-fold or LCP element.
 - Content is visible without JS; reveals are opt-in. `prefers-reduced-motion` turns off marquee, parallax and reveals. Motion mirrors correctly in RTL (marquee direction, arrow flips).
 - Shared presets live in `client/src/components/motion/motion.ts` and use Motion's `motion/mini` `animate` (WAAPI, about 2 KB), not LazyMotion (D-047): `pageEnter`, `pulse`, `flyTo`, `revealOnScroll` (families index). Each checks `prefers-reduced-motion` itself, because WAAPI ignores the CSS override.
 - Travel the eye must follow (fly-to-cart) uses `EASE_TRAVEL` `cubic-bezier(0.5, 0, 0.2, 1)` over 600 ms; expo-out would be 95 % done in the first third.

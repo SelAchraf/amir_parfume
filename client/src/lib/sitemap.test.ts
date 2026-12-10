@@ -22,6 +22,14 @@ describe("sitemap.xml", () => {
     );
     expect(xml).not.toMatch(/panier|commande|admin/);
   });
+  it("lists /decants (D-086) after the gender listings only while a perfume is sold as a décant", () => {
+    const paths = sitemapEntries({ ...data, decants: "2026-12-02T10:00:00.000Z" }).map((e) => e.path);
+    expect(paths.slice(4, 7)).toEqual(["/parfums/mixte", "/decants", "/marques"]);
+    expect(buildSitemap({ ...data, decants: "2026-12-02T10:00:00.000Z" }, "https://s.dz")).toContain(
+      `<url><loc>https://s.dz/ar/decants</loc><lastmod>2026-12-02T10:00:00.000Z</lastmod><xhtml:link rel="alternate" hreflang="fr-DZ" href="https://s.dz/decants"/>`,
+    );
+    expect(sitemapEntries({ ...data, decants: null }).map((e) => e.path)).not.toContain("/decants");
+  });
   it("escapes XML special characters", () => {
     const xml = buildSitemap({ ...data, products: [{ slug: "a", updatedAt: "x", image: "https://res.cloudinary.com/i.png?a=1&b=2" }] }, "https://s.dz");
     expect(xml).toContain("i.png?a=1&amp;b=2");

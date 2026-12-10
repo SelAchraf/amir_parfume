@@ -10,7 +10,7 @@ import { useLocale } from "~/lib/use-locale";
 import { useShell } from "~/app/locale-boundary";
 import { Icon } from "~/components/store/icons";
 import { BrandMarquee } from "~/components/store/brand-marquee";
-import { HowToOrder } from "~/components/store/how-to-order";
+import { DecantsSection } from "~/components/store/decants-section";
 import { tabBarClass, tabClass, useActiveInView } from "~/components/store/tabs";
 import { ProductCard } from "~/components/product/product-card";
 import { Picture } from "~/components/ui/picture";
@@ -49,7 +49,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       <Families families={home.families} />
       <Categories categories={home.categories} />
       {home.brands.length > 0 && <BrandMarquee brands={home.brands} />}
-      <HowToOrder whatsapp={useShell().settings.store?.whatsapp} />
+      <DecantsSection decants={home.decants} />
     </>
   );
 }
@@ -115,13 +115,16 @@ function Ledger() {
     { title: t("trust.cod"), sub: t("trust.codSub") },
     { title: t("trust.wilayas"), sub: t("trust.wilayasSub") },
     { title: t("trust.shop"), sub: t("trust.shopSub") },
+    // The confirmation call, said on the home page since « Comment commander » left it (D-086).
+    { title: t("trust.call"), sub: t("trust.callSub") },
   ];
   const cell = "block h-full py-4 pe-3 lg:py-5";
   const title = "block text-sm leading-snug font-semibold sm:text-base";
   const sub = "text-brume mt-1 block text-small leading-snug";
   return (
     <section aria-label={t("trust.label")} className="border-ligne border-b">
-      <ul className={`${WRAP} *:border-ligne grid grid-cols-2 *:even:border-s *:even:ps-4 *:nth-[n+3]:border-t lg:grid-cols-4 lg:*:nth-[n+2]:border-s lg:*:nth-[n+2]:ps-6 lg:*:nth-[n+3]:border-t-0`}>
+      {/* Two per row on phones (an odd last cell spans the row), one row from `lg`: four cells, five with WhatsApp. */}
+      <ul className={`${WRAP} *:border-ligne grid grid-cols-2 *:even:border-s *:even:ps-4 *:nth-[n+3]:border-t *:last:odd:col-span-2 ${whatsapp ? "lg:grid-cols-5" : "lg:grid-cols-4"} lg:*:last:odd:col-span-1 lg:*:nth-[n+2]:border-s lg:*:nth-[n+2]:ps-6 lg:*:nth-[n+3]:border-t-0`}>
         {items.map((it) => (
           <li key={it.title}>
             <div className={cell}>

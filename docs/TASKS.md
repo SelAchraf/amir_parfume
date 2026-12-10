@@ -337,11 +337,11 @@
 - [x] Home hero title: a line about perfume in general (« Le parfum arrive avant vous et reste après vous »)
 - [ ] **Owner:** read the new hero title in both languages
 
-## Home: « Comment commander » (owner brief, 2026-12-09) ✅ (awaiting owner review)
+## Home: « Comment commander » (owner brief, 2026-12-09) ✅ — replaced on the home page by « Décants » (D-086)
 - [x] Closing section after the brand logos: three steps (order, confirmation call, cash on receipt), « Voir les parfums » and WhatsApp (when set); FR + AR; scroll-drawn thread (CSS only)
 - [x] Test: FR + AR render, ordered steps, WhatsApp link only with a number
 - [ ] **Owner:** read the section on a phone and a computer, FR and « العربية », including the new Arabic texts
-- [ ] **Owner:** if the confirmation calls later come from one fixed number, it can be shown in step 2
+- [ ] **Owner:** if the confirmation calls later come from one fixed number, it can be shown in the trust strip's call cell (D-086)
 
 ## Docker removed, local PostgreSQL 18 for development (owner request, 2026-12-09, D-081) ✅ (awaiting owner review)
 - [x] `docker-compose.yml` and `pnpm db:up` removed; `.env.example`, test setup, README « Local database », AGENTS.md, D-025/D-031/D-081 updated
@@ -383,5 +383,19 @@
 - [ ] **Owner:** review the editor on Aventus, Khamrah and Bakhoor, and the listing with « Disponible en décant », FR and « العربية »
 - [ ] **Owner:** decide on the card hint « aussi en décant » (proposed in PROGRESS, not built)
 - [ ] **Owner:** decide whether switching a bottle off should also stop the décants poured from it (today they still sell; the filter leaves them out)
-- [ ] Follow-up if the owner wants it: an indexable « Décants » landing page (own title, description, canonical, hreflang, `ItemList`), instead of the `?decant=1` filter (which stays `noindex`)
+- [x] Indexable « Décants » landing page: built as /decants (D-086)
 - [ ] Watch: the Arabic product page has 0.3 KB of JS budget left
+
+## « Décants » in one click + home section (owner brief, 2026-12-10, D-086) ✅ (awaiting owner review)
+- [x] Critique of the home page in PROGRESS before building
+- [x] /decants + /ar/decants: listing with `decant=1` forced, own H1 and intro, canonical / hreflang / BreadcrumbList / ItemList, sitemap; filters on top stay `noindex`
+- [x] Décant cards (décant size and price, open the product page on that size with `?v=`)
+- [x] Header « Décants » after « Parfums », desktop and phone menu; header tests updated
+- [x] Home « Décants » section replaces « Comment commander » (component, test, `howto.*`, `thread-draw` removed); 4th trust cell « Appel de confirmation avant l’envoi »
+- [x] `home.decants` + real-Postgres tests; DESIGN.md, SEO.md, D-086
+- [x] 360 / 1440, FR / AR, keyboard, LCP, JS budget (Arabic product 169.8 KB), audit; `pnpm check` green
+- [ ] **Owner:** review home and /decants on a phone and a computer, FR and « العربية », including the new Arabic texts (« العينات », intro, « ابتداءً من »)
+- [ ] **Owner:** the hero text link « Ou en décant, dès 700 DA » was proposed and not built (`docs/design/home/proposal-hero-link-360.jpg`): keep it out, or ask for it
+- [ ] **Owner:** swap the generated décants picture for a photo of the shop's own décant vials when you have one (same crops: wide 800 / 1280 / 2000 px and their mirrored `-rtl` copies in `client/public/home/`)
+- [ ] **Owner:** the square crops `decants-square-*.webp` are unused by the final layout: delete them or keep them for later
+- [ ] Watch: the Arabic product page has 0.2 KB of JS budget left

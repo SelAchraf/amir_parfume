@@ -19,7 +19,7 @@ async function renderHeader(url: string) {
   const router = createMemoryRouter(
     [{
       Component: () => <I18nextProvider i18n={i18n[lang]}><WishlistProvider><CartProvider><Header categories={categories} /><Outlet /></CartProvider></WishlistProvider></I18nextProvider>,
-      children: [...["/", "/suivi", "/ar", "/ar/suivi", "/ar/rayon/:slug"].map((path) => ({ path, Component: () => null })), { path: "/ar/recherche", loader: () => null, Component: () => null }],
+      children: [...["/", "/suivi", "/decants", "/ar", "/ar/suivi", "/ar/decants", "/ar/rayon/:slug"].map((path) => ({ path, Component: () => null })), { path: "/ar/recherche", loader: () => null, Component: () => null }],
       HydrateFallback: () => null,
     }],
     { initialEntries: [url] },
@@ -81,10 +81,10 @@ describe("header navigation", () => {
   const expanded = () => trigger().getAttribute("aria-expanded");
   const frame = () => wait(20);
 
-  it("keeps four entries: perfumes, categories, brands, order tracking; empty categories are left out", async () => {
+  it("keeps five entries: perfumes, décants, categories, brands, order tracking; empty categories are left out", async () => {
     await renderHeader("/ar");
     const nav = screen.getByRole("navigation", { name: ar.nav.main });
-    expect([...nav.querySelectorAll(":scope > ul > li > :first-child")].map((x) => x.textContent)).toEqual([ar.nav.perfumes, ar.nav.categories, ar.nav.brands, ar.nav.track]);
+    expect([...nav.querySelectorAll(":scope > ul > li > :first-child")].map((x) => x.textContent)).toEqual([ar.nav.perfumes, ar.nav.decants, ar.nav.categories, ar.nav.brands, ar.nav.track]);
     expect(screen.queryByRole("link", { name: "بخور" })).toBeNull();
     fireEvent.click(trigger());
     expect(screen.getByRole("link", { name: "بخور" }).getAttribute("href")).toBe("/ar/rayon/bakhoor");
@@ -135,6 +135,33 @@ describe("header navigation", () => {
     await renderHeader("/ar/rayon/niche");
     const link = screen.getByRole("link", { name: "Français" });
     expect([link.getAttribute("href"), link.getAttribute("lang"), link.getAttribute("hreflang")]).toEqual(["/rayon/niche", "fr", "fr-DZ"]);
+  });
+});
+
+describe("header: « Décants » (D-086)", () => {
+  it.each([
+    ["fr", "/decants", fr.nav],
+    ["ar", "/ar/decants", ar.nav],
+  ])("desktop (%s): right after « Parfums », a plain link marked current on its page", async (_, href, { main, decants, brands, perfumes }) => {
+    await renderHeader(href);
+    const nav = screen.getByRole("navigation", { name: main });
+    const link = within(nav).getByRole("link", { name: decants });
+    expect(link.getAttribute("href")).toBe(href);
+    expect(link.getAttribute("aria-current")).toBe("page");
+    expect(link.closest("li")?.previousElementSibling?.querySelector("button")?.textContent).toBe(perfumes);
+    expect(link.className.replace("text-prune", "text-brume")).toBe(within(nav).getByRole("link", { name: brands }).className);
+  });
+
+  it.each([
+    ["fr", "/", fr],
+    ["ar", "/ar", ar],
+  ])("phone menu (%s): right after the « Parfums » group", async (_, url, dict) => {
+    await renderHeader(url);
+    fireEvent.click(screen.getByRole("button", { name: dict.nav.menu }));
+    const menu = document.getElementById("site-menu") as HTMLElement;
+    const link = within(menu).getByRole("link", { name: dict.nav.decants });
+    expect(link.getAttribute("href")).toBe(`${url === "/" ? "" : url}/decants`);
+    expect(link.closest("li")?.previousElementSibling?.querySelector("button")?.textContent).toBe(dict.nav.perfumes);
   });
 });
 

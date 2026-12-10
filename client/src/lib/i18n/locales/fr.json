@@ -25,6 +25,7 @@
     "track": "Suivre ma commande",
     "main": "Navigation principale",
     "perfumes": "Parfums",
+    "decants": "Décants",
     "categories": "Catégories"
   },
   "search": {
@@ -41,6 +42,8 @@
     "wilayasSub": "À domicile ou en stop-desk",
     "shop": "Boutique à Mohammadia",
     "shopSub": "Venez sentir avant d’acheter",
+    "call": "Appel de confirmation avant l’envoi",
+    "callSub": "Sans confirmation, la commande ne part pas",
     "whatsapp": "Conseil WhatsApp",
     "label": "Livraison et boutique"
   },
@@ -59,25 +62,12 @@
     "playBrands": "Relancer le défilement des marques",
     "heroCta": "Voir les parfums"
   },
-  "howto": {
-    "title": "Comment commander",
-    "lede": "Trois étapes, et vous ne payez qu’à la réception.",
-    "steps": [
-      {
-        "title": "Vous commandez sur le site",
-        "text": "Choisissez votre parfum et sa taille, puis indiquez votre nom, votre téléphone et le lieu de livraison. Pas de compte, pas de carte bancaire."
-      },
-      {
-        "title": "Nous vous appelons pour confirmer",
-        "text": "Nous vérifions avec vous le parfum, la taille et l’adresse."
-      },
-      {
-        "title": "Vous payez à la livraison",
-        "text": "Le colis arrive à domicile ou au stop-desk, dans les 69 wilayas. Vous payez en espèces à la réception, jamais avant."
-      }
-    ],
-    "answer": "Répondez à cet appel : sans confirmation, la commande n’est pas expédiée.",
-    "ask": "Une question ? Écrivez-nous sur WhatsApp"
+  "decants": {
+    "title": "Décants de parfum",
+    "intro": "Un décant, c’est le même parfum que le flacon entier, versé de notre flacon ouvert dans un petit format. De quoi le porter plusieurs jours avant de choisir le grand, ou en découvrir plusieurs.",
+    "from": "Dès",
+    "cta": "Voir tous les décants",
+    "imageAlt": "Trois petits vaporisateurs de parfum ambré devant un grand flacon, avec une pipette en verre"
   },
   "inspired": {
     "label": "Inspiré de",

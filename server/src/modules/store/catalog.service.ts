@@ -80,9 +80,20 @@ export const catalogIndex = () => cached("catalog-index", TTL, loadIndex);
 export const mainVariant = <V extends { size: number }>(variants: V[]): V =>
   variants.reduce((a, b) => (b.size > a.size ? b : a));
 
-/** Card shown in grids: size, price and discount all belong to the full bottle (D-076). */
-export function toCard(p: IndexedProduct) {
-  const main = mainVariant(p.variants);
+/** D-086: the décant a décant card shows, the smallest one that can be filled now, else the smallest. */
+export function decantVariant(p: IndexedProduct): CardVariant | undefined {
+  const all = p.variants.filter((v) => v.decant).sort((a, b) => a.size - b.size);
+  return all.find((v) => v.available > 0) ?? all[0];
+}
+
+/**
+ * Card shown in grids: size, price and discount all belong to the full bottle (D-076). On the décant views
+ * (`/decants`, `?decant=1`, the home section) they belong to the décant instead (D-086), and `decant` tells the card
+ * to open the product page on that size.
+ */
+export function toCard(p: IndexedProduct, decant = false) {
+  const shown = (decant && decantVariant(p)) || undefined;
+  const main = shown ?? mainVariant(p.variants);
   const promo = p.variants.find((v) => discountPercent(v.priceDa, v.compareAtDa));
   return {
     id: p.id, slug: p.slug, nameFr: p.nameFr, nameAr: p.nameAr, gender: p.gender, brand: p.brand, category: p.category,
@@ -91,14 +102,15 @@ export function toCard(p: IndexedProduct) {
     priceDa: main.priceDa, compareAtDa: main.compareAtDa,
     discountPercent: discountPercent(main.priceDa, main.compareAtDa),
     hasPromo: Boolean(promo), multipleSizes: p.variants.length > 1,
-    inStock: p.variants.some((v) => v.available > 0),
-    defaultVariantId: (main.available > 0 ? main : (p.variants.find((v) => v.available > 0) ?? main)).id,
+    inStock: shown ? shown.available > 0 : p.variants.some((v) => v.available > 0),
+    defaultVariantId: (shown ?? (main.available > 0 ? main : (p.variants.find((v) => v.available > 0) ?? main))).id,
+    ...(shown ? { decant: true as const } : {}),
   };
 }
 export type Card = ReturnType<typeof toCard>;
 
-/** Sorting and the price filter follow the price written on the card. */
-const cardPrice = (p: IndexedProduct) => mainVariant(p.variants).priceDa;
+/** Sorting and the price filter follow the price written on the card (the décant's on the décant views). */
+const cardPrice = (p: IndexedProduct, decant?: boolean) => ((decant && decantVariant(p)) || mainVariant(p.variants)).priceDa;
 
 // ───────────── Listing with facets ─────────────
 
@@ -133,7 +145,7 @@ function predicates(q: ListingQuery): Record<string, Pred> {
   if (concentration?.length) preds.concentration = (p) => p.variants.some((v) => concentration.includes(v.concentration ?? "NONE"));
   if (size?.length) preds.size = (p) => p.variants.some((v) => size.includes(sizeKey(v)));
   if (q.priceMin != null || q.priceMax != null) {
-    preds.price = (p) => cardPrice(p) >= (q.priceMin ?? 0) && cardPrice(p) <= (q.priceMax ?? Infinity);
+    preds.price = (p) => cardPrice(p, q.decant) >= (q.priceMin ?? 0) && cardPrice(p, q.decant) <= (q.priceMax ?? Infinity);
   }
   if (q.inStock) preds.inStock = anyInStock;
   if (q.decant) preds.decant = (p) => hasDecant(p, Boolean(q.inStock));
@@ -160,8 +172,8 @@ export async function listing(q: ListingQuery) {
 
   const sorted = [...matched].sort((a, b) => {
     switch (q.sort) {
-      case "price-asc": return cardPrice(a) - cardPrice(b);
-      case "price-desc": return cardPrice(b) - cardPrice(a);
+      case "price-asc": return cardPrice(a, q.decant) - cardPrice(b, q.decant);
+      case "price-desc": return cardPrice(b, q.decant) - cardPrice(a, q.decant);
       case "popular": return Number(b.isBestSeller) - Number(a.isBestSeller) || Number(b.isFeatured) - Number(a.isFeatured) || b.createdAt.localeCompare(a.createdAt);
       default: return b.createdAt.localeCompare(a.createdAt);
     }
@@ -169,7 +181,7 @@ export async function listing(q: ListingQuery) {
   const total = sorted.length;
   const pages = Math.max(1, Math.ceil(total / q.pageSize));
   const page = Math.min(q.page, pages);
-  const items = sorted.slice((page - 1) * q.pageSize, page * q.pageSize).map(toCard);
+  const items = sorted.slice((page - 1) * q.pageSize, page * q.pageSize).map((p) => toCard(p, q.decant));
 
   // Disjunctive facets: each facet counts with every other active filter applied, but not its own.
   const base = (facet: string) => index.filter((p) => passAll(p, preds, facet));
@@ -183,7 +195,7 @@ export async function listing(q: ListingQuery) {
       attributes.filter((a) => a.isFilterable).map((a) => [a.slug, Object.fromEntries(count(base(`attr:${a.slug}`), (p) => p.attrs[a.slug] ?? []))]),
     ),
     price: (() => {
-      const all = base("price").map(cardPrice);
+      const all = base("price").map((p) => cardPrice(p, q.decant));
       return all.length ? { min: Math.min(...all), max: Math.max(...all) } : { min: 0, max: 0 };
     })(),
     // Checking « En stock » also tightens « décant » (a fillable décant), so its count does too.
@@ -325,8 +337,8 @@ export async function product(slug: string) {
     })),
     notes: groupNotes(p.notes),
     attributes: [...attrs.values()].sort((a, b) => a.sort - b.sort).map(({ sort: _s, ...a }) => a),
-    related: related.map(toCard),
-    alsoLike: alsoLike.map(toCard),
+    related: related.map((c) => toCard(c)),
+    alsoLike: alsoLike.map((c) => toCard(c)),
   };
 }
 
@@ -366,7 +378,7 @@ function scentFamilies<F extends { slug: string }>(index: IndexedProduct[], fami
 
 export async function home() {
   const index = await catalogIndex();
-  const take = (list: IndexedProduct[], n = 8) => list.slice(0, n).map(toCard);
+  const take = (list: IndexedProduct[], n = 8) => list.slice(0, n).map((p) => toCard(p));
   return {
     newest: take(index.filter((p) => p.isNew).length >= 4 ? index.filter((p) => p.isNew) : index),
     best: take(index.filter((p) => p.isBestSeller)),
@@ -374,6 +386,24 @@ export async function home() {
     categories: await publicCategories(),
     brands: (await publicBrands()).filter((b) => b.count > 0),
     families: scentFamilies(index, (await publicAttributes()).find((a) => a.slug === "famille")?.values ?? []),
+    decants: homeDecants(index),
+  };
+}
+
+/**
+ * D-086, the home « Décants » section: perfumes with a décant on sale (its bottle on sale too, as the filter),
+ * those that can be filled now first, newest first within each, and the lowest décant price. The price counts only
+ * fillable décants while there is one, so « dès 700 DA » is never a size that cannot be ordered.
+ */
+export function homeDecants(index: IndexedProduct[], n = 4) {
+  const withDecant = index.filter((p) => hasDecant(p, false));
+  const fillable = (p: IndexedProduct) => hasDecant(p, true);
+  const products = [...withDecant.filter(fillable), ...withDecant.filter((p) => !fillable(p))].slice(0, n);
+  const decants = withDecant.flatMap((p) => p.variants.filter((v) => v.decant));
+  const priced = decants.some((v) => v.available > 0) ? decants.filter((v) => v.available > 0) : decants;
+  return {
+    minPrice: priced.length ? Math.min(...priced.map((v) => v.priceDa)) : null,
+    products: products.map((p) => toCard(p, true)),
   };
 }
 
@@ -441,5 +471,7 @@ export const sitemapEntries = () =>
       categories: categories.flatMap((c) => listed(c, (p) => p.category.slug === c.slug)),
       brands: brands.flatMap((b) => listed(b, (p) => p.brand.slug === b.slug)),
       pages: pages.map((p) => ({ slug: p.slug, updatedAt: p.updatedAt.toISOString() })),
+      // D-086: /decants is listed while a perfume is sold as a décant, dated by the last change on one of them.
+      decants: listed({ slug: "decants", updatedAt: new Date(0) }, (p) => hasDecant(p, false))[0]?.updatedAt ?? null,
     };
   });

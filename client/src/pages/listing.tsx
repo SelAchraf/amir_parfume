@@ -23,6 +23,7 @@ const GENDERS: Record<string, Gender> = { homme: "HOMME", femme: "FEMME", mixte:
 
 type Ctx =
   | { kind: "all" }
+  | { kind: "decants" }
   | { kind: "gender"; gender: Gender }
   | { kind: "category"; category: Category }
   | { kind: "brand"; brand: Brand }
@@ -58,6 +59,9 @@ export async function loader({ url, params }: Route.LoaderArgs) {
     );
     ctx = { kind: "brand", brand };
     query.brand = brand.slug;
+  } else if (path === "/decants") {
+    ctx = { kind: "decants" };
+    query.decant = "1";
   } else if (path === "/recherche") {
     const q = (url.searchParams.get("q") ?? "").trim().slice(0, 80);
     ctx = { kind: "search", q };
@@ -79,6 +83,8 @@ function titleOf(ctx: Ctx, locale: Locale, t: (k: string, o?: Record<string, unk
       return ctx.brand.name;
     case "search":
       return ctx.q ? t("search.resultsFor", { q: ctx.q }) : t("search.title");
+    case "decants":
+      return t("decants.title");
     default:
       return t("listing.titleAll");
   }
@@ -114,6 +120,7 @@ export function meta({ loaderData: d, location, matches }: Route.MetaArgs) {
   const products = t(pluralKey("listing.count", count, locale), { count });
   const description =
     seoDesc ??
+    (c.kind === "decants" ? t("decants.intro") : null) ??
     `${title}${locale === "ar" ? "" : " "}: ${products}. ${t("meta.cod")}`;
   const crumbs = [
     { name: t("nav.home"), path: localizePath("/", locale) },
@@ -147,7 +154,9 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
       ? pick(ctx.category.descriptionFr ?? "", ctx.category.descriptionAr)
       : ctx.kind === "brand"
         ? pick(ctx.brand.descriptionFr ?? "", ctx.brand.descriptionAr)
-        : "";
+        : ctx.kind === "decants"
+          ? t("decants.intro")
+          : "";
   const location = useLocation();
   // Dim the grid while a filter change for this same page is loading…
   const loading =
@@ -258,7 +267,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
 
           <div className="grid gap-10 lg:grid-cols-[250px_minmax(0,1fr)]">
             <aside aria-label={t("listing.filters")} className="hidden lg:block">
-              <div className="sticky top-20 -mx-1 grid max-h-[calc(100svh-6rem)] content-start gap-2 overflow-y-auto overscroll-contain px-1 [scrollbar-width:thin]">
+              <div className="sticky top-20 -mx-1 grid max-h-[calc(100svh-6rem)] content-start gap-2 overflow-y-auto overscroll-contain px-1 scrollbar-thin">
                 {activeCount > 0 && (
                   <button
                     type="button"
@@ -479,7 +488,8 @@ function Filters({ ctx, listing, attributes, brands, params, toggleIn, update }:
         {[
           { key: "inStock", label: t("listing.inStock"), count: f.inStock },
           { key: "promo", label: t("listing.promo"), count: f.promo },
-          { key: "decant", label: t("listing.decant"), count: f.decant },
+          // Forced on /decants, so no box there.
+          ...(ctx.kind === "decants" ? [] : [{ key: "decant", label: t("listing.decant"), count: f.decant }]),
         ].map((o) =>
           o.count > 0 || params.get(o.key) ? (
             <label

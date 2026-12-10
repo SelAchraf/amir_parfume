@@ -7,6 +7,8 @@ export type SitemapData = {
   categories: { slug: string; updatedAt: string }[];
   brands: { slug: string; updatedAt: string }[];
   pages: { slug: string; updatedAt: string }[];
+  /** D-086: last change on a perfume sold as a décant; null (or absent) when there is none, and /decants is left out. */
+  decants?: string | null;
 };
 
 type Entry = { path: string; lastmod: string | null; image?: string | null };
@@ -20,6 +22,7 @@ export function sitemapEntries(d: SitemapData): Entry[] {
     { path: "/", lastmod: listing },
     { path: "/parfums", lastmod: listing },
     ...["homme", "femme", "mixte"].map((g) => ({ path: `/parfums/${g}`, lastmod: listing })),
+    ...(d.decants ? [{ path: "/decants", lastmod: d.decants }] : []),
     { path: "/marques", lastmod: listing },
     ...d.categories.map((c) => ({ path: `/rayon/${c.slug}`, lastmod: c.updatedAt })),
     ...d.brands.map((b) => ({ path: `/marques/${b.slug}`, lastmod: b.updatedAt })),
