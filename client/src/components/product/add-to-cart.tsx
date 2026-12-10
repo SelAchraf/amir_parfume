@@ -21,6 +21,10 @@ export function AddToCart({ product, onSelect }: { product: Product; onSelect?: 
   const v = product.variants.find((x) => x.id === variantId) ?? firstAvailable;
   if (!v) return null;
 
+  const decants = product.variants.filter((x) => x.decant);
+  const groups = decants.length && decants.length < product.variants.length
+    ? [{ key: "bottle", label: t("product.sizeBottle"), items: product.variants.filter((x) => !x.decant) }, { key: "decant", label: t("product.sizeDecant"), items: decants }]
+    : [{ key: "all", label: null, items: product.variants }];
   const label = `${v.concentration ? `${t(`concentration.${v.concentration}`)} ` : ""}${size(v.size, v.sizeUnit)}`;
   const soldOut = v.available <= 0;
   const low = !soldOut && v.available <= 3;
@@ -42,19 +46,28 @@ export function AddToCart({ product, onSelect }: { product: Product; onSelect?: 
     <div className="grid gap-4">
       {product.variants.length > 1 && (
         <fieldset>
-          <legend className="text-brume mb-2 text-small">{t("product.size")}</legend>
-          <div className="flex flex-wrap gap-2">
-            {product.variants.map((x) => (
-              <button
-                key={x.id}
-                type="button"
-                aria-pressed={x.id === v.id}
-                onClick={() => choose(x.id)}
-                className={`border-ligne-forte text-brume hover:border-prune hover:text-prune aria-pressed:border-accent aria-pressed:bg-nacre aria-pressed:text-accent aria-pressed:shadow-[inset_0_0_0_1px_var(--color-accent)] aria-pressed:font-semibold min-w-16 rounded-xs border px-3 text-small transition-colors min-h-11 ${x.available <= 0 ? "line-through decoration-1" : ""}`}
-              >
-                <span className="num">{size(x.size, x.sizeUnit)}</span>
-                {x.concentration && product.variants.some((y) => y.concentration !== x.concentration) && <span className="ms-1 text-small">{t(`concentration.${x.concentration}`)}</span>}
-              </button>
+          {/* D-085: with décants, whole bottles and décants are two labelled rows (order within each unchanged);
+              their labels then take the legend's place on screen (t-micro stays off the storefront, D-076). */}
+          <legend className={groups.length > 1 ? "sr-only" : "text-brume mb-2 text-small"}>{t("product.size")}</legend>
+          <div className="grid gap-3">
+            {groups.map((g) => (
+              <div key={g.key} className="grid gap-2" role={g.label ? "group" : undefined} aria-label={g.label ?? undefined}>
+                {g.label && <span className="text-brume text-small" aria-hidden>{g.label}</span>}
+                <div className="flex flex-wrap gap-2">
+                  {g.items.map((x) => (
+                    <button
+                      key={x.id}
+                      type="button"
+                      aria-pressed={x.id === v.id}
+                      onClick={() => choose(x.id)}
+                      className={`border-ligne-forte text-brume hover:border-prune hover:text-prune aria-pressed:border-accent aria-pressed:bg-nacre aria-pressed:text-accent aria-pressed:shadow-[inset_0_0_0_1px_var(--color-accent)] aria-pressed:font-semibold min-w-16 rounded-xs border px-3 text-small transition-colors min-h-11 ${x.available <= 0 ? "line-through decoration-1" : ""}`}
+                    >
+                      <span className="num">{size(x.size, x.sizeUnit)}</span>
+                      {x.concentration && product.variants.some((y) => y.concentration !== x.concentration) && <span className="ms-1 text-small">{t(`concentration.${x.concentration}`)}</span>}
+                    </button>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         </fieldset>

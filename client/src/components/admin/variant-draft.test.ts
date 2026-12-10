@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { VariantInput } from "~/types/admin";
-import { applyDraft, decantsOf, draftChanged, draftProblems, duplicateOf, emptyVariant, hasProblems, newDraft, stockState, variantPath, withoutLine } from "./variant-draft";
+import { applyDraft, decantsOf, draftChanged, draftProblems, duplicateOf, emptyVariant, hasProblems, newDraft, preferredSource, sizeGroups, stockState, variantPath, withoutLine } from "./variant-draft";
 
 const line = (patch: Partial<VariantInput>): VariantInput => ({ ...emptyVariant(), priceDa: 9000, ...patch });
 
@@ -78,5 +78,32 @@ describe("variantPath", () => {
     expect(variantPath("variants.2")).toEqual({ index: 2, field: null });
     expect(variantPath("brandId")).toBeNull();
     expect(variantPath(null)).toBeNull();
+  });
+});
+
+describe("sizeGroups / preferredSource (D-085)", () => {
+  const v = (o: Partial<VariantInput>): VariantInput => ({ ...emptyVariant(), ...o });
+  // Aventus as created: 5 ml and 10 ml décants, the 100 ml bottle, then a 15 ml décant added later.
+  const aventus = [
+    v({ id: "a5", size: 5, decantSourceId: "a100" }),
+    v({ id: "a10", size: 10, decantSourceId: "a100" }),
+    v({ id: "a100", size: 100 }),
+    v({ id: "a15", size: 15, decantSourceId: "a100" }),
+  ];
+
+  it("lists whole bottles first, then décants, each by size, without moving the form's lines", () => {
+    expect(sizeGroups(aventus)).toEqual({ bottles: [2], decants: [0, 1, 3] });
+  });
+
+  it("orders same sizes by concentration, and puts a décant of a bottle added in the same form with the décants", () => {
+    const vs = [v({ size: 100, concentration: "EDT" }), v({ size: 100, concentration: "EDP" }), v({ size: 8, decantSourceIndex: 0 })];
+    expect(sizeGroups(vs)).toEqual({ bottles: [1, 0], decants: [2] });
+  });
+
+  it("starts a new décant from a larger bottle of its concentration, else the largest bottle", () => {
+    const vs = [v({ size: 100, concentration: "EDT" }), v({ size: 50, concentration: "EDP" }), v({ size: 200, concentration: "EDP" })];
+    expect(preferredSource(vs, { concentration: "EDP", size: 10 }, [0, 1, 2])).toBe(2);
+    expect(preferredSource(vs, { concentration: "EXTRAIT", size: 10 }, [0, 1])).toBe(0);
+    expect(preferredSource(vs, { concentration: "EDP", size: 10 }, [])).toBeNull();
   });
 });

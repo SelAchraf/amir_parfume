@@ -18,7 +18,7 @@ import { ProductCard } from "~/components/product/product-card";
 import type { Attribute, Brand, Category, Gender, Listing } from "~/types/store";
 
 const GENDERS: Record<string, Gender> = { homme: "HOMME", femme: "FEMME", mixte: "MIXTE" };
-/* Filter keys carried in the URL: brand, concentration, size, priceMin, priceMax, inStock, promo, sort, page, gender,
+/* Filter keys carried in the URL: brand, concentration, size, priceMin, priceMax, inStock, promo, decant (D-085), sort, page, gender,
    plus one key per filterable attribute (?famille=ambre,frais). */
 
 type Ctx =
@@ -479,6 +479,7 @@ function Filters({ ctx, listing, attributes, brands, params, toggleIn, update }:
         {[
           { key: "inStock", label: t("listing.inStock"), count: f.inStock },
           { key: "promo", label: t("listing.promo"), count: f.promo },
+          { key: "decant", label: t("listing.decant"), count: f.decant },
         ].map((o) =>
           o.count > 0 || params.get(o.key) ? (
             <label

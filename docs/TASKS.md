@@ -373,3 +373,15 @@
 - [x] Phase 1 (server): `convertToDecant` in `lib/stock.ts` (refused while orders hold units; two INVENTAIRE movements « Passage en décant : n × s ml »; `decantConversions` in the `product.update` audit); `pool.low` + `counts.lowPools` in the stock list; tests (conversion, refusal while held, low pool, grams untouched). `pnpm check` green
 - [x] Phase 2 (admin UI): « Flacons ouverts pour les décants » panel in the product editor (sealed / open / reserved, « Ouvrir un flacon » with confirmation and its reason when disabled, « Ajuster les ml »); conversion note and « held by orders » warning in the size sheet; low-bottle note and row flag on Stock → Décants; « 54 ml dispo » on POS décant lines (`freeMl`); shared `components/admin/decant-pool.tsx`; FR + AR; 360 px and RTL checked; impeccable audit; `pnpm check` green
 - [ ] **Owner:** in the admin, open a bottle from a product's « Contenances et prix » tab, turn a size with stock into a décant, then sell a décant at the POS, FR and « العربية »
+
+## « Flacon » vs « Décant » + « Disponible en décant » filter (owner brief, 2026-12-10, D-085) ✅ (awaiting owner review)
+- [x] Critique of « Contenances et prix » in PROGRESS before building
+- [x] Size table and phone list grouped « Flacons entiers » / « Décants » by size; « puisé dans … » and « n décants puisés ici »
+- [x] Size sheet: « Type : Flacon entier / Décant » first in Format, « Puisé dans » for décants, disabled « Décant » with its reason; server rules unchanged
+- [x] Storefront: `?decant=1` filter + `decant` facet (with `inStock`: a fillable décant), checkbox in the listing, « Flacon » / « Décant » rows in the size picker; FR + AR
+- [x] Tests: `variant-draft.test.ts` +3, `store.test.ts` +3 (real Postgres); 1440 / 360 px, FR / AR, focus order, read-only; audit; JS budget (Arabic product 169.7 KB)
+- [ ] **Owner:** review the editor on Aventus, Khamrah and Bakhoor, and the listing with « Disponible en décant », FR and « العربية »
+- [ ] **Owner:** decide on the card hint « aussi en décant » (proposed in PROGRESS, not built)
+- [ ] **Owner:** decide whether switching a bottle off should also stop the décants poured from it (today they still sell; the filter leaves them out)
+- [ ] Follow-up if the owner wants it: an indexable « Décants » landing page (own title, description, canonical, hreflang, `ItemList`), instead of the `?decant=1` filter (which stays `noindex`)
+- [ ] Watch: the Arabic product page has 0.3 KB of JS budget left

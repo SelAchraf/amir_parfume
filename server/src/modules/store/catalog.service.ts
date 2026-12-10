@@ -13,6 +13,8 @@ const TTL = 60_000;
 export type CardVariant = {
   id: string; concentration: Concentration | null; size: number; sizeUnit: SizeUnit;
   priceDa: number; compareAtDa: number | null; available: number;
+  /** D-085: a décant whose bottle is on sale (filter « Disponible en décant », size-picker group). */
+  decant: boolean;
 };
 export type IndexedProduct = {
   id: string; slug: string; nameFr: string; nameAr: string | null; gender: Gender;
@@ -41,7 +43,7 @@ async function loadIndex(): Promise<IndexedProduct[]> {
         orderBy: { sort: "asc" },
         select: {
           id: true, concentration: true, size: true, sizeUnit: true, priceDa: true, compareAtDa: true, stock: true, reserved: true,
-          decantSourceId: true, decantSource: { select: { openMl: true, reservedMl: true } },
+          decantSourceId: true, decantSource: { select: { openMl: true, reservedMl: true, isActive: true } },
         },
       },
       attributes: { select: { attributeValue: { select: { slug: true, attribute: { select: { slug: true } } } } } },
@@ -63,6 +65,7 @@ async function loadIndex(): Promise<IndexedProduct[]> {
         variants: p.variants.map((v) => ({
           id: v.id, concentration: v.concentration, size: Number(v.size), sizeUnit: v.sizeUnit,
           priceDa: v.priceDa, compareAtDa: v.compareAtDa, available: availableOf(v),
+          decant: Boolean(v.decantSourceId && v.decantSource?.isActive),
         })),
         attrs,
         notes: p.notes.map((n) => n.note),
@@ -101,13 +104,21 @@ const cardPrice = (p: IndexedProduct) => mainVariant(p.variants).priceDa;
 
 export type ListingQuery = {
   q?: string; gender?: Gender; category?: string; brand?: string[]; concentration?: string[]; size?: string[];
-  priceMin?: number; priceMax?: number; inStock?: boolean; promo?: boolean; attrs: Record<string, string[]>;
+  priceMin?: number; priceMax?: number; inStock?: boolean; promo?: boolean; decant?: boolean; attrs: Record<string, string[]>;
   sort: "new" | "price-asc" | "price-desc" | "popular"; page: number; pageSize: number;
 };
 
 const sizeKey = (v: CardVariant) => `${v.size}${v.sizeUnit === "G" ? "g" : "ml"}`;
 
 type Pred = (p: IndexedProduct) => boolean;
+
+/**
+ * D-085: a product sold as a décant has an active décant whose bottle is active. With « En stock »
+ * the décant itself must be fillable (D-082 availability, `available` from `availableOf`), so a
+ * perfume whose only stock is sealed bottles is not listed as « disponible en décant ».
+ */
+const hasDecant = (p: IndexedProduct, inStock: boolean) => p.variants.some((v) => v.decant && (!inStock || v.available > 0));
+const anyInStock: Pred = (p) => p.variants.some((v) => v.available > 0);
 
 function predicates(q: ListingQuery): Record<string, Pred> {
   const preds: Record<string, Pred> = {};
@@ -124,7 +135,8 @@ function predicates(q: ListingQuery): Record<string, Pred> {
   if (q.priceMin != null || q.priceMax != null) {
     preds.price = (p) => cardPrice(p) >= (q.priceMin ?? 0) && cardPrice(p) <= (q.priceMax ?? Infinity);
   }
-  if (q.inStock) preds.inStock = (p) => p.variants.some((v) => v.available > 0);
+  if (q.inStock) preds.inStock = anyInStock;
+  if (q.decant) preds.decant = (p) => hasDecant(p, Boolean(q.inStock));
   if (q.promo) preds.promo = (p) => p.variants.some((v) => discountPercent(v.priceDa, v.compareAtDa) != null);
   for (const [attr, values] of Object.entries(q.attrs)) {
     if (values.length) preds[`attr:${attr}`] = (p) => (p.attrs[attr] ?? []).some((x) => values.includes(x));
@@ -174,7 +186,9 @@ export async function listing(q: ListingQuery) {
       const all = base("price").map(cardPrice);
       return all.length ? { min: Math.min(...all), max: Math.max(...all) } : { min: 0, max: 0 };
     })(),
-    inStock: base("inStock").filter((p) => p.variants.some((v) => v.available > 0)).length,
+    // Checking « En stock » also tightens « décant » (a fillable décant), so its count does too.
+    inStock: base("inStock").filter((p) => anyInStock(p) && (!q.decant || hasDecant(p, true))).length,
+    decant: base("decant").filter((p) => hasDecant(p, Boolean(q.inStock))).length,
     promo: base("promo").filter((p) => p.variants.some((v) => discountPercent(v.priceDa, v.compareAtDa) != null)).length,
   };
   return { items, total, page, pages, pageSize: q.pageSize, facets };
@@ -306,6 +320,8 @@ export async function product(slug: string) {
     variants: p.variants.map((v) => ({
       id: v.id, concentration: v.concentration, size: Number(v.size), sizeUnit: v.sizeUnit, priceDa: v.priceDa, compareAtDa: v.compareAtDa,
       discountPercent: discountPercent(v.priceDa, v.compareAtDa), available: availableOf(v),
+      // D-085: the size picker groups whole bottles and décants (D-082).
+      decant: Boolean(v.decantSourceId),
     })),
     notes: groupNotes(p.notes),
     attributes: [...attrs.values()].sort((a, b) => a.sort - b.sort).map(({ sort: _s, ...a }) => a),

@@ -1056,3 +1056,47 @@
   - The detector found nothing, but it only ran its regex rules on the files.
 - `pnpm check`: green (client 150, server 384, no known vulnerabilities).
 - **Not verified:** a real click-through against the database (opening a bottle and converting a size were checked only by the server tests and with stubbed screens). The confirmation's « Ouvrir » button and the ml sheet's save were not clicked in the stubbed run.
+
+## 2026-12-10 — « Flacon » vs « Décant » in the editor, « Disponible en décant » filter (D-085)
+- **Critique of « Contenances et prix » before the change** (impeccable critique, admin = Operate mode; based on the D-083/D-084 screens at 1280 and 360 px and the Aventus demo product):
+  1. **The type is nearly invisible.** A décant differs from a bottle only by a grey 12 px line « décant de Eau de parfum 100 ml » under the SKU, and by its stock cell reading « 200 ml ouverts » instead of a count. Scanning the table, every row looks like a bottle.
+  2. **The order is creation order.** On Aventus the 15 ml décant sits under the 100 ml bottle, after the 5 ml and 10 ml décants. Nothing groups bottles from décants or sorts sizes, so the eye has to sort.
+  3. **The link runs one way.** A décant names its bottle, but the bottle row doesn't say décants are poured from it. Its stock « 0 · En rupture » reads as a problem even when its opened bottle holds 200 ml.
+  4. **In the sheet the first decision comes last.** Whether the size is a whole bottle or a décant decides almost everything else: concentration and unit are locked, there is no stock field, and the stock group changes. Yet it is the fourth control of Format, a « Décant de… » select whose « Aucun » option means « flacon entier ». A negative choice in a list is the hardest way to say the type.
+  5. **No reason when décant is impossible.** For a bakhoor (g) product, or a bottle that others pour from, the select just isn't there. Nothing says why.
+  6. **What works and stays:** the table's restraint (one filled button, quiet ghost actions, numbers end-aligned), the 640 px list, the draft-and-apply sheet, the error flags per row.
+- **What changed, admin** (`variant-table.tsx`, `variant-draft.ts`, `product-edit.tsx`):
+  - The size table and the phone list are grouped « Flacons entiers » / « Décants », each by size (`sizeGroups`). There are no groups when every size is whole.
+  - A décant row reads « puisé dans … » and keeps its open ml; a bottle row reads « n décants puisés ici ».
+  - The sheet opens Format with « Type : Flacon entier / Décant ». « Puisé dans » appears only for a décant, preselected by `preferredSource`. « Décant » is disabled with its reason when no whole ml size exists or when other sizes pour from this one.
+- **What changed, storefront:**
+  - `listingQuery.decant` and `facets.decant` (`store/catalog.service.ts`, the index flags décants whose bottle is active). The product page's `variants[].decant` drives the size picker.
+  - A third checkbox « Disponible en décant », same markup as « En stock » and « En promotion », hidden at 0 unless checked. The active-filter count and « Effacer » already took every URL key.
+  - On the product page, size chips are in « Flacon » / « Décant » rows when both kinds exist.
+- **Strings:**
+  - Admin `productEdit.*`: `groupBottles`, `groupDecants`, `pouredFrom`, `feeds` (+ `_one`), `type`, `typeBottle`, `typeDecant`, `pouredFromLabel`, `decantWhyNoBottle`, `decantWhyFeeds`. Removed as unused: `decantOf`, `decantNone`, `decantOfBottle`.
+  - Storefront: `listing.decant` (« Disponible en décant » / « متوفر كعينة »), `product.sizeBottle` (« Flacon » / « قارورة »), `product.sizeDecant` (« Décant » / « عينة », the FAQ's word).
+- **Tests:**
+  - `variant-draft.test.ts` +3: grouping on Aventus in creation order, ties by concentration, source preference.
+  - `store.test.ts` +3 on real Postgres, all passing:
+    - only bottles → excluded;
+    - décant of an off-sale bottle → excluded;
+    - décant + « En stock » with 0 ml → excluded;
+    - each facet count, including « En stock » with « décant »;
+    - `decant=yes` → 400;
+    - `variants[].decant` on the product page.
+- **Checked:**
+  - **How:** Playwright isn't installed, so the system's headless Chrome over CDP (no install). The storefront ran on the dev server with the demo seed. The admin ran with `/api/v1` stubbed with the demo seed's sizes: Aventus as created (5, 10, 100, 15 ml); Khamrah with three décants plus two disabled sizes added in the stub (the seed has none); Bakhoor 50 g.
+  - **Coverage:** 1440 and 360 px, FR and AR, no horizontal overflow, no console errors.
+  - **Sheet focus order** (Khamrah 10 ml): Fermer → type → Puisé dans → size → price → struck price → alert → barcodes. The locked concentration and unit are skipped.
+  - **Read-only role:** rows offer « Voir », and both type options are disabled.
+  - **Listing:** 22 → 4 perfumes with `decant=1`, 4 with `inStock` too (every demo décant is fillable). Canonical is `/parfums` (`/ar/parfums`), with `noindex,follow` on filtered URLs. The phone filter sheet shows the checkbox 44 px tall, and the « Filtrer » badge counts it.
+  - **Product pages:** Aventus and Khamrah show « Flacon : 100 ml » and « Décant : 5 / 10 / 15 (30) ml »; Bakhoor is unchanged.
+- **Audit findings and fixes:**
+  - The group headings' counts (« Flacons entiers 3 ») read like stock: removed.
+  - The size picker's group labels first used `t-micro`, which DESIGN.md keeps off the storefront. They now use the legend's style, and the legend is visually hidden when the rows are labelled.
+  - Detector: nothing in the changed files (regex rules only). On the rendered storefront, only `cream-palette`, the approved `creme` token (D-051), left as is.
+- **Performance** (gzip, same method as the D-080 entry, before → after): home 168.3 → 168.3, Arabic home 168.6 → 168.7, listing 168.1 → 168.1, Arabic listing 168.4 → 168.4, product 169.2 → 169.4, Arabic product 169.5 → 169.7 KB (budget 170). The Arabic product page now has 0.3 KB left.
+- **Proposed, not built:** a quiet card line « aussi en décant » under the size on listing cards. It would help people who browse without the filter, but it costs card space and dictionary bytes on every page, with the product page at 169.7 KB. Owner's call.
+- **To decide (owner):** a décant whose bottle is switched off is still sold on its product page from the bottle's open ml (D-082 availability), but the new filter leaves it out (as the brief asks). Should switching a bottle off also stop its décants?
+- `pnpm check`: green (client 153 tests, server 387, no known vulnerabilities).

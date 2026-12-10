@@ -20,6 +20,8 @@ export const listingQuery = z
     priceMax: z.coerce.number().int().min(0).optional(),
     inStock: z.enum(["1", "true"]).optional(),
     promo: z.enum(["1", "true"]).optional(),
+    /** D-085: perfumes sold as décants (from an opened bottle, D-082). */
+    decant: z.enum(["1", "true"]).optional(),
     sort: z.enum(["new", "price-asc", "price-desc", "popular"]).default("new"),
     page: z.coerce.number().int().min(1).max(500).default(1),
     pageSize: z.coerce.number().int().min(1).max(48).default(24),

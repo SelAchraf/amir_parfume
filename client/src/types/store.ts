@@ -20,11 +20,11 @@ export type Listing = {
   items: Card[]; total: number; page: number; pages: number; pageSize: number;
   facets: {
     gender: Record<string, number>; brand: Record<string, number>; concentration: Record<string, number>; size: Record<string, number>;
-    attrs: Record<string, Record<string, number>>; price: { min: number; max: number }; inStock: number; promo: number;
+    attrs: Record<string, Record<string, number>>; price: { min: number; max: number }; inStock: number; promo: number; decant: number;
   };
 };
 
-export type ProductVariant = { id: string; concentration: Concentration | null; size: number; sizeUnit: SizeUnit; priceDa: number; compareAtDa: number | null; discountPercent: number | null; available: number };
+export type ProductVariant = { id: string; concentration: Concentration | null; size: number; sizeUnit: SizeUnit; priceDa: number; compareAtDa: number | null; discountPercent: number | null; available: number; decant: boolean };
 export type NoteRef = { slug: string; nameFr: string; nameAr: string; imageUrl: string | null };
 export type Product = {
   id: string; slug: string; nameFr: string; nameAr: string | null; gender: Gender; descriptionFr: string | null; descriptionAr: string | null;

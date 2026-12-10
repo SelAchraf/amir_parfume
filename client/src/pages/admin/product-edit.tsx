@@ -15,7 +15,7 @@ import { AdminIcon } from "~/components/admin/icons";
 import { sameValues } from "~/components/admin/use-dirty";
 import { VariantTable, type VariantRow } from "~/components/admin/variant-table";
 import { PoolSheet, TOUCH_SM, useOpenBottle, type PoolTarget } from "~/components/admin/decant-pool";
-import { applyDraft, decantsOf, draftChanged, draftProblems, emptyVariant, hasProblems, newDraft, sourceIndexOf, variantPath, withoutLine } from "~/components/admin/variant-draft";
+import { applyDraft, decantsOf, draftChanged, draftProblems, emptyVariant, hasProblems, newDraft, preferredSource, sizeGroups, sourceIndexOf, variantPath, withoutLine } from "~/components/admin/variant-draft";
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const [categories, brands, attributes, notes, product] = await Promise.all([
@@ -316,6 +316,15 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
   const draftBottles = draft && (editing?.index == null || decantsOf(form.variants, editing.index) === 0)
     ? form.variants.flatMap((v, j) => (j !== editing?.index && v.sizeUnit === "ML" && sourceIndexOf(form.variants, v) === null ? [{ v, j }] : []))
     : [];
+  /** D-085: décants poured from the size being edited (it then stays a whole bottle), and whether « Décant » can be chosen. */
+  const draftFeeds = editing?.index != null ? decantsOf(form.variants, editing.index) : 0;
+  const decantBlocked = draftSource === null && draftBottles.length === 0;
+  const chooseType = (kind: "bottle" | "decant") => {
+    if (kind === "bottle") return chooseDraftSource("");
+    if (!draft) return;
+    const j = preferredSource(form.variants, draft, draftBottles.map(({ j: k }) => k));
+    if (j !== null) chooseDraftSource(String(j));
+  };
   const chooseDraftSource = (value: string) => {
     if (!value) return patchDraft({ decantSourceId: null, decantSourceIndex: null });
     const j = Number(value);
@@ -373,6 +382,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
       concentration: v.concentration ? labels.concentration(v.concentration) : null,
       label: sizeLabel(v),
       decant: srcLine ? { bottle: bottleLabel(srcLine), openMl: srcSaved ? srcSaved.openMl : null } : null,
+      feeds: decantsOf(form.variants, i),
       errors: rowErrors(i),
     };
   });
@@ -486,7 +496,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
             description={t("productEdit.variantsHint")}
             actions={!readOnly && <Button data-add-size className="shrink-0 max-sm:hidden" onClick={() => openSize(null)}>{t("productEdit.addVariant")}</Button>}
           >
-            <VariantTable rows={rows} readOnly={readOnly} onEdit={(i) => openSize(i)} onRemove={(i) => void removeSize(i)} />
+            <VariantTable rows={rows} order={sizeGroups(form.variants)} readOnly={readOnly} onEdit={(i) => openSize(i)} onRemove={(i) => void removeSize(i)} />
             {rows.length === 1 && !readOnly && <p className="text-encre-2 border-trait -mx-5 mt-5 -mb-5 border-t px-5 py-3 text-xs">{t("productEdit.soleSize")}</p>}
             {/* Phones: the action under the list, full width, instead of squeezed beside the title. */}
             {!readOnly && (
@@ -638,19 +648,36 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
             )}
 
             <SheetGroup title={t("productEdit.groupFormat")}>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1.5fr_1fr_1fr]">
-                <div className="max-sm:col-span-2">{variantField.concentration(draft, draftIndex, patchDraft, draftSource !== null)}</div>
-                {variantField.size(draft, draftIndex, patchDraft, tried && problems.size ? t("productEdit.sizeInvalid") : undefined)}
-                {variantField.unit(draft, draftIndex, patchDraft, draftSource !== null)}
-              </div>
-              {tried && duplicate && <p role="alert" className="text-alerte text-xs font-medium">{t("productEdit.duplicate", { name: sizeLabel(duplicate) })}</p>}
-              {/* D-082: a décant sells from its bottle's opened ml, so it has no stock of its own. */}
-              {(draftBottles.length > 0 || draftSource !== null) && (
-                <Field label={t("productEdit.decantOf")} hint={draftSource === null ? undefined : t("productEdit.decantHint")}>
+              {/* D-085: the type comes first: it decides the concentration, the unit and whether the size has stock of its own. */}
+              <fieldset className="grid gap-2" aria-describedby={decantBlocked ? `${sheetFormId}-type-why` : undefined}>
+                <legend className="mb-1 text-[13px] font-semibold">{t("productEdit.type")}</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {(["bottle", "decant"] as const).map((k) => {
+                    const on = k === "decant" ? draftSource !== null : draftSource === null;
+                    const off = k === "decant" && decantBlocked;
+                    return (
+                      <label key={k} className={cx("border-trait flex min-h-11 items-center gap-3 rounded-xs border px-3 py-2.5 text-sm", on && "border-accent bg-accent-fond font-semibold", off ? "text-encre-2 cursor-not-allowed" : "cursor-pointer")}>
+                        <input
+                          type="radio"
+                          name={`${sheetFormId}-type`}
+                          className="accent-accent size-4"
+                          checked={on}
+                          disabled={off}
+                          {...(k === "decant" && draftSource === null ? { "data-field": `variants.${draftIndex}.decantSourceId` } : {})}
+                          onChange={() => chooseType(k)}
+                        />
+                        {t(k === "decant" ? "productEdit.typeDecant" : "productEdit.typeBottle")}
+                      </label>
+                    );
+                  })}
+                </div>
+                {decantBlocked && <p id={`${sheetFormId}-type-why`} className="text-encre-2 text-xs">{t(draftFeeds > 0 ? "productEdit.decantWhyFeeds" : "productEdit.decantWhyNoBottle")}</p>}
+              </fieldset>
+              {draftSource !== null && (
+                <Field label={t("productEdit.pouredFromLabel")} hint={t("productEdit.decantHint")}>
                   {(id, d) => (
-                    <Select id={id} aria-describedby={d} data-field={`variants.${draftIndex}.decantSourceId`} value={draftSource === null ? "" : String(draftSource)} onChange={(e) => chooseDraftSource(e.target.value)}>
-                      <option value="">{t("productEdit.decantNone")}</option>
-                      {draftSource !== null && !draftBottles.some(({ j }) => j === draftSource) && form.variants[draftSource] && (
+                    <Select id={id} aria-describedby={d} data-field={`variants.${draftIndex}.decantSourceId`} value={String(draftSource)} onChange={(e) => chooseDraftSource(e.target.value)}>
+                      {!draftBottles.some(({ j }) => j === draftSource) && form.variants[draftSource] && (
                         <option value={draftSource}>{bottleLabel(form.variants[draftSource])}</option>
                       )}
                       {draftBottles.map(({ v: b, j }) => <option key={j} value={j}>{bottleLabel(b)}</option>)}
@@ -658,6 +685,12 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
                   )}
                 </Field>
               )}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1.5fr_1fr_1fr]">
+                <div className="max-sm:col-span-2">{variantField.concentration(draft, draftIndex, patchDraft, draftSource !== null)}</div>
+                {variantField.size(draft, draftIndex, patchDraft, tried && problems.size ? t("productEdit.sizeInvalid") : undefined)}
+                {variantField.unit(draft, draftIndex, patchDraft, draftSource !== null)}
+              </div>
+              {tried && duplicate && <p role="alert" className="text-alerte text-xs font-medium">{t("productEdit.duplicate", { name: sizeLabel(duplicate) })}</p>}
             </SheetGroup>
 
             <SheetGroup title={t("productEdit.groupPrice")}>

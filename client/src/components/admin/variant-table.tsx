@@ -17,6 +17,8 @@ export type VariantRow = {
   label: string;
   /** D-082: the bottle a décant is poured from, and its open ml when that bottle is saved. */
   decant: { bottle: string; openMl: number | null } | null;
+  /** D-085: how many décants are poured from this bottle (0 for a décant). */
+  feeds: number;
   /** Errors of the last save that still apply to this line. */
   errors: string[];
 };
@@ -28,9 +30,17 @@ const TOUCH = "relative pointer-coarse:after:absolute pointer-coarse:after:inset
  * « Contenances et prix »: one row per size, to scan and compare (a table from 640 px, a list of
  * rows under it). Rows are read, not clicked: « Modifier » opens the size sheet, as in the
  * catalogue tables. « Supprimer » only when the product keeps another size.
+ *
+ * D-085: whole bottles first, then décants, each by size. With décants, each kind is a titled
+ * group (`<tbody>` with a row header in the table, a headed list under 640 px). A product with
+ * whole sizes only (bakhoor, most perfumes) shows one plain list, as before.
  */
-export function VariantTable({ rows, readOnly, onEdit, onRemove }: { rows: VariantRow[]; readOnly: boolean; onEdit: (index: number) => void; onRemove: (index: number) => void }) {
+export function VariantTable({ rows, order, readOnly, onEdit, onRemove }: { rows: VariantRow[]; order: { bottles: number[]; decants: number[] }; readOnly: boolean; onEdit: (index: number) => void; onRemove: (index: number) => void }) {
   const { t } = useAdminI18n();
+  const pick = (ids: number[]) => ids.flatMap((i) => rows[i] ?? []);
+  const groups = order.decants.length > 0
+    ? [{ key: "bottles", title: t("productEdit.groupBottles"), rows: pick(order.bottles) }, { key: "decants", title: t("productEdit.groupDecants"), rows: pick(order.decants) }].filter((g) => g.rows.length > 0)
+    : [{ key: "all", title: null, rows: pick(order.bottles) }];
   const removable = !readOnly && rows.length > 1;
   const actions = (r: VariantRow, touch: "table" | "list") => {
     const cls = touch === "list" ? "h-11 px-4" : TOUCH;
@@ -63,8 +73,16 @@ export function VariantTable({ rows, readOnly, onEdit, onRemove }: { rows: Varia
               <th scope="col" className={cx(TH, "pe-5")}><span className="sr-only">{t("common.actions")}</span></th>
             </tr>
           </thead>
-          <tbody className="divide-trait divide-y">
-            {rows.map((r) => (
+          {groups.map((g) => (
+          <tbody key={g.key} className="divide-trait border-trait divide-y [&+&]:border-t">
+            {g.title && (
+              <tr className="bg-papier">
+                <th scope="colgroup" colSpan={5} className="py-2 ps-5 pe-5 text-start text-sm font-semibold">
+                  {g.title}
+                </th>
+              </tr>
+            )}
+            {g.rows.map((r) => (
               <tr key={r.v.id ?? `new-${r.index}`} className={cx(ROW, r.errors.length > 0 && "bg-alerte-fond/60 hover:bg-alerte-fond", !r.v.isActive && "text-encre-2")}>
                 <th scope="row" className="py-3 ps-5 pe-3 text-start align-top font-normal">
                   <SizeName r={r} />
@@ -76,12 +94,21 @@ export function VariantTable({ rows, readOnly, onEdit, onRemove }: { rows: Varia
               </tr>
             ))}
           </tbody>
+          ))}
         </table>
       </div>
 
       {/* Under 640 px: one row per size, stacked, no sideways scroll. */}
-      <ul className="divide-trait -mx-5 -my-5 divide-y sm:hidden" aria-label={t("productEdit.variants")}>
-        {rows.map((r) => (
+      <div className="divide-trait -mx-5 -my-5 divide-y sm:hidden">
+      {groups.map((g) => (
+      <section key={g.key} aria-label={g.title ?? t("productEdit.variants")}>
+      {g.title && (
+        <h3 className="bg-papier px-5 py-2 text-sm font-semibold">
+          {g.title}
+        </h3>
+      )}
+      <ul className="divide-trait border-trait divide-y [h3+&]:border-t">
+        {g.rows.map((r) => (
           <li key={r.v.id ?? `new-${r.index}`} className={cx("grid gap-3 px-5 py-4", r.errors.length > 0 && "bg-alerte-fond/60", !r.v.isActive && "text-encre-2")}>
             <div className="flex items-start justify-between gap-3">
               <SizeName r={r} />
@@ -95,6 +122,9 @@ export function VariantTable({ rows, readOnly, onEdit, onRemove }: { rows: Varia
           </li>
         ))}
       </ul>
+      </section>
+      ))}
+      </div>
     </>
   );
 }
@@ -122,7 +152,8 @@ function SizeName({ r }: { r: VariantRow }) {
         <span aria-hidden>·</span>
         <span className="whitespace-nowrap">{t("productEdit.barcodeCount", { count: r.v.barcodes.length })}</span>
       </span>
-      {r.decant && <span className="text-encre-2 text-xs">{t("productEdit.decantOfBottle", { bottle: r.decant.bottle })}</span>}
+      {r.decant && <span className="text-encre-2 text-xs">{t("productEdit.pouredFrom", { bottle: r.decant.bottle })}</span>}
+      {r.feeds > 0 && <span className="text-encre-2 text-xs">{t("productEdit.feeds", { count: r.feeds })}</span>}
       {r.errors.map((e) => <span key={e} className="text-alerte text-xs font-medium">{e}</span>)}
     </div>
   );

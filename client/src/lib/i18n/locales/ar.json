@@ -168,7 +168,8 @@
     "prev": "السابقة",
     "next": "التالية",
     "page": "صفحة {{page}} من {{pages}}",
-    "breadcrumbs": "مسار التنقل"
+    "breadcrumbs": "مسار التنقل",
+    "decant": "متوفر كعينة"
   },
   "brands": {
     "title": "الماركات",
@@ -204,7 +205,9 @@
     "photoPrev": "الصورة السابقة",
     "photoNext": "الصورة التالية",
     "cod": "الدفع نقداً عند الاستلام.",
-    "share": "مشاركة"
+    "share": "مشاركة",
+    "sizeBottle": "قارورة",
+    "sizeDecant": "عينة"
   },
   "cart": {
     "title": "السلة",

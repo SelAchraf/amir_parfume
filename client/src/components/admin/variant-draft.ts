@@ -83,3 +83,27 @@ export function variantPath(path: string | null | undefined): { index: number; f
   const m = /^(?:body\.)?variants\.(\d+)(?:\.([A-Za-z]+))?/.exec(path ?? "");
   return m ? { index: Number(m[1]), field: m[2] ?? null } : null;
 }
+
+/**
+ * D-085: the overview's two groups. Whole bottles first, then décants, each by size (then
+ * concentration, then entry order). Only the display is sorted: indexes stay those of the form,
+ * so errors, the sheet and the saved order are unchanged.
+ */
+export function sizeGroups(vs: VariantInput[]): { bottles: number[]; decants: number[] } {
+  const bySize = (a: number, b: number) => {
+    const x = vs[a], y = vs[b];
+    if (!x || !y) return a - b;
+    return x.size - y.size || (x.concentration ?? "").localeCompare(y.concentration ?? "") || a - b;
+  };
+  const all = vs.map((_, i) => i);
+  return {
+    bottles: all.filter((i) => sourceIndexOf(vs, vs[i] as VariantInput) === null).sort(bySize),
+    decants: all.filter((i) => sourceIndexOf(vs, vs[i] as VariantInput) !== null).sort(bySize),
+  };
+}
+
+/** The bottle a new décant starts from: the same concentration and larger first, then the largest. The server checks the rules. */
+export function preferredSource(vs: VariantInput[], draft: Pick<VariantInput, "concentration" | "size">, candidates: number[]): number | null {
+  const ranked = [...candidates].sort((a, b) => (vs[b]?.size ?? 0) - (vs[a]?.size ?? 0));
+  return ranked.find((j) => vs[j]?.concentration === draft.concentration && (vs[j]?.size ?? 0) > draft.size) ?? ranked[0] ?? null;
+}

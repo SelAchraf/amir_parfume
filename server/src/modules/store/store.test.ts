@@ -124,6 +124,59 @@ describe("catalog", () => {
   });
 });
 
+describe("« Disponible en décant » (D-085)", () => {
+  const slugs = (r: { body: { items: { slug: string }[] } }) => r.body.items.map((p) => p.slug).sort();
+  beforeEach(async () => {
+    const id = (p: { variants: { id: string; sku: string }[] }, sku: string) => p.variants.find((v) => v.sku === sku)!.id;
+    // Khamrah: its 10 ml is a décant of the 100 ml, which has 37 ml open (fillable).
+    await prisma.variant.update({ where: { id: id(fx.khamrah, "KH-10") }, data: { decantSourceId: id(fx.khamrah, "KH-100"), stock: 0 } });
+    await prisma.variant.update({ where: { id: id(fx.khamrah, "KH-100") }, data: { openMl: 37 } });
+    // Aventus: a 10 ml décant, but no bottle opened (0 ml) and no sealed bottle either.
+    await prisma.variant.create({ data: { productId: fx.aventus.id, sku: "AV-10", concentration: "EDP", size: 10, priceDa: 8000, decantSourceId: id(fx.aventus, "AV-100") } });
+    // Oud Mood: an active décant whose bottle is off sale (but still holds open ml), plus a sealed bottle in stock.
+    const p = await prisma.product.create({
+      data: {
+        slug: "lattafa-oud-mood", nameFr: "Oud Mood", gender: "MIXTE", status: "ACTIVE",
+        categoryId: (await prisma.category.findUniqueOrThrow({ where: { slug: "orientaux" } })).id,
+        brandId: (await prisma.brand.findUniqueOrThrow({ where: { slug: "lattafa" } })).id,
+        variants: { create: [{ sku: "OM-100", concentration: "EDP", size: 100, priceDa: 5000, stock: 2, isActive: false, openMl: 50 }, { sku: "OM-50", concentration: "EDP", size: 50, priceDa: 3500, stock: 4 }] },
+      },
+      include: { variants: true },
+    });
+    await prisma.variant.create({ data: { productId: p.id, sku: "OM-10", concentration: "EDP", size: 10, priceDa: 900, decantSourceId: id(p, "OM-100") } });
+    invalidateCache();
+  });
+
+  it("lists perfumes with an active décant whose bottle is on sale; bottles-only and off-sale bottles are left out", async () => {
+    const all = await get("/products").expect(200);
+    expect(all.body.total).toBe(4);
+    expect(all.body.facets.decant).toBe(2);
+    const dec = await get("/products?decant=1").expect(200);
+    expect(slugs(dec)).toEqual(["creed-aventus", "lattafa-khamrah"]);
+    // Its own facet ignores itself; the other facets count within it.
+    expect(dec.body.facets.decant).toBe(2);
+    expect(dec.body.facets.brand).toEqual({ lattafa: 1, creed: 1 });
+  });
+
+  it("with « En stock », a décant must be fillable from its open bottle; both counts follow", async () => {
+    const both = await get("/products?decant=1&inStock=1").expect(200);
+    expect(slugs(both)).toEqual(["lattafa-khamrah"]);
+    expect(both.body.facets).toMatchObject({ decant: 1, inStock: 1 });
+    // « En stock » alone: Khamrah, Asad and Oud Mood (a sealed bottle), not Aventus; the décant count already narrows.
+    const stock = await get("/products?inStock=1").expect(200);
+    expect(slugs(stock)).toEqual(["lattafa-asad", "lattafa-khamrah", "lattafa-oud-mood"]);
+    expect(stock.body.facets.decant).toBe(1);
+    // « Décant » alone: offering « En stock » would keep only Khamrah.
+    expect((await get("/products?decant=1").expect(200)).body.facets.inStock).toBe(1);
+  });
+
+  it("refuses an invalid value, and the product page marks its décant sizes", async () => {
+    await get("/products?decant=yes").expect(400);
+    const kh = await get("/products/lattafa-khamrah").expect(200);
+    expect(kh.body.variants.map((v: { size: number; decant: boolean }) => [v.size, v.decant])).toEqual([[100, false], [10, true]]);
+  });
+});
+
 describe("checkout", () => {
   it("quotes from database prices and wilaya fees, flags unavailable lines", async () => {
     const kh = fx.khamrah.variants.find((v) => v.sku === "KH-100")!;

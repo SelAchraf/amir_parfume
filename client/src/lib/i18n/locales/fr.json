@@ -156,7 +156,8 @@
     "prev": "Précédente",
     "next": "Suivante",
     "page": "Page {{page}} sur {{pages}}",
-    "breadcrumbs": "Fil d’Ariane"
+    "breadcrumbs": "Fil d’Ariane",
+    "decant": "Disponible en décant"
   },
   "brands": {
     "title": "Marques",
@@ -192,7 +193,9 @@
     "photoPrev": "Photo précédente",
     "photoNext": "Photo suivante",
     "cod": "Paiement en espèces à la livraison.",
-    "share": "Partager"
+    "share": "Partager",
+    "sizeBottle": "Flacon",
+    "sizeDecant": "Décant"
   },
   "cart": {
     "title": "Panier",

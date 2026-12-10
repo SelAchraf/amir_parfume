@@ -586,3 +586,22 @@ Format: context → decision → consequences. Status: Accepted unless noted.
   - The size sheet says what a save will do (« son stock (2) passe dans le flacon ouvert : 120 ml de plus »), or that open orders still hold the size, before the server refuses it.
   - A low bottle on Stock → Décants is a warning (`avis`), not an error: the décants can still be sold until the ml run out.
   - « Ouvrir un flacon » and the ml sheet now live in `components/admin/decant-pool.tsx`, shared by Stock and the product editor.
+
+## D-085 — « Flacon » vs « Décant » made visible; « Disponible en décant » filter (2026-12-10)
+- **No schema change.** A size is a décant when `decantSourceId` is set (D-082); everything below reads that. No column, enum or stock reason added.
+- **Editor table: two titled groups, not décants nested under their bottle.**
+  - « Flacons entiers », then « Décants », each ordered by size (then concentration). In the table each group is a `<tbody>` with a `scope="colgroup"` row header; under 640 px it is a headed list.
+  - **Why not nesting:** a product nearly always has one bottle size. Nesting would then look the same, but cost an indent that breaks in RTL and at 360 px, and a rule for a décant whose bottle was just removed in the form. The link is written on both sides instead: a décant row says « puisé dans Eau de parfum 100 ml » and keeps « 53 ml ouverts »; its bottle says « 3 décants puisés ici ».
+  - **No groups when the product has whole sizes only** (bakhoor, most perfumes): one plain list, as before. A lone « Flacons entiers » heading would add nothing, and it would be wrong for grams.
+  - **Only the display is sorted.** The form's line order, the indexes that server errors point to, and the saved `sort` are unchanged.
+  - **Group headings carry no count:** « Flacons entiers 3 » read like a stock figure.
+- **Size sheet: the type is the first choice.** At the top of Format, a two-option radio group « Flacon entier » / « Décant » (the bordered-option pattern of the open-ml sheet, 44 px). « Décant » shows « Puisé dans » (only this product's whole sizes in ml, as before, with no « Aucun » option) and locks the concentration and unit. Choosing it preselects a larger bottle of the same concentration, else the largest. « Flacon entier » clears the source.
+  - « Décant » is disabled with a one-line reason in two cases: the product has no whole size in ml (« ajoutez-en un d'abord »), or other sizes are poured from this one (« il reste un flacon entier »).
+  - **No new client rule.** Same concentration, smaller, whole ml, the conversion of a size with stock (`convertToDecant`, D-084) and the refusal while reserved all stay on the server, on the same save path.
+- **Storefront filter `?decant=1`:**
+  - A product matches when it has an active décant whose bottle is active.
+  - **With `inStock`**, that décant must be fillable (`available ≥ 1`, from `availableOf`, D-082). Otherwise a perfume whose only stock is sealed bottles would be listed as « disponible en décant ».
+  - **The `decant` facet** counts like the others, with every other filter applied. The `inStock` count also tightens when « décant » is checked, so each count matches what ticking its box would give.
+  - **SEO:** a query string, so canonical → the unfiltered listing, plus `noindex,follow` (existing rule). No new indexable page.
+- **Product page:** with both kinds, the size chips are two labelled rows, « Flacon » and « Décant », in the existing order. The labels take the legend's style, and the legend « Contenance » is then visually hidden (still read by screen readers), because `t-micro` stays off the storefront (D-076). Products with one kind are unchanged. No badge, banner or card hint.
+- **Rejected:** a `type` column or enum (it would duplicate `decantSourceId`); nesting décants under bottles (above); counting a décant as « disponible » from sealed bottles (nothing opens a bottle automatically, D-084); a « Décants » landing page (left to the owner, TASKS); a card hint « aussi en décant » (proposed in PROGRESS, not built).

@@ -71,7 +71,7 @@ storeRouter.get("/products", publicCache, validate({ query: listingQuery }), asy
   res.json(
     await catalog.listing({
       q: q.q, gender: q.gender, category: q.category, brand: q.brand, concentration: q.concentration, size: q.size,
-      priceMin: q.priceMin, priceMax: q.priceMax, inStock: Boolean(q.inStock), promo: Boolean(q.promo),
+      priceMin: q.priceMin, priceMax: q.priceMax, inStock: Boolean(q.inStock), promo: Boolean(q.promo), decant: Boolean(q.decant),
       attrs, sort: q.sort, page: q.page, pageSize: q.pageSize,
     }),
   );
