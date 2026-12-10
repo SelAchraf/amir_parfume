@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from "react";
-import { Form, Link, NavLink, useLocation, useNavigate, useSearchParams } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, NavLink, useLocation } from "react-router";
 import type { Category, Settings } from "~/types/store";
 import { useLocale } from "~/lib/use-locale";
 import { alternatePath } from "~/lib/paths";
-import { SEARCH_MAX, useIsLeaving, useLatestParams, useLiveSearch } from "~/lib/use-live-search";
 import { useCart } from "~/features/cart/cart";
 import { useWishlist } from "~/features/wishlist/wishlist";
 import { Icon } from "./icons";
@@ -26,17 +25,13 @@ export function Header({ categories }: { categories: Category[] }) {
   const cart = useCart();
   const wish = useWishlist();
   const [menu, setMenu] = useState(false);
-  const [search, setSearch] = useState(false);
-  const searchToggle = useRef<HTMLButtonElement>(null);
-  const searchPath = path("/recherche");
   const other = locale === "ar" ? "fr" : "ar";
 
-  // A new page closes both panels, except the results page reached by typing: the shopper is still in the field.
+  // A new page closes the phone menu.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMenu(false);
-    setSearch((open) => open && pathname === searchPath);
-  }, [pathname, searchPath]);
+  }, [pathname]);
 
   const decants = { to: "/decants", label: t("nav.decants") };
   const brands = { to: "/marques", label: t("nav.brands") };
@@ -76,9 +71,6 @@ export function Header({ categories }: { categories: Category[] }) {
             <Icon name="translate" className="size-5 shrink-0" />
             <span className="max-[359px]:sr-only">{t("nav.switchLanguage")}</span>
           </Link>
-          <button ref={searchToggle} type="button" className="hover:bg-poudre grid size-11 place-items-center rounded-xs" aria-label={t("nav.search")} aria-expanded={search} onClick={() => setSearch((s) => !s)}>
-            <Icon name="search" />
-          </button>
           <Link to={path("/favoris")} className="hover:bg-poudre relative hidden size-11 place-items-center rounded-xs sm:grid" aria-label={t("nav.wishlist")}>
             <Icon name="heart" />
             {wish.items.length > 0 && <span className="bg-prune absolute inset-e-2 top-2 size-1.5 rounded-full" aria-hidden />}
@@ -90,15 +82,6 @@ export function Header({ categories }: { categories: Category[] }) {
         </div>
       </div>
 
-      {search && (
-        <HeaderSearch
-          searchPath={searchPath}
-          onSubmitted={() => {
-            setSearch(false);
-            searchToggle.current?.focus();
-          }}
-        />
-      )}
 
       {menu && (
         <nav id="site-menu" aria-label={t("nav.main")} className="border-ligne bg-creme max-h-[calc(100svh-4rem)] overflow-y-auto border-t lg:hidden">
@@ -116,42 +99,5 @@ export function Header({ categories }: { categories: Category[] }) {
         </nav>
       )}
     </header>
-  );
-}
-
-/** Searches while typing: opens the results page, then refines it in place (one history entry). Enter also closes the panel. */
-function HeaderSearch({ searchPath, onSubmitted }: { searchPath: string; onSubmitted: () => void }) {
-  const { t } = useLocale();
-  const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const onResults = pathname === searchPath;
-  const [current] = useSearchParams();
-  const latest = useLatestParams();
-  const q = onResults ? (current.get("q") ?? "").trim() : "";
-  const leaving = useIsLeaving(searchPath);
-  const { input, onChange, onSubmit } = useLiveSearch({
-    q,
-    min: 2,
-    onSearch: (next, submitted) => {
-      if ((!next && !onResults) || (leaving && !submitted)) return;
-      const params = new URLSearchParams(onResults ? latest : undefined);
-      if (next) params.set("q", next);
-      else params.delete("q");
-      params.delete("page");
-      void navigate({ pathname: searchPath, search: params.toString() }, { replace: onResults });
-      if (submitted) onSubmitted();
-    },
-  });
-  useEffect(() => {
-    input.current?.focus();
-    input.current?.select();
-  }, [input]);
-  return (
-    <div className="border-ligne border-t">
-      <Form method="get" action={searchPath} role="search" onSubmit={onSubmit} className="mx-auto flex max-w-330 gap-2 px-4 py-3 sm:px-8">
-        <input ref={input} type="search" name="q" required minLength={2} maxLength={SEARCH_MAX} defaultValue={q} onChange={onChange} autoComplete="off" placeholder={t("search.placeholder")} aria-label={t("nav.search")} className="field h-11 min-w-0 flex-1 px-3 outline-none" />
-        <button type="submit" className="btn-primary h-11 px-5">{t("search.submit")}</button>
-      </Form>
-    </div>
   );
 }

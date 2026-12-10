@@ -28,13 +28,6 @@ async function renderHeader(url: string) {
   await wait(0);
   return router;
 }
-async function setup(url: string) {
-  const router = await renderHeader(url);
-  fireEvent.click(screen.getByRole("button", { name: ar.nav.search }));
-  return router;
-}
-const field = () => screen.getByRole<HTMLInputElement>("searchbox");
-const type = (value: string) => fireEvent.change(field(), { target: { value } });
 const wait = (ms = TYPING_DELAY) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 beforeEach(() => void vi.useFakeTimers());
@@ -43,36 +36,16 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("header search", () => {
-  it("opens the results once, then refines them in place, with the field still open and focused", async () => {
-    const router = await setup("/ar");
-    const input = field();
-    type("o");
-    await wait();
-    expect(router.state.location.pathname).toBe("/ar");
-    type("ou");
-    await wait();
-    expect(router.state.location).toMatchObject({ pathname: "/ar/recherche", search: "?q=ou" });
-    expect(router.state.historyAction).toBe("PUSH");
-    type("oud");
-    await wait();
-    expect(router.state.location.search).toBe("?q=oud");
-    expect(router.state.historyAction).toBe("REPLACE");
-    expect(field()).toBe(input);
-    expect(document.activeElement).toBe(input);
-    await act(() => router.navigate(-1));
-    await wait(0);
-    expect(router.state.location.pathname).toBe("/ar");
-  });
-  it("keeps the filters and drops the page on the results page; Enter closes the panel", async () => {
-    const router = await setup("/ar/recherche?q=oud&inStock=true&page=2");
-    expect(field().value).toBe("oud");
-    type("rose");
-    fireEvent.submit(screen.getByRole("search"));
-    await wait(0);
-    expect(Object.fromEntries(new URLSearchParams(router.state.location.search))).toEqual({ q: "rose", inStock: "true" });
-    expect(router.state.historyAction).toBe("REPLACE");
+// Search lives on the listing pages now (D-087): the header has no field, no toggle and no panel.
+describe("header without search", () => {
+  it.each(["/", "/ar", "/ar/recherche?q=oud"])("has no search control on %s, in the bar or the phone menu", async (url) => {
+    await renderHeader(url);
+    const dict = url.startsWith("/ar") ? ar : fr;
+    fireEvent.click(screen.getByRole("button", { name: dict.nav.menu }));
+    expect(screen.queryByRole("search")).toBeNull();
     expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: dict.search.submit })).toBeNull();
+    expect(screen.queryByRole("button", { name: /recherch|بحث/i })).toBeNull();
   });
 });
 

@@ -15,7 +15,6 @@
     "mixte": "Mixte",
     "all": "Tous les parfums",
     "brands": "Marques",
-    "search": "Rechercher",
     "wishlist": "Favoris",
     "cart": "Panier",
     "cartCount_one": "Panier, {{count}} article",
@@ -33,7 +32,17 @@
     "submit": "Rechercher",
     "title": "Recherche",
     "resultsFor": "Résultats pour « {{q}} »",
-    "empty": "Tapez un nom, une marque ou une note pour chercher."
+    "empty": "Tapez un nom, une marque ou une note pour chercher.",
+    "clear": "Effacer la recherche",
+    "inAll": "Chercher un parfum",
+    "inScope": "Chercher dans {{scope}}",
+    "inGender": "Chercher un parfum {{gender}}",
+    "inDecants": "Chercher un décant",
+    "scopeGender": "les parfums {{gender}}",
+    "scopeDecants": "les décants",
+    "none": "Aucun résultat pour « {{q}} ».",
+    "noneIn": "Aucun résultat pour « {{q}} » dans {{scope}}.",
+    "everywhere": "Chercher dans tout le catalogue"
   },
   "trust": {
     "cod": "Paiement à la livraison",

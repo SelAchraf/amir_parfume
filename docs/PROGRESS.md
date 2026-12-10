@@ -1160,3 +1160,72 @@
   All in KB, budget 170. The Arabic product page has 0.2 KB left.
 - **Not done by me:** in `listing.tsx`, `[scrollbar-width:thin]` became `scrollbar-thin` during the session (an editor's class tidy-up, not this change). It is a built-in Tailwind 4.3 utility with the same effect, so I left it.
 - `pnpm check`: green (client 158 tests, server 390, no known vulnerabilities).
+
+## 2026-12-10 — Search moves from the header to the listing pages (owner brief, D-087)
+- **Skills:** `impeccable` (project context, craft floor, detector audit) and `design-taste-frontend` (placement, size, spacing, states of the field against the filters and sort) were both loaded and used. The design-taste static-site gate was not run: it builds and checks pages from its own starter, not this React storefront (same as D-086). Its rules were applied by hand: one system (the field is the same `field`, height and radius as the sort), equal edges (the field takes the filter column's exact track), 44 px targets, a visible focus ring, full-width buttons on phones, no new effects.
+- **What changed:**
+  - **Header:** search button, `HeaderSearch` panel, its state and effect, the `Form` / `useNavigate` / live search imports and `nav.search` (FR, AR) removed. The bar is: menu (phones), logo, nav (from `lg`), language switch, favourites (from `sm`), bag. Every control is 44 px, measured at 360 and 1440 px, FR and AR.
+  - **One search component:** `components/store/search-form.tsx` (`SearchForm`: magnifier at the start, `type="search"`, `enterKeyHint="search"`, a 44 px clear button at the end shown only with text via `peer-placeholder-shown`, optional « Rechercher »; a plain GET form without a live handler) and `search-field.tsx` (`SearchField`, the live wrapper). The old listing `SearchBox` is gone. `useLiveSearch` gains `clear()` (search for nothing at once); `useIsLeaving` lost its `target` argument (only the header used it).
+  - **Every listing searches within itself** (`pages/listing.tsx`): the loader reads `q` on every listing (trimmed, cut to `SEARCH_MAX`), so the server gets it with `brand`, `gender`, `category` or `decant=1` and the filters. The field heads the filter column from `lg` (272 px track, was 250, see the audit), and is the toolbar's first row on phones. Below `sm`, the count moves under « Filtrer » and the sort, just above the grid. The first letters push one history entry and refining replaces it, so Back leaves the search in one step. `page` is dropped on every new text. On `/recherche`, `replace` as before.
+  - **`q` is a filter on the scoped pages:** counted in the « Filtrer » badge and the active count, cleared by « Tout effacer » (the sort stays). On `/recherche` it is still the page (kept by « Tout effacer », not counted). **Chips:** the listings have no chip row, so I added none; the field's own × is the chip for the search (open question below).
+  - **Empty state with `q` on a scoped page:** « Aucun résultat pour « oud » dans Lattafa. », the hint, then « Chercher dans tout le catalogue » (primary, `/recherche?q=…`) and « Tout effacer » (ghost), stacked full width on phones. On /parfums (no scope): « Aucun résultat pour « oud ». » and « Tout effacer ».
+  - **Live region:** « Résultats pour « oud » 3 parfums » on every listing with `q` (was only on /recherche).
+  - **French spacing:** the listing H1 and the new empty sentence go through `frenchSpaces` (D-073); « Résultats pour « oud » » could break inside the guillemets at 360 px.
+  - **`/recherche`:** same field, now with the magnifier and clear button. On phones the button sits full width under the field (the placeholder was cut beside it).
+  - **404 page** (`not-found.tsx`): the plain form (48 px, « Rechercher ») replaces « Voir les parfums » in `EmptyState` (new optional `action`); the rayon tiles stay.
+- **Where search was added or skipped, and why** (also in D-087):
+  - Listings (all, gender, rayon, brand, décants, FR and AR): added, scoped.
+  - 404 page: added. The visitor came for something by name, and the page has its own chunk.
+  - Shared 404/410 view (`page-boundary.tsx`): tried, then removed. It ships with every page; the form cost 0.83 KB there and left the Arabic product page at 169.9 KB.
+  - Home: skipped. The one hero action leads to /parfums, where the field comes first, and a field in « Nos parfums » would compete with its tabs. Proposal if the owner wants one: the « Nos parfums » heading row, a 272 px field at the end in place of « Tous les parfums → » (that link moves under the cards). Not built.
+  - Brands page: skipped. Twelve logos on one screen, and each brand page now searches within itself.
+  - Empty favourites and cart: skipped. Their « Voir les parfums » lands on the field.
+  - Product, checkout, tracking, CMS: none (the brief, and the product page's budget).
+- **SEO** (SSR `<head>` read with curl): `/marques/lattafa?q=oud` and `/ar/parfums/homme?q=oud` → `noindex,follow`, canonical on the bare listing, no ItemList; `/marques/lattafa` → indexable with its ItemList. `/recherche` keeps `noindex` and the robots.txt rule. There is no SearchAction JSON-LD on the home page, so nothing to repoint.
+- **Strings (FR / AR):** `search.clear` « Effacer la recherche » / « مسح البحث »; `search.inAll` « Chercher un parfum » / « ابحث عن عطر »; `search.inScope` « Chercher dans {{scope}} » / « ابحث في {{scope}} »; `search.inGender` « Chercher un parfum {{gender}} » / « ابحث عن عطر {{gender}} »; `search.inDecants` « Chercher un décant » / « ابحث عن عينة »; `search.scopeGender` « les parfums {{gender}} » / « عطور {{gender}} »; `search.scopeDecants` « les décants » / « العينات »; `search.none`, `search.noneIn` « Aucun résultat pour « {{q}} » (dans {{scope}}). » / « لا توجد نتائج لـ«{{q}}» (في {{scope}}). »; `search.everywhere` « Chercher dans tout le catalogue » / « ابحث في كل العطور ». Removed: `nav.search`.
+- **Tests:**
+  - `listing-search.test.tsx` (new, 7; the real loader with the store API mocked):
+    - inside a brand: the placeholder names it, one letter is not searched, the first search pushes and later ones replace, the server gets `brand` + `q`, the field never remounts, the H1 stays « Dior », the live region names the search;
+    - gender scope + filters + sort: `page` dropped, the rest kept;
+    - « Filtrer » badge counts `q`; « Tout effacer » clears it and empties the field, keeping the sort;
+    - the × clears at once with `replace` and keeps the focus;
+    - empty scope: the sentence and the `/recherche?q=…` link;
+    - Arabic: placeholder, clear button, `/ar/recherche` link;
+    - `/recherche`: one field, its button, `q` kept by « Tout effacer » and left out of the badge, `replace` while typing.
+  - `listing.test.ts` +4: `q` with the gender, brand (`/ar`) and décants scopes, `filtered`; cut to 80 characters; a blank `q` ignored.
+  - `search-form.test.tsx` (new): the plain form goes to `/ar/recherche?q=…`, needs two letters, and its × empties and focuses.
+  - `header.test.tsx`: the two header search cases replaced by « no search control » on `/`, `/ar`, `/ar/recherche?q=oud`, bar and phone menu.
+- **Checked** (headless Chrome over CDP against the owner's dev server, demo seed):
+  - every listing kind, /recherche, the 404, home and favourites at 1440 and 360 px, FR and /ar: no horizontal overflow; no search control in the header;
+  - every placeholder fits its field at both widths (measured against the field box), the longest being « Chercher dans Yves Saint Laurent »;
+  - real typing on /marques/lattafa (1440 FR, 360 AR, 360 FR): the field keeps its position and focus, history grows by one, `page` is dropped and `inStock` kept, the live region announces, the badge goes 1 → 2 → 1, the × clears at once, the empty state and its two buttons, Arabic mirrored (magnifier at the start on the right, × at the end);
+  - keyboard (real Tab presses): skip link → logo → nav → language → favourites → bag → breadcrumb → field → × → sort → « Tout effacer » → filter groups; ring visible on each (the field's ring is the accent border plus 1 px ring, as every `field`);
+  - console: no errors from the pages (once a Cloudinary placeholder failed to load, as in earlier entries; gone on reload).
+- **Audit (impeccable) and fixes:**
+  - The 250 px column cut the scope off the placeholder (« Rechercher dans Ard Al… », « Rechercher dans les pa… »). Measured with the real font: 164 px of room against 210–239 px of text. Fixed three ways: the track went to 272 px (the product grid loses 22 px; the cards are still three from `xl`); the clear button's padding is dropped while the field is empty; « Chercher » replaces « Rechercher », with short phrases for gender and décants. The room is now 222 px; the widest phrase is 217 px.
+  - The magnifier sat 6 px from the text: moved to 10 px from the edge, 8 px from the text.
+  - French guillemets broke onto their own line in the empty sentence and the /recherche H1 at 360 px: `frenchSpaces`.
+  - The empty state's two buttons wrapped to two widths on phones: stacked full width.
+  - The long /recherche and 404 placeholder was cut beside « Rechercher » at 360 px (it was already cut before this change): the button moves under the field on phones.
+  - Detector: nothing in the changed source files; on the rendered /marques/lattafa?q=… and /ar/parfums/homme only `cream-palette`, the approved `creme` token (D-051). The detector skips error pages, so the 404 was checked by eye.
+  - Run in one context: no separate reviewer or detector sub-agents, and no scored heuristics.
+- **Performance** (gzip, D-080 method; before = HEAD built before any edit, after = working tree):
+
+  | Page | Before | After |
+  |---|---|---|
+  | Home | 168.2 | 167.3 |
+  | Arabic home | 168.6 | 167.7 |
+  | Listing (all, gender, rayon, brand, décants, search) | 168.2 | 169.1 |
+  | Arabic listing | 168.5 | 169.5 |
+  | Product | 169.4 | 168.5 |
+  | Arabic product | 169.8 | 168.9 |
+  | 404 | 161.7 | 161.7 |
+  | Arabic 404 | 162.1 | 162.1 |
+
+  All in KB, budget 170. The live search code left the shared header, so every page but the listings is 0.9 KB lighter. The listings carry the field and the hook (Arabic listing: 0.5 KB left).
+- **Open questions for the owner:**
+  1. Home page: no search field now. Add one in the « Nos parfums » row (proposal above), or keep the one click to « Parfums »?
+  2. Chips: there is no chip row for active filters on the listings. Build one for every filter (price, brand, famille…, and the search), or keep the field's × and « Tout effacer »?
+  3. « Chercher » in the field, « Rechercher » on the button: fine, or one verb everywhere? (« Rechercher dans … » would be cut for four brands.)
+- **Noticed:** `git status` shows the changed files as staged. I did not run `git add` (the editor may have), and nothing is committed.
+- `pnpm check`: green (client 171 tests, server 390, no known vulnerabilities).

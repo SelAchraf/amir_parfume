@@ -10,16 +10,17 @@ import { pluralKey, translator } from "~/lib/i18n/translate";
 import { localizePath, unlocalizePath } from "~/lib/paths";
 import { brandJsonLd, breadcrumbJsonLd, buildMeta, itemListJsonLd, jsonLd, pageTitle } from "~/lib/seo";
 import { useLocale } from "~/lib/use-locale";
-import { SEARCH_MAX, useIsLeaving, useLatestParams, useLiveSearch } from "~/lib/use-live-search";
+import { SEARCH_MAX, useLatestParams } from "~/lib/use-live-search";
 import { useShell } from "~/app/locale-boundary";
 import { Icon } from "~/components/store/icons";
+import { SearchField } from "~/components/store/search-field";
 import { Select } from "~/components/store/select";
 import { ProductCard } from "~/components/product/product-card";
 import type { Attribute, Brand, Category, Gender, Listing } from "~/types/store";
 
 const GENDERS: Record<string, Gender> = { homme: "HOMME", femme: "FEMME", mixte: "MIXTE" };
-/* Filter keys carried in the URL: brand, concentration, size, priceMin, priceMax, inStock, promo, decant (D-085), sort, page, gender,
-   plus one key per filterable attribute (?famille=ambre,frais). */
+/* Filter keys carried in the URL: q (search within the page, D-087), brand, concentration, size, priceMin, priceMax, inStock, promo,
+   decant (D-085), sort, page, gender, plus one key per filterable attribute (?famille=ambre,frais). */
 
 type Ctx =
   | { kind: "all" }
@@ -36,6 +37,9 @@ export async function loader({ url, params }: Route.LoaderArgs) {
   const query: Record<string, string | number | undefined> = { pageSize: 24 };
   for (const [k, v] of url.searchParams)
     if (v && /^[a-zA-Z0-9-]{1,40}$/.test(k) && k !== "q") query[k] = v.slice(0, 300);
+  // Every listing searches within itself (D-087); the server folds accents and refuses more than SEARCH_MAX.
+  const q = (url.searchParams.get("q") ?? "").trim().slice(0, SEARCH_MAX).trim();
+  if (q) query.q = q;
 
   let ctx: Ctx = { kind: "all" };
   if (params.gender !== undefined) {
@@ -63,13 +67,11 @@ export async function loader({ url, params }: Route.LoaderArgs) {
     ctx = { kind: "decants" };
     query.decant = "1";
   } else if (path === "/recherche") {
-    const q = (url.searchParams.get("q") ?? "").trim().slice(0, 80);
     ctx = { kind: "search", q };
-    if (q) query.q = q;
   }
-  const listing: Listing | null =
-    ctx.kind === "search" && !ctx.q ? null : await store.products(query);
-  return { ctx, listing, filtered: [...url.searchParams.keys()].some((k) => k !== "page") };
+  const listing: Listing | null = ctx.kind === "search" && !q ? null : await store.products(query);
+  // Any query string but the page number, `q` included: `noindex,follow`, canonical on the bare listing.
+  return { ctx, q, listing, filtered: [...url.searchParams.keys()].some((k) => k !== "page") };
 }
 
 function titleOf(ctx: Ctx, locale: Locale, t: (k: string, o?: Record<string, unknown>) => string) {
@@ -141,14 +143,39 @@ export function meta({ loaderData: d, location, matches }: Route.MetaArgs) {
   ];
 }
 
+/** What the field searches in, for its placeholder and the empty state; null on the whole catalogue. */
+function scopeOf(
+  ctx: Ctx,
+  locale: Locale,
+  title: string,
+  t: (k: string, o?: Record<string, unknown>) => string,
+) {
+  switch (ctx.kind) {
+    case "brand":
+    case "category":
+      return title;
+    case "gender":
+      return t("search.scopeGender", {
+        gender: t(`gender.${ctx.gender}`).toLocaleLowerCase(locale),
+      });
+    case "decants":
+      return t("search.scopeDecants");
+    default:
+      return null;
+  }
+}
+
 export default function ListingPage({ loaderData }: Route.ComponentProps) {
-  const { ctx, listing } = loaderData;
-  const { t, locale, pick } = useLocale();
+  const { ctx, q, listing } = loaderData;
+  const { t, locale, pick, path } = useLocale();
   const { nav } = useShell();
   const navigation = useNavigation();
   const [, setParams] = useSearchParams();
   const [sheet, setSheet] = useState(false);
-  const title = titleOf(ctx, locale, (k, o) => String(t(k, o ?? {})));
+  const t2 = (k: string, o?: Record<string, unknown>) => String(t(k, o ?? {}));
+  const title = titleOf(ctx, locale, t2);
+  // No-break spaces inside « » and before « : », so French guillemets never end a line alone (D-073).
+  const fr = (s: string) => (locale === "fr" ? frenchSpaces(s) : s);
   const description =
     ctx.kind === "category"
       ? pick(ctx.category.descriptionFr ?? "", ctx.category.descriptionAr)
@@ -178,13 +205,27 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
       if (set.size) p.set(key, [...set].join(","));
       else p.delete(key);
     });
-  const activeCount = [...params.keys()].filter(
-    (k) => k !== "page" && k !== "sort" && k !== "q",
-  ).length;
+  // On /recherche the text is the page itself; everywhere else it is one more filter (D-087).
+  const searchPage = ctx.kind === "search";
+  const isFilter = (k: string) => k !== "page" && k !== "sort" && !(searchPage && k === "q");
+  const activeCount = [...params].filter(([k, v]) => v && isFilter(k)).length;
   const clearAll = () =>
     update((p) => {
-      for (const k of [...p.keys()]) if (k !== "q" && k !== "sort") p.delete(k);
+      for (const k of [...p.keys()]) if (isFilter(k)) p.delete(k);
     });
+  // One history entry per search: the first letters push, refining or clearing replaces it.
+  const search = (next: string) =>
+    update((p) => (next ? p.set("q", next) : p.delete("q")), searchPage || params.has("q"));
+  const scope = scopeOf(ctx, locale, title, t2);
+  // Placeholder and name of the field: the scope where it fits the 272 px column, a short phrase otherwise.
+  const fieldLabel =
+    ctx.kind === "gender"
+      ? t("search.inGender", { gender: t(`gender.${ctx.gender}`).toLocaleLowerCase(locale) })
+      : ctx.kind === "decants"
+        ? t("search.inDecants")
+        : scope
+          ? t("search.inScope", { scope })
+          : t("search.inAll");
 
   const filters = listing && (
     <Filters
@@ -203,20 +244,26 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
       <Breadcrumbs current={ctx.kind === "search" ? t("search.title") : title} />
       <header className="mb-8 grid grid-cols-1 gap-3">
         {/* Above the title, which grows with the search: the field must not move while typing. */}
-        {ctx.kind === "search" && (
-          <SearchBox
-            q={ctx.q}
-            onSearch={(q) => update((p) => (q ? p.set("q", q) : p.delete("q")), true)}
+        {searchPage && (
+          <SearchField
+            q={q}
+            onSearch={search}
+            label={t("search.title")}
+            placeholder={t("search.placeholder")}
+            size="lg"
+            submit
+            className="mb-3 max-w-xl"
           />
         )}
+
         <h1 className="page-title wrap-anywhere">
-          {title}
+          {fr(title)}
         </h1>
-        {description && <p className="text-brume max-w-[60ch]">{locale === "fr" ? frenchSpaces(description) : description}</p>}
+        {description && <p className="text-brume max-w-[60ch]">{fr(description)}</p>}
       </header>
       {/* Always mounted, so the first results of a search are announced too. */}
       <p role="status" aria-live="polite" className="sr-only">
-        {ctx.kind === "search" && `${title} `}
+        {q && `${t("search.resultsFor", { q })} `}
         {listing && t("listing.count", { count: listing.total })}
       </p>
 
@@ -227,45 +274,56 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
         <EmptyState title={t("listing.noMatch")} text={t("listing.noMatchHint")} />
       ) : (
         <>
-          <div className="border-ligne mb-6 flex flex-wrap items-center justify-between gap-3 border-y py-3">
-            <p className="num text-brume text-sm">
-              {t("listing.count", { count: listing.total })}
-            </p>
-            <div className="flex items-center gap-2 max-sm:w-full">
-              <button
-                type="button"
-                onClick={() => setSheet(true)}
-                className="btn-ghost h-11 px-4 text-sm lg:hidden"
-              >
-                <Icon name="filter" className="size-4.5" /> {t("listing.filter")}
-                {activeCount > 0 && (
-                  <span className="bg-accent text-on-accent num rounded-full px-1.5 text-micro font-bold">
-                    {activeCount}
-                  </span>
-                )}
-              </button>
-              <label className="sr-only" htmlFor="sort">
-                {t("listing.sort")}
-              </label>
-              <Select
-                id="sort"
-                value={params.get("sort") ?? "new"}
-                onChange={(e) =>
-                  update((p) =>
-                    e.target.value === "new" ? p.delete("sort") : p.set("sort", e.target.value),
-                  )
-                }
-                className="h-11 min-w-0 text-base max-sm:flex-1 lg:text-sm"
-              >
-                <option value="new">{t("listing.sortNew")}</option>
-                <option value="popular">{t("listing.sortPopular")}</option>
-                <option value="price-asc">{t("listing.sortPriceAsc")}</option>
-                <option value="price-desc">{t("listing.sortPriceDesc")}</option>
-              </Select>
+          {/* The field heads the filter column (same 272 px track); count and sort stay over the grid. */}
+          <div className={`border-ligne mb-6 grid items-center gap-3 border-y py-3 ${searchPage ? "" : "lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-x-10"}`}>
+            {!searchPage && (
+              <SearchField
+                q={q}
+                onSearch={search}
+                label={fieldLabel}
+                placeholder={fieldLabel}
+              />
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="num text-brume text-sm max-sm:order-last">
+                {t("listing.count", { count: listing.total })}
+              </p>
+              <div className="flex items-center gap-2 max-sm:w-full">
+                <button
+                  type="button"
+                  onClick={() => setSheet(true)}
+                  className="btn-ghost h-11 px-4 text-sm lg:hidden"
+                >
+                  <Icon name="filter" className="size-4.5" /> {t("listing.filter")}
+                  {activeCount > 0 && (
+                    <span className="bg-accent text-on-accent num rounded-full px-1.5 text-micro font-bold">
+                      {activeCount}
+                    </span>
+                  )}
+                </button>
+                <label className="sr-only" htmlFor="sort">
+                  {t("listing.sort")}
+                </label>
+                <Select
+                  id="sort"
+                  value={params.get("sort") ?? "new"}
+                  onChange={(e) =>
+                    update((p) =>
+                      e.target.value === "new" ? p.delete("sort") : p.set("sort", e.target.value),
+                    )
+                  }
+                  className="h-11 min-w-0 text-base max-sm:flex-1 lg:text-sm"
+                >
+                  <option value="new">{t("listing.sortNew")}</option>
+                  <option value="popular">{t("listing.sortPopular")}</option>
+                  <option value="price-asc">{t("listing.sortPriceAsc")}</option>
+                  <option value="price-desc">{t("listing.sortPriceDesc")}</option>
+                </Select>
+              </div>
             </div>
           </div>
 
-          <div className="grid gap-10 lg:grid-cols-[250px_minmax(0,1fr)]">
+          <div className="grid gap-10 lg:grid-cols-[17rem_minmax(0,1fr)]">
             <aside aria-label={t("listing.filters")} className="hidden lg:block">
               <div className="sticky top-20 -mx-1 grid max-h-[calc(100svh-6rem)] content-start gap-2 overflow-y-auto overscroll-contain px-1 scrollbar-thin">
                 {activeCount > 0 && (
@@ -284,17 +342,30 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
             <div className={`transition-opacity ${loading ? "opacity-50" : ""}`}>
               {listing.items.length === 0 ? (
                 <div className="border-ligne grid justify-items-start gap-3 border px-6 py-12">
-                  <p className="font-display opsz-24 text-2xl">{t("listing.empty")}</p>
+                  <p className="font-display opsz-24 text-2xl wrap-anywhere">
+                    {fr(q && !searchPage ? (scope ? t2("search.noneIn", { q, scope }) : t2("search.none", { q })) : t2("listing.empty"))}
+                  </p>
                   <p className="text-brume">{t("listing.emptyHint")}</p>
-                  {activeCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={clearAll}
-                      className="btn-primary mt-2 h-11 px-5"
-                    >
-                      {t("listing.clear")}
-                    </button>
-                  )}
+                  <div className="mt-2 flex flex-wrap gap-3 max-sm:grid max-sm:w-full">
+                    {/* A scoped search found nothing: the same words over the whole catalogue are the first way out. */}
+                    {q && scope && (
+                      <Link
+                        to={`${path("/recherche")}?${new URLSearchParams({ q })}`}
+                        className="btn-primary h-11 px-5"
+                      >
+                        {t("search.everywhere")}
+                      </Link>
+                    )}
+                    {activeCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={clearAll}
+                        className={`${q && scope ? "btn-ghost" : "btn-primary"} h-11 px-5`}
+                      >
+                        {t("listing.clear")}
+                      </button>
+                    )}
+                  </div>
                 </div>
               ) : (
                 <>
@@ -323,41 +394,6 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
         </>
       )}
     </div>
-  );
-}
-
-function SearchBox({ q, onSearch }: { q: string; onSearch: (q: string) => void }) {
-  const { t } = useLocale();
-  const leaving = useIsLeaving();
-  const { input, onChange, onSubmit } = useLiveSearch({
-    q,
-    min: 2,
-    onSearch: (next, submitted) => {
-      if (!leaving || submitted) onSearch(next);
-    },
-  });
-  return (
-    <form role="search" onSubmit={onSubmit} className="mb-3 flex max-w-xl gap-2">
-      <input
-        ref={input}
-        type="search"
-        name="q"
-        defaultValue={q}
-        onChange={onChange}
-        minLength={2}
-        maxLength={SEARCH_MAX}
-        autoComplete="off"
-        placeholder={t("search.placeholder")}
-        aria-label={t("nav.search")}
-        className="field h-12 min-w-0 flex-1 px-3 outline-none"
-      />
-      <button
-        type="submit"
-        className="btn-primary h-12 px-5"
-      >
-        {t("search.submit")}
-      </button>
-    </form>
   );
 }
 

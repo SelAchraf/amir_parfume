@@ -29,7 +29,7 @@ type Options = {
 /**
  * A search field that searches while typing. The input is uncontrolled: results arriving never touch
  * it, so focus, caret and Android composition survive. It is only rewritten when `q` changes from
- * outside (back button, « Tout afficher », another search box).
+ * outside (back button, « Tout effacer »).
  */
 export function useLiveSearch({ q, onSearch, min = 1 }: Options) {
   const input = useRef<HTMLInputElement>(null);
@@ -61,12 +61,17 @@ export function useLiveSearch({ q, onSearch, min = 1 }: Options) {
     cancel();
     search(true);
   };
-  return { input, onChange: typing.run, onSubmit };
+  /** The field was just emptied (its clear button): search for nothing now, not after the typing pause. */
+  const clear = () => {
+    cancel();
+    search(false);
+  };
+  return { input, onChange: typing.run, onSubmit, clear };
 }
 
-/** True while the user is on their way to a page other than this one (or `target`): a late search must not call them back. */
-export function useIsLeaving(target?: string) {
+/** True while the user is on their way to another page: a late search must not call them back. */
+export function useIsLeaving() {
   const { pathname } = useLocation();
   const to = useNavigation().location?.pathname;
-  return to !== undefined && to !== pathname && to !== target;
+  return to !== undefined && to !== pathname;
 }

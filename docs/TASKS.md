@@ -233,7 +233,7 @@
 - [x] Storefront header and `/recherche`; in-app search results fixed (they listed the whole catalogue)
 - [x] Admin lists, « Ajouter un article » on the order page, name suggestions in Caisse
 - [x] Dimmed results while loading, announced counts, FR + AR, 360 px and RTL checked
-- [ ] **Owner:** on a phone, type in the header search without pressing Enter, then go back once; also in « عربي »
+- [x] ~~**Owner:** on a phone, type in the header search without pressing Enter, then go back once~~: the header search is gone (D-087); the same check now applies to the field on the listing pages (below)
 - [ ] **Owner:** in Caisse, type a perfume name, then scan a few items in a row with the real scanner
 
 ## Catalogue pictures from Wikimedia Commons (D-068) ✅ (awaiting owner review)
@@ -399,3 +399,15 @@
 - [ ] **Owner:** swap the generated décants picture for a photo of the shop's own décant vials when you have one (same crops: wide 800 / 1280 / 2000 px and their mirrored `-rtl` copies in `client/public/home/`)
 - [ ] **Owner:** the square crops `decants-square-*.webp` are unused by the final layout: delete them or keep them for later
 - [ ] Watch: the Arabic product page has 0.2 KB of JS budget left
+
+## Search moves from the header to the listing pages (owner brief, 2026-12-10, D-087) ✅ (awaiting owner review)
+- [x] Header: search button, panel, state and `nav.search` removed; icons rechecked at 360 and 1440 px, FR and « العربية »
+- [x] One search component (`components/store/search-form.tsx`, live wrapper `search-field.tsx`) used by `/recherche`, every listing and the 404 page
+- [x] Every listing searches within its scope (`q` with brand, gender, category, décants, all perfumes, plus filters, sort, page reset); placeholder names the scope; `q` counts as a filter (badge, « Tout effacer »); empty state offers the whole catalogue
+- [x] `/recherche` unchanged; SEO: `?q=` stays `noindex,follow`, canonical on the bare listing
+- [x] Tests (listing search in a scope, page reset, clearing, the header without search, the 404 form), `pnpm check` green
+- [ ] **Owner:** on a phone, search inside a brand (e.g. Lattafa), go back once, then clear with the × and with « Tout effacer »; also in « العربية »
+- [ ] **Owner:** decide whether the home page needs a search field (proposed place in PROGRESS, not built)
+- [ ] **Owner:** decide whether to add chips for every active filter (today none exist; the field itself shows the search)
+- [ ] Watch: the Arabic listing pages have 0.5 KB of JS budget left (the product page now has 1.1 KB)
+
