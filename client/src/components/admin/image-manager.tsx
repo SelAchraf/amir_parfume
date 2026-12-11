@@ -113,7 +113,7 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
                 <img src={img.url} alt={img.altFr ?? ""} className="size-full object-contain" loading="lazy" />
                 {i === 0 && <span className="bg-nacre text-encre border-trait absolute inset-s-1.5 top-1.5 border rounded-xs px-1.5 py-0.5 text-micro font-semibold">{t("images.cover")}</span>}
               </div>
-              <Input defaultValue={img.altFr ?? ""} onBlur={(e) => saveAlt(img, e.target.value.trim())} placeholder={t("images.alt")} aria-label={t("images.altOf", { n: i + 1 })} className="h-8 text-xs" disabled={disabled} />
+              <Input defaultValue={img.altFr ?? ""} onBlur={(e) => saveAlt(img, e.target.value.trim())} placeholder={t("images.alt")} aria-label={t("images.altOf", { n: i + 1 })} className="h-8 text-xs pointer-coarse:h-10" disabled={disabled} />
               {!disabled && (
                 <div className="flex items-center justify-between">
                   <div className="flex gap-1">

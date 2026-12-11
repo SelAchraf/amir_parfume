@@ -53,6 +53,8 @@ export function ProductCard({ card, priority, large }: { card: Card; priority?: 
           </Link>
         </h3>
         <span className="text-sm">{card.brand.name}</span>
+        {/* The original a dupe shopper is looking for, in their own words (D-005, UX audit 2026-12). */}
+        {card.inspiredByName && <span className="text-brume line-clamp-2 text-sm">{t("inspired.label")} <bdi>{card.inspiredByName}</bdi></span>}
         <span className="text-brume text-sm">
           {card.concentration ? t(`concentration.${card.concentration}`) : pick(card.category.nameFr, card.category.nameAr)} · <span className="num">{size(card.size, card.sizeUnit)}</span>
         </span>

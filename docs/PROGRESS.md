@@ -819,7 +819,7 @@
 - No star on fields without a visible label (searches, opening hours, delivery table), preselected radios, or numbers where empty means 0.
 
 ## 2026-12-08 — Slop audit of the admin, POS, print views and seeds (D-078)
-- 39 findings (4 high, 20 medium, 15 low), all fixed. Table: `docs/design/slop-audit-2026-12/FINDINGS-admin.md`. No change to permissions, API or server logic.
+- 39 findings (4 high, 20 medium, 15 low), all fixed. Table: `docs/design/slop-audit-2026-12/FINDINGS-admin.md` (removed 2026-12-11, all fixed; in git at 05ecd26). No change to permissions, API or server logic.
 - **Orders:** « Faux numéro » cancelled in one tap → asks first. Only the number opened an order → the whole row does; phone number is a call link. Two filled buttons on an order → one.
 - **Delivery fees:** Save only at the top of 69 rows → bar at the bottom once something changes. A wrong delay stopped the save halfway → checked before anything is sent.
 - **POS:** a scan could land in the discount or phone field → goes to the scan field. Arrow keys move through results. « Vider le panier » can be undone. Damaged saved cart blocked the page → opens normally. Targets 40 → 44 px; total and « Encaisser » always visible below 1024 px.
@@ -1229,3 +1229,141 @@
   3. « Chercher » in the field, « Rechercher » on the button: fine, or one verb everywhere? (« Rechercher dans … » would be cut for four brands.)
 - **Noticed:** `git status` shows the changed files as staged. I did not run `git add` (the editor may have), and nothing is committed.
 - `pnpm check`: green (client 171 tests, server 390, no known vulnerabilities).
+
+## 2026-12-11 — UX audit and fixes (owner brief, steps 1–2; D-088, D-089)
+- **Step 1, audit:** `docs/audits/ux-2026-12.md`. It covers journeys a–j measured on a production build at 360 and 1366 px, FR and AR; findings F1–F21; the top 10; questions for real people; five step-3 proposals. The owner approved the whole top 10, the brand migration and the call wording.
+- **Step 2, fixes:** all ten, details in D-088 (search) and D-089 (the rest).
+  - **Server:**
+    - `Brand.nameAr` (new migration `20261211174136_brand_name_ar`, applied to the dev DB; the seed fills the 13 brands only where empty);
+    - search over the Arabic brand, attribute labels and gender words;
+    - typo correction when nothing matches (`lib/text.ts`: `editDistance`, `correctWords`), with `corrected` in the listing response;
+    - `decant` on quote and tracking lines.
+  - **Storefront:**
+    - the « Voici « khamrah » » line and a spelling hint;
+    - the contact after a checkout failure;
+    - the unknown-number wording, the cash amount and a contact block on the confirmation;
+    - « Inspiré de » on cards and under the H1;
+    - prices on size chips, the décant line and « (décant) » on lines and in the PDF;
+    - the sold-out next step and the cash-on-delivery line;
+    - the note behind « Ajouter une remarque »;
+    - the wilaya remembered between the estimate and the checkout.
+  - **Admin:**
+    - items, place and « À encaisser » at the top of the call tab;
+    - « Commencer les appels » (call queue order);
+    - bulk « Marquer préparées » on « Confirmée »;
+    - « Nom en arabe » in the brand form.
+- **Before → after** (scripted walks on the production build, scratch DB `amir_ux_check`, demo seed):
+
+  | Journey | Before | After |
+  |---|---|---|
+  | Search « kamrah », « lataffa », « bakhour » | 0 results, bare empty state | Khamrah (2), Lattafa (7), Bakhoor (1), with « Voici « … » » |
+  | Search « لطافة », « frais », « homme » | 0 | 7, 5, 9 |
+  | Compare Khamrah's 4 sizes | up to 4 taps | 0 (price on each chip) |
+  | Checkout, first visit, 360 px (submit button) | y 1 566 | y 1 534 (note folded; the longer phone hint takes back part of it) |
+  | Checkout, wilaya already chosen on the product page | 2 native pickers, fee and delay after the pick | 1 picker (commune); wilaya, fee, delay and delivery mode already there. FR 8 taps · 48 characters, AR 9 taps · 21 characters, 4 screens (counted with the estimate pick, which the shopper makes for the price anyway) |
+  | Checkout refused or offline | alert only, dead end | alert + call / WhatsApp |
+  | Sold-out size | disabled button | one tap to the size in stock, or to the rayon's products in stock |
+  | Owner: start the round of calls | Commandes → Nouvelle → the newest order (the due callback was 7th) | Commandes → « Commencer les appels » → the due callback first |
+  | Owner: each call | ≈ 4 clicks (open, Articles, Appel, outcome) | 2 (outcome, « Commande suivante »); items and amount read from the call tab |
+  | Owner: N confirmed parcels to « Préparée » | 3 clicks per parcel (open, mark, apply) | 2 clicks for all (select all, « Marquer préparées ») |
+
+  All times are scripted, not human. No real shopper, call or till sale was timed (see TASKS).
+- **Checked:**
+  - overflow and console at 320, 360 and 1280 px, FR and AR: the Khamrah, Asad and sold-out Aventus 10 ml product pages, `/rayon/inspires`, `?q=kamrah`, `?q=لطافة`, `/marques/dior?q=zzzz`, `/decants`, the full checkout and the confirmation. No overflow, no console error.
+  - Admin with `demo.nadia` (the owner stand-in) at 1280 and 390 px, FR and AR: « Commencer les appels » lands on AP-2026-990023, the due callback. The call tab shows the items, the place and « À encaisser 3 900 DA ». Bulk preparation of 6 orders gives the toast « 6 commandes marquées préparées » / « طلبيات صارت محضّرة: 6 ». The brand form shows « لطافة ». No overflow, no console error.
+  - The confirmation shows both PDF downloads (FR and AR) and the contact block.
+- **Audit (impeccable):** the detector finds nothing in the 9 changed UI files. On the rendered product, listing, search, cart and Arabic checkout pages it reports only `cream-palette`, the approved `creme` token (D-051), as before.
+- **Performance** (gzip KB, budget 170, D-080 method):
+
+  | Page | Before | After |
+  |---|---|---|
+  | Home | 167.3 / AR 167.7 | 167.5 / 167.9 |
+  | Listings (all kinds, /decants, /recherche) | 169.1 / AR 169.5 | 169.4 / 169.8 |
+  | Product | 168.5 / AR 168.9 | 169.1 / 169.5 |
+  | Cart | 161.8 / 162.1 | 161.9 / 162.3 |
+  | Checkout | 165.6 / 166.0 | 166.5 / 166.9 |
+  | Confirmation | 164.2 / 164.6 | 164.9 / 165.3 |
+  | Tracking | 165.7 / 166.1 | 166.2 / 166.6 |
+
+  The Arabic listing has 0.2 KB left. For that reason the contact links were kept out of the listing's empty state.
+- **Tests:**
+  - new: `text.test.ts`, `add-to-cart.test.tsx` (6), `checkout.test.tsx` (4);
+  - `store.test.ts`: Arabic brand, family, gender, typos, scope and décant lines;
+  - `listing-search.test.tsx`: +2, plus the hint;
+  - `order-pdf-data.test.ts`: décant label;
+  - `order-view.test.ts`: call start and bulk.
+- **Not exercised:**
+  - real people (the TASKS items);
+  - the Instagram and TikTok in-app browsers;
+  - an iPhone;
+  - the owner's dev DB with the new seed: its brands get Arabic names only after `db:seed`.
+- **Noticed:** `npx impeccable update` (v4.13.8) created an untracked `.gemini/settings.json` in the repo; I did not touch it.
+- `pnpm check`: green (client 186 tests, server 397, no known vulnerabilities).
+
+## 2026-12-11 — Mobile and responsive audit and fixes (owner brief, steps 1, 2 and 4; D-090)
+- **Step 1, audit:** `docs/audits/mobile-responsive-2026-12.md`, findings M1–M19, screenshots in `docs/design/mobile-responsive/before/`.
+  - Method: production build, demo seed plus a long-content fixture (88-character name, 6 sizes and 4 décants, 20-line orders), sweep 320–2560 px in 40 px steps, FR and AR.
+  - Chromium only: WebKit is not installed, and that correction to the brief is noted in the audit.
+- **Owner answers (2026-12-11):** go for step 2. For M3, M4 and the sweep's dependency, "make what you see as best". Chosen:
+  - 16 px fields on touch screens only;
+  - header chrome in px;
+  - `playwright-core` as a client **dev** dependency.
+- **Step 2, fixes.** Shared first, then pages; all in D-090, DESIGN.md §4 and §9 updated.
+  - **Shared (`app.css`, `root.tsx`, admin `ui.tsx`):**
+    - `viewport-fit=cover` with safe-area padding;
+    - `scroll-padding` for the sticky header and the bottom bars;
+    - `short` / `tall` variants (height 30 rem);
+    - 16 px fields on `pointer: coarse`;
+    - pointer-based target sizes;
+    - `min-w-0` / `minmax(0, 1fr)` on `Field`;
+    - fieldsets allowed to shrink;
+    - `scroll-cue-x` on tables;
+    - large-text reflow (`narrow-1col`, `narrow-full`);
+    - CSS utilities `pb-safe-*`, `safe-x`, `cart-foot`, `icon-btn`.
+  - **Storefront:**
+    - header chrome in px, with the language label folding by container width;
+    - buy bar, cart drawer, filter sheet and hero on short screens;
+    - long product titles;
+    - brands in one column to 768 px;
+    - product, checkout and home grids that shrink under large text;
+    - checkout and tracking keyboard hints;
+    - the PDF message.
+  - **Admin and POS:**
+    - POS cart lines by container width and a 320 px total panel at `lg`;
+    - the total bar in flow on short screens;
+    - the editor's SEO hint;
+    - product filters that wrap;
+    - touch sizes;
+    - settings and fee keyboards;
+    - description width;
+    - invoice money columns;
+    - the 58 mm ticket header.
+- **Point 4:** `pnpm sweep:overflow` (`client/scripts/overflow-sweep.mjs`).
+  - It uses `playwright-core` 1.65.2: 1.66.0 was refused by the repo's minimum release age, and I left that setting alone.
+  - It is not in `pnpm check`, because it needs a running site with data.
+- **Step 4, after:** the before → after table is in the audit, with screenshots in `docs/design/mobile-responsive/after/`.
+  - 130 % text: no overflow anywhere tested.
+  - POS at 1024 × 768: readable.
+  - Editor: no overflow at any width.
+  - Landscape hero button: on screen.
+  - Layout shift: none over 0.005.
+  - Console: no error on 18 pages.
+  - Overflow sweep (`pnpm sweep:overflow`, final build, storefront FR and AR, 320–2560 px in 80 px steps plus device widths, long-name products, 130 % and 200 % text at 360 px): **1158 page checks, no overflow**. The run before found 200 % leftovers on /marques (3 px: the rem-sized logo squeezed the text column, which had a 0 basis) and /page/contact (22 px: the contact grid's auto track); both fixed (`flex-[1_1_10rem]`, `grid-cols-[minmax(0,1fr)]` + `min-w-0`). An earlier full run with admin and POS (2120 checks) found only sweep false positives (responsive sr-only labels, since fixed in the script) and these 200 % pages.
+- **Audit (impeccable):** the detector finds only `cream-palette` on rendered pages, the approved `creme` token (D-051), as before. Health score 16/20 at step 1.
+- **Performance** (gzip KB, budget 170, D-080 method, FR / AR):
+  - home 168.1 AR;
+  - listings 169.5 / 169.9;
+  - product 169.3 / 169.7;
+  - the other pages are lower.
+
+  The pass costs 0.1–0.2 KB a page, and the Arabic listing has 0.1 KB left. Long class strings were moved into CSS utilities to get there.
+- **Tests:** `pnpm check` green: client 31 files / 186 tests, server 24 files / 397 tests, `pnpm audit --prod` clean.
+- **Left (P3):**
+  - at 200 % text, a few px on the product page (64 px with the 88-character name) and on checkout (3 px), and clamped card names overlapping on listings;
+  - M17 (no 2560 px hero master);
+  - M19 (taste);
+  - rich-text and photo-arrow buttons at 30–37 px wide;
+  - one 42 × 27 link in the phone menu.
+- **Step 3:** five proposals in the audit; none is built.
+- **Not exercised:** a real iPhone, Safari, the Instagram and TikTok in-app browsers, a real keyboard, the counter device and a thermal printer. These are TASKS owner items.
+- **Scratch:** database `amir_mobile_check` and test servers on :3200, :4200 and :8090. Stopped and dropped at the end of the pass. The earlier pass's servers (:3100, :4100, :8080) and `amir_ux_check` are left as they were.

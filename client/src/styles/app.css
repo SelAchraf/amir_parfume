@@ -143,11 +143,38 @@
   [dir="rtl"] .font-display {
     font-weight: 700;
   }
-  /* The phone buy bar must not hide the end of the footer. */
+  /* The phone buy bar must not hide the end of the footer (plus the iPhone home bar under it). */
   @media (width < 64rem) {
     body:has([data-buy-bar]) {
-      padding-bottom: 4.375rem;
+      padding-bottom: calc(4.375rem + env(safe-area-inset-bottom));
     }
+  }
+  /* Notched phones in landscape (viewport-fit=cover, root.tsx): keep the page out of the notch on both sides.
+     Symmetric, so it needs no left / right and holds in RTL. 0 everywhere else. */
+  body {
+    padding-inline: max(env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  /* A focused field, an anchor or an error jump lands clear of the sticky header and the bottom bars (keyboard open). */
+  html:has([data-site-header]) {
+    scroll-padding-top: 4.5rem;
+  }
+  @media (width < 64rem) {
+    html:has([data-buy-bar]) {
+      scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+  }
+  html:has([data-save-bar]) {
+    scroll-padding-bottom: 5.5rem;
+  }
+  /* Short screens (phone landscape, keyboard open): the header scrolls away with the page. */
+  @media (max-height: 30rem) {
+    html:has([data-site-header]) {
+      scroll-padding-top: 0.5rem;
+    }
+  }
+  /* A fieldset's default minimum is its content's width: one long word (or 130 % text) would widen the page. */
+  fieldset {
+    min-inline-size: 0;
   }
   ::selection {
     background: var(--color-accent);
@@ -194,8 +221,40 @@
     radial-gradient(42% 6% at 50% 90%, color-mix(in oklab, var(--color-prune) 7%, transparent), transparent 100%),
     radial-gradient(70% 62% at 50% 40%, var(--color-nacre) 0%, var(--color-nacre) 30%, var(--color-poudre) 100%);
 }
+/* Header icon button: 44 px in px, not rem, so large text grows the words and not the chrome (D-090). Display is set where used. */
+@utility icon-btn {
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: var(--radius-xs);
+  @media (hover: hover) { &:hover { background: var(--color-poudre); } }
+}
+/* iPhone home bar and notch (viewport-fit=cover): `pb-safe-3` is 12 px of bottom padding, or the home bar's height
+   when that is more; `safe-x` pads both sides by the larger side inset (landscape notch), so it holds in RTL. */
+@utility pb-safe-* {
+  padding-bottom: max(calc(var(--spacing) * --value(integer)), env(safe-area-inset-bottom));
+}
+@utility safe-x {
+  padding-inline: max(env(safe-area-inset-left), env(safe-area-inset-right));
+}
+/* Cart drawer footer (subtotal, delivery note, « Commander », « Voir le panier »): two columns on a short screen,
+   so the lines keep most of a phone held sideways. */
+@utility cart-foot {
+  @media (max-height: 30rem) {
+    /* :is(footer) outranks the element's own gap and padding utilities. */
+    &:is(footer) { grid-template-columns: 1fr 1fr; gap: 0.25rem 1rem; padding-top: 0.75rem; }
+    & > :nth-child(-n + 2) { grid-column: 1; }
+    & > :nth-child(3) { grid-column: 2; grid-row: 1; height: 2.75rem; }
+    & > :nth-child(4) { grid-column: 2; grid-row: 2; }
+  }
+}
 /* Home hero: a portrait crop on upright screens, the wide picture on the others (same query as its <source>). */
 @custom-variant wide (@media (min-aspect-ratio: 1/1));
+/* Short screens: phone landscape (360–430 px tall) or a page squeezed by the keyboard. Bars that stay on screen give way there.
+   Declared after `wide`, so `short:` wins over it (the home hero in landscape). */
+@custom-variant short (@media (max-height: 30rem));
+@custom-variant tall (@media (min-height: 30.01rem));
 /* Plum shade under the hero words only: from the top on upright screens, from the reading side on wide ones. */
 @utility hero-scrim {
   --shade: var(--color-prune);
@@ -261,6 +320,10 @@
   font-variation-settings: "opsz" 60;
   line-height: var(--text-title--line-height);
   [dir="rtl"] & { line-height: 1.5; }
+  overflow-wrap: break-word;
+  /* Long names (over 40 characters) step down, so the sizes and the button stay near the top of a tablet column. */
+  &[data-long] { font-size: clamp(1.9rem, 4.4vw, 2.75rem); line-height: 1.12; }
+  [dir="rtl"] &[data-long] { line-height: 1.45; }
 }
 @utility section-title {
   font-family: var(--font-display);
@@ -268,6 +331,22 @@
   font-variation-settings: "opsz" 40;
   line-height: 1.25;
   [dir="rtl"] & { line-height: 1.35; }
+}
+/* A table wider than its box: a soft shade on the side that has more to scroll, gone when that edge is reached
+   (scrolling shadows: the covers move with the content, the shades stay with the box). Both sides alike, so it holds
+   in RTL. The box keeps its own background colour; rows must not paint one over it. */
+@utility scroll-cue-x {
+  --cue-cover: var(--color-nacre);
+  --cue-shade: color-mix(in oklab, var(--color-prune) 18%, transparent);
+  background-image:
+    linear-gradient(to right, var(--cue-cover) 35%, transparent),
+    linear-gradient(to left, var(--cue-cover) 35%, transparent),
+    radial-gradient(farthest-side at 0 50%, var(--cue-shade), transparent),
+    radial-gradient(farthest-side at 100% 50%, var(--cue-shade), transparent);
+  background-position: left center, right center, left center, right center;
+  background-size: 2.5rem 100%, 2.5rem 100%, 0.875rem 100%, 0.875rem 100%;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
 }
 /* Swipe tracks: the next item peeks or thumbnails drive it, so the bar is noise. */
 @utility no-scrollbar {
@@ -372,4 +451,29 @@
   font: 600 0.75rem/1.4 var(--font-sans);
   text-align: center;
   color: var(--color-encre);
+}
+
+/* Large text (200 %) on a phone: two-up grids and tile rows become one column when their container is under 18 rem
+   (a phone at 130 % text and more; 22.5 rem at normal size). Unlayered, so it wins over the grid-cols and basis
+   utilities. The container is the nearest `@container` ancestor. */
+@container (width < 18rem) {
+  .narrow-1col {
+    grid-template-columns: minmax(0, 1fr);
+    & > * { grid-column: auto; }
+  }
+  .narrow-full > * {
+    flex-basis: 100%;
+  }
+  .narrow-1col :is(td, th) {
+    white-space: normal;
+  }
+}
+
+/* iOS zooms into any field under 16 px and stays zoomed. On touch screens every text field is 16 px; desktop keeps
+   the smaller admin and filter sizes (DESIGN.md §4, §9). Unlayered, so it wins over the text-* utilities; larger
+   fields (the POS scan field, text-lg) keep their size. */
+@media (pointer: coarse) {
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]), select, textarea):not(.text-lg) {
+    font-size: 1rem;
+  }
 }

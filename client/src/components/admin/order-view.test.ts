@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OrderDetail } from "~/types/admin";
-import { callQueue, filterHistory, groupByDay, historyOf, orderTabs, reachedAt, resolveTab } from "./order-view";
+import { callQueue, filterHistory, setEach, groupByDay, historyOf, orderTabs, reachedAt, resolveTab } from "./order-view";
 
 type Event = OrderDetail["statusEvents"][number];
 const ev = (id: string, createdAt: string, fromStatus: Event["fromStatus"], toStatus: Event["toStatus"]): Event => ({ id, createdAt, fromStatus, toStatus, note: null, user: null });
@@ -82,5 +82,22 @@ describe("callQueue", () => {
       row("later", "2026-12-07T10:00:00Z", { nextCallAt: "2026-12-08T18:00:00Z" }),
       row("confirmed", "2026-12-07T10:00:00Z", { status: "CONFIRMEE" }),
     ])).toEqual([]);
+  });
+
+  it("starts a round of calls from the list with the order due first (« Commencer les appels »)", () => {
+    const rows = [row("newest", "2026-12-08T11:00:00Z"), row("due", "2026-12-01T10:00:00Z", { calls: 1, nextCallAt: "2026-12-08T10:00:00Z" })];
+    expect(callQueue(rows, "", now)[0]?.id).toBe("due");
+  });
+});
+
+describe("setEach", () => {
+  it("moves each order in turn and names the ones that failed, without stopping", async () => {
+    const seen: string[] = [];
+    const result = await setEach(
+      [{ id: "a", number: "AP-1" }, { id: "b", number: "AP-2" }, { id: "c", number: "AP-3" }],
+      async (id) => { seen.push(id); if (id === "b") throw new Error("409"); },
+    );
+    expect(seen).toEqual(["a", "b", "c"]);
+    expect(result).toEqual({ done: 2, failed: ["AP-2"] });
   });
 });

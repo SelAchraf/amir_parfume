@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import type { Product } from "~/types/store";
 import { useLocale } from "~/lib/use-locale";
 import { useAddToCart } from "~/features/cart/fly";
@@ -14,7 +15,7 @@ export function defaultVariant(product: Product, asked?: string | null) {
 
 /** Size chips → live price & stock → quantity → add to cart. Product page. */
 export function AddToCart({ product, initial, onSelect }: { product: Product; initial?: string; onSelect?: (variantId: string) => void }) {
-  const { t, price, size } = useLocale();
+  const { t, path, price, size } = useLocale();
   const addToCart = useAddToCart();
   const firstAvailable = defaultVariant(product, initial);
   const [variantId, setVariantId] = useState(firstAvailable?.id ?? "");
@@ -29,6 +30,8 @@ export function AddToCart({ product, initial, onSelect }: { product: Product; in
     : [{ key: "all", label: null, items: product.variants }];
   const label = `${v.concentration ? `${t(`concentration.${v.concentration}`)} ` : ""}${size(v.size, v.sizeUnit)}`;
   const soldOut = v.available <= 0;
+  // A sold-out size points at one that can be bought, else at the same rayon's perfumes in stock (UX audit 2026-12).
+  const other = soldOut ? product.variants.find((x) => x.available > 0) : undefined;
   const low = !soldOut && v.available <= 3;
 
   const choose = (id: string) => {
@@ -45,16 +48,22 @@ export function AddToCart({ product, initial, onSelect }: { product: Product; in
   };
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       {product.variants.length > 1 && (
-        <fieldset>
+        <fieldset className="min-w-0">
           {/* D-085: with décants, whole bottles and décants are two labelled rows (order within each unchanged);
               their labels then take the legend's place on screen (t-micro stays off the storefront, D-076). */}
           <legend className={groups.length > 1 ? "sr-only" : "text-brume mb-2 text-small"}>{t("product.size")}</legend>
           <div className="grid gap-3">
             {groups.map((g) => (
               <div key={g.key} className="grid gap-2" role={g.label ? "group" : undefined} aria-label={g.label ?? undefined}>
-                {g.label && <span className="text-brume text-small" aria-hidden>{g.label}</span>}
+                {/* The group's name is its aria-label; the décant line also says what a décant is (UX audit 2026-12). */}
+                {g.label && (
+                  <span className="text-brume text-small">
+                    <span aria-hidden>{g.label}</span>
+                    {g.key === "decant" && <> · {t("product.decantHint")}</>}
+                  </span>
+                )}
                 <div className="flex flex-wrap gap-2">
                   {g.items.map((x) => (
                     <button
@@ -62,10 +71,12 @@ export function AddToCart({ product, initial, onSelect }: { product: Product; in
                       type="button"
                       aria-pressed={x.id === v.id}
                       onClick={() => choose(x.id)}
-                      className={`border-ligne-forte text-brume hover:border-prune hover:text-prune aria-pressed:border-accent aria-pressed:bg-nacre aria-pressed:text-accent aria-pressed:shadow-[inset_0_0_0_1px_var(--color-accent)] aria-pressed:font-semibold min-w-16 rounded-xs border px-3 text-small transition-colors min-h-11 ${x.available <= 0 ? "line-through decoration-1" : ""}`}
+                      className={`border-ligne-forte text-brume hover:border-prune hover:text-prune aria-pressed:border-accent aria-pressed:bg-nacre aria-pressed:text-accent aria-pressed:shadow-[inset_0_0_0_1px_var(--color-accent)] aria-pressed:font-semibold min-w-16 rounded-xs border px-3 py-1.5 text-small transition-colors min-h-11 ${x.available <= 0 ? "line-through decoration-1" : ""}`}
                     >
                       <span className="num">{size(x.size, x.sizeUnit)}</span>
                       {x.concentration && product.variants.some((y) => y.concentration !== x.concentration) && <span className="ms-1 text-small">{t(`concentration.${x.concentration}`)}</span>}
+                      {/* Every price at a glance: no tapping each size to compare (UX audit 2026-12). */}
+                      <span className="num block font-normal">{price(x.priceDa)}</span>
                     </button>
                   ))}
                 </div>
@@ -86,7 +97,7 @@ export function AddToCart({ product, initial, onSelect }: { product: Product; in
         </span>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <div className="border-ligne-forte inline-flex items-center rounded-xs border" role="group" aria-label={t("product.qty")}>
           <button type="button" className="hover:bg-poudre grid size-12 place-items-center disabled:opacity-40" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1 || soldOut} aria-label={t("product.decrease")}>
             <Icon name="minus" className="size-4" />
@@ -105,6 +116,16 @@ export function AddToCart({ product, initial, onSelect }: { product: Product; in
           {added ? <><Icon name="check" className="size-4.5" /> {t("product.added")}</> : t("product.addToCart")}
         </button>
       </div>
+      {soldOut && (other ? (
+        <button type="button" onClick={() => choose(other.id)} className="text-link justify-self-start text-sm underline min-h-11">
+          {t("product.alsoIn", { size: `${size(other.size, other.sizeUnit)}${other.decant ? ` (${t("cart.decant")})` : ""}` })}
+        </button>
+      ) : (
+        <Link to={`${path(`/rayon/${product.category.slug}`)}?inStock=1`} className="text-link justify-self-start text-sm underline min-h-11 inline-flex items-center">
+          {t("product.inStockNearby")}
+        </Link>
+      ))}
+      <p className="text-brume flex items-center gap-2 text-small"><Icon name="cash" className="text-accent size-4.5 shrink-0" /> {t("product.reassure")}</p>
     </div>
   );
 }

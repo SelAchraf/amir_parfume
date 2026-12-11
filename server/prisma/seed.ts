@@ -53,7 +53,7 @@ type CategorySeed = {
   allowsInspiredBy?: boolean;
 };
 /** `logo` / `image`: path under client/public, filled by `images:fetch` (D-068). */
-type BrandSeed = { slug: string; name: string; country: string; sort: number; logo?: string };
+type BrandSeed = { slug: string; name: string; nameAr?: string; country: string; sort: number; logo?: string };
 type AttributeSeed = {
   slug: string;
   nameFr: string;
@@ -171,6 +171,8 @@ async function seedCatalogReference() {
   }
   for (const { logo, ...b } of read<BrandSeed[]>("brands.json")) {
     const row = await prisma.brand.upsert({ where: { slug: b.slug }, create: b, update: {} });
+    // D-088: the Arabic search name arrived after the brands; fill it once, never over the owner's.
+    if (b.nameAr && row.nameAr == null) await prisma.brand.update({ where: { id: row.id }, data: { nameAr: b.nameAr } });
     if (logo && seedPictureReplaceable(row.logoUrl, row.logoPublicId)) {
       const img = await seedImage(logo, "brands");
       await prisma.brand.update({

@@ -17,6 +17,8 @@ import { frenchSpaces } from "~/lib/format";
 import { Picture } from "~/components/ui/picture";
 import { ProductCard } from "~/components/product/product-card";
 import type { Card, Product, Wilaya } from "~/types/store";
+import { storage } from "~/features/storage";
+import { WILAYA_KEY } from "~/lib/wilaya-memory";
 
 export async function loader({ params, request }: Route.LoaderArgs) {
   const locale = localeFromPath(new URL(request.url).pathname);
@@ -103,12 +105,12 @@ function ProductView({ product: p }: { product: Product }) {
     <div className="mx-auto max-w-330 px-4 pt-6 pb-16 sm:px-8 lg:pt-10">
       <Breadcrumbs links={[{ to: `/rayon/${p.category.slug}`, label: pick(p.category.nameFr, p.category.nameAr) }]} current={name} />
 
-      <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-14">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 md:grid-cols-2 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-14">
         <Gallery product={p} name={name} />
 
-        <div className="grid content-start gap-6">
-          <header className="grid gap-2">
-            <h1 className="page-title"><bdi>{name}</bdi></h1>
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-6">
+          <header className="grid min-w-0 gap-2">
+            <h1 className="page-title" data-long={name.length > 40 || undefined}><bdi>{name}</bdi></h1>
             <p className="text-brume flex flex-wrap items-center gap-x-3 text-sm">
               <Link to={path(`/marques/${p.brand.slug}`)} className="text-prune inline-flex min-h-11 min-w-11 items-center text-link text-base font-semibold">
                 {p.brand.name}
@@ -120,6 +122,8 @@ function ProductView({ product: p }: { product: Product }) {
               {p.isNew && <span className="border-ligne rounded-xs border px-2 py-0.5 text-small">{t("card.new")}</span>}
               {p.isBestSeller && <span className="border-ligne rounded-xs border px-2 py-0.5 text-small">{t("card.best")}</span>}
             </p>
+            {/* First screen: why a dupe shopper landed here. The box below keeps the link and the notice. */}
+            {p.inspiredBy && <p className="text-sm"><span className="text-brume">{t("inspired.label")}</span> <bdi className="font-semibold">{p.inspiredBy.name}</bdi></p>}
           </header>
 
           <div ref={buyRef}>
@@ -152,13 +156,13 @@ function ProductView({ product: p }: { product: Product }) {
 
       {/* Sticky buy bar on phones once the main buy block scrolls away */}
       {v && (
-        <div data-buy-bar className={`border-ligne bg-creme/95 fixed inset-x-0 bottom-0 z-20 border-t backdrop-blur transition-transform duration-320 lg:hidden ${buyVisible ? "translate-y-full" : "translate-y-0"}`} aria-hidden={buyVisible}>
-          <div className="flex items-center gap-3 px-4 py-3">
+        <div data-buy-bar className={`safe-x border-ligne bg-creme/95 fixed inset-x-0 bottom-0 z-20 border-t backdrop-blur transition-transform duration-320 lg:hidden ${buyVisible ? "translate-y-full" : "translate-y-0"}`} aria-hidden={buyVisible}>
+          <div className="flex items-center gap-3 px-4 pt-3 pb-safe-3 short:pt-2">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{name}</p>
               <p className="num text-brume text-small">{size(v.size, v.sizeUnit)} · {price(v.priceDa)}</p>
             </div>
-            <button type="button" tabIndex={buyVisible ? -1 : 0} onClick={quickAdd} disabled={v.available <= 0} className="btn-primary h-11 px-5">
+            <button type="button" tabIndex={buyVisible ? -1 : 0} onClick={quickAdd} disabled={v.available <= 0} className="btn-primary min-h-11 px-5 py-1 text-center">
               {v.available > 0 ? t("product.addToCart") : t("product.soldOut")}
             </button>
           </div>
@@ -177,12 +181,12 @@ function Indicators({ product: p }: { product: Product }) {
   const { pick, path } = useLocale();
   if (!p.attributes.length) return null;
   return (
-    <dl className="border-ligne grid gap-4 border-y py-5 pointer-coarse:gap-6">
+    <dl className="border-ligne @container grid gap-4 border-y py-5 pointer-coarse:gap-6">
       {p.attributes.map((a) => {
         const scale = SCALES[a.slug];
         const value = a.values[0];
         return (
-          <div key={a.slug} className="grid grid-cols-[8.5rem_1fr] items-start gap-4">
+          <div key={a.slug} className="narrow-1col grid grid-cols-[8.5rem_1fr] items-start gap-4">
             <dt className="text-brume text-small">{pick(a.nameFr, a.nameAr)}</dt>
             <dd>
               {scale && value ? (
@@ -264,6 +268,14 @@ function DeliveryEstimate() {
   const load = () => {
     if (!wilayas) store.delivery().then((r) => setWilayas(r.items)).catch(() => setWilayas([]));
   };
+  // A wilaya chosen before (here or at checkout): the fee and delay show without a tap.
+  useEffect(() => {
+    const saved = storage.get<number | null>(WILAYA_KEY, null);
+    if (!saved) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCode(String(saved));
+    store.delivery().then((r) => setWilayas(r.items)).catch(() => setWilayas([]));
+  }, []);
   const w = wilayas?.find((x) => String(x.code) === code);
   return (
     <section className="grid gap-3" aria-labelledby="h-deliv">
@@ -272,7 +284,7 @@ function DeliveryEstimate() {
         value={code}
         onFocus={load}
         onPointerDown={load}
-        onChange={(e) => setCode(e.target.value)}
+        onChange={(e) => { setCode(e.target.value); if (e.target.value) storage.set(WILAYA_KEY, Number(e.target.value)); }}
         aria-label={t("product.chooseWilaya")}
         className="h-12"
       >

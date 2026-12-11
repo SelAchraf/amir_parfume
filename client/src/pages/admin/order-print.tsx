@@ -99,9 +99,9 @@ export default function OrderPrint({ loaderData }: Route.ComponentProps) {
           <thead>
             <tr className="border-y border-[#111] text-[9pt] uppercase">
               <th className="py-1.5 text-start font-bold">Article</th>
-              <th className="py-1.5 text-end font-bold">Qté</th>
-              {!delivery && <th className="py-1.5 text-end font-bold">Prix unitaire</th>}
-              {!delivery && <th className="py-1.5 text-end font-bold">Total</th>}
+              <th className="w-[3.5rem] py-1.5 ps-4 text-end font-bold">Qté</th>
+              {!delivery && <th className="w-[8.5rem] py-1.5 ps-4 text-end font-bold whitespace-nowrap">Prix unitaire</th>}
+              {!delivery && <th className="w-[8.5rem] py-1.5 ps-4 text-end font-bold">Total</th>}
             </tr>
           </thead>
           <tbody>
@@ -111,9 +111,9 @@ export default function OrderPrint({ loaderData }: Route.ComponentProps) {
                   {i.productNameSnapshot} <span className="num">{i.variantLabelSnapshot}</span>
                   {delivery && i.variant?.barcodes[0] && <span className="num block text-[8.5pt] text-[#555]">{i.variant.barcodes[0].code}</span>}
                 </td>
-                <td className="num py-2 text-end">{i.qty}</td>
-                {!delivery && <td className="num py-2 text-end">{formatDA(i.unitPriceDa)}</td>}
-                {!delivery && <td className="num py-2 text-end">{formatDA(i.lineTotalDa)}</td>}
+                <td className="num py-2 ps-4 text-end">{i.qty}</td>
+                {!delivery && <td className="num py-2 ps-4 text-end whitespace-nowrap">{formatDA(i.unitPriceDa)}</td>}
+                {!delivery && <td className="num py-2 ps-4 text-end whitespace-nowrap">{formatDA(i.lineTotalDa)}</td>}
               </tr>
             ))}
           </tbody>

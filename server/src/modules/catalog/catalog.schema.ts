@@ -40,6 +40,7 @@ export const categorySchema = z.object({
 export const brandSchema = z.object({
   slug: slugSchema.optional(),
   name: text(80).min(1),
+  nameAr: optText(80),
   country: optText(60),
   descriptionFr: optText(1000),
   descriptionAr: optText(1000),

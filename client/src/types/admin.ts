@@ -22,7 +22,7 @@ export type Category = Seo & {
   _count?: { products: number };
 };
 export type Brand = Seo & {
-  id: string; slug: string; name: string; country: string | null; descriptionFr: string | null; descriptionAr: string | null;
+  id: string; slug: string; name: string; nameAr: string | null; country: string | null; descriptionFr: string | null; descriptionAr: string | null;
   logoUrl: string | null; sort: number; isActive: boolean; _count?: { products: number };
 };
 export type AttributeValue = { id: string; attributeId: string; slug: string; labelFr: string; labelAr: string; sort: number; _count?: { products: number } };

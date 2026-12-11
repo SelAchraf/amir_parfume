@@ -90,6 +90,13 @@ describe("buildOrderPdfData", () => {
     }
   });
 
+  it("says « décant » on a décant line, in the PDF's language (UX audit 2026-12)", () => {
+    const items = [{ image: null, decant: true, productNameSnapshot: "Lattafa Khamrah", variantLabelSnapshot: "EDP 5 ml", unitPriceDa: 700, qty: 1, lineTotalDa: 700 }];
+    expect(build("fr", { order: order({ items }) }).items.rows[0]?.[1]).toBe("EDP 5 ml (décant)");
+    expect(build("ar", { order: order({ items }) }).items.rows[0]?.[1]).toBe("EDP 5 ml (عينة)");
+    expect(build("fr").items.rows[0]?.[1]).toBe("EDP 100 ml");
+  });
+
   it("file name follows the order number", () => {
     expect(pdfFileName("AP-2026-000777")).toBe("amir-parfume-AP-2026-000777.pdf");
   });

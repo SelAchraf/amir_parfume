@@ -94,13 +94,16 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
   );
 }
 
+/** The phone keyboard each store field needs (the type stays text: the server checks the format and says what is wrong). */
+const KEYBOARD: Partial<Record<string, "tel" | "email" | "url">> = { phone: "tel", whatsapp: "tel", email: "email", mapsUrl: "url" };
+
 function StorePanel({ initial }: { initial: StoreSettings }) {
   const [s, setS] = useState({ ...initial, email: initial.email ?? "", taglineAr: initial.taglineAr ?? "", legal: { rc: "", nif: "", nis: "", ai: "", ...initial.legal } });
   const { busy, error, save, pristine } = useSave("store", s);
   const { t } = useAdminI18n();
   const text = (k: "name" | "nameAr" | "addressFr" | "addressAr" | "mapsUrl" | "phone" | "whatsapp" | "email" | "taglineAr", label: string, opts: { ar?: boolean; fr?: boolean; ltr?: boolean; required?: boolean; hint?: string } = {}) => (
     <Field label={label} required={opts.required} hint={opts.hint}>
-      {(id, d) => <Input id={id} aria-describedby={d} value={s[k] ?? ""} dir={opts.ar ? "rtl" : opts.ltr || opts.fr ? "ltr" : undefined} lang={opts.ar ? "ar" : opts.fr ? "fr" : undefined} onChange={(e) => setS({ ...s, [k]: e.target.value })} />}
+      {(id, d) => <Input id={id} aria-describedby={d} inputMode={KEYBOARD[k]} value={s[k] ?? ""} dir={opts.ar ? "rtl" : opts.ltr || opts.fr ? "ltr" : undefined} lang={opts.ar ? "ar" : opts.fr ? "fr" : undefined} onChange={(e) => setS({ ...s, [k]: e.target.value })} />}
     </Field>
   );
   return (
@@ -155,16 +158,16 @@ function HoursPanel({ initial }: { initial: DayHours[] | null }) {
         {hours.map((h) => (
           <div key={h.day} className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 text-sm sm:grid-cols-[6.5rem_10rem_1fr]">
             <span className="font-semibold">{t(`settings.days.${h.day}`)}</span>
-            <Select aria-label={t("settings.hours.type", { day: t(`settings.days.${h.day}`) })} value={mode(h)} onChange={(e) => setMode(h, e.target.value as Mode)} className="h-9">
+            <Select aria-label={t("settings.hours.type", { day: t(`settings.days.${h.day}`) })} value={mode(h)} onChange={(e) => setMode(h, e.target.value as Mode)} className="h-9 pointer-coarse:h-10">
               <option value="hours">{t("settings.hours.hours")}</option>
               <option value="allDay">{t("settings.hours.allDay")}</option>
               <option value="closed">{t("settings.hours.closed")}</option>
             </Select>
             {mode(h) === "hours" && (
               <span className="col-start-2 flex items-center gap-2 sm:col-start-auto">
-                <Input type="time" aria-label={t("settings.hours.open", { day: t(`settings.days.${h.day}`) })} value={h.open ?? ""} onChange={(e) => patch(h.day, { ...h, open: e.target.value })} className="num h-9 w-full min-w-0 sm:w-32" />
+                <Input type="time" aria-label={t("settings.hours.open", { day: t(`settings.days.${h.day}`) })} value={h.open ?? ""} onChange={(e) => patch(h.day, { ...h, open: e.target.value })} className="num h-9 w-full min-w-0 pointer-coarse:h-10 sm:w-32" />
                 <span className="text-encre-2">–</span>
-                <Input type="time" aria-label={t("settings.hours.close", { day: t(`settings.days.${h.day}`) })} value={h.close ?? ""} onChange={(e) => patch(h.day, { ...h, close: e.target.value })} className="num h-9 w-full min-w-0 sm:w-32" />
+                <Input type="time" aria-label={t("settings.hours.close", { day: t(`settings.days.${h.day}`) })} value={h.close ?? ""} onChange={(e) => patch(h.day, { ...h, close: e.target.value })} className="num h-9 w-full min-w-0 pointer-coarse:h-10 sm:w-32" />
               </span>
             )}
           </div>
@@ -202,7 +205,7 @@ function SocialsPanel({ initial }: { initial: AllSettings["socials"] }) {
       <div className="grid gap-4">
         {(["instagram", "tiktok", "facebook"] as const).map((k) => (
           <Field key={k} label={k === "tiktok" ? "TikTok" : k[0]?.toUpperCase() + k.slice(1)}>
-            {(id) => <Input id={id} dir="ltr" placeholder="https://" value={s[k] ?? ""} onChange={(e) => setS({ ...s, [k]: e.target.value })} />}
+            {(id) => <Input id={id} dir="ltr" inputMode="url" placeholder="https://" value={s[k] ?? ""} onChange={(e) => setS({ ...s, [k]: e.target.value })} />}
           </Field>
         ))}
       </div>
@@ -220,10 +223,10 @@ function OrdersPanel({ initial }: { initial: AllSettings["orders"] }) {
       {error && <div className="mb-4"><ErrorNote>{error}</ErrorNote></div>}
       <div className="grid gap-4">
         <Field label={t("settings.orders.release")} hint={t("settings.orders.releaseHint")}>
-          {(id, d) => <Input id={id} aria-describedby={d} type="number" min={0} max={30} className="num w-28" value={o.autoReleaseUnconfirmedDays} onChange={(e) => setO({ ...o, autoReleaseUnconfirmedDays: Math.trunc(Number(e.target.value) || 0) })} />}
+          {(id, d) => <Input id={id} aria-describedby={d} type="number" inputMode="numeric" min={0} max={30} className="num w-28" value={o.autoReleaseUnconfirmedDays} onChange={(e) => setO({ ...o, autoReleaseUnconfirmedDays: Math.trunc(Number(e.target.value) || 0) })} />}
         </Field>
         <Field label={t("settings.orders.window")} hint={t("settings.orders.windowHint")}>
-          {(id, d) => <Input id={id} aria-describedby={d} type="number" min={0} max={1440} className="num w-28" value={o.duplicateWindowMinutes} onChange={(e) => setO({ ...o, duplicateWindowMinutes: Math.trunc(Number(e.target.value) || 0) })} />}
+          {(id, d) => <Input id={id} aria-describedby={d} type="number" inputMode="numeric" min={0} max={1440} className="num w-28" value={o.duplicateWindowMinutes} onChange={(e) => setO({ ...o, duplicateWindowMinutes: Math.trunc(Number(e.target.value) || 0) })} />}
         </Field>
       </div>
       <Footer busy={busy} pristine={pristine} onSave={() => save(o)} />
@@ -241,7 +244,7 @@ function PosPanel({ initial }: { initial: AllSettings["pos"] }) {
       <fieldset className="flex gap-6 text-sm">
         <legend className="sr-only">{t("settings.pos.width")}</legend>
         {([80, 58] as const).map((w) => (
-          <label key={w} className="inline-flex items-center gap-2">
+          <label key={w} className="inline-flex min-h-10 items-center gap-2">
             <input type="radio" name="receipt" className="accent-accent size-4" checked={width === w} onChange={() => setWidth(w)} />
             <Num>{t("settings.pos.mm", { w })}</Num>
           </label>

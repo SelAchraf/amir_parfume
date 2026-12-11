@@ -9,7 +9,7 @@ import { HoursTable } from "./hours";
 import { Icon, type IconName } from "./icons";
 
 export type TocItem = { id: string; title: string };
-const H2 = "font-display opsz-24 text-2xl leading-tight lg:text-3xl rtl:leading-normal";
+const H2 = "font-display opsz-24 text-2xl leading-tight wrap-break-word lg:text-3xl rtl:leading-normal";
 
 /** Sanitized CMS HTML (allow-list in the loader, SECURITY.md). */
 export const Prose = ({ html, className = "" }: { html: string; className?: string }) => (
@@ -88,13 +88,13 @@ export function HelpNav({ slug, toc }: { slug: string; toc: TocItem[] }) {
             <Link
               to={path(`/page/${p.slug}`)}
               aria-current={p.slug === slug ? "page" : undefined}
-              className="text-brume hover:text-accent aria-[current]:text-accent aria-[current]:border-accent flex min-h-11 min-w-11 items-center border-b-2 border-transparent text-base whitespace-nowrap no-underline -outline-offset-2 aria-[current]:font-semibold lg:min-h-10 lg:border-b-0"
+              className="text-brume hover:text-accent aria-[current]:text-accent aria-[current]:border-accent flex min-h-11 min-w-11 items-center border-b-2 border-transparent text-base whitespace-nowrap no-underline -outline-offset-2 aria-[current]:font-semibold lg:pointer-fine:min-h-10 lg:border-b-0"
             >
               {t(p.label)}
             </Link>
             {p.slug === slug && toc.length > 0 && (
               <ol aria-label={t("help.onThisPage")} className="mb-2 ps-4 max-lg:hidden">
-                <TocLinks toc={toc} active={active} className="min-h-8 py-1 text-sm leading-snug" />
+                <TocLinks toc={toc} active={active} className="min-h-8 py-1 text-sm leading-snug pointer-coarse:min-h-11" />
               </ol>
             )}
           </li>
@@ -210,14 +210,14 @@ export function ContactDetails({ settings }: { settings: Settings }) {
   ];
   return (
     <>
-      <ul className="border-ligne bg-nacre divide-ligne grid divide-y border md:grid-cols-3 md:divide-x md:divide-y-0">
+      <ul className="border-ligne bg-nacre divide-ligne grid grid-cols-[minmax(0,1fr)] divide-y border md:grid-cols-3 md:divide-x md:divide-y-0">
         {ways.map((w) => (
           <li key={w.label}>
             <a href={w.href} {...(w.blank ? { target: "_blank", rel: "noopener" } : {})} className="hover:bg-poudre text-prune flex h-full items-center gap-4 p-4 no-underline transition-colors md:flex-col md:items-start md:p-6">
               <Icon name={w.icon} className="text-accent size-6 shrink-0" />
-              <span>
+              <span className="min-w-0">
                 <span className="text-brume block text-sm">{w.label}</span>
-                <span className={`mt-0.5 block font-semibold ${w.ltr ? "num" : ""}`}>{w.ltr ? <bdi dir="ltr">{w.value}</bdi> : w.value}</span>
+                <span className={`mt-0.5 block font-semibold wrap-break-word ${w.ltr ? "num" : ""}`}>{w.ltr ? <bdi dir="ltr">{w.value}</bdi> : w.value}</span>
               </span>
             </a>
           </li>

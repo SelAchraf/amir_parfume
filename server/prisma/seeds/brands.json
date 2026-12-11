@@ -2,6 +2,7 @@
   {
     "slug": "lattafa",
     "name": "Lattafa",
+    "nameAr": "لطافة",
     "country": "Émirats arabes unis",
     "sort": 1,
     "logo": "catalog/brands/lattafa.jpg"
@@ -9,6 +10,7 @@
   {
     "slug": "ard-al-zaafaran",
     "name": "Ard Al Zaafaran",
+    "nameAr": "أرض الزعفران",
     "country": "Émirats arabes unis",
     "sort": 2,
     "logo": "catalog/brands/ard-al-zaafaran.jpg"
@@ -16,6 +18,7 @@
   {
     "slug": "afnan",
     "name": "Afnan",
+    "nameAr": "أفنان",
     "country": "Émirats arabes unis",
     "sort": 3,
     "logo": "catalog/brands/afnan.png"
@@ -23,6 +26,7 @@
   {
     "slug": "armaf",
     "name": "Armaf",
+    "nameAr": "أرماف",
     "country": "Émirats arabes unis",
     "sort": 4,
     "logo": "catalog/brands/armaf.png"
@@ -30,6 +34,7 @@
   {
     "slug": "rasasi",
     "name": "Rasasi",
+    "nameAr": "الرصاصي",
     "country": "Émirats arabes unis",
     "sort": 5,
     "logo": "catalog/brands/rasasi.png"
@@ -37,6 +42,7 @@
   {
     "slug": "al-haramain",
     "name": "Al Haramain",
+    "nameAr": "الحرمين",
     "country": "Émirats arabes unis",
     "sort": 6,
     "logo": "catalog/brands/al-haramain.png"
@@ -44,6 +50,7 @@
   {
     "slug": "maison-alhambra",
     "name": "Maison Alhambra",
+    "nameAr": "ميزون الحمراء",
     "country": "Émirats arabes unis",
     "sort": 7,
     "logo": "catalog/brands/maison-alhambra.png"
@@ -51,6 +58,7 @@
   {
     "slug": "french-avenue",
     "name": "French Avenue",
+    "nameAr": "فرنش أفينيو",
     "country": "Émirats arabes unis",
     "sort": 8,
     "logo": "catalog/brands/french-avenue.png"
@@ -58,6 +66,7 @@
   {
     "slug": "dior",
     "name": "Dior",
+    "nameAr": "ديور",
     "country": "France",
     "sort": 20,
     "logo": "catalog/brands/dior.svg"
@@ -65,6 +74,7 @@
   {
     "slug": "yves-saint-laurent",
     "name": "Yves Saint Laurent",
+    "nameAr": "إيف سان لوران",
     "country": "France",
     "sort": 21,
     "logo": "catalog/brands/yves-saint-laurent.svg"
@@ -72,6 +82,7 @@
   {
     "slug": "jean-paul-gaultier",
     "name": "Jean Paul Gaultier",
+    "nameAr": "جان بول غوتييه",
     "country": "France",
     "sort": 22,
     "logo": "catalog/brands/jean-paul-gaultier.svg"
@@ -79,6 +90,7 @@
   {
     "slug": "creed",
     "name": "Creed",
+    "nameAr": "كريد",
     "country": "France",
     "sort": 30,
     "logo": "catalog/brands/creed.svg"
@@ -86,6 +98,7 @@
   {
     "slug": "4711",
     "name": "4711",
+    "nameAr": "4711",
     "country": "Allemagne",
     "sort": 23,
     "logo": "catalog/brands/4711.jpg"

@@ -96,7 +96,7 @@ const tipTarget = (t: EventTarget | null) => (t instanceof Element ? t.closest<H
 /** One row: 40 px tall; in the rail a centred 40 px square. `tight` for two buttons sharing a row. */
 const rowClass = (rail: boolean, tight = false) =>
   cx("flex min-h-10 items-center rounded-xs text-sm no-underline transition-colors duration-150", tight ? "gap-1.5 px-1.5" : "gap-3 px-2.5", rail && "lg:justify-center lg:px-0");
-const headButton = "border-trait-fort bg-nacre text-encre-2 hover:text-encre hover:border-encre-2 grid size-9 shrink-0 place-items-center rounded-xs border transition-[border-color,color,transform] duration-150 ease-expo active:translate-y-px";
+const headButton = "border-trait-fort bg-nacre text-encre-2 hover:text-encre hover:border-encre-2 grid size-9 shrink-0 place-items-center rounded-xs border pointer-coarse:size-10 transition-[border-color,color,transform] duration-150 ease-expo active:translate-y-px";
 const idleRow = "text-encre-2 hover:text-encre hover:bg-nacre/60";
 
 type Tip = { text: string; top: number; start: number };

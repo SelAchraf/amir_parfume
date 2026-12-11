@@ -522,6 +522,8 @@
     "deleteConfirm": "Supprimer la marque « {{name}} » ?",
     "editTitle": "Modifier « {{name}} »",
     "name": "Nom",
+    "nameAr": "Nom en arabe",
+    "nameArHint": "Tel que les clients l’écrivent (« لطافة »). Sert à la recherche du site, n’est pas affiché.",
     "descriptionFr": "Présentation (français)",
     "descriptionAr": "Présentation (arabe)",
     "logo": "Logo officiel",
@@ -1109,6 +1111,7 @@
     "title": "Commandes",
     "count": "{{count}} commandes",
     "count_one": "{{count}} commande",
+    "startCalls": "Commencer les appels",
     "countFiltered": "{{count}} commandes pour cette sélection",
     "countFiltered_one": "{{count}} commande pour cette sélection",
     "exportMenu": {
@@ -1148,7 +1151,16 @@
     "duplicate": "Doublon ?",
     "calls": "{{count}} appels",
     "calls_one": "{{count}} appel",
-    "inFlight": "Confirmées, pas encore livrées"
+    "inFlight": "Confirmées, pas encore livrées",
+    "bulkRegion": "Commandes sélectionnées",
+    "selected": "{{count}} commandes sélectionnées",
+    "selected_one": "{{count}} commande sélectionnée",
+    "markPrepared": "Marquer préparées",
+    "selectAll": "Sélectionner les commandes de la page",
+    "select": "Sélectionner {{number}}",
+    "prepared": "{{count}} commandes marquées préparées",
+    "prepared_one": "{{count}} commande marquée préparée",
+    "prepareFailed": "Non modifiées : {{numbers}}. Ouvrez-les pour voir pourquoi."
   },
   "pageEdit": {
     "savedPublished": "Page enregistrée et publiée.",

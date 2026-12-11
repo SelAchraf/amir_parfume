@@ -137,7 +137,7 @@ export default function Users({ loaderData }: Route.ComponentProps) {
         actions={writable && <Button variant="primary" onClick={() => { setError(null); setDraft(blank); setCreating(true); }}>{t("users.new")}</Button>}
       />
 
-      <div className="border-trait bg-nacre relative overflow-x-auto rounded-xs border">
+      <div className="border-trait bg-nacre scroll-cue-x relative overflow-x-auto rounded-xs border">
         <table className="w-full min-w-225 text-sm">
           <thead className="border-trait text-encre-2 border-b text-xs">
             <tr>

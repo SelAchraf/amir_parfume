@@ -411,3 +411,32 @@
 - [ ] **Owner:** decide whether to add chips for every active filter (today none exist; the field itself shows the search)
 - [ ] Watch: the Arabic listing pages have 0.5 KB of JS budget left (the product page now has 1.1 KB)
 
+
+## UX audit and fixes (owner brief, 2026-12-11, D-088, D-089) ✅ steps 1–2 (awaiting owner review)
+- [x] Step 1: audit `docs/audits/ux-2026-12.md` (journeys, findings, top 10)
+- [x] Step 2: top 10 fixed. Search typos, Arabic brands and family words; contact after a failed checkout; unknown-number call wording; « Inspiré de » on cards; chip prices and décant labels; folded note and remembered wilaya; call summary; « Commencer les appels »; bulk « Préparée »; sold-out next step and COD line
+- [x] Tests, walks at 320 / 360 / 1280 px FR and AR, `pnpm check` green
+- [ ] **Owner:** run `pnpm --filter server db:seed` once so the dev DB's brands get their Arabic names (the migration is already applied)
+- [ ] **Owner:** read the new call wording (« un numéro que vous ne connaissez pas ») and the décant line, FR and « العربية »
+- [ ] **Owner:** test checkout with 3–5 real customers from an Instagram link, FR and AR: time to « Merci », where they scroll back, whether they see « Inspiré de »
+- [ ] **Owner:** watch one real round of confirmation calls with « Commencer les appels »: is the call tab enough without « Articles »?
+- [ ] **Owner:** time one real POS sale with the scanner
+- [ ] **Owner:** fill the Arabic names of products customers write in Arabic (e.g. « سوفاج »), so search finds them
+- [ ] **Owner:** decide on the 4 remaining step-3 proposals (audit §6: 2–5); proposal 1 is built
+- [ ] **Owner:** `.gemini/` (created by the Impeccable update) is untracked: delete it or ignore it
+- [ ] Watch: the Arabic listing has 0.2 KB of JS budget left
+
+## Mobile and responsive audit and fixes (owner brief, 2026-12-11, D-090) ✅ steps 1, 2 and 4 (awaiting owner review)
+- [x] Step 1: audit `docs/audits/mobile-responsive-2026-12.md` (M1–M19), screenshots in `docs/design/mobile-responsive/before/`
+- [x] Step 2: shared fixes first (16 px fields on touch, pointer-based target sizes, safe areas, scroll padding, short-screen variant, header in px, `min-w-0` / container queries, table scroll cue), then pages (POS cart, product editor, brands, product title, invoice, 58 mm ticket, keyboard hints, PDF message)
+- [x] Point 4: `pnpm sweep:overflow` (`client/scripts/overflow-sweep.mjs`, `playwright-core` 1.65.2 as a dev dependency)
+- [x] Step 4: re-sweep 320–2560 px FR and AR, after screenshots in `docs/design/mobile-responsive/after/`, `pnpm check` green
+- [ ] Step 3: owner picks among the proposals (audit, « Step 3 »); none is built
+- [ ] Watch: the Arabic listing has 0.1 KB of JS budget left
+- [ ] **Owner:** order from an Instagram story link on your own Android phone, FR and « العربية »: cart kept on reload, WhatsApp and call links, the PDF button (what does it do?)
+- [ ] **Owner:** order from a TikTok bio link on your own Android phone, same checks
+- [ ] **Owner:** go through checkout on an iPhone (Safari): no zoom on any field, buy bar and « Commander » clear of the home bar, an error on « Confirmer la commande » lands on the field under the header
+- [ ] **Owner:** use the admin on your phone for one day: confirm orders, call customers, open an order; say which screen you need most (an orders card layout is proposed)
+- [ ] **Owner:** try the POS on the counter device you plan to buy: say its screen size; scan with the on-screen keyboard closed; print a ticket on the thermal printer (58 or 80 mm)
+- [ ] **Owner:** set Android to its largest font and open the shop in Chrome and in Instagram
+- [ ] **Owner:** for a sharper hero on very large screens, provide the hero photo at 2560 px or more (today's master is 1916 px, M17)

@@ -592,7 +592,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
 
           <Panel title={t("common.seo")} description={t("productEdit.seoHint")}>
             <fieldset disabled={readOnly} className="grid min-w-0 gap-4">
-              <Field label={t("common.seoTitleFr")} hint={<span className="flex justify-between gap-2"><span className="truncate" dir="ltr">{seoTitleFallback}</span><Counter value={form.seoTitleFr} max={70} /></span>}>
+              <Field label={t("common.seoTitleFr")} hint={<span className="flex min-w-0 justify-between gap-2"><span className="min-w-0 truncate" dir="ltr">{seoTitleFallback}</span><Counter value={form.seoTitleFr} max={70} /></span>}>
                 {(id, d) => <Input id={id} aria-describedby={d} dir="ltr" lang="fr" value={form.seoTitleFr ?? ""} placeholder={seoTitleFallback} onChange={(e) => set("seoTitleFr", str(e.target.value))} />}
               </Field>
               <Field label={t("common.seoDescFr")} hint={<Counter value={form.seoDescFr} max={160} />}>
@@ -799,7 +799,7 @@ function NotePicker({ id: layerId, label, all, value, onChange, disabled }: { id
           return (
             <li key={id} className="bg-papier border-trait inline-flex items-center gap-1 rounded-xs border ps-2 text-xs">
               {n ? pick(n.nameFr, n.nameAr) : "?"}
-              {!disabled && <button type="button" className="text-encre-2 hover:text-alerte px-1.5 text-sm" onClick={() => onChange(value.filter((x) => x !== id))} aria-label={t("productEdit.removeNote", { name: n ? pick(n.nameFr, n.nameAr) : "" })}>×</button>}
+              {!disabled && <button type="button" className="text-encre-2 hover:text-alerte min-w-7 self-stretch px-1.5 text-sm pointer-coarse:min-h-10 pointer-coarse:min-w-10" onClick={() => onChange(value.filter((x) => x !== id))} aria-label={t("productEdit.removeNote", { name: n ? pick(n.nameFr, n.nameAr) : "" })}>×</button>}
             </li>
           );
         })}
@@ -814,7 +814,7 @@ function NotePicker({ id: layerId, label, all, value, onChange, disabled }: { id
             aria-label={t("productEdit.addTo", { label })}
             onChange={(e) => { setQ(e.target.value); if (all.some((n) => n.nameFr === e.target.value || n.nameAr === e.target.value)) add(e.target.value); }}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(q); } }}
-            className="h-9"
+            className="h-9 pointer-coarse:h-10"
           />
           {/* The suggestions are in the admin language; typing the other language's name still matches (add()). */}
           <datalist id={listId}>{all.filter((n) => !value.includes(n.id)).map((n) => <option key={n.id} value={pick(n.nameFr, n.nameAr)} />)}</datalist>
@@ -850,7 +850,7 @@ function AttributePicker({ attribute, value, onChange }: { attribute: Attribute;
               role={attribute.type === "SINGLE" ? "radio" : "checkbox"}
               aria-checked={on}
               onClick={() => toggle(v.id)}
-              className={cx("h-8 rounded-xs border px-3 text-small transition-colors", on ? "border-accent bg-accent-fond text-accent font-semibold shadow-[inset_0_0_0_1px_var(--color-accent)]" : "border-trait-fort bg-nacre hover:border-encre")}
+              className={cx("h-8 rounded-xs border px-3 text-small transition-colors pointer-coarse:h-10", on ? "border-accent bg-accent-fond text-accent font-semibold shadow-[inset_0_0_0_1px_var(--color-accent)]" : "border-trait-fort bg-nacre hover:border-encre")}
             >
               {pick(v.labelFr, v.labelAr)}
             </button>

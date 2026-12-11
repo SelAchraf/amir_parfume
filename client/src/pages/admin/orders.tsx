@@ -1,16 +1,18 @@
-import { Fragment } from "react";
-import { Form, Link, useLocation, useNavigate } from "react-router";
+import { Fragment, useState } from "react";
+import { Form, Link, useLocation, useNavigate, useRevalidator } from "react-router";
 import type { Route } from "./+types/orders";
-import { delivery, orders, ORDER_EXPORT_LIMIT } from "~/services/admin";
+import { delivery, orders, ORDER_EXPORT_LIMIT, toApiError } from "~/services/admin";
 import { ExportMenu } from "~/components/admin/export-menu";
 import { formatAlgerianMobile } from "~/lib/phone";
-import { Badge, Button, DateField, EmptyState, ListPanel, Filters, Num, PageHeader, Select, cx, tabBarClass, tabClass, useActiveInView, NUM_COL, Pager, ListSearchInput, ListStatus, useListParams, useListSearch } from "~/components/admin/ui";
+import { Badge, Button, DateField, RowCheck, useToast, EmptyState, ListPanel, Filters, Num, PageHeader, Select, cx, tabBarClass, tabClass, useActiveInView, NUM_COL, Pager, ListSearchInput, ListStatus, useListParams, useListSearch } from "~/components/admin/ui";
 import { ADMIN_PAGE_SIZE } from "~/components/admin/list-page";
 import { IN_FLIGHT, STATUS_TONE } from "~/components/admin/labels";
 import { adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import type { OrderStatus } from "~/types/admin";
 import { useCan } from "./layout";
 import { CallbackBadge } from "~/components/admin/call-form";
+import { waitingOrders } from "~/components/admin/call-queue";
+import { callQueue, setEach } from "~/components/admin/order-view";
 
 export const meta: Route.MetaFunction = () => adminTitle("orders.title");
 
@@ -51,6 +53,43 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
 
   const { page: _p, ...exportParams } = current;
 
+  // The round of calls starts with the order due first (D-079 order), not the newest one on the list.
+  const toast = useToast();
+  const [starting, setStarting] = useState(false);
+  const startCalls = async () => {
+    setStarting(true);
+    try {
+      const first = callQueue(await waitingOrders(), "", Date.now())[0];
+      if (first) void navigate(`/admin/commandes/${first.id}`, { state: { ordersSearch: search, fromCall: true } });
+      else toast("success", t("order.next.none"));
+    } catch (err) {
+      toast("error", toApiError(err).message);
+    } finally {
+      setStarting(false);
+    }
+  };
+  const toCall = list.statusCounts.NOUVELLE ?? 0;
+
+  // Shipping day: confirmed parcels are packed together, then marked « Préparée » in one go (UX audit 2026-12).
+  // Each order goes through the usual status route, so each gets its own history line and audit entry.
+  const bulk = can("orders:write") && status === "CONFIRMEE";
+  const revalidator = useRevalidator();
+  const [selection, setSelection] = useState<{ list: unknown; ids: Set<string> }>({ list, ids: new Set() });
+  const selected = selection.list === list ? selection.ids : new Set<string>();
+  const setSelected = (ids: Set<string>) => setSelection({ list, ids });
+  const allOnPage = list.items.length > 0 && list.items.every((o) => selected.has(o.id));
+  const toggle = (id: string) => { const n = new Set(selected); if (n.has(id)) n.delete(id); else n.add(id); setSelected(n); };
+  const [preparing, setPreparing] = useState(false);
+  const prepareSelected = async () => {
+    setPreparing(true);
+    const { done, failed } = await setEach(list.items.filter((x) => selected.has(x.id)), (id) => orders.setStatus(id, { status: "PREPAREE" }));
+    setPreparing(false);
+    setSelected(new Set());
+    if (done) toast("success", t("orders.prepared", { count: done }));
+    if (failed.length) toast("error", t("orders.prepareFailed", { numbers: failed.join(t("common.listSep")) }));
+    revalidator.revalidate();
+  };
+
   return (
     <div>
       <PageHeader
@@ -58,6 +97,9 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
         description={<span className="num">{t(filtered || status ? "orders.countFiltered" : "orders.count", { count: list.total })}</span>}
         actions={
           <>
+            {can("orders:confirm") && toCall > 0 && (!status || status === "NOUVELLE") && (
+              <Button variant="primary" busy={starting} onClick={() => void startCalls()}>{t("orders.startCalls")}</Button>
+            )}
             {can("orders:write") && list.total > 0 && (
               <ExportMenu
                 label={t("orders.exportMenu.button")}
@@ -130,6 +172,14 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
       </Form>
       <ListStatus total={list.total} />
 
+      {bulk && selected.size > 0 && (
+        <div className="bg-accent-fond border-accent/30 text-encre mb-3 flex flex-wrap items-center gap-3 rounded-xs border px-4 py-2.5 text-sm" role="region" aria-label={t("orders.bulkRegion")}>
+          <span className="num font-semibold">{t("orders.selected", { count: selected.size })}</span>
+          <Button size="sm" variant="secondary" busy={preparing} onClick={() => void prepareSelected()}>{t("orders.markPrepared")}</Button>
+          <button type="button" className="text-encre-2 hover:text-encre ms-auto min-h-8 text-xs underline" onClick={() => setSelected(new Set())}>{t("products.clearSelection")}</button>
+        </div>
+      )}
+
       <ListPanel loading={loading}>
         {list.items.length === 0 ? (
           <EmptyState
@@ -141,6 +191,7 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
           <table className="w-full min-w-160 text-sm sm:min-w-215">
             <thead className="border-trait text-encre-2 border-b text-xs">
               <tr>
+                {bulk && <th className="w-10 px-0.5"><RowCheck checked={allOnPage} onChange={() => setSelected(allOnPage ? new Set() : new Set(list.items.map((o) => o.id)))} label={t("orders.selectAll")} /></th>}
                 <th className="px-3 py-2.5 text-start font-semibold max-sm:w-46">{t("orders.col.order")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("orders.col.customer")}</th>
                 <th className="px-3 py-2.5 text-start font-semibold">{t("orders.col.delivery")}</th>
@@ -165,12 +216,13 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
                 // unless it ends a text selection or lands on the phone link.
                 <tr
                   key={o.id}
-                  className="hover:bg-papier cursor-pointer"
+                  className={cx("hover:bg-papier cursor-pointer", selected.has(o.id) && "bg-accent-fond")}
                   onClick={(e) => {
-                    if ((e.target as HTMLElement).closest("a") || window.getSelection()?.toString()) return;
+                    if ((e.target as HTMLElement).closest("a, label") || window.getSelection()?.toString()) return;
                     void navigate(href, { state: { ordersSearch: search } });
                   }}
                 >
+                  {bulk && <td className="px-0.5"><RowCheck checked={selected.has(o.id)} onChange={() => toggle(o.id)} label={t("orders.select", { number: o.number })} /></td>}
                   <td className="px-3 py-2.5">
                     <Link to={href} state={{ ordersSearch: search }} className="num font-semibold whitespace-nowrap no-underline hover:underline">{o.number}</Link>
                     <span className="text-encre-2 block text-xs">
@@ -182,7 +234,7 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
                     <span className="font-medium">{o.customerName}</span>
                     {o.phone && (
                       <span className="block text-xs">
-                        <a href={`tel:${o.phone}`} dir="ltr" className="num text-encre-2 hover:text-encre inline-block no-underline hover:underline whitespace-nowrap max-sm:py-2.5 max-sm:text-sm">{formatAlgerianMobile(o.phone)}</a>
+                        <a href={`tel:${o.phone}`} dir="ltr" className="num text-encre-2 hover:text-encre inline-block no-underline hover:underline relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-3 pointer-coarse:after:content-[''] whitespace-nowrap max-sm:py-2.5 max-sm:text-sm">{formatAlgerianMobile(o.phone)}</a>
                       </span>
                     )}
                   </td>

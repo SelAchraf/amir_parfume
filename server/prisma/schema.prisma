@@ -218,6 +218,8 @@ model Brand {
   id            String   @id @default(cuid())
   slug          String   @unique
   name          String
+  /// The name as Arabic shoppers write it (« لطافة »): searched by the storefront, not shown (UX audit 2026-12, D-088).
+  nameAr        String?
   country       String?
   descriptionFr String?
   descriptionAr String?

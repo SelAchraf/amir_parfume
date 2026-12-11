@@ -37,6 +37,35 @@ const Quote = ({ children }: { children: string }) => (
 // ───────────── « Appel de confirmation » ─────────────
 
 /** Everything for the call on one panel (D-009, D-057): what to know first, the outcome, the earlier attempts. */
+/**
+ * What the agent reads back on the phone, without leaving the call tab (UX audit 2026-12):
+ * the lines, where it goes and the amount to collect.
+ */
+function CallSummary({ order: o }: { order: OrderDetail }) {
+  const { t, fmt, pick } = useAdminI18n();
+  const labels = useLabels();
+  const place = [o.commune && pick(o.commune.nameFr, o.commune.nameAr), o.wilaya && `${o.wilaya.code} ${pick(o.wilaya.nameFr, o.wilaya.nameAr)}`].filter(Boolean).join(t("common.listSep"));
+  return (
+    <div className="border-trait grid gap-2 border-b pb-4 text-sm">
+      <ul className="grid gap-1">
+        {o.items.map((i) => (
+          <li key={i.id}>
+            <Num>{i.qty} ×</Num> <span className="font-semibold">{i.productNameSnapshot}</span> <Num>{i.variantLabelSnapshot}</Num>
+            {i.variant?.decant && <span className="text-encre-2"> {t("decant.tag")}</span>}
+          </li>
+        ))}
+      </ul>
+      <p className="text-encre-2">
+        {labels.deliveryMode(o.deliveryMode)}{place && <> · {place}</>}
+        {o.deliveryMode === "HOME" && o.address && <> · <bdi>{o.address}</bdi></>}
+      </p>
+      <p>
+        {t("order.sum.toCollect")} <Num className="text-base font-bold">{fmt.money(o.totalDa)}</Num>
+      </p>
+    </div>
+  );
+}
+
 export function CallPanel({ order: o, onDone }: { order: OrderDetail; onDone: (o: OrderDetail) => void }) {
   const { t } = useAdminI18n();
   const labels = useLabels();
@@ -46,6 +75,7 @@ export function CallPanel({ order: o, onDone }: { order: OrderDetail; onDone: (o
     <Panel>
       <h2 className="sr-only">{t("order.callTitle")}</h2>
       <div className="grid gap-5">
+        <CallSummary order={o} />
         <div className="grid gap-3">
           {o.nextCallAt && <div><CallbackBadge at={o.nextCallAt} /></div>}
           <div className="grid gap-1">

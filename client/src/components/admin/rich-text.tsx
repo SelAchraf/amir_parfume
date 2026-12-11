@@ -54,7 +54,7 @@ export function RichText({ id, value, onChange, dir, lang, label }: { id: string
               if (ref.current) c.run(ref.current, (q) => window.prompt(t(q), "https://"));
               emit();
             }}
-            className={cx("text-encre-2 hover:bg-papier hover:text-encre h-8 rounded-xs px-2.5 text-[13px]", c.className)}
+            className={cx("text-encre-2 hover:bg-papier hover:text-encre h-8 rounded-xs px-2.5 text-[13px] pointer-coarse:h-10", c.className)}
           >
             {t(`richText.${c.key}.label`)}
           </button>

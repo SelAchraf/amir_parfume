@@ -123,7 +123,7 @@ export default function Stock({ loaderData }: Route.ComponentProps) {
               {list.items.map((v) => (
                 <tr key={v.id} className={cx("hover:bg-papier", !v.isActive && "text-encre-2")}>
                   <td className="px-3 py-2">
-                    <Link to={`/admin/produits/${v.product.id}`} className="no-underline hover:underline">
+                    <Link to={`/admin/produits/${v.product.id}`} className="no-underline hover:underline relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-3 pointer-coarse:after:content-['']">
                       <span className="font-semibold">{v.product.brand.name} {pick(v.product.nameFr, v.product.nameAr)}</span>{" "}
                       <span className="num text-encre-2">{v.label}</span>
                     </Link>
@@ -403,7 +403,7 @@ function PoolTable({ rows, nameOf, onAdjust, onHistory }: { rows: StockRow[]; na
           return (
             <tr key={v.id} className="hover:bg-papier">
               <td className="px-3 py-2">
-                <Link to={`/admin/produits/${v.product.id}`} className="no-underline hover:underline">
+                <Link to={`/admin/produits/${v.product.id}`} className="no-underline hover:underline relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-3 pointer-coarse:after:content-['']">
                   <span className="font-semibold">{nameOf(v)}</span> <Num className="text-encre-2">{v.label}</Num>
                 </Link>
               </td>

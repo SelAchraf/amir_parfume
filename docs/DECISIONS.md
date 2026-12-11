@@ -642,3 +642,57 @@ Format: context → decision → consequences. Status: Accepted unless noted.
   - **Checkout, tracking, CMS pages:** excluded by the brief.
 - **SEO:** unchanged rules. Any query string, `q` included, gives `noindex,follow` with the canonical on the bare listing and no ItemList; `/recherche` stays `noindex` and disallowed in robots.txt (D-045). There is no SearchAction JSON-LD on the home page, so nothing points at a removed control.
 - **Performance:** the live search code now loads only on listings. Every other page is 0.9 KB lighter; the listings are 0.9 KB heavier (Arabic listing 169.5 KB of 170).
+
+## D-088 — Search forgives typos and reads Arabic brand names, family and gender words (2026-12-11)
+- **Context:** UX audit 2026-12 (`docs/audits/ux-2026-12.md`, F1, top 10 #1). « kamrah », « لطافة », « frais » and « homme » found nothing, and the empty state said nothing useful.
+- **Arabic brand names:** `Brand.nameAr` (optional, new migration `20261211174136_brand_name_ar`). It is set in the admin's brand form (« Nom en arabe », right-to-left field), and the seed fills it for the 13 seeded brands only when it is empty, so an owner's edit is never overwritten. It is searched, not shown: the storefront keeps the Latin brand names (logos and labels), and the card payload leaves it out.
+- **More words in the search text:** the brand in Arabic, the attribute values' FR and AR labels (famille, saison, occasion…), and the gender in both languages (homme / رجالي, femme / نسائي, mixte / مختلط). All words are folded by the same `fold()`.
+- **Typos:** only when a search finds nothing. Each word that is not in the catalogue's vocabulary takes its closest word (edit distance, a swap of two neighbours counts as one). Words under 4 letters get no edits, 4–6 letters get 1, 7 and more get 2. Ties go to the most frequent word. The search then runs again with the same scope and filters. The page says « Aucun résultat pour « kamrah ». Voici « khamrah ». », and the live region says the same. With no close word (« zzqqxx »), or none inside the scope (« kamrah » in Creed), the listing stays empty with its own hint. The vocabulary is built once per catalogue index (WeakMap), so the extra pass costs nothing when there are results.
+- **Empty hint:** with only a search active, « Vérifiez l’orthographe, ou cherchez une marque ou une note : Lattafa, vanille, oud. » (`listing.noMatchHint`); with filters, the existing hint about the filters.
+- **Not done:** Latin ↔ Arabic transliteration of product names (« سوفاج » finds Sauvage only once the product's Arabic name is filled), synonyms beyond the attribute labels, search logs.
+
+## D-089 — UX audit 2026-12: what changed for the shopper, the owner and the vendeur (2026-12-11)
+- **Context:** the owner's four-step UX brief of 2026-12-11. The audit is `docs/audits/ux-2026-12.md`, and the owner approved all of its top 10 for step 2. The rule: remove steps or fields rather than add UI, inside DESIGN.md.
+- **Checkout failure (F7):** when the order cannot be placed for a reason the shopper cannot fix (network, refused 422, too many attempts 429, server error), the alert is followed by the shop's call and WhatsApp links (`ShopContact`). A stock or field error (409, 400) shows no contact: the shopper can fix it on the page.
+- **Confirmation call (F6):** the phone hint and the confirmation's first step say the call may come from a number the shopper does not know. Step 3 names the amount to pay in cash on delivery. A « Une question sur votre commande ? » block with the contact links follows the PDF button. No call number is shown: calls do not come from one fixed number (owner, 2026-12-09).
+- **« Inspiré de » (F2):** one line under the brand on every card (two lines at most, the original's name isolated with `<bdi>`), and under the product's H1. It was only further down the product page before.
+- **Sizes (F3):** each size chip shows its price. The « Décant » group says what a décant is (« Le même parfum, versé de notre flacon ouvert »). Cart, checkout, tracking and the PDF add « (décant) » to the line. The server sends `decant` on quote and tracking lines, so no price or label comes from the client.
+- **Sold out (F11) and cash on delivery (F13):** a sold-out size offers « Disponible en 100 ml » (another size in stock, one tap), or, when the product has none, « Voir les parfums disponibles du même rayon » (`/rayon/…?inStock=1`). The line « Paiement à la livraison · appel de confirmation avant l’envoi » sits under the button.
+- **Checkout length (F9):** the note sits behind « Ajouter une remarque » and opens in place, with focus inside. The wilaya chosen in the product page's estimate or at checkout is remembered on the device (`localStorage` `amir.wilaya`, a code, not PII). The checkout preselects it, and the product page then shows the fee and delay without a tap. This also covers step-3 proposal 1.
+- **Call tab (F4):** the call tab now begins with the items (qty, name, size, « (décant) »), the delivery mode and place, and « À encaisser » with the total. There is no switch to « Articles » during a call.
+- **« Commencer les appels » (F5):** a primary button on the orders list (« Nouvelle » or all tabs, with `orders:confirm` and orders waiting). It opens the first order of the call queue (D-079: due callbacks first), not the newest one. « Commande suivante » then chains the round.
+- **Bulk « Préparée » (F10):** on the « Confirmée » tab, with `orders:write`: row checkboxes, select all, and « Marquer préparées ». Each order goes through the existing status route (permission, audit, stock rules unchanged). One toast gives the count, and failures are counted, not hidden. No new API route.
+- **Out of scope, as the brief says:** no promotions, payment, carrier API, pixels, accounts, reviews, invented numbers or urgency. The call and WhatsApp buttons on the admin order page stay removed (owner, 2026-12-07). The POS has no cash field (D-063).
+
+## D-090 — Mobile and responsive pass: touch-first sizes, safe areas, short screens, an overflow sweep (2026-12-11)
+- **Context:** the owner's mobile and responsive brief of 2026-12-11. The audit is `docs/audits/mobile-responsive-2026-12.md` (M1–M19). The owner approved step 2 and left M3 (16 px admin fields), M4 (large text) and the overflow sweep's dependency to our judgment.
+- **16 px fields on touch screens, admin included (M3):** one unlayered rule in `app.css` sets text inputs, selects and textareas to 16 px under `pointer: coarse`. Larger fields (`text-lg`, the POS scan field) keep their size. Desktop keeps the 13–15 px admin sizes (DESIGN.md §9) and the 14 px filter fields. Keying on the pointer, not the width, covers an iPad at 1024 px and leaves a narrow desktop window alone.
+- **Pointer, not width, for target sizes (M9, M10):** storefront sizes that shrink at `lg` now shrink at `lg` *and* `pointer-fine`. Admin controls under 40 px get `pointer-coarse:` heights or a stretched `::after` hit area: `Check`, `Switch`, `size="sm"` buttons and selects, chips, fee and hours inputs, period tabs, « ? », table links, the barcode « × ».
+- **Safe areas (M7):** `viewport-fit=cover`. The bottom bars (product buy bar, admin save bar, POS total bar, toasts) and the sheet and drawer footers pad `max(padding, env(safe-area-inset-bottom))`. The page body and the full-width sheets pad `max(inset-left, inset-right)` on both sides, which is symmetric and so needs no left / right in RTL.
+- **Keyboard and short screens (M5, M6):** `scroll-padding-top` follows the sticky header, and `scroll-padding-bottom` follows the buy bar or the save bar, so a focused field lands clear of them. A `short` variant (height ≤ 30 rem) does four things:
+  - the storefront header and the admin save bar become static;
+  - the POS total bar stays in flow (a `tall` variant gates `fixed`);
+  - the cart drawer packs subtotal, note, « Commander » and « Voir le panier » into two columns;
+  - the home hero is the screen height minus the header, so « Voir les parfums » is on the first screen.
+- **Large text (M4):** the storefront header’s chrome is in px (64 px bar, 44 px icon buttons, logo) and its words stay in rem. The language label becomes screen-reader only when the header row is under 20.4 rem (a container query). At 130 % and 200 % text the page no longer scrolls sideways.
+- **Container and `min-w-0` (M1, M2, M12):**
+  - POS cart lines lay out by the cart's width (`@container`, two rows under 36 rem), and the total column is 320 px from `lg`, 360 px from `xl`.
+  - `Field` is a `minmax(0, 1fr)` grid, so the product editor's truncated SEO hint no longer widens the form.
+  - The brands page has one column until 768 px.
+- **Smaller fixes:**
+  - product H1 steps down for names over 40 characters (`data-long`) (M11);
+  - invoice money columns have widths and padding (M13);
+  - 58 mm ticket number on its own line (M16);
+  - admin descriptions capped at 75–80 ch (M18);
+  - product filters wrap instead of shrinking;
+  - admin tables show a scroll cue (`scroll-cue-x`, scrolling shadows) (M8);
+  - keyboard hints: `enterkeyhint` on checkout and tracking, `address-line1`, `inputmode` tel / email / url / numeric in settings and delivery fees (M15).
+- **PDF message (M14):** « Récapitulatif prêt. Rien ne s’est ouvert ? Ouvrez la page dans votre navigateur. » replaces « téléchargé », because Instagram and TikTok may drop the file silently. There is no user-agent sniffing.
+- **Overflow sweep:**
+  - `pnpm sweep:overflow` runs `client/scripts/overflow-sweep.mjs`, built on `playwright-core` with the system Chrome. It is a client **dev** dependency, version 1.65.2: the repo's minimum release age refused 1.66.0, and nothing ships to the site.
+  - It checks the storefront (plus the admin, with `SWEEP_ADMIN_USER` / `SWEEP_ADMIN_PASSWORD`) from 320 to 2560 px in FR and AR, and the storefront at 130 % and 200 % text. It fails on sideways scroll or text off screen or cut.
+  - It is not in `pnpm check`, because it needs a running site with data.
+- **Not done:**
+  - M17: the largest hero master is 1916 px, so a 2560 px crop needs a larger photo from the owner.
+  - M19: the hero crop at 640–900 px is a matter of taste, left as is.
+  - The admin orders card layout and the POS counter-tablet layout are step-3 proposals.

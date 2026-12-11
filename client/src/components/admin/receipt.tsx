@@ -44,7 +44,8 @@ export function Receipt({ data, a4 = false }: { data: ReceiptData; a4?: boolean 
         {legal && <p className="num">{legal}</p>}
       </header>
       <hr className="my-[1.5mm] border-t border-dashed border-black" />
-      <p className="num flex justify-between gap-2"><span>Ticket {sale.number}</span><span>{when.format(new Date(sale.createdAt))}</span></p>
+      {/* 58 mm: number and date each on their own line, so « AP-2026-123458 » never breaks in two. */}
+      <p className={small ? "num grid" : "num flex justify-between gap-2"}><span className="whitespace-nowrap">Ticket {sale.number}</span><span>{when.format(new Date(sale.createdAt))}</span></p>
       {sale.seller && <p>Vendeur : {sale.seller.name}</p>}
       {sale.customerName && sale.customerName !== "Client boutique" && <p>Client : {sale.customerName}</p>}
       <hr className="my-[1.5mm] border-t border-dashed border-black" />

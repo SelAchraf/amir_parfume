@@ -24,7 +24,7 @@ const BTN_BASE =
   "inline-flex items-center justify-center gap-2 rounded-xs font-semibold whitespace-nowrap no-underline transition-[background-color,border-color,color,transform] duration-150 ease-expo active:translate-y-px disabled:cursor-not-allowed disabled:active:translate-y-0 aria-disabled:cursor-not-allowed aria-disabled:active:translate-y-0";
 /** Button look for links (`<Link className={buttonClass("primary")}>`), so a link that acts as a button matches one. */
 export const buttonClass = (variant: Variant = "secondary", size: "sm" | "md" | "lg" = "md") =>
-  cx(BTN_BASE, size === "sm" ? "h-8 px-3 text-[13px]" : size === "lg" ? "h-12 px-5 text-base" : "h-10 px-4 text-sm", BTN[variant]);
+  cx(BTN_BASE, size === "sm" ? "h-8 px-3 text-[13px] pointer-coarse:h-10" : size === "lg" ? "h-12 px-5 text-base" : "h-10 px-4 text-sm", BTN[variant]);
 
 /**
  * `pristine`: the form has no change to save. The button looks disabled but stays in the tab
@@ -74,7 +74,7 @@ export function Field({ label, hint, error, children, className, required }: Fie
   const hintId = hint ? `${id}-hint` : undefined;
   const errId = error ? `${id}-err` : undefined;
   return (
-    <div className={cx("grid content-start gap-1.5", className)}>
+    <div className={cx("grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-1.5", className)}>
       <label htmlFor={id} className="text-encre text-[13px] font-semibold">
         {label}
         {required && <RequiredMark />}
@@ -112,7 +112,7 @@ export function Select({ className, children, size = "md", ...rest }: Omit<Compo
     <span className={cx("relative inline-grid", width(outer), outer)}>
       <select
         {...rest}
-        className={cx(INPUT, "w-full cursor-pointer appearance-none [grid-area:1/1]", size === "sm" ? "h-8 pe-8 ps-2.5 text-[13px]" : "h-10 pe-9", inner)}
+        className={cx(INPUT, "w-full cursor-pointer appearance-none [grid-area:1/1]", size === "sm" ? "h-8 pe-8 ps-2.5 text-[13px] pointer-coarse:h-10" : "h-10 pe-9", inner)}
       >
         {children}
       </select>
@@ -134,7 +134,7 @@ export function Select({ className, children, size = "md", ...rest }: Omit<Compo
 
 export function Check({ label, className, ...rest }: ComponentProps<"input"> & { label: ReactNode }) {
   return (
-    <label className={cx("inline-flex cursor-pointer items-center gap-2 text-sm select-none", className)}>
+    <label className={cx("inline-flex cursor-pointer items-center gap-2 text-sm select-none pointer-coarse:min-h-10", className)}>
       <input type="checkbox" {...rest} className="accent-accent size-4" />
       {label}
     </label>
@@ -177,7 +177,7 @@ export function Switch({ checked, onChange, label, hint }: { checked: boolean; o
         aria-describedby={hint ? `${id}-h` : undefined}
         onClick={() => onChange(!checked)}
         className={cx(
-          "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 ease-expo disabled:cursor-not-allowed disabled:opacity-50",
+          "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:content-[''] duration-150 ease-expo disabled:cursor-not-allowed disabled:opacity-50",
           checked ? "bg-accent border-accent hover:bg-accent-vif" : "bg-poudre border-trait-fort hover:border-encre-2",
         )}
       >
@@ -223,9 +223,9 @@ export const NUM_COL = "text-end tabular-nums whitespace-nowrap";
 export function PageHeader({ title, description, actions }: { title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
+      <div className="min-w-0">
         <h1 className="font-display opsz-40 text-[2rem] leading-tight">{title}</h1>
-        {description && <p className="text-encre-2 mt-1.5 text-sm">{description}</p>}
+        {description && <p className="text-encre-2 mt-1.5 max-w-[75ch] text-sm">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
@@ -237,9 +237,9 @@ export function Panel({ title, description, children, className, actions }: { ti
     <section className={cx("border-trait bg-nacre rounded-xs border", className)}>
       {title && (
         <header className="border-trait flex items-start justify-between gap-4 border-b px-5 py-3.5">
-          <div>
+          <div className="min-w-0">
             <h2 className="text-[15px] font-bold">{title}</h2>
-            {description && <p className="text-encre-2 mt-0.5 text-xs">{description}</p>}
+            {description && <p className="text-encre-2 mt-0.5 max-w-[80ch] text-xs">{description}</p>}
           </div>
           {actions}
         </header>
@@ -252,7 +252,7 @@ export function Panel({ title, description, children, className, actions }: { ti
 /** Save bar of a long form: stays at the bottom of the window while the form is in view, beside the menu or its rail. */
 export function SaveBar({ children }: { children: ReactNode }) {
   return (
-    <div className="border-trait bg-nacre sticky bottom-0 z-20 -mx-4 mt-6 -mb-6 flex flex-wrap items-center justify-end gap-3 border-t px-4 py-3 sm:-mx-8 sm:-mb-8 sm:px-8">
+    <div data-save-bar className="border-trait bg-nacre sticky bottom-0 z-20 -mx-4 mt-6 -mb-6 flex flex-wrap items-center justify-end gap-3 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] short:static sm:-mx-8 sm:-mb-8 sm:px-8">
       {children}
     </div>
   );
@@ -371,7 +371,7 @@ export function Badge({ tone = "neutral", children }: { tone?: keyof typeof TONE
 /** The box around a list or a table. While the same list loads with other filters it dims and says it is busy. */
 export function ListPanel({ loading = false, className, children }: { loading?: boolean; className?: string; children: ReactNode }) {
   return (
-    <div aria-busy={loading || undefined} className={cx("border-trait bg-nacre relative overflow-x-auto rounded-xs border transition-opacity", loading && "opacity-60", className)}>
+    <div aria-busy={loading || undefined} className={cx("border-trait bg-nacre scroll-cue-x relative overflow-x-auto rounded-xs border transition-opacity", loading && "opacity-60", className)}>
       {children}
     </div>
   );
@@ -586,7 +586,7 @@ function SheetPanel({ onClose, title, children, footer, dirty, busy }: SheetProp
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      className="admin bg-nacre text-encre fixed inset-y-0 inset-e-0 inset-s-auto m-0 h-dvh max-h-none w-[min(560px,100vw)] max-w-none p-0 shadow-[0_0_40px_color-mix(in_oklab,var(--color-prune)_16%,transparent)] backdrop:bg-prune/40"
+      className="admin bg-nacre text-encre fixed inset-y-0 inset-e-0 inset-s-auto m-0 h-dvh max-h-none w-[min(560px,100vw)] max-w-none p-0 max-sm:px-[max(env(safe-area-inset-left),env(safe-area-inset-right))] shadow-[0_0_40px_color-mix(in_oklab,var(--color-prune)_16%,transparent)] backdrop:bg-prune/40"
     >
       <SheetCtx.Provider value={() => void requestClose()}>
         <div className="flex h-full flex-col">
@@ -597,7 +597,7 @@ function SheetPanel({ onClose, title, children, footer, dirty, busy }: SheetProp
             </Button>
           </header>
           <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
-          {footer && <footer className="border-trait flex justify-end gap-2 border-t px-6 py-4">{footer}</footer>}
+          {footer && <footer className="border-trait flex flex-wrap justify-end gap-2 border-t px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</footer>}
         </div>
       </SheetCtx.Provider>
     </dialog>
@@ -720,7 +720,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={value}>
       {children}
-      <div aria-live="polite" className="fixed inset-e-4 bottom-4 z-50 grid gap-2">
+      <div aria-live="polite" className="fixed inset-e-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 grid gap-2">
         {toasts.map((t) => (
           <div
             key={t.id}

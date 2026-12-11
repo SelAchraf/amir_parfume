@@ -18,11 +18,11 @@ export function HoursTable({ hours, className = "text-base" }: { hours: Hours; c
           const isToday = today === d;
           return (
             <tr key={d} className={`border-ligne border-b ${isToday ? "text-accent" : ""}`} aria-current={isToday ? "date" : undefined}>
-              <td className="w-3/5 py-3 whitespace-nowrap">
+              <td className="w-3/5 py-3">
                 {days[d]}
                 {isToday && <span className="text-brume text-sm"> · {t("home.today")}</span>}
               </td>
-              <td className="py-3 text-end whitespace-nowrap">
+              <td className="py-3 text-end">
                 {!h || h.closed ? t("hours.closed") : <bdi dir="ltr" className="num">{h.allDay ? t("hours.allDay") : `${h.open} – ${h.close}`}</bdi>}
               </td>
             </tr>

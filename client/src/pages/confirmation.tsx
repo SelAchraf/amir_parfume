@@ -11,6 +11,7 @@ import { lastOrderFor } from "~/features/cart/last-order";
 import { useOrderPdf } from "~/features/order-pdf/use-order-pdf";
 import { PdfButton } from "~/features/order-pdf/pdf-button";
 import { Icon } from "~/components/store/icons";
+import { ShopContact } from "~/components/store/shop-contact";
 import type { Tracked } from "~/types/store";
 
 /** Browser only: the phone needed to read the order lives in this tab's sessionStorage. */
@@ -56,6 +57,12 @@ export default function Confirmation({ loaderData, params }: Route.ComponentProp
         <Link to={path("/parfums")} className="btn-ghost h-12 px-6 max-sm:w-full">{t("confirm.continue")}</Link>
       </div>
       {order && <PdfButton state={pdf.state} onClick={() => void pdf.make()} className="mt-4" />}
+
+      {/* Before the call, the shop is one tap away (UX audit 2026-12). */}
+      <section aria-labelledby="h-ask" className="border-ligne mt-10 grid gap-3 border-t pt-6">
+        <h2 id="h-ask" className="font-sans text-base font-semibold">{t("confirm.question")}</h2>
+        <ShopContact />
+      </section>
 
     </div>
   );

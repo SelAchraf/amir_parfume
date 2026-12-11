@@ -56,6 +56,25 @@ describe("catalog", () => {
     expect((await get(`/products?q=${encodeURIComponent("خمرة")}`).expect(200)).body.total).toBe(1);
   });
 
+  it("finds the brand written in Arabic, family and gender words, and corrects a typo (D-088)", async () => {
+    await prisma.brand.update({ where: { slug: "lattafa" }, data: { nameAr: "لطافة" } });
+    invalidateCache();
+    const slugs = async (q: string) => (await get(`/products?q=${encodeURIComponent(q)}`).expect(200)).body.items.map((p: { slug: string }) => p.slug).sort();
+    expect(await slugs("لطافة")).toEqual(["lattafa-asad", "lattafa-khamrah"]);
+    expect(await slugs("frais")).toEqual(await slugs("منعش"));
+    expect(await slugs("frais")).toHaveLength(2);
+    expect(await slugs("homme")).toEqual(["creed-aventus", "lattafa-asad"]);
+    // Nothing as typed: the closest spelling, and the listing says which one it used.
+    const typo = await get("/products?q=kamrah").expect(200);
+    expect(typo.body).toMatchObject({ total: 1, corrected: "khamrah" });
+    expect((await get("/products?q=lataffa").expect(200)).body).toMatchObject({ total: 2, corrected: "lattafa" });
+    // Found as typed, or too far from anything: no correction.
+    expect((await get("/products?q=oud").expect(200)).body.corrected).toBeNull();
+    expect((await get("/products?q=zzqqxx").expect(200)).body).toMatchObject({ total: 0, corrected: null });
+    // A correction never widens the scope: other filters still apply.
+    expect((await get("/products?q=kamrah&brand=creed").expect(200)).body).toMatchObject({ total: 0, corrected: null });
+  });
+
   it("gives the product page its brand's logo, without brand internals", async () => {
     expect((await get("/products/lattafa-asad").expect(200)).body.brand).toEqual({ slug: "lattafa", name: "Lattafa", country: null, logoUrl: null });
     await prisma.brand.update({ where: { slug: "lattafa" }, data: { logoUrl: "https://img.test/lattafa.png" } });
@@ -211,6 +230,16 @@ describe("« Disponible en décant » (D-085)", () => {
     expect((await get("/sitemap").expect(200)).body.decants).toBeNull();
   });
 
+  it("marks décant lines in the quote and on the tracking page (UX audit 2026-12)", async () => {
+    const kh10 = fx.khamrah.variants.find((v) => v.sku === "KH-10")!.id;
+    const kh100 = fx.khamrah.variants.find((v) => v.sku === "KH-100")!.id;
+    const quote = await request(app).post("/api/v1/store/checkout/quote").send({ items: [{ variantId: kh10, qty: 1 }, { variantId: kh100, qty: 1 }] }).expect(200);
+    expect(quote.body.lines.map((l: { decant: boolean }) => l.decant)).toEqual([true, false]);
+    const { body } = await order({ items: [{ variantId: kh10, qty: 1 }] }).expect(201);
+    const track = await request(app).post("/api/v1/store/orders/track").send({ number: body.number, phone: "0661234567" }).expect(200);
+    expect(track.body.items[0]).toMatchObject({ decant: true });
+  });
+
   it("refuses an invalid value, and the product page marks its décant sizes", async () => {
     await get("/products?decant=yes").expect(400);
     const kh = await get("/products/lattafa-khamrah").expect(200);
@@ -285,7 +314,7 @@ describe("tracking", () => {
   it("gives each line the product's first photo, or null, and no catalogue internals", async () => {
     const { body } = await order().expect(201);
     const track = () => request(app).post("/api/v1/store/orders/track").send({ number: body.number, phone: "0661234567" }).expect(200);
-    const line = { productNameSnapshot: "Lattafa Khamrah", variantLabelSnapshot: "EDP 100 ml", unitPriceDa: 6900, qty: 1, lineTotalDa: 6900 };
+    const line = { productNameSnapshot: "Lattafa Khamrah", variantLabelSnapshot: "EDP 100 ml", unitPriceDa: 6900, qty: 1, lineTotalDa: 6900, decant: false };
     await prisma.productImage.deleteMany({ where: { productId: fx.khamrah.id } });
     expect((await track()).body.items).toEqual([{ ...line, image: null }]);
     await prisma.productImage.createMany({

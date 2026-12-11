@@ -14,6 +14,7 @@
     "days": "{{min}} à {{max}} jours",
     "product": "Produit",
     "variant": "Format",
+    "decant": "décant",
     "qty": "Qté",
     "unit": "Prix unitaire",
     "line": "Total",

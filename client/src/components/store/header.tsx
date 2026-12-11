@@ -54,28 +54,29 @@ export function Header({ categories }: { categories: Category[] }) {
   ].filter((e) => !isGroup(e) || e.items.length > 0);
 
   return (
-    <header className="bg-creme/85 border-ligne sticky top-0 z-30 border-b backdrop-blur-md backdrop-saturate-150">
-      <div className="mx-auto flex h-16 max-w-330 items-center gap-1 px-4 sm:gap-3 sm:px-8 lg:gap-6">
-        <button type="button" className="hover:bg-poudre -ms-2.5 grid size-11 shrink-0 place-items-center rounded-xs lg:hidden" aria-expanded={menu} aria-controls="site-menu" aria-label={t("nav.menu")} onClick={() => setMenu((m) => !m)}>
+    <header data-site-header className="bg-creme/85 border-ligne sticky top-0 z-30 border-b backdrop-blur-md backdrop-saturate-150 short:static">
+      {/* Chrome in px, text in rem: with Android "large font" or 200 % text only the words grow, and the label folds away when the row gets tight (a container query in rem). */}
+      <div className="@container mx-auto flex h-16 max-w-330 items-center gap-1 px-4 sm:gap-3 sm:px-8 lg:gap-6">
+        <button type="button" className="icon-btn -ms-2.5 grid lg:hidden" aria-expanded={menu} aria-controls="site-menu" aria-label={t("nav.menu")} onClick={() => setMenu((m) => !m)}>
           <Icon name={menu ? "close" : "menu"} />
         </button>
-        <Link to={path("/")} className="flex h-11 shrink-0 items-center" aria-label={t("nav.home")}>
-          <img src="/brand/logo-horizontal-light.svg" alt="Amir Parfume" width={126} height={46} className="h-10 w-auto sm:h-11" />
+        <Link to={path("/")} className="flex h-[44px] min-w-0 shrink items-center" aria-label={t("nav.home")}>
+          <img src="/brand/logo-horizontal-light.svg" alt="Amir Parfume" width={126} height={46} className="h-[40px] w-auto max-w-full object-contain sm:h-[44px]" />
         </Link>
         <nav aria-label={t("nav.main")} className="hidden min-w-0 lg:block">
           <NavMenus entries={[...entries, track]} />
         </nav>
         <div className="ms-auto -me-2.5 flex items-center">
           {/* Named by the other language in that language, like the admin sidebar's button; icon alone under 360 px. */}
-          <Link to={alternatePath(pathname, other)} lang={other} hrefLang={other === "ar" ? "ar-DZ" : "fr-DZ"} className="text-brume hover:text-prune hover:bg-poudre flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xs px-1.5 text-small no-underline transition-colors duration-160">
+          <Link to={alternatePath(pathname, other)} lang={other} hrefLang={other === "ar" ? "ar-DZ" : "fr-DZ"} className="text-brume hover:text-prune hover:bg-poudre flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xs px-1.5 text-small no-underline transition-colors duration-160">
             <Icon name="translate" className="size-5 shrink-0" />
-            <span className="max-[359px]:sr-only">{t("nav.switchLanguage")}</span>
+            <span className="@max-[20.4rem]:sr-only">{t("nav.switchLanguage")}</span>
           </Link>
-          <Link to={path("/favoris")} className="hover:bg-poudre relative hidden size-11 place-items-center rounded-xs sm:grid" aria-label={t("nav.wishlist")}>
+          <Link to={path("/favoris")} className="icon-btn relative hidden sm:grid" aria-label={t("nav.wishlist")}>
             <Icon name="heart" />
             {wish.items.length > 0 && <span className="bg-prune absolute inset-e-2 top-2 size-1.5 rounded-full" aria-hidden />}
           </Link>
-          <button type="button" className="hover:bg-poudre relative grid size-11 place-items-center rounded-xs" aria-label={t("nav.cartCount", { count: cart.count })} onClick={cart.openDrawer} data-cart-target>
+          <button type="button" className="icon-btn relative grid" aria-label={t("nav.cartCount", { count: cart.count })} onClick={cart.openDrawer} data-cart-target>
             <Icon name="bag" />
             {cart.count > 0 && <span className="bg-accent text-on-accent num absolute inset-e-0.5 top-1 min-w-4 rounded-full px-1 text-center text-micro leading-4 font-bold">{cart.count}</span>}
           </button>

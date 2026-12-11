@@ -141,7 +141,7 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
                             aria-controls={`values-${a.id}`}
                             aria-label={t("attributes.allValues", { count: a.values.length })}
                             onClick={() => toggle(a.id)}
-                            className={cx("text-encre-2 hover:text-encre hover:border-encre inline-flex h-7 items-center rounded-xs border border-dashed px-2.5 text-[13px]", open ? "border-encre text-encre" : "border-trait-fort")}
+                            className={cx("text-encre-2 hover:text-encre hover:border-encre inline-flex h-7 items-center pointer-coarse:h-10 rounded-xs border border-dashed px-2.5 text-[13px]", open ? "border-encre text-encre" : "border-trait-fort")}
                           >
                             <span aria-hidden>…</span>
                             {hidden > 0 && <span aria-hidden className="num ms-1">+{hidden}</span>}

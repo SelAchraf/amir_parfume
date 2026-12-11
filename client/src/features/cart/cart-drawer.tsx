@@ -40,10 +40,10 @@ export function CartDrawer() {
       onClose={close}
       onClick={(e) => e.target === ref.current && close()}
       aria-label={t("cart.title")}
-      className="bg-creme text-prune border-ligne fixed inset-y-0 inset-e-0 inset-s-auto m-0 h-dvh max-h-none w-[min(440px,100vw)] max-w-none border-s p-0 backdrop:bg-prune/45 open:animate-[drawer-in_320ms_var(--ease-expo)] rtl:open:animate-[drawer-in-rtl_320ms_var(--ease-expo)]"
+      className="bg-creme text-prune border-ligne fixed inset-y-0 inset-e-0 inset-s-auto m-0 h-dvh max-h-none w-[min(440px,100vw)] max-w-none border-s p-0 safe-x backdrop:bg-prune/45 open:animate-[drawer-in_320ms_var(--ease-expo)] rtl:open:animate-[drawer-in-rtl_320ms_var(--ease-expo)]"
     >
       <div className="flex h-full flex-col">
-        <header className="border-ligne flex items-center justify-between border-b px-5 py-4">
+        <header className="border-ligne flex items-center justify-between border-b px-5 py-4 short:py-1.5">
           <h2 className="opsz-24 font-display text-2xl">{t("cart.title")} <span className="num text-brume font-sans text-sm">({cart.count})</span></h2>
           <button type="button" onClick={close} className="hover:bg-poudre -me-2.5 grid size-11 place-items-center rounded-xs" aria-label={t("nav.close")}>
             <Icon name="close" />
@@ -57,7 +57,7 @@ export function CartDrawer() {
         ) : (
           <>
             <div className="flex-1 overflow-y-auto px-5"><CartLines quote={quote} compact /></div>
-            <footer className="border-ligne grid gap-3 border-t px-5 py-5">
+            <footer className="cart-foot border-ligne grid gap-3 border-t px-5 pt-5 pb-safe-5">
               <div className="flex justify-between"><span>{t("cart.subtotal")}</span><span className="num font-semibold">{price(subtotal)}</span></div>
               <p className="text-brume text-small">{t("cart.delivery")}{colon}{t("cart.deliveryLater")} · {t("cart.cod")}</p>
               <Link

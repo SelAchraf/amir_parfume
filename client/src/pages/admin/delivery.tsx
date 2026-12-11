@@ -83,7 +83,7 @@ export default function Delivery({ loaderData }: Route.ComponentProps) {
         <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("delivery.filterPlaceholder")} aria-label={t("delivery.filter")} className="max-w-64" />
       </div>
 
-      <div className="border-trait bg-nacre overflow-x-auto rounded-xs border xl:overflow-visible">
+      <div className="border-trait bg-nacre scroll-cue-x overflow-x-auto rounded-xs border xl:overflow-visible">
         <table className="w-full min-w-215 text-sm">
           <thead className="bg-nacre text-encre-2 text-xs shadow-[inset_0_-1px_0_var(--color-trait)] xl:sticky xl:top-0 xl:z-10">
             <tr>
@@ -114,16 +114,16 @@ export default function Delivery({ loaderData }: Route.ComponentProps) {
                         <span className="flex items-center justify-end">
                           <RowCheck checked={r[on]} onChange={(e) => set(w, { [on]: e.target.checked })} label={t(m === "home" ? "delivery.homeOn" : "delivery.deskOn", { name })} />
                           <Input type="number" min={0} step={50} value={r[fee]} disabled={!r[on]} onChange={(e) => set(w, { [fee]: int(e.target.value) })}
-                            aria-label={t(m === "home" ? "delivery.homeFee" : "delivery.deskFee", { name })} className="num h-8 w-24 text-end" />
+                            inputMode="numeric" aria-label={t(m === "home" ? "delivery.homeFee" : "delivery.deskFee", { name })} className="num h-8 w-24 text-end pointer-coarse:h-10" />
                         </span>
                       </td>
                     );
                   })}
                   <td className="px-3 py-0.5">
                     <span className="flex items-center justify-end gap-1">
-                      <Input id={`delay-${w.code}`} aria-describedby={badDelay ? `delay-${w.code}-err` : undefined} type="number" min={0} max={30} value={r.delayMinDays} onChange={(e) => set(w, { delayMinDays: int(e.target.value) })} aria-label={t("delivery.minOf", { name })} aria-invalid={badDelay || undefined} className="num h-8 w-14 text-end" />
+                      <Input id={`delay-${w.code}`} aria-describedby={badDelay ? `delay-${w.code}-err` : undefined} type="number" min={0} max={30} value={r.delayMinDays} onChange={(e) => set(w, { delayMinDays: int(e.target.value) })} inputMode="numeric" aria-label={t("delivery.minOf", { name })} aria-invalid={badDelay || undefined} className="num pointer-coarse:h-10 h-8 w-14 text-end" />
                       <span className="text-encre-2">–</span>
-                      <Input type="number" min={0} max={30} value={r.delayMaxDays} onChange={(e) => set(w, { delayMaxDays: int(e.target.value) })} aria-label={t("delivery.maxOf", { name })} aria-invalid={badDelay || undefined} className="num h-8 w-14 text-end" />
+                      <Input type="number" min={0} max={30} value={r.delayMaxDays} onChange={(e) => set(w, { delayMaxDays: int(e.target.value) })} inputMode="numeric" aria-label={t("delivery.maxOf", { name })} aria-invalid={badDelay || undefined} className="num h-8 w-14 text-end pointer-coarse:h-10" />
                     </span>
                     {badDelay && <span id={`delay-${w.code}-err`} className="text-alerte block pb-1 text-end text-xs font-medium">{t("delivery.badDelayRow")}</span>}
                   </td>

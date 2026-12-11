@@ -20,7 +20,8 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm audit:prod",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "docs:catalog": "pnpm --filter server docs:catalog"
+    "docs:catalog": "pnpm --filter server docs:catalog",
+    "sweep:overflow": "pnpm --filter client sweep:overflow"
   },
   "devDependencies": {
     "prettier": "^3.10.1"

@@ -128,6 +128,24 @@ describe("listing search within a scope (D-087)", () => {
     expect(screen.getByText("Aucun résultat pour «\u00a0bakhoor\u00a0» dans Dior.", { normalizer: (s) => s })).toBeTruthy();
     expect(screen.getByRole("link", { name: fr.search.everywhere }).getAttribute("href")).toBe("/recherche?q=bakhoor");
     expect(screen.getAllByRole("button", { name: fr.listing.clear }).length).toBeGreaterThan(0);
+    // Only the words are to blame: spelling help, not « retirez un filtre » (UX audit 2026-12).
+    expect(screen.getByText(fr.listing.noMatchHint)).toBeTruthy();
+    expect(screen.queryByText(fr.listing.emptyHint)).toBeNull();
+  });
+
+  it("still suggests removing a filter when the text is not alone", async () => {
+    products.mockResolvedValue(listingOf([]));
+    renderListing("/marques/dior?q=bakhoor&inStock=1");
+    await wait(0);
+    expect(screen.getByText(fr.listing.emptyHint)).toBeTruthy();
+  });
+
+  it("says when it searched a corrected spelling, on screen and in the live region (D-088)", async () => {
+    products.mockResolvedValue({ ...listingOf([card]), corrected: "sauvage" });
+    renderListing("/marques/dior?q=sauvge");
+    await wait(0);
+    expect(screen.getByText("Aucun résultat pour «\u00a0sauvge\u00a0». Voici «\u00a0sauvage\u00a0».", { normalizer: (s) => s })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("Voici « sauvage »");
   });
 
   it("speaks Arabic under /ar: scope in the placeholder, the way out under /ar", async () => {

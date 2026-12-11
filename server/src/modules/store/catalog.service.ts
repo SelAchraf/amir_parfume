@@ -4,7 +4,7 @@ import { availableOf } from "../../lib/decant.js";
 import { gone, notFound } from "../../lib/errors.js";
 import { discountPercent } from "../../lib/money.js";
 import { prisma } from "../../lib/prisma.js";
-import { fold } from "../../lib/text.js";
+import { correctWords, fold } from "../../lib/text.js";
 
 const TTL = 60_000;
 
@@ -28,6 +28,13 @@ export type IndexedProduct = {
   search: string;
 };
 
+/** The words shoppers use for a gender, as the storefront writes them (FR, AR). */
+const GENDER_WORDS: Record<Gender, string[]> = {
+  HOMME: ["homme", "رجالي"],
+  FEMME: ["femme", "نسائي"],
+  MIXTE: ["mixte", "مختلط"],
+};
+
 async function loadIndex(): Promise<IndexedProduct[]> {
   const rows = await prisma.product.findMany({
     where: { status: "ACTIVE", deletedAt: null, category: { isActive: true }, brand: { isActive: true } },
@@ -36,7 +43,7 @@ async function loadIndex(): Promise<IndexedProduct[]> {
       id: true, slug: true, nameFr: true, nameAr: true, gender: true, inspiredByName: true,
       isNew: true, isBestSeller: true, isFeatured: true, createdAt: true,
       category: { select: { slug: true, nameFr: true, nameAr: true, allowsInspiredBy: true } },
-      brand: { select: { slug: true, name: true } },
+      brand: { select: { slug: true, name: true, nameAr: true } },
       images: { orderBy: { sort: "asc" }, take: 2, select: { url: true, width: true, height: true, altFr: true, altAr: true } },
       variants: {
         where: { isActive: true },
@@ -46,7 +53,7 @@ async function loadIndex(): Promise<IndexedProduct[]> {
           decantSourceId: true, decantSource: { select: { openMl: true, reservedMl: true, isActive: true } },
         },
       },
-      attributes: { select: { attributeValue: { select: { slug: true, attribute: { select: { slug: true } } } } } },
+      attributes: { select: { attributeValue: { select: { slug: true, labelFr: true, labelAr: true, attribute: { select: { slug: true } } } } } },
       notes: { select: { note: { select: { nameFr: true, nameAr: true } } } },
     },
   });
@@ -58,8 +65,9 @@ async function loadIndex(): Promise<IndexedProduct[]> {
       // D-061: leftover « Inspiré de » on a category that does not allow it is never shown (cards, search, home).
       const { allowsInspiredBy, ...category } = p.category;
       const inspiredByName = allowsInspiredBy ? p.inspiredByName : null;
+      const { nameAr: brandAr, ...brand } = p.brand;
       return {
-        id: p.id, slug: p.slug, nameFr: p.nameFr, nameAr: p.nameAr, gender: p.gender, category, brand: p.brand,
+        id: p.id, slug: p.slug, nameFr: p.nameFr, nameAr: p.nameAr, gender: p.gender, category, brand,
         inspiredByName, isNew: p.isNew, isBestSeller: p.isBestSeller, isFeatured: p.isFeatured,
         createdAt: p.createdAt.toISOString(), images: p.images,
         variants: p.variants.map((v) => ({
@@ -69,7 +77,12 @@ async function loadIndex(): Promise<IndexedProduct[]> {
         })),
         attrs,
         notes: p.notes.map((n) => n.note),
-        search: fold([p.nameFr, p.nameAr, p.brand.name, inspiredByName, p.category.nameFr, p.category.nameAr, ...p.notes.flatMap((n) => [n.note.nameFr, n.note.nameAr])].filter(Boolean).join(" ")),
+        // D-088: also the brand as written in Arabic, the gender, and the family / season / occasion words.
+        search: fold([
+          p.nameFr, p.nameAr, brand.name, brandAr, inspiredByName, p.category.nameFr, p.category.nameAr, ...GENDER_WORDS[p.gender],
+          ...p.notes.flatMap((n) => [n.note.nameFr, n.note.nameAr]),
+          ...p.attributes.flatMap((a) => [a.attributeValue.labelFr, a.attributeValue.labelAr]),
+        ].filter(Boolean).join(" ")),
       };
     });
 }
@@ -165,10 +178,34 @@ function count<T extends string>(items: IndexedProduct[], keys: (p: IndexedProdu
   return m;
 }
 
-export async function listing(q: ListingQuery) {
+/** Every word of the search texts, with how many perfumes carry it: the spellings a typo is corrected to. */
+const vocabularies = new WeakMap<IndexedProduct[], Map<string, number>>();
+function vocabularyOf(index: IndexedProduct[]) {
+  let v = vocabularies.get(index);
+  if (!v) {
+    v = new Map();
+    for (const p of index) for (const w of new Set(p.search.split(" "))) v.set(w, (v.get(w) ?? 0) + 1);
+    vocabularies.set(index, v);
+  }
+  return v;
+}
+
+export async function listing(query: ListingQuery) {
   const index = await catalogIndex();
-  const preds = predicates(q);
-  const matched = index.filter((p) => passAll(p, preds));
+  let q = query;
+  let preds = predicates(q);
+  let matched = index.filter((p) => passAll(p, preds));
+  // D-088: nothing for « kamrah »? Search « khamrah » instead, and say so.
+  let corrected: string | null = null;
+  if (!matched.length && q.q) {
+    const words = correctWords(fold(q.q).split(" ").filter(Boolean), vocabularyOf(index));
+    if (words) {
+      const retry = { ...q, q: words.join(" ") };
+      const retryPreds = predicates(retry);
+      const found = index.filter((p) => passAll(p, retryPreds));
+      if (found.length) [q, preds, matched, corrected] = [retry, retryPreds, found, retry.q];
+    }
+  }
 
   const sorted = [...matched].sort((a, b) => {
     switch (q.sort) {
@@ -203,7 +240,7 @@ export async function listing(q: ListingQuery) {
     decant: base("decant").filter((p) => hasDecant(p, Boolean(q.inStock))).length,
     promo: base("promo").filter((p) => p.variants.some((v) => discountPercent(v.priceDa, v.compareAtDa) != null)).length,
   };
-  return { items, total, page, pages, pageSize: q.pageSize, facets };
+  return { items, total, page, pages, pageSize: q.pageSize, facets, corrected };
 }
 
 // ───────────── Reference data ─────────────

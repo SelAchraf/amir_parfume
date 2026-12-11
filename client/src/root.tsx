@@ -41,7 +41,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <html lang={locale === "ar" ? "ar-DZ" : "fr-DZ"} dir={dirOf(locale)}>
       <head>
         <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content="#f8f2ee" />
         <Meta />
         <Links />

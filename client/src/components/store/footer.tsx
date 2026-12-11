@@ -18,11 +18,11 @@ export function Footer({ settings }: { settings: Settings }) {
   const { t, path, locale } = useLocale();
   const s = settings.store;
   const col = "text-prune mb-2 font-sans! text-sm font-semibold! lg:mb-3";
-  const link = "text-link text-brume inline-flex min-h-11 min-w-11 items-center lg:min-h-8";
+  const link = "text-link text-brume inline-flex min-h-11 min-w-11 items-center lg:pointer-fine:min-h-8";
   const contact = "text-link text-brume inline-flex min-h-11 items-center gap-2.5";
   return (
-    <footer className="border-ligne text-brume mt-24 border-t text-sm">
-      <div className="mx-auto grid max-w-330 grid-cols-2 gap-x-6 gap-y-10 px-4 py-16 sm:px-8 lg:grid-cols-[1.3fr_1fr_1fr_1.3fr]">
+    <footer className="border-ligne text-brume @container mt-24 border-t text-sm">
+      <div className="narrow-1col mx-auto grid max-w-330 grid-cols-2 gap-x-6 gap-y-10 px-4 py-16 sm:px-8 lg:grid-cols-[1.3fr_1fr_1fr_1.3fr]">
         <div className="max-lg:col-span-2">
           <img src="/brand/logo-horizontal-light.svg" alt="Amir Parfume" width={140} height={51} className="h-12 w-auto" loading="lazy" />
           <p className="mt-4 max-w-[34ch]">{t("footer.about")}</p>

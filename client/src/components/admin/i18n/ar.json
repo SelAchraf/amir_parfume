@@ -522,6 +522,8 @@
     "deleteConfirm": "حذف العلامة « {{name}} »؟",
     "editTitle": "تعديل « {{name}} »",
     "name": "الاسم",
+    "nameAr": "الاسم بالعربية",
+    "nameArHint": "كما يكتبه الزبائن («لطافة»). يُستعمل في البحث على الموقع ولا يُعرض.",
     "descriptionFr": "التقديم (بالفرنسية)",
     "descriptionAr": "التقديم (بالعربية)",
     "logo": "الشعار الرسمي",
@@ -1109,6 +1111,7 @@
     "title": "الطلبيات",
     "count": "عدد الطلبيات: {{count}}",
     "count_one": "عدد الطلبيات: {{count}}",
+    "startCalls": "بدء المكالمات",
     "countFiltered": "عدد الطلبيات في هذا الاختيار: {{count}}",
     "countFiltered_one": "عدد الطلبيات في هذا الاختيار: {{count}}",
     "exportMenu": {
@@ -1148,7 +1151,16 @@
     "duplicate": "مكررة؟",
     "calls": "عدد الاتصالات: {{count}}",
     "calls_one": "عدد الاتصالات: {{count}}",
-    "inFlight": "مؤكدة ولم تُسلَّم بعد"
+    "inFlight": "مؤكدة ولم تُسلَّم بعد",
+    "bulkRegion": "الطلبيات المحددة",
+    "selected": "المحدد: {{count}}",
+    "selected_one": "المحدد: {{count}}",
+    "markPrepared": "وضعها كمحضّرة",
+    "selectAll": "تحديد طلبيات هذه الصفحة",
+    "select": "تحديد {{number}}",
+    "prepared": "طلبيات صارت محضّرة: {{count}}",
+    "prepared_one": "طلبيات صارت محضّرة: {{count}}",
+    "prepareFailed": "لم تتغير: {{numbers}}. افتحها لمعرفة السبب."
   },
   "pageEdit": {
     "savedPublished": "تم حفظ الصفحة ونشرها.",

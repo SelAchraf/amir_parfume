@@ -4,6 +4,7 @@ import type { Route } from "./+types/order";
 import { blacklist, catalog, delivery, orders, toApiError } from "~/services/admin";
 import { Badge, Button, ErrorNote, Field, Input, Num, PageHeader, Panel, SectionTabs, Select, Sheet, Textarea, cx, useConfirmDiscard, useToast, buttonClass, sectionPanelProps, SheetCancel, type SectionTab } from "~/components/admin/ui";
 import { CallbackBadge } from "~/components/admin/call-form";
+import { waitingOrders } from "~/components/admin/call-queue";
 import { Thumb } from "~/components/admin/catalog-table";
 import { CopyButton } from "~/components/admin/copy-button";
 import { AdminIcon } from "~/components/admin/icons";
@@ -31,12 +32,6 @@ export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate 
 /** Focus an element once React has rendered the change that made it available (or removed the focused one). */
 const focusSoon = (id: string, options?: FocusOptions) => requestAnimationFrame(() => document.getElementById(id)?.focus(options));
 
-/** New web orders; past one page, the newest and the oldest are enough to find the next call. */
-async function waitingOrders() {
-  const query = { status: "NOUVELLE", source: "WEB", pageSize: 100 };
-  const first = await orders.list(query);
-  return first.pages > 1 ? [...first.items, ...(await orders.list({ ...query, page: first.pages })).items] : first.items;
-}
 
 /** Keyed by order: following a link to another order must not carry over half-edited items or forms. */
 export default function Order({ loaderData }: Route.ComponentProps) {
@@ -674,7 +669,7 @@ function Customer({ order: o, editable, writable, onSaved }: { order: OrderDetai
             <legend className="text-[13px] font-semibold">{t("order.customer.mode")}</legend>
             <div className="flex gap-4 text-sm">
               {(["HOME", "DESK"] as const).map((m) => (
-                <label key={m} className="inline-flex items-center gap-2">
+                <label key={m} className="inline-flex min-h-10 items-center gap-2">
                   <input type="radio" name="mode" className="accent-accent size-4" checked={draft.deliveryMode === m} onChange={() => pickMode(m)} />
                   {labels.deliveryMode(m)}
                 </label>
@@ -827,7 +822,7 @@ function SamePhone({ order: o, canBlock }: { order: OrderDetail; canBlock: boole
         <ul className="divide-trait divide-y text-sm">
           {o.otherOrders.map((x) => (
             <li key={x.id} className="flex items-center justify-between gap-2 py-2">
-              <Link to={`/admin/commandes/${x.id}`} className="num font-semibold no-underline hover:underline">{x.number}</Link>
+              <Link to={`/admin/commandes/${x.id}`} className="num font-semibold no-underline hover:underline relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-3 pointer-coarse:after:content-['']">{x.number}</Link>
               <span className="flex items-center gap-2">
                 <Num className="text-encre-2 text-xs">{fmt.money(x.totalDa)}</Num>
                 <Badge tone={STATUS_TONE[x.status]}>{labels.orderStatus(x.status)}</Badge>

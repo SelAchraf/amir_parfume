@@ -105,8 +105,11 @@ export default function Products({ loaderData }: Route.ComponentProps) {
         }
       />
 
-      <Form role="search" className="mb-4 grid gap-2 sm:grid-cols-[minmax(200px,1.5fr)_repeat(5,minmax(0,1fr))]" onSubmit={search.onSubmit}>
-        <ListSearchInput search={search} placeholder={t("products.searchPlaceholder")} label={t("common.search")} />
+      {/* Filters wrap to a new row rather than shrink: a select narrower than « Tous les statuts » hides what it shows. */}
+      <Form role="search" className="mb-4 grid gap-2 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]" onSubmit={search.onSubmit}>
+        <div className="min-w-0 sm:col-span-2">
+          <ListSearchInput search={search} placeholder={t("products.searchPlaceholder")} label={t("common.search")} />
+        </div>
         <Filters active={["status", "categoryId", "brandId", "gender"].filter((k) => params.get(k)).length}>
         <Select aria-label={t("products.status")} value={params.get("status") ?? ""} onChange={(e) => setParam("status", e.target.value)}>
           <option value="">{t("products.allStatuses")}</option>

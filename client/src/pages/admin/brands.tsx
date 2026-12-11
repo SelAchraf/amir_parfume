@@ -24,7 +24,7 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
 }
 
 type Draft = Partial<Brand>;
-const blank: Draft = { name: "", country: null, descriptionFr: null, descriptionAr: null, sort: 0, isActive: true };
+const blank: Draft = { name: "", nameAr: null, country: null, descriptionFr: null, descriptionAr: null, sort: 0, isActive: true };
 const n = (s: string) => (s.trim() === "" ? null : s);
 
 export default function Brands({ loaderData }: Route.ComponentProps) {
@@ -168,6 +168,9 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
             {error && <ErrorNote>{error}</ErrorNote>}
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t("brands.name")} required>{(id) => <Input id={id} dir="ltr" value={editing.name ?? ""} onChange={(e) => set({ name: e.target.value })} />}</Field>
+              <Field label={t("brands.nameAr")} hint={t("brands.nameArHint")}>{(id, d) => <Input id={id} dir="rtl" lang="ar" aria-describedby={d} value={editing.nameAr ?? ""} onChange={(e) => set({ nameAr: n(e.target.value) })} />}</Field>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t("brands.country")}>{(id) => <Input id={id} value={editing.country ?? ""} onChange={(e) => set({ country: n(e.target.value) })} />}</Field>
             </div>
             <Field label={t("brands.descriptionFr")}>{(id) => <Textarea id={id} rows={3} dir="ltr" lang="fr" value={editing.descriptionFr ?? ""} onChange={(e) => set({ descriptionFr: n(e.target.value) })} />}</Field>

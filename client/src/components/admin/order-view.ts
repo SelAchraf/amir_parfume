@@ -33,6 +33,24 @@ export function callQueue<T extends Waiting>(rows: T[], currentId: string, now: 
     .sort((a, b) => Number(!a.nextCallAt) - Number(!b.nextCallAt) || (a.nextCallAt && b.nextCallAt ? due(a) - due(b) : a.calls - b.calls) || time(a.createdAt) - time(b.createdAt));
 }
 
+/**
+ * One status for several orders, one after the other through the normal status route (each keeps its own
+ * history line and audit entry). Returns how many moved and the numbers that did not (UX audit 2026-12).
+ */
+export async function setEach<T extends { id: string; number: string }>(rows: T[], set: (id: string) => Promise<unknown>) {
+  let done = 0;
+  const failed: string[] = [];
+  for (const r of rows) {
+    try {
+      await set(r.id);
+      done++;
+    } catch {
+      failed.push(r.number);
+    }
+  }
+  return { done, failed };
+}
+
 // ───────────── History ─────────────
 type StatusEvent = OrderDetail["statusEvents"][number];
 type Call = OrderDetail["callAttempts"][number];

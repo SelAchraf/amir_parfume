@@ -135,7 +135,7 @@ function Now({ toConfirm, pipeline, drafts, lowCount, mine }: { toConfirm: numbe
 
 // ─────────── Period ───────────
 
-const SEGMENT = "flex h-[34px] items-center rounded-[1px] px-3 text-[13px] font-semibold no-underline transition-colors";
+const SEGMENT = "flex h-[34px] pointer-coarse:h-10 items-center rounded-[1px] px-3 text-[13px] font-semibold no-underline transition-colors";
 
 function PeriodPicker({ period }: { period: DashboardStats["period"] }) {
   const { t } = useAdminI18n();

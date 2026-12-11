@@ -14,10 +14,13 @@ import { Icon } from "~/components/store/icons";
 import { Picture } from "~/components/ui/picture";
 import { RequiredMark } from "~/components/ui/required-mark";
 import { EmptyState } from "~/components/store/empty-state";
+import { ShopContact } from "~/components/store/shop-contact";
 import { Select } from "~/components/store/select";
 import { LineSkeleton } from "~/components/ui/skeleton";
 import type { Commune } from "~/types/store";
 import { LAST_ORDER_KEY } from "~/features/cart/last-order";
+import { storage } from "~/features/storage";
+import { WILAYA_KEY } from "~/lib/wilaya-memory";
 
 export async function loader() {
   return { wilayas: (await store.delivery()).items };
@@ -45,11 +48,20 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
   const [mode, setMode] = useState<"HOME" | "DESK">("HOME");
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
+  const [noteOpen, setNoteOpen] = useState(false);
   const [website, setWebsite] = useState("");
   const [errors, setErrors] = useState<Errors>({});
+  /** The send failed for a reason the shopper cannot fix in the form: the shop's call and WhatsApp go with the message. */
+  const [reach, setReach] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => { openedAt.current = Date.now(); }, []);
+  // The wilaya already given (product page estimate, an earlier order on this device): one decision less.
+  useEffect(() => {
+    const saved = storage.get<number | null>(WILAYA_KEY, null);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (saved && wilayas.some((w) => w.code === saved)) setWilayaCode((c) => c || saved);
+  }, [wilayas]);
   useEffect(() => {
     if (!wilayaCode) return;
     let live = true;
@@ -125,6 +137,7 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
         : status === 422 ? t("checkout.errRefused")
         : Object.keys(fieldErrs).length ? undefined : t("checkout.errGeneric");
       setErrors({ ...fieldErrs, form });
+      setReach(status === 0 || status === 422 || status === 429 || form === t("checkout.errGeneric"));
       if (!form) focusFirst(fieldErrs);
     } finally {
       setBusy(false);
@@ -155,18 +168,18 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
         <span>{t(fee != null ? "cart.total" : "cart.subtotal")} <span className="num ms-1 text-base font-semibold">{price(total)}</span></span>
       </Link>
 
-      <form onSubmit={submit} noValidate className="mt-8 grid gap-12 lg:mt-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <form onSubmit={submit} noValidate className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-12 lg:mt-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="grid content-start gap-10">
           <fieldset className="grid gap-4">
             <legend className="font-display opsz-24 mb-4 text-2xl">{t("checkout.you")}</legend>
             <div className="grid gap-1.5">
               <label htmlFor="f-name" className={labelClass}>{t("checkout.name")}<RequiredMark /></label>
-              <input id="f-name" autoComplete="name" value={name} onChange={(e) => { setName(e.target.value); fix("name"); }} aria-required aria-invalid={Boolean(errors.name)} aria-describedby={desc("name")} className={field} />
+              <input id="f-name" autoComplete="name" enterKeyHint="next" value={name} onChange={(e) => { setName(e.target.value); fix("name"); }} aria-required aria-invalid={Boolean(errors.name)} aria-describedby={desc("name")} className={field} />
               {err("name")}
             </div>
             <div className="grid gap-1.5">
               <label htmlFor="f-phone" className={labelClass}>{t("checkout.phone")}<RequiredMark /></label>
-              <input id="f-phone" type="tel" inputMode="tel" autoComplete="tel-national" dir="ltr" placeholder="0661 23 45 67" value={phone} onChange={(e) => { setPhone(e.target.value); fix("phone"); }} aria-required aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? "e-phone" : "h-phone"} className={`${field} num text-start rtl:text-end`} />
+              <input id="f-phone" type="tel" inputMode="tel" autoComplete="tel-national" enterKeyHint="next" dir="ltr" placeholder="0661 23 45 67" value={phone} onChange={(e) => { setPhone(e.target.value); fix("phone"); }} aria-required aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? "e-phone" : "h-phone"} className={`${field} num text-start rtl:text-end`} />
               {errors.phone ? err("phone") : <p id="h-phone" className="text-brume text-small">{t("checkout.phoneHint")}</p>}
             </div>
           </fieldset>
@@ -176,7 +189,7 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid content-start gap-1.5">
                 <label htmlFor="f-wilaya" className={labelClass}>{t("checkout.wilaya")}<RequiredMark /></label>
-                <Select id="f-wilaya" value={wilayaCode} onChange={(e) => { setWilayaCode(e.target.value ? Number(e.target.value) : ""); setCommuneId(""); setCommunes([]); fix("wilaya"); }} aria-required aria-invalid={Boolean(errors.wilaya)} aria-describedby={desc("wilaya")} className="h-12">
+                <Select id="f-wilaya" value={wilayaCode} onChange={(e) => { const code = e.target.value ? Number(e.target.value) : ""; setWilayaCode(code); if (code) storage.set(WILAYA_KEY, code); setCommuneId(""); setCommunes([]); fix("wilaya"); }} aria-required aria-invalid={Boolean(errors.wilaya)} aria-describedby={desc("wilaya")} className="h-12">
                   <option value="">{t("checkout.chooseWilaya")}</option>
                   {wilayas.map((w) => <option key={w.code} value={w.code}>{String(w.code).padStart(2, "0")} · {pick(w.nameFr, w.nameAr)}</option>)}
                 </Select>
@@ -215,14 +228,21 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
             {mode === "HOME" && (
               <div className="grid gap-1.5">
                 <label htmlFor="f-address" className={labelClass}>{t("checkout.address")}<RequiredMark /></label>
-                <input id="f-address" autoComplete="street-address" value={address} onChange={(e) => { setAddress(e.target.value); fix("address"); }} aria-required aria-invalid={Boolean(errors.address)} aria-describedby={errors.address ? "e-address" : "h-address"} className={field} />
+                <input id="f-address" autoComplete="address-line1" enterKeyHint="next" value={address} onChange={(e) => { setAddress(e.target.value); fix("address"); }} aria-required aria-invalid={Boolean(errors.address)} aria-describedby={errors.address ? "e-address" : "h-address"} className={field} />
                 {errors.address ? err("address") : <p id="h-address" className="text-brume text-small">{t("checkout.addressHint")}</p>}
               </div>
             )}
-            <div className="grid gap-1.5">
-              <label htmlFor="f-note" className={labelClass}>{t("checkout.note")}</label>
-              <textarea id="f-note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className={`${field} h-auto py-2`} />
-            </div>
+            {/* Optional: a link until the shopper wants it, so the button comes sooner on a phone. */}
+            {noteOpen || note ? (
+              <div className="grid gap-1.5">
+                <label htmlFor="f-note" className={labelClass}>{t("checkout.note")}</label>
+                <textarea id="f-note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className={`${field} h-auto py-2`} />
+              </div>
+            ) : (
+              <button type="button" onClick={() => { setNoteOpen(true); requestAnimationFrame(() => document.getElementById("f-note")?.focus()); }} className="text-link text-brume flex min-h-11 items-center justify-self-start text-sm underline">
+                {t("checkout.addNote")}
+              </button>
+            )}
             {/* Honeypot: hidden from people and assistive tech, bots fill it. */}
             <div aria-hidden className="absolute inset-s-[-9999px] h-px w-px overflow-hidden">
               <label htmlFor="f-website">{t("checkout.honeypot")}</label>
@@ -232,7 +252,7 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
         </div>
 
         <aside aria-label={t("checkout.summary")} className="lg:sticky lg:top-24 lg:self-start">
-          <div className="border-ligne grid gap-4 border p-5 sm:p-6">
+          <div className="border-ligne grid grid-cols-[minmax(0,1fr)] gap-4 border p-5 sm:p-6">
             <h2 id="recap" tabIndex={-1} className="font-display opsz-24 scroll-mt-24 text-2xl outline-none">{t("checkout.summary")}</h2>
             {/* Lines and totals appear together once the saved cart is read: nothing is pushed down. */}
             {!cart.ready ? <LineSkeleton tile="size-16" /> : <>
@@ -241,9 +261,9 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
                 const q = quote?.lines.find((x) => x.variantId === l.variantId);
                 const total = q && !q.unavailable ? q.lineTotalDa : l.display.priceDa * l.qty;
                 return (
-                  <li key={l.variantId} className="flex gap-3 py-3 text-sm">
+                  <li key={l.variantId} className="flex flex-wrap gap-3 py-3 text-sm">
                     <span className="stage block size-16 shrink-0 self-start rounded-xs"><Picture preset="product-thumb" src={(q && !q.unavailable && q.image) || l.display.image} alt="" sizes="64px" /></span>
-                    <span className="min-w-0 flex-1">
+                    <span className="min-w-0 flex-1 wrap-break-word">
                       <span className="num text-brume">{l.qty} × </span>
                       {l.display.brand} {pick(l.display.nameFr, l.display.nameAr)}
                       <span className="text-brume block text-small">{label(l, q)}</span>
@@ -263,6 +283,7 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
             </dl>
             {/* Beside the button that was pressed: at the top of the form it would be off screen on a phone. */}
             {errors.form && <p role="alert" className="border-danger text-danger border px-4 py-3 text-sm">{errors.form}</p>}
+            {errors.form && reach && <ShopContact />}
             <button type="submit" disabled={busy} className="btn-primary h-13 text-base">
               {busy ? t("checkout.placing") : t("checkout.place")}
             </button>

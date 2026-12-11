@@ -24,6 +24,8 @@ export type Listing = {
     gender: Record<string, number>; brand: Record<string, number>; concentration: Record<string, number>; size: Record<string, number>;
     attrs: Record<string, Record<string, number>>; price: { min: number; max: number }; inStock: number; promo: number; decant: number;
   };
+  /** D-088: the search found nothing as typed and shows this spelling instead (« kamrah » → « khamrah »). */
+  corrected?: string | null;
 };
 
 export type ProductVariant = { id: string; concentration: Concentration | null; size: number; sizeUnit: SizeUnit; priceDa: number; compareAtDa: number | null; discountPercent: number | null; available: number; decant: boolean };
@@ -62,7 +64,7 @@ export type QuoteLine =
   | { variantId: string; qty: number; unavailable: true }
   | {
       variantId: string; qty: number; unavailable: false; available: number; enough: boolean; unitPriceDa: number; compareAtDa: number | null; lineTotalDa: number;
-      productSlug: string; productNameFr: string; productNameAr: string | null; brand: string; image: string | null; concentration: Concentration | null; size: number; sizeUnit: SizeUnit; label: string;
+      productSlug: string; productNameFr: string; productNameAr: string | null; brand: string; image: string | null; concentration: Concentration | null; size: number; sizeUnit: SizeUnit; label: string; decant?: boolean;
     };
 export type Quote = { lines: QuoteLine[]; subtotalDa: number; discountDa: number; deliveryFeeDa: number; totalDa: number; delivery: { feeDa: number; delayMinDays: number; delayMaxDays: number; available: boolean } | null };
 
@@ -71,6 +73,6 @@ export type Tracked = {
   number: string; status: OrderStatus; createdAt: string; deliveryMode: "HOME" | "DESK" | "PICKUP"; carrierName: string | null; trackingNumber: string | null;
   subtotalDa: number; deliveryFeeDa: number; discountDa: number; totalDa: number;
   wilaya: { nameFr: string; nameAr: string; delayMinDays: number; delayMaxDays: number } | null; commune: { nameFr: string; nameAr: string } | null;
-  items: { image: string | null; productNameSnapshot: string; variantLabelSnapshot: string; unitPriceDa: number; qty: number; lineTotalDa: number }[];
+  items: { image: string | null; decant?: boolean; productNameSnapshot: string; variantLabelSnapshot: string; unitPriceDa: number; qty: number; lineTotalDa: number }[];
   statusEvents: { toStatus: OrderStatus; createdAt: string }[];
 };

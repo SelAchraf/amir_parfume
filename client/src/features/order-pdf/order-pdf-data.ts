@@ -112,7 +112,7 @@ export function buildOrderPdfData({ order, shop, customer, locale, t: pageT, ori
     delivery: { title: t("pdf.delivery"), rows: delivery },
     items: {
       head: [t("pdf.product"), t("pdf.variant"), t("pdf.qty"), t("pdf.unit"), t("pdf.line")],
-      rows: order.items.map((it) => [it.productNameSnapshot, it.variantLabelSnapshot, String(it.qty), price(it.unitPriceDa), price(it.lineTotalDa)]),
+      rows: order.items.map((it) => [it.productNameSnapshot, it.decant ? `${it.variantLabelSnapshot} (${t("pdf.decant")})` : it.variantLabelSnapshot, String(it.qty), price(it.unitPriceDa), price(it.lineTotalDa)]),
     },
     totals: { rows: totals, total: [t("pdf.total"), price(order.totalDa)], payment: t("pdf.payment") },
     status: {

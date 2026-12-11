@@ -75,7 +75,7 @@ function Hero() {
   // CSS, not Motion: it runs on the server-rendered page before any JS arrives (D-074).
   const rise = "motion-safe:animate-[rise_900ms_var(--ease-expo)_both]";
   return (
-    <section aria-labelledby="h1" className="bg-prune relative isolate h-[clamp(30rem,82svh,56rem)] overflow-clip wide:h-[max(22rem,min(88svh,820px,56vw))]">
+    <section aria-labelledby="h1" className="bg-prune relative isolate h-[clamp(30rem,82svh,56rem)] overflow-clip wide:h-[max(22rem,min(88svh,820px,56vw))] short:h-[max(16rem,calc(100svh-6.5rem))]">
       <picture>
         <source media={wide.media} srcSet={wide.srcSet} sizes={wide.sizes} width={wide.width} height={wide.height} />
         <img
@@ -90,7 +90,7 @@ function Hero() {
         />
       </picture>
       <div aria-hidden className="hero-scrim absolute inset-0 -z-10" />
-      <div className={`${WRAP} text-nacre flex h-full flex-col items-start justify-between gap-8 py-8 wide:justify-center`}>
+      <div className={`${WRAP} text-nacre flex h-full flex-col items-start justify-between gap-8 py-8 wide:justify-center short:gap-5 short:py-5`}>
         <h1
           id="h1"
           className={`font-display opsz-60 max-w-[15ch] text-[clamp(2.1rem,9.4vw,3.5rem)] leading-[1.06] rtl:leading-[1.4] wide:text-[clamp(2rem,5vw,4.75rem)] ${rise} [animation-delay:200ms]`}
@@ -122,9 +122,9 @@ function Ledger() {
   const title = "block text-sm leading-snug font-semibold sm:text-base";
   const sub = "text-brume mt-1 block text-small leading-snug";
   return (
-    <section aria-label={t("trust.label")} className="border-ligne border-b">
+    <section aria-label={t("trust.label")} className="border-ligne @container border-b">
       {/* Two per row on phones (an odd last cell spans the row), one row from `lg`: four cells, five with WhatsApp. */}
-      <ul className={`${WRAP} *:border-ligne grid grid-cols-2 *:even:border-s *:even:ps-4 *:nth-[n+3]:border-t *:last:odd:col-span-2 ${whatsapp ? "lg:grid-cols-5" : "lg:grid-cols-4"} lg:*:last:odd:col-span-1 lg:*:nth-[n+2]:border-s lg:*:nth-[n+2]:ps-6 lg:*:nth-[n+3]:border-t-0`}>
+      <ul className={`${WRAP} narrow-1col *:border-ligne grid grid-cols-2 *:even:border-s *:even:ps-4 *:nth-[n+3]:border-t *:last:odd:col-span-2 ${whatsapp ? "lg:grid-cols-5" : "lg:grid-cols-4"} lg:*:last:odd:col-span-1 lg:*:nth-[n+2]:border-s lg:*:nth-[n+2]:ps-6 lg:*:nth-[n+3]:border-t-0`}>
         {items.map((it) => (
           <li key={it.title}>
             <div className={cell}>
@@ -209,14 +209,14 @@ function Families({ families }: { families: ScentFamily[] }) {
   }, []);
   if (!families.length) return null;
   return (
-    <section aria-labelledby="h-fam" className="bg-poudre py-16 lg:py-28">
+    <section aria-labelledby="h-fam" className="bg-poudre @container py-16 lg:py-28">
       <div className={WRAP}>
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
           <h2 id="h-fam" className="section-title">{t("home.familiesTitle")}</h2>
           <p className="text-brume max-w-[38ch]">{t("home.familiesBody")}</p>
         </div>
         {/* The 1 px gaps show the list's own ground: hairlines that never double up, in either direction. */}
-        <ul ref={list} className="bg-ligne-forte/40 border-ligne-forte/40 mt-8 flex flex-wrap gap-px border-y lg:mt-12">
+        <ul ref={list} className="narrow-full bg-ligne-forte/40 border-ligne-forte/40 mt-8 flex flex-wrap gap-px border-y lg:mt-12">
           {families.map((f) => (
             <li key={f.slug} className="bg-poudre min-w-0 grow basis-[calc(50%-1px)] lg:basis-[calc(25%-1px)]">
               <Link
@@ -265,10 +265,10 @@ function Categories({ categories }: { categories: Route.ComponentProps["loaderDa
   const list = categories.filter((c) => c.count > 0);
   if (!list.length) return null;
   return (
-    <section aria-labelledby="h-cat" className="py-12 lg:py-20">
+    <section aria-labelledby="h-cat" className="@container py-12 lg:py-20">
       <div className={WRAP}>
         <h2 id="h-cat" className="section-title">{t("home.categoriesTitle")}</h2>
-        <ul className="mt-8 grid auto-rows-48 grid-cols-2 gap-3 sm:auto-rows-64 sm:gap-5 lg:auto-rows-60 lg:grid-cols-4">
+        <ul className="narrow-1col mt-8 grid auto-rows-48 grid-cols-2 gap-3 sm:auto-rows-64 sm:gap-5 lg:auto-rows-60 lg:grid-cols-4">
           {list.map((c, i) => {
             const span = tileSpan(i, list.length);
             return (
@@ -284,7 +284,7 @@ function Categories({ categories }: { categories: Route.ComponentProps["loaderDa
                       imgClassName="ease-expo transition-[scale] duration-640 group-hover:scale-[1.03]"
                     />
                   </span>
-                  <span className={`flex justify-between gap-x-3 px-3 py-2.5 sm:flex-row sm:items-baseline sm:px-4 sm:py-3 ${i === 0 ? "items-baseline" : "flex-col"}`}>
+                  <span className={`flex flex-wrap justify-between gap-x-3 px-3 py-2.5 sm:flex-row sm:items-baseline sm:px-4 sm:py-3 ${i === 0 ? "items-baseline" : "flex-col"}`}>
                     <h3 className={`font-display opsz-24 group-hover:text-accent leading-tight transition-colors ${i === 0 ? "text-2xl sm:text-3xl" : "text-lg sm:text-xl"}`}>{pick(c.nameFr, c.nameAr)}</h3>
                     <span className="text-brume num text-small">{t("listing.count", { count: c.count })}</span>
                   </span>

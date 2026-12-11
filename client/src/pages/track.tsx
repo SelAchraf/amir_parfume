@@ -67,7 +67,7 @@ export default function Track() {
         <div className="grid gap-1.5">
           <label htmlFor="t-number" className="text-small font-semibold">{t("track.number")}<RequiredMark /></label>
           <input
-            id="t-number" dir="ltr" autoComplete="off" autoCapitalize="characters" spellCheck={false} aria-required aria-invalid={Boolean(invalid.number)}
+            id="t-number" dir="ltr" autoComplete="off" enterKeyHint="next" autoCapitalize="characters" spellCheck={false} aria-required aria-invalid={Boolean(invalid.number)}
             aria-describedby={invalid.number ? "e-number" : undefined} placeholder={t("track.numberHint")} value={number}
             onChange={(e) => { setNumber(e.target.value); setInvalid((v) => ({ ...v, number: null })); }} className={field}
           />
@@ -76,7 +76,7 @@ export default function Track() {
         <div className="grid gap-1.5">
           <label htmlFor="t-phone" className="text-small font-semibold">{t("track.phone")}<RequiredMark /></label>
           <input
-            id="t-phone" autoComplete="tel-national" aria-required aria-invalid={invalid.phone} aria-describedby={invalid.phone ? "e-phone" : undefined}
+            id="t-phone" autoComplete="tel-national" enterKeyHint="search" aria-required aria-invalid={invalid.phone} aria-describedby={invalid.phone ? "e-phone" : undefined}
             type="tel" inputMode="tel" dir="ltr" placeholder="0661 23 45 67" value={phone}
             onChange={(e) => { setPhone(e.target.value); setInvalid((v) => ({ ...v, phone: false })); }} className={field}
           />

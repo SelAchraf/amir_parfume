@@ -319,7 +319,7 @@ export default function Pos() {
           <PrintableReceipt data={done.receipt} a4={a4} />
         </section>
       ) : (
-        <div className={cx("grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]", cart.length > 0 && "max-lg:pb-24")}>
+        <div className={cx("grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]", cart.length > 0 && "max-lg:pb-24")}>
           <section className="grid gap-3">
             <form
               onSubmit={(e) => {
@@ -408,25 +408,29 @@ export default function Pos() {
               {cart.length === 0 ? (
                 <EmptyState title={t("pos.empty")} body={t("pos.emptyBody")} />
               ) : (
-                <ul className="divide-trait divide-y">
+                <ul className="divide-trait @container divide-y">
                   {cart.map((l) => (
-                    <li key={l.item.variantId} className="grid grid-cols-[2.75rem_1fr_auto] items-center gap-x-3 gap-y-2 px-4 py-3 sm:grid-cols-[2.75rem_1fr_auto_6.5rem]">
+                    // Laid out by the cart's own width, not the window's: beside the menu and the total (1024 × 768 counter
+                    // tablet) the cart is narrow, so the name gets its own row and the stepper and line total go under it.
+                    <li key={l.item.variantId} className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3 @xl:grid-cols-[2.75rem_minmax(0,1fr)_auto_6.5rem]">
                       <span className="bg-poudre size-11 overflow-hidden rounded-xs">
                         {l.item.image && <img src={l.item.image} alt="" width={44} height={44} className="size-full object-cover" />}
                       </span>
-                      <span className="col-span-2 min-w-0 sm:col-span-1">
-                        <span className="line-clamp-2 font-semibold">{l.item.name}</span>
+                      <span className="min-w-0">
+                        <span className="line-clamp-2 font-semibold break-words">{l.item.name}</span>
                         <span className="num text-encre-2 text-xs">
                           {l.item.label}{l.item.decant && ` ${t("decant.tag")}`} · <Num>{fmt.money(l.item.priceDa)}</Num>
                           {!l.item.online && <span className="ms-1"><Badge>{t("pos.offline")}</Badge></span>}
                         </span>
                       </span>
-                      <span className="col-start-2 flex items-center gap-1 sm:col-start-auto">
-                        <Button variant="secondary" className="h-11 w-11 px-0 text-lg" aria-label={t("pos.minus", { name: l.item.name })} onClick={() => setQty(l.item.variantId, l.qty - 1)}>−</Button>
-                        <span className="num w-8 text-center text-base font-bold" aria-label={t("pos.qty")}>{l.qty}</span>
-                        <Button variant="secondary" className="h-11 w-11 px-0 text-lg" aria-label={t("pos.plus", { name: l.item.name })} disabled={l.qty >= l.item.available} onClick={() => setQty(l.item.variantId, l.qty + 1)}>+</Button>
-                      </span>
-                      <span className="text-end font-semibold"><Num>{fmt.money(l.item.priceDa * l.qty)}</Num></span>
+                      <div className="col-span-2 flex items-center justify-between gap-3 @xl:contents">
+                        <span className="flex items-center gap-1">
+                          <Button variant="secondary" className="h-11 w-11 px-0 text-lg" aria-label={t("pos.minus", { name: l.item.name })} onClick={() => setQty(l.item.variantId, l.qty - 1)}>−</Button>
+                          <span className="num w-8 text-center text-base font-bold" aria-label={t("pos.qty")}>{l.qty}</span>
+                          <Button variant="secondary" className="h-11 w-11 px-0 text-lg" aria-label={t("pos.plus", { name: l.item.name })} disabled={l.qty >= l.item.available} onClick={() => setQty(l.item.variantId, l.qty + 1)}>+</Button>
+                        </span>
+                        <span className="text-end font-semibold whitespace-nowrap"><Num>{fmt.money(l.item.priceDa * l.qty)}</Num></span>
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -516,8 +520,9 @@ export default function Pos() {
               </button>
             )}
 
-            {/* Below 1024 px the cart pushes this column down: total and « Encaisser » stay in a bar at the bottom. */}
-            <div className={cx("grid gap-3", cart.length > 0 && "max-lg:bg-nacre max-lg:border-trait max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:border-t max-lg:px-4 max-lg:pt-3 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]")}>
+            {/* Below 1024 px the cart pushes this column down: total and « Encaisser » stay in a bar at the bottom,
+                except on a short screen (keyboard open, phone landscape), where the bar would cover the field being typed in. */}
+            <div className={cx("grid gap-3", cart.length > 0 && "max-lg:bg-nacre max-lg:border-trait max-lg:tall:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:border-t max-lg:px-4 max-lg:pt-3 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]")}>
               {error && <ErrorNote>{error}</ErrorNote>}
               <div className="flex items-center gap-4">
                 {cart.length > 0 && <p className="text-[1.75rem] leading-none font-bold tracking-tight whitespace-nowrap lg:hidden"><span className="sr-only">{t("pos.total")} </span><Num>{fmt.money(total)}</Num></p>}

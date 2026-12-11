@@ -33,7 +33,7 @@ export function BarcodeInput({ value, onChange, disabled, label }: { value: stri
           <span key={code} className="bg-papier border-trait num inline-flex items-center gap-1 rounded-xs border ps-1.5 text-xs">
             {code}
             {!disabled && (
-              <button type="button" onClick={() => onChange(value.filter((c) => c !== code))} className="text-encre-2 hover:text-alerte px-1 text-sm leading-none" aria-label={t("barcode.remove", { code })}>
+              <button type="button" onClick={() => onChange(value.filter((c) => c !== code))} className="text-encre-2 hover:text-alerte px-1 text-sm leading-none relative pointer-coarse:after:absolute pointer-coarse:after:-inset-3 pointer-coarse:after:content-['']" aria-label={t("barcode.remove", { code })}>
                 ×
               </button>
             )}
@@ -49,7 +49,7 @@ export function BarcodeInput({ value, onChange, disabled, label }: { value: stri
           aria-invalid={Boolean(error)}
           placeholder={value.length ? "" : t("barcode.placeholder")}
           inputMode="numeric"
-          className="num min-w-28 flex-1 bg-transparent px-1 text-sm outline-none"
+          className="num min-w-28 flex-1 bg-transparent px-1 text-sm outline-none pointer-coarse:min-h-10"
         />
       </div>
       {error && <p className="text-alerte mt-1 text-xs">{error}</p>}

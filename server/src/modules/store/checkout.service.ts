@@ -54,6 +54,8 @@ export async function quote(db: Db, items: Line[], wilayaCode?: number, delivery
       image: v.product.images[0]?.url ?? null,
       concentration: v.concentration, size: Number(v.size), sizeUnit: v.sizeUnit,
       label: variantLabel(v),
+      /** Poured from an opened bottle (D-082): the shopper sees « décant » on the line (UX audit 2026-12). */
+      decant: Boolean(v.decantSourceId),
     };
   });
   const sellable = lines.filter((l) => !l.unavailable);
@@ -169,7 +171,7 @@ export async function track(number: string, rawPhone: string) {
       items: {
         select: {
           productNameSnapshot: true, variantLabelSnapshot: true, unitPriceDa: true, qty: true, lineTotalDa: true,
-          variant: { select: { product: { select: { images: { take: 1, orderBy: { sort: "asc" }, select: { url: true } } } } } },
+          variant: { select: { decantSourceId: true, product: { select: { images: { take: 1, orderBy: { sort: "asc" }, select: { url: true } } } } } },
         },
       },
       statusEvents: { orderBy: { createdAt: "asc" }, select: { toStatus: true, createdAt: true } },
@@ -178,7 +180,7 @@ export async function track(number: string, rawPhone: string) {
   if (!order || !phone || !sameDigits(order.phoneNormalized, phone)) throw notFound("Aucune commande ne correspond à ce numéro et ce téléphone");
   const { phoneNormalized: _p, items, ...rest } = order;
   // The picture is today's first photo (no snapshot); null once the product or its photos are gone.
-  return { ...rest, items: items.map(({ variant, ...i }) => ({ ...i, image: variant?.product.images[0]?.url ?? null })) };
+  return { ...rest, items: items.map(({ variant, ...i }) => ({ ...i, decant: Boolean(variant?.decantSourceId), image: variant?.product.images[0]?.url ?? null })) };
 }
 
 /** Public view of a just-placed order (confirmation page): number + phone, like tracking. */

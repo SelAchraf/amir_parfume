@@ -263,7 +263,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
       </header>
       {/* Always mounted, so the first results of a search are announced too. */}
       <p role="status" aria-live="polite" className="sr-only">
-        {q && `${t("search.resultsFor", { q })} `}
+        {q && `${listing?.corrected ? t("search.corrected", { q, fixed: listing.corrected }) : t("search.resultsFor", { q })} `}
         {listing && t("listing.count", { count: listing.total })}
       </p>
 
@@ -345,7 +345,8 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
                   <p className="font-display opsz-24 text-2xl wrap-anywhere">
                     {fr(q && !searchPage ? (scope ? t2("search.noneIn", { q, scope }) : t2("search.none", { q })) : t2("listing.empty"))}
                   </p>
-                  <p className="text-brume">{t("listing.emptyHint")}</p>
+                  {/* Only the words to blame: spelling help, not « retirez un filtre ». */}
+                  <p className="text-brume">{t(q && activeCount === (searchPage ? 0 : 1) ? "listing.noMatchHint" : "listing.emptyHint")}</p>
                   <div className="mt-2 flex flex-wrap gap-3 max-sm:grid max-sm:w-full">
                     {/* A scoped search found nothing: the same words over the whole catalogue are the first way out. */}
                     {q && scope && (
@@ -370,6 +371,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
               ) : (
                 <>
                   <h2 className="sr-only">{t("listing.count", { count: listing.total })}</h2>
+                  {listing.corrected && <p className="mb-6 -mt-2 wrap-anywhere">{fr(t("search.corrected", { q, fixed: listing.corrected }))}</p>}
                   <ul className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 xl:grid-cols-3">
                     {listing.items.map((c, i) => (
                       <li key={c.id}>
@@ -415,7 +417,7 @@ function FilterGroup({ title, defaultOpen, children }: { title: string; defaultO
   const [open, setOpen] = useState(defaultOpen);
   return (
     <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="border-ligne group border-b py-1">
-      <summary className="text-prune flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-semibold -outline-offset-2 lg:min-h-9 [&::-webkit-details-marker]:hidden">
+      <summary className="text-prune flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-semibold -outline-offset-2 lg:pointer-fine:min-h-9 [&::-webkit-details-marker]:hidden">
         {title}
         <Icon name="plus" className="text-brume size-4 group-open:hidden" />
         <Icon name="minus" className="text-brume hidden size-4 group-open:block" />
@@ -442,7 +444,7 @@ function Filters({ ctx, listing, attributes, brands, params, toggleIn, update }:
         <ul className="mb-2 grid lg:gap-0.5">
           {shown.map((o) => (
             <li key={o.value}>
-              <label className="hover:text-prune text-brume has-checked:text-prune flex cursor-pointer items-center min-h-11 justify-between gap-3 py-1.5 text-sm lg:min-h-0">
+              <label className="hover:text-prune text-brume has-checked:text-prune flex cursor-pointer items-center min-h-11 justify-between gap-3 py-1.5 text-sm lg:pointer-fine:min-h-0">
                 <span className="flex items-center gap-2.5">
                   <input
                     type="checkbox"
@@ -530,7 +532,7 @@ function Filters({ ctx, listing, attributes, brands, params, toggleIn, update }:
           o.count > 0 || params.get(o.key) ? (
             <label
               key={o.key}
-              className="text-brume hover:text-prune has-checked:text-prune flex cursor-pointer items-center min-h-11 justify-between gap-3 py-1.5 text-sm lg:min-h-0"
+              className="text-brume hover:text-prune has-checked:text-prune flex cursor-pointer items-center min-h-11 justify-between gap-3 py-1.5 text-sm lg:pointer-fine:min-h-0"
             >
               <span className="flex items-center gap-2.5">
                 <input
@@ -641,7 +643,7 @@ function FilterSheet({
       ref={ref}
       onClose={onClose}
       aria-label={t("listing.filters")}
-      className="bg-creme text-prune m-0 h-dvh max-h-none w-full max-w-none p-0 backdrop:bg-prune/45 lg:hidden"
+      className="bg-creme text-prune m-0 h-dvh max-h-none w-full max-w-none p-0 safe-x backdrop:bg-prune/45 lg:hidden"
     >
       <div className="flex h-full flex-col">
         <header className="border-ligne flex items-center justify-between border-b px-4 py-3">
@@ -656,7 +658,7 @@ function FilterSheet({
           </button>
         </header>
         <div className="flex-1 overflow-y-auto px-4">{children}</div>
-        <footer className="border-ligne flex gap-3 border-t px-4 py-3">
+        <footer className="border-ligne flex gap-3 border-t px-4 pt-3 pb-safe-3">
           {onClear && (
             <button
               type="button"
