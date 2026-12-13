@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { auth, toApiError } from "~/services/admin";
 import { useAdminI18n } from "./i18n";
 import { Badge, Button, ErrorNote, Field, Input, Panel, useToast } from "./ui";
+import { errorTextOf } from "~/components/admin/form-errors";
 
 /**
  * Optional TOTP 2FA (D-049). Off → (password) → key shown as QR + text → first code → on.
@@ -33,7 +34,7 @@ export function TwoFactorPanel({ username, enabledAt, onChange }: { username: st
       await action();
     } catch (err) {
       const e2 = toApiError(err);
-      setError(e2.status === 429 ? t("totp.tooMany") : (e2.details?.[0]?.message ?? e2.message));
+      setError(e2.status === 429 ? t("totp.tooMany") : errorTextOf(e2));
       setCode("");
     } finally {
       setBusy(false);

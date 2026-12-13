@@ -29,6 +29,7 @@ flowchart LR
 
 - **Two Node processes.** `web` renders the storefront HTML (SEO, social previews) and serves hashed assets. `api` is the only process that touches the database. Both run under systemd behind nginx.
 - **One origin.** The site and `/api` share one domain, so the session cookie is first-party with `SameSite=Strict`. On staging, Vercel (web) and Render (api) are different origins, so the web app proxies `/api` with a Vercel rewrite and the cookie stays first-party (see TEST_DEPLOYMENT.md).
+- **Shared rules (`shared/`, D-092).** `shared/rules.js` (plain ESM, types in `rules.d.ts`) holds the limits and input rules both sides use: phone, order number, names, addresses, quantities, DA and ml parsing. The server imports it by relative path (`../../../shared/rules.js`, the same from `src/` and `dist/`); the client through the `@shared/*` alias. The deploy archive carries the whole repo, so the folder is present on the VPS. Errors carry `details: [{ path, code, message, params }]`; clients translate `code`.
 - **Admin is never server-rendered.** Its routes load lazily on the client, and its chunk is never requested by storefront pages (bundle budget, §9.2).
 
 ## 2. Request lifecycle (api)

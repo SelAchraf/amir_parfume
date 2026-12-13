@@ -24,7 +24,7 @@ export const passwordPolicy = z
   .string()
   .min(12, "12 caractères minimum")
   .max(200)
-  .refine((s) => /[a-zA-Z]/.test(s) && /\d/.test(s), "Lettres et chiffres requis");
+  .refine((s) => /[a-zA-Z]/.test(s) && /\d/.test(s), { message: "Lettres et chiffres requis", params: { code: "PASSWORD_WEAK" } });
 
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1).max(200),

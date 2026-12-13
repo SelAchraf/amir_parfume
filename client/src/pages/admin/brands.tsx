@@ -4,7 +4,7 @@ import type { Route } from "./+types/brands";
 import { catalog, toApiError } from "~/services/admin";
 import type { Brand } from "~/types/admin";
 import { imageUrl } from "~/lib/image";
-import { Badge, Button, Check, EmptyState, ListPanel, ErrorNote, Field, Input, ListSearch, ListStatus, PageHeader, Pager, Sheet, Textarea, cx, useListParams, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
+import { Badge, Button, Check, EmptyState, ListPanel, ErrorNote, Field, Input, NumberInput, ListSearch, ListStatus, PageHeader, Pager, Sheet, Textarea, cx, useListParams, useToast, useConfirm, SheetCancel, FieldErrors, useFieldErrors } from "~/components/admin/ui";
 import { listQuery, pastLastPage } from "~/components/admin/list-page";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
@@ -12,6 +12,7 @@ import { usePendingImage } from "~/components/admin/use-pending-image";
 import { ImageDropTarget, ImageDropzone } from "~/components/admin/image-dropzone";
 import { ROW, RowActions, TABLE, TD_NUM, TH, TH_NUM, Thumb } from "~/components/admin/catalog-table";
 import { useCan } from "./layout";
+import { errorMessage, summaryOf } from "~/components/admin/form-errors";
 
 export const meta: Route.MetaFunction = () => adminTitle("brands.title");
 
@@ -39,8 +40,9 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
   // What the sheet opened with: Save stays off until the draft differs from it.
   const [opened, setOpened] = useState<Draft | null>(null);
   const { dirty } = useDirty(opened, editing);
-  const open = (d: Draft) => { setError(null); setOpened(d); setEditing(d); };
+  const open = (d: Draft) => { setError(null); fe.clear(); setOpened(d); setEditing(d); };
   const [error, setError] = useState<string | null>(null);
+  const fe = useFieldErrors();
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const pendingImage = usePendingImage("brand");
@@ -50,7 +52,7 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
   const save = async () => {
     if (!editing) return;
     setBusy(true);
-    setError(null);
+    setError(null); fe.clear();
     try {
       const { id, _count: _c, logoUrl: _l, ...body } = editing;
       // A new one takes the picture uploaded in the form (D-059); an existing one saved it already.
@@ -61,7 +63,8 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
       revalidator.revalidate();
     } catch (err) {
       const e = toApiError(err);
-      setError(e.details?.map((d) => d.message).join(" · ") || e.message);
+      fe.take(e);
+      setError(summaryOf(e));
     } finally {
       setBusy(false);
     }
@@ -82,7 +85,7 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
       setOpened((o) => ({ ...o, logoUrl: updated.logoUrl }));
       revalidator.revalidate();
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     } finally {
       setUploading(false);
     }
@@ -95,11 +98,12 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
       setEditing(null);
       revalidator.revalidate();
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     }
   };
 
   return (
+    <FieldErrors value={fe.fields}>
     <div>
       <PageHeader
         title={t("brands.title")}
@@ -167,17 +171,17 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
           <fieldset disabled={!writable} className="grid gap-4">
             {error && <ErrorNote>{error}</ErrorNote>}
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t("brands.name")} required>{(id) => <Input id={id} dir="ltr" value={editing.name ?? ""} onChange={(e) => set({ name: e.target.value })} />}</Field>
-              <Field label={t("brands.nameAr")} hint={t("brands.nameArHint")}>{(id, d) => <Input id={id} dir="rtl" lang="ar" aria-describedby={d} value={editing.nameAr ?? ""} onChange={(e) => set({ nameAr: n(e.target.value) })} />}</Field>
+              <Field name="name" label={t("brands.name")} required>{(id) => <Input id={id} dir="ltr" value={editing.name ?? ""} onChange={(e) => set({ name: e.target.value })} />}</Field>
+              <Field name="nameAr" label={t("brands.nameAr")} hint={t("brands.nameArHint")}>{(id, d) => <Input id={id} dir="rtl" lang="ar" aria-describedby={d} value={editing.nameAr ?? ""} onChange={(e) => set({ nameAr: n(e.target.value) })} />}</Field>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t("brands.country")}>{(id) => <Input id={id} value={editing.country ?? ""} onChange={(e) => set({ country: n(e.target.value) })} />}</Field>
+              <Field name="country" label={t("brands.country")}>{(id) => <Input id={id} value={editing.country ?? ""} onChange={(e) => set({ country: n(e.target.value) })} />}</Field>
             </div>
-            <Field label={t("brands.descriptionFr")}>{(id) => <Textarea id={id} rows={3} dir="ltr" lang="fr" value={editing.descriptionFr ?? ""} onChange={(e) => set({ descriptionFr: n(e.target.value) })} />}</Field>
-            <Field label={t("brands.descriptionAr")}>{(id) => <Textarea id={id} rows={3} dir="rtl" lang="ar" value={editing.descriptionAr ?? ""} onChange={(e) => set({ descriptionAr: n(e.target.value) })} />}</Field>
+            <Field name="descriptionFr" label={t("brands.descriptionFr")}>{(id) => <Textarea id={id} rows={3} dir="ltr" lang="fr" value={editing.descriptionFr ?? ""} onChange={(e) => set({ descriptionFr: n(e.target.value) })} />}</Field>
+            <Field name="descriptionAr" label={t("brands.descriptionAr")}>{(id) => <Textarea id={id} rows={3} dir="rtl" lang="ar" value={editing.descriptionAr ?? ""} onChange={(e) => set({ descriptionAr: n(e.target.value) })} />}</Field>
             <div className="grid gap-4 sm:grid-cols-2">
-              {editing.id && <Field label={t("common.slug")} required hint={t("common.slugHint")}>{(id) => <Input id={id} dir="ltr" className="num" value={editing.slug ?? ""} onChange={(e) => set({ slug: e.target.value.toLowerCase() })} />}</Field>}
-              <Field label={t("common.displayOrder")}>{(id) => <Input id={id} type="number" min={0} className="num" value={editing.sort ?? 0} onChange={(e) => set({ sort: Number(e.target.value) })} />}</Field>
+              {editing.id && <Field name="slug" label={t("common.slug")} required hint={t("common.slugHint")}>{(id) => <Input id={id} dir="ltr" className="num" value={editing.slug ?? ""} onChange={(e) => set({ slug: e.target.value.toLowerCase() })} />}</Field>}
+              <Field name="sort" label={t("common.displayOrder")}>{(id) => <NumberInput id={id} max={9999} className="w-28" value={editing.sort ?? 0} onValue={(n) => set({ sort: n ?? 0 })} />}</Field>
             </div>
             <Check label={t("common.visibleInShop")} checked={editing.isActive ?? true} onChange={(e) => set({ isActive: e.target.checked })} />
             <div className="grid gap-2">
@@ -200,5 +204,6 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
         )}
       </Sheet>
     </div>
+    </FieldErrors>
   );
 }

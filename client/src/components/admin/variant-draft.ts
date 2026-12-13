@@ -51,18 +51,20 @@ export function duplicateOf(variants: VariantInput[], draft: VariantInput, index
   return j < 0 ? null : j;
 }
 
-export type DraftProblems = { size?: true; price?: true; duplicate?: number };
+export type DraftProblems = { size?: true; price?: true; number?: true; duplicate?: number };
 
 /** What stops a draft from being applied: a size or price of 0, or a size the product already has. */
 export function draftProblems(variants: VariantInput[], draft: VariantInput, index: number | null): DraftProblems {
   const p: DraftProblems = {};
   if (!(draft.size > 0)) p.size = true;
   if (!(draft.priceDa > 0)) p.price = true;
+  // A number field still holding text that is not a number (NaN, see NumberInput): its own message says why.
+  if ([draft.priceDa, draft.compareAtDa, draft.stock, draft.lowStockThreshold].some((n) => typeof n === "number" && Number.isNaN(n))) p.number = true;
   const dup = duplicateOf(variants, draft, index);
   if (dup !== null) p.duplicate = dup;
   return p;
 }
-export const hasProblems = (p: DraftProblems) => Boolean(p.size || p.price || p.duplicate !== undefined);
+export const hasProblems = (p: DraftProblems) => Boolean(p.size || p.price || p.number || p.duplicate !== undefined);
 
 /** Whether the draft differs from the line it was opened on (same deep compare as the Save buttons). */
 export const draftChanged = (original: VariantInput, draft: VariantInput) => !sameValues(original, draft);

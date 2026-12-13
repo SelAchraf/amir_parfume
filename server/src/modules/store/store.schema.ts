@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LIMITS, addressIssue, nameIssue, normalizeOrderNumber, tidy } from "../../../../shared/rules.js";
 import { normalizeAlgerianMobile } from "../../lib/phone.js";
 
 const csv = (max = 20) =>
@@ -31,44 +32,64 @@ export const listingQuery = z
 export const slugParam = z.object({ slug: z.string().min(1).max(120).regex(/^[a-z0-9-]+$/) });
 export const wilayaParam = z.object({ code: z.coerce.number().int().min(1).max(69) });
 
-const line = z.object({ variantId: z.string().min(1).max(40), qty: z.number().int().min(1).max(10) });
+const line = z.object({ variantId: z.string().min(1).max(40), qty: z.number().int().min(1).max(LIMITS.qtyMax) });
 
 export const quoteSchema = z.object({
-  items: z.array(line).min(1).max(20),
+  items: z.array(line).min(1).max(LIMITS.lines),
   wilayaCode: z.number().int().min(1).max(69).optional(),
   deliveryMode: z.enum(["HOME", "DESK"]).optional(),
 });
 
-const phone = z
+/** Shared rules (shared/rules.js): the client checks the same thing before sending. */
+export const phoneField = z
   .string()
-  .trim()
-  .max(20)
+  .max(40)
   .transform((s, ctx) => {
     const n = normalizeAlgerianMobile(s);
-    if (!n) ctx.addIssue({ code: "custom", message: "phone" });
+    if (!n) ctx.addIssue({ code: "custom", message: "Numéro mobile algérien invalide", params: { code: "PHONE_INVALID" } });
     return n ?? "";
+  });
+
+const nameField = z
+  .string()
+  .max(400)
+  .transform((s, ctx) => {
+    const issue = nameIssue(s);
+    if (issue) ctx.addIssue({ code: "custom", message: issue === "TOO_LONG" ? `${LIMITS.name} caractères au maximum` : "Nom et prénom requis", params: { code: issue } });
+    return tidy(s);
   });
 
 export const orderSchema = z
   .object({
-    items: z.array(line).min(1).max(20),
-    name: z.string().trim().min(2, "name").max(80),
-    phone,
+    items: z.array(line).min(1).max(LIMITS.lines),
+    name: nameField,
+    phone: phoneField,
     wilayaCode: z.number().int().min(1).max(69),
     communeId: z.number().int().positive(),
     deliveryMode: z.enum(["HOME", "DESK"]),
-    address: z.string().trim().max(300).optional().default(""),
-    note: z.string().trim().max(500).optional().default(""),
+    address: z.string().trim().max(LIMITS.address).optional().default(""),
+    note: z.string().trim().max(LIMITS.note).optional().default(""),
     /** Honeypot: a hidden field humans never fill. */
     website: z.string().max(200).optional().default(""),
     /** Milliseconds the form was open; bots submit instantly. */
     elapsedMs: z.number().int().min(0).max(86_400_000),
     locale: z.enum(["fr", "ar"]).default("fr"),
   })
-  .refine((o) => o.deliveryMode === "DESK" || o.address.length >= 5, { message: "address", path: ["address"] });
+  .refine((o) => o.deliveryMode === "DESK" || addressIssue(o.address) === null, {
+    message: "Adresse de livraison requise",
+    path: ["address"],
+    params: { code: "ADDRESS_REQUIRED" },
+  });
 export type OrderInput = z.infer<typeof orderSchema>;
 
 export const trackQuery = z.object({
-  number: z.string().trim().toUpperCase().regex(/^AP-\d{4}-\d{6}$/),
-  phone: z.string().trim().max(20),
+  number: z
+    .string()
+    .max(40)
+    .transform((s, ctx) => {
+      const n = normalizeOrderNumber(s);
+      if (!n) ctx.addIssue({ code: "custom", message: "Numéro de commande invalide", params: { code: "ORDER_NUMBER_FORMAT" } });
+      return n ?? "";
+    }),
+  phone: z.string().trim().max(40),
 });

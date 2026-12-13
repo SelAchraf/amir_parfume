@@ -17,6 +17,8 @@ import { useCan } from "./layout";
 import { useDebouncedCallback } from "~/lib/use-debounced-callback";
 import { SEARCH_MAX } from "~/lib/use-live-search";
 import { useDirty } from "~/components/admin/use-dirty";
+import { errorMessage, errorTextOf, useErrorText } from "~/components/admin/form-errors";
+import { addressIssue, isAlgerianMobile, LIMITS, nameIssue, parseDa } from "@shared/rules.js";
 
 export const meta: Route.MetaFunction = ({ loaderData }) => [{ title: `${loaderData?.order.number ?? adminT("order.title")} — Amir Parfume` }];
 
@@ -253,7 +255,7 @@ function Items({ order: o, editable, draft, setDraft, dirty, onSaved }: {
       const { items } = await catalog.products({ q, status: "ACTIVE", pageSize: 8 });
       if (no === searchNo.current) setResults(items);
     } catch (err) {
-      if (no === searchNo.current) toast("error", toApiError(err).message);
+      if (no === searchNo.current) toast("error", errorMessage(err));
     }
   };
   const typing = useDebouncedCallback(() => void find());
@@ -266,7 +268,7 @@ function Items({ order: o, editable, draft, setDraft, dirty, onSaved }: {
       toast("success", t("order.items.saved"));
       close();
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -457,7 +459,7 @@ function StatusPanel({ order: o, itemsDirty, quiet, onSaved }: { order: OrderDet
       setNote("");
       onSaved(next);
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -534,6 +536,9 @@ function Customer({ order: o, editable, writable, onSaved }: { order: OrderDetai
   const [opened, setOpened] = useState(draft);
   const { dirty } = useDirty(opened, draft);
   const [error, setError] = useState<string | null>(null);
+  /** Refusals by field, from the checks below or from the server (D-092). */
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const errorText = useErrorText();
   const [busy, setBusy] = useState(false);
 
   const web = o.source === "WEB";
@@ -545,13 +550,14 @@ function Customer({ order: o, editable, writable, onSaved }: { order: OrderDetai
     setOpened(current);
     setDraft(current);
     setError(null);
+    setFields({});
     setOpen(true);
     try {
       const [w, c] = await Promise.all([delivery.rates(), delivery.communes(o.wilayaCode ?? 16)]);
       setWilayas(w);
       setCommunes(c);
     } catch (err) {
-      setError(toApiError(err).message);
+      setError(errorMessage(err));
     }
   };
   const pickWilaya = async (code: number) => {
@@ -564,19 +570,38 @@ function Customer({ order: o, editable, writable, onSaved }: { order: OrderDetai
     setDraft((d) => ({ ...d, deliveryMode: mode, fee: w ? String(mode === "HOME" ? w.homeFeeDa : w.deskFeeDa) : d.fee }));
   };
   const save = async () => {
+    // The shared rules first (shared/rules.js): the server says the same, but this needs no round trip.
+    const fee = parseDa(draft.fee, LIMITS.feeMax);
+    const name = nameIssue(draft.customerName);
+    const address = draft.deliveryMode === "HOME" ? addressIssue(draft.address) : null;
+    const local: Record<string, string> = {};
+    if (name) local.customerName = errorText.issue({ code: name, message: "", params: { max: LIMITS.name } });
+    if (!isAlgerianMobile(draft.phone)) local.phone = t("errors.PHONE_INVALID");
+    if (!draft.communeId) local.communeId = t("errors.COMMUNE_REQUIRED");
+    if (address) local.address = errorText.issue({ code: address, message: "", params: { max: LIMITS.address } });
+    // A cleared fee is not « free »: 0 is typed on purpose (forms audit FM3).
+    if (!fee.ok) local.deliveryFeeDa = errorText.number(fee, LIMITS.feeMax) ?? "";
+    else if (fee.value === null) local.deliveryFeeDa = t("errors.REQUIRED");
+    setFields(local);
+    if (Object.keys(local).length || !fee.ok || fee.value === null) {
+      setError(t("common.errorsIn", { count: Object.keys(local).length }));
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const next = await orders.update(o.id, {
         customerName: draft.customerName, phone: draft.phone, wilayaCode: draft.wilayaCode, communeId: draft.communeId, deliveryMode: draft.deliveryMode,
-        address: draft.deliveryMode === "HOME" ? draft.address : "", note: draft.note, deliveryFeeDa: Math.max(0, Math.trunc(Number(draft.fee) || 0)),
+        address: draft.deliveryMode === "HOME" ? draft.address : "", note: draft.note, deliveryFeeDa: fee.value,
       });
       onSaved(next);
       toast("success", t("order.customer.saved"));
       setOpen(false);
     } catch (err) {
       const e = toApiError(err);
-      setError(e.details?.map((d) => d.message).join(" · ") || e.message);
+      const byField = errorText.fields(e);
+      setFields(byField);
+      setError(Object.keys(byField).length ? t("common.errorsIn", { count: Object.keys(byField).length }) : errorTextOf(e));
     } finally {
       setBusy(false);
     }
@@ -638,15 +663,15 @@ function Customer({ order: o, editable, writable, onSaved }: { order: OrderDetai
         footer={
           <>
             <SheetCancel variant="ghost" />
-            <Button variant="primary" busy={busy} pristine={!dirty} onClick={save} disabled={!draft.communeId}>{t("common.save")}</Button>
+            <Button variant="primary" busy={busy} pristine={!dirty} onClick={save}>{t("common.save")}</Button>
           </>
         }
       >
         <div className="grid gap-4">
           {error && <ErrorNote>{error}</ErrorNote>}
-          <Field label={t("order.customer.name")} required>{(id) => <Input id={id} value={draft.customerName} onChange={(e) => setDraft({ ...draft, customerName: e.target.value })} />}</Field>
-          <Field label={t("order.customer.phone")} required hint={t("order.customer.phoneHint")}>
-            {(id, d) => <Input id={id} aria-describedby={d} inputMode="tel" dir="ltr" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />}
+          <Field label={t("order.customer.name")} required error={fields.customerName}>{(id, d) => <Input id={id} aria-describedby={d} autoCapitalize="words" value={draft.customerName} onChange={(e) => setDraft({ ...draft, customerName: e.target.value })} />}</Field>
+          <Field label={t("order.customer.phone")} required hint={t("order.customer.phoneHint")} error={fields.phone}>
+            {(id, d) => <Input id={id} aria-describedby={d} type="tel" inputMode="tel" dir="ltr" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />}
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t("orders.wilaya")} required>
@@ -656,9 +681,9 @@ function Customer({ order: o, editable, writable, onSaved }: { order: OrderDetai
                 </Select>
               )}
             </Field>
-            <Field label={t("order.customer.commune")} required>
-              {(id) => (
-                <Select id={id} value={draft.communeId} onChange={(e) => setDraft({ ...draft, communeId: Number(e.target.value) })}>
+            <Field label={t("order.customer.commune")} required error={fields.communeId}>
+              {(id, d) => (
+                <Select id={id} aria-describedby={d} value={draft.communeId} onChange={(e) => setDraft({ ...draft, communeId: Number(e.target.value) })}>
                   <option value={0}>{t("order.customer.choose")}</option>
                   {communes.map((c) => <option key={c.id} value={c.id}>{pick(c.nameFr, c.nameAr)}</option>)}
                 </Select>
@@ -677,10 +702,10 @@ function Customer({ order: o, editable, writable, onSaved }: { order: OrderDetai
             </div>
           </fieldset>
           {draft.deliveryMode === "HOME" && (
-            <Field label={t("order.customer.address")} required>{(id) => <Textarea id={id} rows={2} className="min-h-0" value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} />}</Field>
+            <Field label={t("order.customer.address")} required error={fields.address}>{(id, d) => <Textarea id={id} aria-describedby={d} rows={2} className="min-h-0" value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} />}</Field>
           )}
-          <Field label={t("order.customer.fee")} hint={t("order.customer.feeHint")}>
-            {(id, d) => <Input id={id} aria-describedby={d} type="number" min={0} className="num" value={draft.fee} onChange={(e) => setDraft({ ...draft, fee: e.target.value })} />}
+          <Field label={t("order.customer.fee")} hint={t("order.customer.feeHint")} required error={fields.deliveryFeeDa}>
+            {(id, d) => <Input id={id} aria-describedby={d} inputMode="numeric" dir="ltr" className="num" value={draft.fee} onChange={(e) => setDraft({ ...draft, fee: e.target.value })} />}
           </Field>
           <Field label={t("order.customer.note")}>{(id) => <Textarea id={id} rows={2} className="min-h-0" value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} />}</Field>
         </div>
@@ -719,7 +744,7 @@ function Shipment({ order: o, writable, onSaved }: { order: OrderDetail; writabl
       toast("success", t("order.ship.saved"));
       focusSoon("order-ship", { preventScroll: true });
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -803,7 +828,7 @@ function SamePhone({ order: o, canBlock }: { order: OrderDetail; canBlock: boole
       setAsking(false);
       void revalidator.revalidate();
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     } finally {
       setBusy(false);
     }

@@ -1,7 +1,7 @@
 import type { Request, RequestHandler, Response } from "express";
 import type { Role } from "../generated/prisma/client.js";
 import { env } from "../config/env.js";
-import { forbidden, unauthorized } from "../lib/errors.js";
+import { AppError, forbidden, unauthorized } from "../lib/errors.js";
 import { prisma } from "../lib/prisma.js";
 import { can, type Permission } from "../lib/roles.js";
 import { hashToken, safeEqual } from "../lib/tokens.js";
@@ -70,7 +70,8 @@ export const requireSession: RequestHandler = (req, _res, next) => {
   if (!req.auth) return next(unauthorized());
   if (!SAFE.has(req.method)) {
     const header = req.get(CSRF_HEADER) ?? "";
-    if (!safeEqual(header, req.auth.csrfToken)) return next(forbidden());
+    // Its own code: the admin retries once with the fresh cookie instead of saying « Accès refusé » (D-092).
+    if (!safeEqual(header, req.auth.csrfToken)) return next(new AppError(403, "CSRF", "Session renouvelée : réessayez"));
   }
   next();
 };

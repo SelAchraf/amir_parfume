@@ -54,10 +54,13 @@ export const store = {
   track: (number: string, phone: string) => api.post<Tracked>("/store/orders/track", { number, phone }),
 };
 
-export function apiMessage(err: unknown): { status: number; message?: string; details?: { path: string; message: string }[] } {
+/** A refused field, as the server sends it (D-092): a stable code to translate, the field path, figures for the message. */
+export type ApiIssue = { path: string; code?: string; message: string; params?: Record<string, unknown> };
+
+export function apiMessage(err: unknown): { status: number; code?: string; message?: string; details?: ApiIssue[] } {
   if (err instanceof HttpError) {
-    const body = err.body as { error?: { message?: string; details?: { path: string; message: string }[] } } | null;
-    return { status: err.status, message: body?.error?.message, details: body?.error?.details };
+    const body = err.body as { error?: { code?: string; message?: string; details?: ApiIssue[] } } | null;
+    return { status: err.status, code: body?.error?.code, message: body?.error?.message, details: body?.error?.details };
   }
   return { status: 0 };
 }

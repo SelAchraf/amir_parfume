@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useId, useMemo, useR
 import { Form, useLocation, useNavigation, useSearchParams, type Blocker } from "react-router";
 import { SEARCH_MAX, useIsLeaving, useLatestParams, useLiveSearch } from "~/lib/use-live-search";
 import { RequiredMark } from "~/components/ui/required-mark";
+import { parseWhole } from "@shared/rules.js";
+import { useErrorText } from "./form-errors";
 import { useAdminI18n } from "./i18n";
 import { useModalLayer } from "./use-modal-layer";
 import { AdminIcon } from "./icons";
@@ -67,21 +69,55 @@ export function Spinner({ className }: { className?: string }) {
 }
 
 // ─────────── Form fields ───────────
-type FieldProps = { label: string; hint?: ReactNode; error?: string; children: (id: string, describedBy: string | undefined) => ReactNode; className?: string; required?: boolean };
+type FieldProps = {
+  label: string;
+  hint?: ReactNode;
+  error?: string;
+  /** The field's key in the server's refusals (`slug`, `nameFr`): its message shows here without an `error` prop. */
+  name?: string;
+  children: (id: string, describedBy: string | undefined) => ReactNode;
+  className?: string;
+  required?: boolean;
+};
 
-export function Field({ label, hint, error, children, className, required }: FieldProps) {
+/** Server refusals by field key, for the Fields below that carry a `name` (see useFieldErrors). */
+export const FieldErrors = createContext<Record<string, string>>({});
+
+/** Keeps the last save's refusals by field: `take(apiError)` in the catch, `<FieldErrors value={fields}>` around the form. */
+export function useFieldErrors() {
+  const errors = useErrorText();
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const take = useCallback((e: Parameters<typeof errors.fields>[0]) => setFields(errors.fields(e)), [errors]);
+  const clear = useCallback(() => setFields({}), []);
+  return { fields, take, clear, count: Object.keys(fields).length };
+}
+
+/** A Field with an error marks the control inside it invalid (aria-invalid → red border), with no prop to pass. */
+const FieldState = createContext<{ invalid: boolean; required: boolean }>({ invalid: false, required: false });
+const useFieldState = (rest: { "aria-invalid"?: unknown; "aria-required"?: unknown; required?: boolean }) => {
+  const { invalid, required } = useContext(FieldState);
+  return {
+    "aria-invalid": (rest["aria-invalid"] as boolean | undefined) ?? (invalid || undefined),
+    "aria-required": (rest["aria-required"] as boolean | undefined) ?? (required && !rest.required ? true : undefined),
+  };
+};
+
+export function Field({ label, hint, error: own, name, children, className, required }: FieldProps) {
+  const fromServer = useContext(FieldErrors);
+  const error = own ?? (name ? fromServer[name] : undefined);
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
   const errId = error ? `${id}-err` : undefined;
+  const state = useMemo(() => ({ invalid: Boolean(error), required: Boolean(required) }), [error, required]);
   return (
     <div className={cx("grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-1.5", className)}>
       <label htmlFor={id} className="text-encre text-[13px] font-semibold">
         {label}
         {required && <RequiredMark />}
       </label>
-      {children(id, [hintId, errId].filter(Boolean).join(" ") || undefined)}
+      <FieldState.Provider value={state}>{children(id, [hintId, errId].filter(Boolean).join(" ") || undefined)}</FieldState.Provider>
       {hint && !error && <p id={hintId} className="text-encre-2 text-xs">{hint}</p>}
-      {error && <p id={errId} className="text-alerte text-xs font-medium">{error}</p>}
+      {error && <p id={errId} role="alert" className="text-alerte text-xs font-medium">{error}</p>}
     </div>
   );
 }
@@ -92,11 +128,73 @@ const INPUT =
   "rounded-xs border border-trait-fort bg-nacre px-3 text-sm text-encre placeholder:text-encre-2 hover:border-encre-2 focus:border-accent focus:outline-none focus-visible:outline-none focus:shadow-[0_0_0_1px_var(--color-accent)] aria-[invalid=true]:border-alerte disabled:bg-poudre disabled:text-encre-2 disabled:border-trait";
 
 export function Input({ className, ...rest }: ComponentProps<"input">) {
+  const aria = useFieldState(rest);
   // Default height unless the caller sets one (two h-* classes would race in the stylesheet).
-  return <input {...rest} className={cx(INPUT, width(className), /(^|\s)h-/.test(className ?? "") ? "" : "h-10", className)} />;
+  return <input {...rest} {...aria} className={cx(INPUT, width(className), /(^|\s)h-/.test(className ?? "") ? "" : "h-10", className)} />;
 }
 export function Textarea({ className, ...rest }: ComponentProps<"textarea">) {
-  return <textarea {...rest} className={cx(INPUT, width(className), "min-h-24 py-2 leading-relaxed", className)} />;
+  const aria = useFieldState(rest);
+  return <textarea {...rest} {...aria} className={cx(INPUT, width(className), "min-h-24 py-2 leading-relaxed", className)} />;
+}
+
+/** A number field's value: a whole number, `null` when left empty, `NaN` while the text is not a number. */
+export type NumberValue = number | null;
+/** True when a NumberInput holds text that is not a number: block the save, its own message says why. */
+export const isBadNumber = (n: NumberValue | undefined) => typeof n === "number" && Number.isNaN(n);
+const asText = (n: NumberValue) => (n === null || Number.isNaN(n) ? "" : String(n));
+
+/**
+ * Whole numbers typed as text (forms audit FM3, D-092): DA, ml, units, days. Reads « 1 500 », « 1500 DA »,
+ * Arabic digits; refuses « 1.500 » or « 1,5 » with a message instead of guessing (a number input turned « 1.500 »
+ * into 1.5, then 100). Empty stays empty (`null`), never a silent 0. The text typed is kept while it is wrong.
+ */
+export function NumberInput({ value, onValue, max, quiet, className, onBlur, ...rest }: Omit<ComponentProps<"input">, "value" | "onChange" | "type" | "max"> & {
+  value: NumberValue;
+  onValue: (n: NumberValue) => void;
+  max?: number;
+  /** No message under the field (table cells): the caller says what is wrong for the whole row. */
+  quiet?: boolean;
+}) {
+  const errors = useErrorText();
+  const [text, setText] = useState(asText(value));
+  const [seen, setSeen] = useState(value);
+  // The value changed from outside (reset, reload, another control): show it, unless the text already says it.
+  if (!Object.is(value, seen)) {
+    setSeen(value);
+    if (!Number.isNaN(value)) {
+      const r = parseWhole(text, max);
+      if (!r.ok || r.value !== value) setText(asText(value));
+    }
+  }
+  const [shown, setShown] = useState(false);
+  const r = parseWhole(text, max);
+  const issue = shown ? errors.number(r, max) : undefined;
+  const ownId = useId();
+  const aria = useFieldState(rest);
+  return (
+    <>
+      <input
+        {...rest}
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        value={text}
+        onChange={(e) => {
+          const next = parseWhole(e.target.value, max);
+          setText(e.target.value);
+          // A fix clears the message at once; a new mistake waits for the blur (no red while typing « 1 5 »).
+          if (next.ok) setShown(false);
+          onValue(next.ok ? next.value : Number.NaN);
+        }}
+        onBlur={(e) => { setShown(true); onBlur?.(e); }}
+        aria-invalid={issue ? true : aria["aria-invalid"]}
+        aria-required={aria["aria-required"]}
+        aria-describedby={cx(rest["aria-describedby"], issue && !quiet && `${ownId}-num`) || undefined}
+        className={cx(INPUT, width(className), /(^|\s)h-/.test(className ?? "") ? "" : "h-10", "num", className)}
+      />
+      {issue && !quiet && <p id={`${ownId}-num`} className="text-alerte text-xs font-medium">{issue}</p>}
+    </>
+  );
 }
 /** Width and placement classes go on the Select's wrapper; the rest (height, text size) on the control. */
 const OUTER = /^([a-z0-9]+:)*(w-|max-w-|min-w-|flex-|basis-|col-|row-|self-|justify-self-|m[sexy]?-|order-)/;
@@ -105,6 +203,7 @@ const OUTER = /^([a-z0-9]+:)*(w-|max-w-|min-w-|flex-|basis-|col-|row-|self-|just
  * (`justify-self-end me-3`), so it keeps its padding from the border and mirrors in RTL.
  */
 export function Select({ className, children, size = "md", ...rest }: Omit<ComponentProps<"select">, "size"> & { size?: "sm" | "md" }) {
+  const aria = useFieldState(rest);
   const tokens = (className ?? "").split(/\s+/).filter(Boolean);
   const outer = tokens.filter((t) => OUTER.test(t)).join(" ");
   const inner = tokens.filter((t) => !OUTER.test(t)).join(" ");
@@ -112,6 +211,7 @@ export function Select({ className, children, size = "md", ...rest }: Omit<Compo
     <span className={cx("relative inline-grid", width(outer), outer)}>
       <select
         {...rest}
+        {...aria}
         className={cx(INPUT, "w-full cursor-pointer appearance-none [grid-area:1/1]", size === "sm" ? "h-8 pe-8 ps-2.5 text-[13px] pointer-coarse:h-10" : "h-10 pe-9", inner)}
       >
         {children}

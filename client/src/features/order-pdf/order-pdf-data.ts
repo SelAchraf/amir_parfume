@@ -1,7 +1,8 @@
 import type { Locale } from "~/lib/i18n";
 import { formatDA } from "~/lib/format";
 import { localizePath } from "~/lib/paths";
-import { formatAlgerianMobile, normalizeAlgerianMobile } from "~/lib/phone";
+import { formatAlgerianMobile } from "~/lib/phone";
+import { normalizeAlgerianMobile } from "@shared/rules.js";
 import type { Settings, Tracked } from "~/types/store";
 import { makeT } from "~/lib/i18n/translate";
 import fr from "./fr.json";

@@ -5,7 +5,9 @@ import type { Route } from "./+types/product-edit";
 import { catalog, toApiError, type ApiError } from "~/services/admin";
 import type { Attribute, Note, NoteLayer, ProductDetail, ProductImage, ProductInput, Variant, VariantInput } from "~/types/admin";
 import { discountPercent } from "~/lib/format";
-import { Badge, Button, buttonClass, Check, Counter, ErrorNote, Field, Input, Num, PageHeader, Panel, SaveBar, Select, Sheet, SheetCancel, Switch, Textarea, cx, sectionPanelProps, SectionTabs, useConfirm, useLeaveGuard, useToast, type SectionTab } from "~/components/admin/ui";
+import { Badge, Button, buttonClass, Check, Counter, ErrorNote, Field, Input, isBadNumber, Num, NumberInput, PageHeader, Panel, SaveBar, Select, Sheet, SheetCancel, Switch, Textarea, cx, sectionPanelProps, SectionTabs, useConfirm, useLeaveGuard, useToast, type NumberValue, type SectionTab } from "~/components/admin/ui";
+import { LIMITS } from "@shared/rules.js";
+import { errorMessage, fieldKey, useErrorText } from "~/components/admin/form-errors";
 import { CONCENTRATION_KEYS, GENDER_KEYS, LAYER_KEYS, PRODUCT_STATUS_KEYS, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import { BarcodeInput } from "~/components/admin/barcode-input";
 import { ImageManager } from "~/components/admin/image-manager";
@@ -86,7 +88,10 @@ function toInput(p: ProductDetail | null): ProductInput {
 }
 
 const str = (v: string) => (v.trim() === "" ? null : v);
-const int = (v: string) => (v === "" ? 0 : Math.max(0, Math.trunc(Number(v))));
+/** NumberInput's `null` (left empty) is 0 for the figures that cannot be empty; NaN stays NaN so the sheet refuses it. */
+const orZero = (n: NumberValue) => n ?? 0;
+/** …and back: 0 shows as an empty field (NaN passes through, so the wrong text stays on screen). */
+const blankZero = (n: number) => (n === 0 ? null : n);
 
 export default function ProductEdit({ loaderData }: Route.ComponentProps) {
   // Remount per product so the form state starts from that product's data.
@@ -110,6 +115,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   /** The sizes as they were sent when the last save failed: a row keeps its error flag until it changes. */
+  const errorText = useErrorText();
   const [errorVariants, setErrorVariants] = useState<VariantInput[] | null>(null);
   /** The size sheet: a draft of one line (index null: a new size), applied to the form only on « Ajouter » / « Appliquer ». */
   const [editing, setEditing] = useState<{ index: number | null; original: VariantInput; draft: VariantInput } | null>(null);
@@ -201,7 +207,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
       toast("success", t("productEdit.deleted"));
       navigate("/admin/produits");
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     }
   };
 
@@ -213,7 +219,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
   const hasInspired = Boolean(form.inspiredByName || form.inspiredByProductId);
   const clearInspired = () => setForm((f) => ({ ...f, inspiredByName: null, inspiredByProductId: null }));
   /** A choice left out on the last save, until it is made. */
-  const missingError = (k: "brandId" | "categoryId") => (form[k] ? undefined : error?.details?.find((d) => d.path === k)?.message);
+  const missingError = (k: "brandId" | "categoryId") => (form[k] ? undefined : error?.details?.find((d) => fieldKey(d.path) === k)?.message);
   const seoTitleFallback = form.nameFr.trim() ? `${form.nameFr}${brandName && ` – ${brandName}`} | Amir Parfume` : "";
   // « Rempli » only says that the section has its content, never a progress score.
   const tabs: SectionTab<Section>[] = [
@@ -224,7 +230,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
     { id: "photos", label: t("productEdit.photos"), done: images.length > 0 },
   ].map((x) => ({ ...x, errors: errorsBySection.get(x.id as Section) }) as SectionTab<Section>);
   const panel = (id: Section) => sectionPanelProps("product", id, section);
-  const priceError = (v: VariantInput, i: number) => (v.priceDa > 0 ? undefined : error?.details?.find((d) => d.path === `variants.${i}.priceDa`)?.message);
+  const priceError = (v: VariantInput, i: number) => (v.priceDa > 0 ? undefined : error?.details?.find((d) => fieldKey(d.path) === `variants.${i}.priceDa`)?.message);
   const bottleLabel = (v: Pick<VariantInput, "concentration" | "size" | "sizeUnit">) => `${v.concentration ? `${labels.concentration(v.concentration)} ` : ""}${fmt.size(v.size, v.sizeUnit)}`;
   /** « Eau de parfum · 100 ml »: how a size is named in the table, its actions and the sheet title. */
   const sizeLabel = (v: VariantInput) => `${v.concentration ? `${labels.concentration(v.concentration)} · ` : ""}${fmt.size(v.size, v.sizeUnit)}`;
@@ -246,7 +252,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
   };
   /** Errors of the last failed save that still concern line `i` (it has not changed since). */
   const rowErrors = (i: number) =>
-    error?.details && errorVariants && sameValues(errorVariants[i], form.variants[i]) ? error.details.filter((d) => variantPath(d.path)?.index === i).map((d) => d.message) : [];
+    error?.details && errorVariants && sameValues(errorVariants[i], form.variants[i]) ? error.details.filter((d) => variantPath(d.path)?.index === i).map(errorText.issue) : [];
 
   // ── The size sheet ──
   const focusIn = (key: string) => {
@@ -358,10 +364,10 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
       </Field>
     ),
     price: (v: VariantInput, i: number, on: Patch, err?: string) => (
-      <Field label={t("productEdit.price")} required error={err}>{(id, d) => <Input id={id} data-field={`variants.${i}.priceDa`} aria-describedby={d} aria-invalid={err ? true : undefined} type="number" min={0} step={50} inputMode="numeric" className="num" value={v.priceDa || ""} onChange={(e) => on({ priceDa: int(e.target.value) })} />}</Field>
+      <Field label={t("productEdit.price")} required error={isBadNumber(v.priceDa) ? undefined : err}>{(id, d) => <NumberInput id={id} data-field={`variants.${i}.priceDa`} aria-describedby={d} max={LIMITS.priceMax} value={blankZero(v.priceDa)} onValue={(n) => on({ priceDa: orZero(n) })} />}</Field>
     ),
     stock: (v: VariantInput, i: number, on: Patch) => (
-      <Field label={t("productEdit.initialStock")} hint={t("productEdit.initialStockHint")}>{(id, d) => <Input id={id} aria-describedby={d} data-field={`variants.${i}.stock`} type="number" min={0} inputMode="numeric" className="num" value={v.stock || ""} onChange={(e) => on({ stock: int(e.target.value) })} />}</Field>
+      <Field label={t("productEdit.initialStock")} hint={t("productEdit.initialStockHint")}>{(id, d) => <NumberInput id={id} aria-describedby={d} data-field={`variants.${i}.stock`} max={LIMITS.stockMax} value={blankZero(v.stock)} onValue={(n) => on({ stock: orZero(n) })} />}</Field>
     ),
     barcodes: (v: VariantInput, i: number, on: Patch) => (
       <div className="grid content-start gap-1.5" data-field={`variants.${i}.barcodes`}>
@@ -413,10 +419,10 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
       {error && (
         <div className="mb-4">
           <ErrorNote>
-            <p className="font-semibold">{error.message}</p>
+            <p className="font-semibold">{error.details?.length ? t("common.errorsIn", { count: error.details.length }) : errorText.text(error)}</p>
             {error.details && (
               <ul className="mt-1 list-disc ps-5">
-                {error.details.map((d) => <li key={d.path + d.message}>{d.message}</li>)}
+                {error.details.map((d) => <li key={d.path + d.message}>{errorText.issue(d)}</li>)}
               </ul>
             )}
           </ErrorNote>
@@ -697,7 +703,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
               <div className="grid grid-cols-2 gap-3">
                 {variantField.price(draft, draftIndex, patchDraft, tried && problems.price ? t("productEdit.priceMissing") : undefined)}
                 <Field label={t("productEdit.compareAt")} hint={t("productEdit.optional")}>
-                  {(id, d) => <Input id={id} aria-describedby={d} data-field={`variants.${draftIndex}.compareAtDa`} type="number" min={0} step={50} inputMode="numeric" className="num" value={draft.compareAtDa ?? ""} onChange={(e) => patchDraft({ compareAtDa: e.target.value === "" ? null : int(e.target.value) })} />}
+                  {(id, d) => <NumberInput id={id} aria-describedby={d} data-field={`variants.${draftIndex}.compareAtDa`} max={LIMITS.priceMax} value={draft.compareAtDa} onValue={(n) => patchDraft({ compareAtDa: n })} />}
                 </Field>
               </div>
               <PricePreview v={draft} />
@@ -733,7 +739,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
                   variantField.stock(draft, draftIndex, patchDraft)
                 )}
                 <Field label={t("productEdit.lowAlert")}>
-                  {(id) => <Input id={id} data-field={`variants.${draftIndex}.lowStockThreshold`} type="number" min={0} inputMode="numeric" className="num" value={draft.lowStockThreshold} onChange={(e) => patchDraft({ lowStockThreshold: int(e.target.value) })} />}
+                  {(id) => <NumberInput id={id} data-field={`variants.${draftIndex}.lowStockThreshold`} max={LIMITS.stockMax} value={draft.lowStockThreshold} onValue={(n) => patchDraft({ lowStockThreshold: orZero(n) })} />}
                 </Field>
               </div>
             </SheetGroup>

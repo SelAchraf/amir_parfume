@@ -32,6 +32,10 @@ describe("delivery fees", () => {
     // The storefront sees the new fee immediately (cache cleared by the write).
     const pub = await request(app).get("/api/v1/store/delivery").expect(200);
     expect(pub.body.items.find((w: { code: number }) => w.code === 16).homeFeeDa).toBe(500);
+    // An added amount cannot carry a fee past the cap (D-093).
+    const over = await admin.post("/api/v1/admin/delivery/bulk", { codes: [16], adjust: { homeDa: 99_600 } }).expect(400);
+    expect(over.body.error.details[0]).toMatchObject({ code: "TOO_BIG", params: { max: 100_000 } });
+    expect((await prisma.wilaya.findUniqueOrThrow({ where: { code: 16 } })).homeFeeDa).toBe(500);
   });
 });
 
@@ -78,5 +82,46 @@ describe("CMS pages", () => {
     expect(saved.body).toMatchObject({ slug: "faq", needsReview: false, system: true });
     await admin.del(`/api/v1/admin/pages/${faq.id}`).expect(409);
     await admin.del(`/api/v1/admin/pages/${created.body.id}`).expect(204);
+  });
+});
+
+describe("form rules (D-092)", () => {
+  const store = {
+    name: "Amir Parfume", nameAr: "امير للعطور", addressFr: "Mohammadia 16131, Alger", addressAr: "المحمدية", mapsUrl: "https://maps.app.goo.gl/x",
+    geo: { lat: 36.72, lng: 3.15 }, phone: "0540 56 76 53", whatsapp: "٠٥٤٠٥٦٧٦٥٣", email: "",
+  };
+  const codes = (res: { body: { error: { details: { path: string; code: string }[] } } }) => res.body.error.details.map((d) => `${d.path}:${d.code}`);
+
+  it("takes the shop's phone and WhatsApp as typed nationally, and adds https:// to social links", async () => {
+    const saved = await admin.put("/api/v1/admin/settings/store", store).expect(200);
+    expect(saved.body).toMatchObject({ phone: "+213540567653", whatsapp: "+213540567653" });
+    expect(codes(await admin.put("/api/v1/admin/settings/store", { ...store, whatsapp: "12" }).expect(400))).toEqual(["body.whatsapp:SHOP_PHONE_INVALID"]);
+    const socials = await admin.put("/api/v1/admin/settings/socials", { instagram: "instagram.com/amir_parfume_", tiktok: "", facebook: "" }).expect(200);
+    expect(socials.body.instagram).toBe("https://instagram.com/amir_parfume_");
+    expect(codes(await admin.put("/api/v1/admin/settings/socials", { instagram: "http://instagram.com/x" }).expect(400))).toEqual(["body.instagram:URL_HTTPS"]);
+  });
+
+  it("allows overnight hours but not the same time twice, and names the day", async () => {
+    const hours = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, open: "09:00", close: "21:00" }));
+    await admin.put("/api/v1/admin/settings/hours", hours.map((h, i) => (i === 4 ? { ...h, open: "20:00", close: "04:00" } : h))).expect(200);
+    const same = await admin.put("/api/v1/admin/settings/hours", hours.map((h, i) => (i === 2 ? { ...h, close: "09:00" } : h))).expect(400);
+    expect(codes(same)).toEqual(["body.2.close:HOURS_SAME"]);
+    const missing = await admin.put("/api/v1/admin/settings/hours", hours.map((h, i) => (i === 3 ? { day: h.day, open: "09:00" } : h))).expect(400);
+    expect(codes(missing)).toEqual(["body.3.close:HOURS_REQUIRED"]);
+  });
+
+  it("saves the fee table in one request, all or nothing", async () => {
+    await vendeur.put("/api/v1/admin/delivery", { rows: [{ code: 16, homeFeeDa: 300 }] }).expect(403);
+    await admin.put("/api/v1/admin/delivery", { rows: [{ code: 16, homeFeeDa: 300 }, { code: 11, homeFeeDa: 900 }] }).expect(200);
+    const bad = await admin.put("/api/v1/admin/delivery", { rows: [{ code: 16, homeFeeDa: 350 }, { code: 11, delayMinDays: 9, delayMaxDays: 2 }] }).expect(400);
+    expect(bad.body.error.details[0]).toMatchObject({ code: "DELAY_ORDER", params: { code: 11 } });
+    expect((await prisma.wilaya.findUniqueOrThrow({ where: { code: 16 } })).homeFeeDa).toBe(300); // nothing of the refused save was written
+    expect(codes(await admin.put("/api/v1/admin/delivery", { rows: [{ code: 16, homeFeeDa: 100_001 }] }).expect(400))).toEqual(["body.rows.0.homeFeeDa:TOO_BIG"]);
+    expect(await prisma.auditLog.count({ where: { action: "delivery.update" } })).toBe(2);
+  });
+
+  it("answers CSRF, not FORBIDDEN, when the token is stale", async () => {
+    const res = await admin.agent.put("/api/v1/admin/settings/pos").set("X-CSRF-Token", "stale").send({ receiptWidthMm: 80 }).expect(403);
+    expect(res.body.error.code).toBe("CSRF");
   });
 });

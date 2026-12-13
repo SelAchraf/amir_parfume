@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { Trans } from "react-i18next";
 import type { Route } from "./+types/pos";
 import { pos, toApiError } from "~/services/admin";
-import { isAlgerianMobile } from "~/lib/phone";
+import { isAlgerianMobile, parseWhole } from "@shared/rules.js";
 import { useDebouncedCallback } from "~/lib/use-debounced-callback";
 import { SEARCH_MAX } from "~/lib/use-live-search";
 import { Badge, Button, Check, EmptyState, ErrorNote, Field, Input, LoadState, Num, PageHeader, Sheet, cx } from "~/components/admin/ui";
@@ -12,6 +12,7 @@ import { PrintableReceipt, printReceipt } from "~/components/admin/receipt";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import type { PosItem, ReceiptData, SaleDiscount, SaleResult, SalesDay } from "~/types/admin";
 import { useCan } from "./layout";
+import { errorMessage, errorTextOf } from "~/components/admin/form-errors";
 
 export const meta: Route.MetaFunction = () => adminTitle("pos.title");
 
@@ -69,7 +70,9 @@ export default function Pos() {
   // The server recomputes all of this from the catalogue (D-058); the till only previews it.
   const canDiscount = can("pos:discount");
   const discText = disc.value.trim();
-  const discValue = discText === "" ? 0 : Number(discText);
+  // « 1 500 », « 1500 DA », Arabic digits read as 1500; « 1.500 » stays an error (shared rule, D-092).
+  const discParsed = parseWhole(discText);
+  const discValue = discParsed.ok ? (discParsed.value ?? 0) : Number.NaN;
   const discError =
     !canDiscount || discText === ""
       ? null
@@ -86,6 +89,8 @@ export default function Pos() {
   const total = subtotal - discountDa;
   const units = cart.reduce((s, l) => s + l.qty, 0);
   const phoneInvalid = customer.phone.trim() !== "" && !isAlgerianMobile(customer.phone);
+  // Said once the field is left or the sale attempted, not from the first digit typed (forms audit).
+  const [phoneShown, setPhoneShown] = useState(false);
 
   const focusScan = () => scanRef.current?.focus();
 
@@ -212,7 +217,12 @@ export default function Pos() {
   };
 
   const checkout = async () => {
-    if (!cart.length || busy || phoneInvalid || discError) return;
+    if (!cart.length || busy || discError) return;
+    if (phoneInvalid) {
+      setPhoneShown(true);
+      document.querySelector<HTMLElement>("[data-id=\"pos-phone\"]")?.focus();
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -229,7 +239,7 @@ export default function Pos() {
       if (autoPrint && receipt) printReceipt();
     } catch (err) {
       const e = toApiError(err);
-      setError(e.details?.map((d) => d.message).join(" · ") || e.message);
+      setError(errorTextOf(e));
     } finally {
       setBusy(false);
     }
@@ -464,11 +474,7 @@ export default function Pos() {
                             id={id}
                             aria-describedby={d}
                             aria-invalid={discError ? true : undefined}
-                            type="number"
                             inputMode="numeric"
-                            min={0}
-                            max={disc.type === "PERCENT" ? 100 : subtotal}
-                            step={1}
                             dir="ltr"
                             className="num h-11 flex-1 text-end"
                             placeholder="0"
@@ -514,8 +520,8 @@ export default function Pos() {
             {customer.open ? (
               <div className="grid gap-3">
                 <Field label={t("pos.customerName")}>{(id) => <Input id={id} className="h-11" value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} />}</Field>
-                <Field label={t("pos.phone")} hint={t("pos.phoneHint")} error={phoneInvalid ? t("pos.phoneInvalid") : undefined}>
-                  {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={phoneInvalid || undefined} inputMode="tel" dir="ltr" className="h-11" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} />}
+                <Field label={t("pos.phone")} hint={t("pos.phoneHint")} error={phoneInvalid && phoneShown ? t("errors.PHONE_INVALID") : undefined}>
+                  {(id, d) => <Input id={id} data-id="pos-phone" aria-describedby={d} type="tel" inputMode="tel" dir="ltr" className="h-11" value={customer.phone} onBlur={() => setPhoneShown(true)} onChange={(e) => { setCustomer({ ...customer, phone: e.target.value }); if (isAlgerianMobile(e.target.value)) setPhoneShown(false); }} />}
                 </Field>
               </div>
             ) : (
@@ -530,7 +536,7 @@ export default function Pos() {
               {error && <ErrorNote>{error}</ErrorNote>}
               <div className="flex items-center gap-4">
                 {cart.length > 0 && <p className="text-[1.75rem] leading-none font-bold tracking-tight whitespace-nowrap lg:hidden"><span className="sr-only">{t("pos.total")} </span><Num>{fmt.money(total)}</Num></p>}
-                <Button variant="primary" className="h-14 flex-1 text-lg" busy={busy} disabled={!cart.length || phoneInvalid || !!discError} onClick={checkout}>
+                <Button variant="primary" className="h-14 flex-1 text-lg" busy={busy} disabled={!cart.length || !!discError} onClick={checkout}>
                   {t("pos.checkout")} {cart.length > 0 && <Num className="max-lg:hidden">{fmt.money(total)}</Num>}
                 </Button>
               </div>
@@ -555,7 +561,7 @@ function SalesSheet({ canSeeAll, canOpenOrders, onClose }: { canSeeAll: boolean;
     pos
       .sales({ seller: scope })
       .then((data) => live && setState({ data, error: null, key }))
-      .catch((err: unknown) => live && setState({ data: null, error: toApiError(err).message, key }));
+      .catch((err: unknown) => live && setState({ data: null, error: errorMessage(err), key }));
     return () => {
       live = false;
     };

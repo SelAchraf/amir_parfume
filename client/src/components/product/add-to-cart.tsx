@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { Product } from "~/types/store";
 import { useLocale } from "~/lib/use-locale";
 import { useAddToCart } from "~/features/cart/fly";
+import { MAX_QTY } from "~/features/cart/cart";
 import { Icon } from "~/components/store/icons";
 
 /** Pre-selected size: the one the link asked for (`?v=`, a décant card, D-086), else the full bottle if in stock, else the largest size in stock, else the full bottle. */
@@ -104,7 +105,7 @@ export function AddToCart({ product, initial, onSelect }: { product: Product; in
             <Icon name="minus" className="size-4" />
           </button>
           <span className="num w-8 text-center">{qty}</span>
-          <button type="button" className="hover:bg-poudre grid size-12 place-items-center disabled:opacity-40" onClick={() => setQty((q) => Math.min(Math.min(10, v.available), q + 1))} disabled={qty >= Math.min(10, v.available) || soldOut} aria-label={t("product.increase")}>
+          <button type="button" className="hover:bg-poudre grid size-12 place-items-center disabled:opacity-40" onClick={() => setQty((q) => Math.min(Math.min(MAX_QTY, v.available), q + 1))} disabled={qty >= Math.min(MAX_QTY, v.available) || soldOut} aria-label={t("product.increase")}>
             <Icon name="plus" className="size-4" />
           </button>
         </div>

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { pageQuery } from "../../lib/pagination.js";
+import { LIMITS, nameIssue, tidy } from "../../../../shared/rules.js";
 import { normalizeAlgerianMobile } from "../../lib/phone.js";
 
 export const STATUSES = ["NOUVELLE", "CONFIRMEE", "PREPAREE", "EXPEDIEE", "LIVREE", "RETOURNEE", "ANNULEE"] as const;
@@ -12,10 +13,10 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const phoneSchema = z
   .string()
   .trim()
-  .max(20)
+  .max(40)
   .transform((s, ctx) => {
     const n = normalizeAlgerianMobile(s);
-    if (!n) ctx.addIssue({ code: "custom", message: "Numéro mobile algérien invalide (05, 06 ou 07 + 8 chiffres)" });
+    if (!n) ctx.addIssue({ code: "custom", message: "Numéro mobile algérien invalide (05, 06 ou 07 + 8 chiffres)", params: { code: "PHONE_INVALID" } });
     return n ?? "";
   });
 
@@ -50,7 +51,7 @@ export const statusSchema = z
     carrierName: optText(60),
     trackingNumber: optText(60),
   })
-  .refine((b) => b.status !== "ANNULEE" || (b.cancelReason?.length ?? 0) >= 2, { message: "Indiquez le motif d’annulation", path: ["cancelReason"] });
+  .refine((b) => b.status !== "ANNULEE" || (b.cancelReason?.length ?? 0) >= 2, { message: "Indiquez le motif d’annulation", path: ["cancelReason"], params: { code: "CANCEL_REASON_REQUIRED" } });
 
 export const callSchema = z
   .object({
@@ -59,12 +60,20 @@ export const callSchema = z
     callbackAt: z.iso.datetime({ offset: true }).optional(),
     cancelReason: optText(200),
   })
-  .refine((b) => b.outcome !== "RAPPELER" || b.callbackAt, { message: "Choisissez quand rappeler", path: ["callbackAt"] })
-  .refine((b) => b.outcome !== "ANNULEE" || (b.cancelReason?.length ?? 0) >= 2, { message: "Indiquez le motif d’annulation", path: ["cancelReason"] });
+  .refine((b) => b.outcome !== "RAPPELER" || b.callbackAt, { message: "Choisissez quand rappeler", path: ["callbackAt"], params: { code: "CALLBACK_REQUIRED" } })
+  .refine((b) => b.outcome !== "ANNULEE" || (b.cancelReason?.length ?? 0) >= 2, { message: "Indiquez le motif d’annulation", path: ["cancelReason"], params: { code: "CANCEL_REASON_REQUIRED" } });
 
 export const detailsSchema = z
   .object({
-    customerName: text(80).min(2).optional(),
+    customerName: z
+      .string()
+      .max(400)
+      .transform((s, ctx) => {
+        const issue = nameIssue(s);
+        if (issue) ctx.addIssue({ code: "custom", message: issue === "TOO_LONG" ? `${LIMITS.name} caractères au maximum` : "Nom requis", params: { code: issue } });
+        return tidy(s);
+      })
+      .optional(),
     phone: phoneSchema.optional(),
     wilayaCode: z.number().int().min(1).max(69).optional(),
     communeId: z.number().int().positive().optional(),
@@ -76,14 +85,14 @@ export const detailsSchema = z
     carrierName: optText(60),
     trackingNumber: optText(60),
   })
-  .refine((b) => Object.values(b).some((v) => v !== undefined), { message: "Aucune modification" });
+  .refine((b) => Object.values(b).some((v) => v !== undefined), { message: "Aucune modification", params: { code: "NO_CHANGE" } });
 
 export const itemsSchema = z.object({
   items: z
     .array(z.object({ variantId: z.string().min(1).max(40), qty: z.number().int().min(1).max(50) }))
     .min(1, "Au moins un article")
     .max(30)
-    .refine((l) => new Set(l.map((i) => i.variantId)).size === l.length, "Article en double"),
+    .refine((l) => new Set(l.map((i) => i.variantId)).size === l.length, { message: "Article en double", params: { code: "ITEM_DUPLICATE" } }),
 });
 
 export const blacklistSchema = z.object({ phone: phoneSchema, reason: optText(200) });

@@ -62,7 +62,7 @@ export async function search(q: string) {
 export function discountOf(subtotalDa: number, d: SaleInput["discount"]): number {
   if (!d || d.value === 0) return 0;
   const amount = d.type === "PERCENT" ? Math.floor((subtotalDa * d.value) / 100) : d.value;
-  if (amount > subtotalDa) throw badRequest(`La remise (${amount} DA) dépasse le sous-total (${subtotalDa} DA).`);
+  if (amount > subtotalDa) throw badRequest(`La remise (${amount} DA) dépasse le sous-total (${subtotalDa} DA).`, [{ path: "body.discount.value", code: "DISCOUNT_OVER", message: "La remise dépasse le sous-total", params: { max: subtotalDa } }]);
   return amount;
 }
 

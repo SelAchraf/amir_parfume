@@ -52,6 +52,13 @@ describe("categories & brands", () => {
     expect(await prisma.slugRedirect.findFirst({ where: { entity: "CATEGORY", oldSlug: "orientaux" } })).toMatchObject({ targetId: categoryId });
   });
 
+  it("refuses a typed slug another entry has, on the field (D-092)", async () => {
+    const other = (await s.post("/api/v1/admin/catalog/categories", { nameFr: "Floraux", nameAr: "زهري" }).expect(201)).body.id;
+    const res = await s.patch(`/api/v1/admin/catalog/categories/${other}`, { slug: "orientaux" }).expect(409);
+    expect(res.body.error).toMatchObject({ code: "SLUG_TAKEN", details: [{ path: "body.slug", code: "SLUG_TAKEN" }] });
+    await s.post("/api/v1/admin/catalog/brands", { name: "Autre", slug: "lattafa" }).expect(409);
+  });
+
   it("keeps sort, visibility and filterable on a PATCH that leaves them out", async () => {
     const C = "/api/v1/admin/catalog";
     await s.patch(`${C}/categories/${categoryId}`, { sort: 5, isActive: false }).expect(200);
@@ -421,5 +428,20 @@ describe("images added before the first save (D-059)", () => {
     await prisma.pendingImage.update({ where: { id: old! }, data: { createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) } });
     expect(await sweepPendingImages()).toBe(1);
     expect((await prisma.pendingImage.findMany()).map((r) => r.id)).toEqual([fresh]);
+  });
+});
+
+describe("product form rules (D-092)", () => {
+  it("refuses two sizes with the same concentration, size and unit, on the second one", async () => {
+    const twice = product({ variants: [{ concentration: "EDP", size: 100, priceDa: 6900 }, { concentration: "EDP", size: 100, priceDa: 7000 }] });
+    const res = await s.post("/api/v1/admin/catalog/products", twice).expect(400);
+    expect(res.body.error.details).toContainEqual(expect.objectContaining({ path: "body.variants.1.size", code: "DUPLICATE_SIZE", params: { line: 1 } }));
+    await s.post("/api/v1/admin/catalog/products", product({ variants: [{ concentration: "EDP", size: 100, priceDa: 6900 }, { concentration: "EDT", size: 100, priceDa: 5000 }] })).expect(201);
+  });
+
+  it("gives every refusal a stable code with the field path", async () => {
+    const res = await s.post("/api/v1/admin/catalog/products", product({ nameFr: "", variants: [{ concentration: "EDP", size: 100, priceDa: 6900, compareAtDa: 6000 }] })).expect(400);
+    const codes = res.body.error.details.map((d: { path: string; code: string }) => `${d.path}:${d.code}`);
+    expect(codes).toEqual(expect.arrayContaining(["body.nameFr:REQUIRED", "body.variants.0.compareAtDa:COMPARE_AT_LOW"]));
   });
 });

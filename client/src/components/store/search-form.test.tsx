@@ -10,7 +10,7 @@ import { SearchForm } from "./search-form";
 afterEach(cleanup);
 
 describe("SearchForm without live search", () => {
-  it("sends the text to /ar/recherche on submit, needs two letters, and clears from its own button", async () => {
+  it("sends the text to /ar/recherche on submit, with no browser bubble, and clears from its own button", async () => {
     const router = createMemoryRouter(
       [
         { path: "/ar/introuvable", Component: () => <I18nextProvider i18n={createI18n("ar", ar)}><SearchForm action="/ar/recherche" label={ar.search.title} placeholder={ar.search.placeholder} submit /></I18nextProvider> },
@@ -20,8 +20,9 @@ describe("SearchForm without live search", () => {
     );
     render(<RouterProvider router={router} />);
     const input = screen.getByRole<HTMLInputElement>("searchbox", { name: ar.search.title });
-    expect(input.required).toBe(true);
-    expect(input.minLength).toBe(2);
+    // The browser's validation bubble speaks its own language, not the page's (forms audit 2026-12).
+    expect(input.required).toBe(false);
+    expect(input.form?.noValidate).toBe(true);
     fireEvent.change(input, { target: { value: "عود" } });
     fireEvent.click(screen.getByRole("button", { name: ar.search.clear }));
     expect(input.value).toBe("");

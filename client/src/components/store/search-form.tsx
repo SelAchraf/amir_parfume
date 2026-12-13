@@ -51,6 +51,8 @@ export function SearchForm({
       method="get"
       action={action}
       role="search"
+      // No browser bubble: it speaks the browser's language, not the page's (an empty search lists everything).
+      noValidate
       onSubmit={onSubmit}
       className={`flex gap-2 ${submit ? "max-sm:flex-col" : ""} ${className}`}
     >
@@ -65,8 +67,6 @@ export function SearchForm({
           name="q"
           defaultValue={defaultValue}
           onChange={onChange}
-          required={!onSubmit}
-          minLength={2}
           maxLength={maxLength}
           autoComplete="off"
           enterKeyHint="search"

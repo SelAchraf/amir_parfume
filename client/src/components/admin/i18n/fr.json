@@ -483,7 +483,8 @@
     "hint": "Jusqu’à 12 images. La première image est celle affichée dans le catalogue.",
     "dropToReplace": "Glissez une autre image ici pour la remplacer.",
     "tooMany": "Jusqu’à {{max}} images par produit.",
-    "pendingNote": "Elles sont enregistrées avec le produit."
+    "pendingNote": "Elles sont enregistrées avec le produit.",
+    "wrongType": "« {{name}} » n’est pas un fichier accepté ici."
   },
   "barcode": {
     "placeholder": "Scanner ou saisir",
@@ -851,7 +852,19 @@
     "deskFee": "Tarif stop-desk {{name}}",
     "minOf": "Délai minimum {{name}}",
     "maxOf": "Délai maximum {{name}}",
-    "badDelayRow": "Le minimum dépasse le maximum."
+    "badDelayRow": "Le minimum dépasse le maximum.",
+    "emptyRow": "Un frais ou un délai est vide : indiquez un montant (0 si gratuit) ou décochez le mode.",
+    "selected": "{{count}} wilayas sélectionnées",
+    "selected_one": "{{count}} wilaya sélectionnée",
+    "target": "Tarif à modifier",
+    "targetBoth": "Domicile et stop-desk",
+    "opAdd": "Ajouter",
+    "opSub": "Retirer",
+    "amount": "Montant (DA)",
+    "unselect": "Désélectionner",
+    "applied": "Appliqué à {{count}} wilayas, pas encore enregistré : vérifiez les lignes surlignées, puis enregistrez.",
+    "applied_one": "Appliqué à {{count}} wilaya, pas encore enregistré : vérifiez la ligne surlignée, puis enregistrez.",
+    "belowZero": "Le montant retiré dépasse le tarif de {{name}}."
   },
   "import": {
     "title": "Importer des produits",
@@ -929,7 +942,10 @@
     "templateError": "Le modèle n’a pas pu être téléchargé. Réessayez.",
     "examplesSkipped": "Les {{count}} lignes d’exemple du modèle, laissées telles quelles, sont ignorées.",
     "examplesSkippedOne": "La ligne d’exemple du modèle, laissée telle quelle, est ignorée.",
-    "noteLists": "Une marque ou une catégorie manque ? Créez-la d’abord dans le catalogue, puis téléchargez un nouveau modèle : ses listes suivent le site. L’import ne crée jamais de marque ni de catégorie."
+    "noteLists": "Une marque ou une catégorie manque ? Créez-la d’abord dans le catalogue, puis téléchargez un nouveau modèle : ses listes suivent le site. L’import ne crée jamais de marque ni de catégorie.",
+    "report": "Télécharger le fichier avec les erreurs",
+    "reportHint": "Votre fichier, avec une colonne « erreur » en tête et les lignes à corriger en rose. Corrigez-le dans Excel, puis déposez-le de nouveau ici : la colonne « erreur » est ignorée.",
+    "reportError": "Le fichier n’a pas pu être préparé. Réessayez."
   },
   "login": {
     "title": "Connexion",
@@ -1344,7 +1360,8 @@
       "lat": "Latitude",
       "lng": "Longitude",
       "legal": "Identifiants légaux",
-      "legalHint": "Imprimés sur les factures. Tant qu’ils sont vides, le document s’intitule « Bon de commande »."
+      "legalHint": "Imprimés sur les factures. Tant qu’ils sont vides, le document s’intitule « Bon de commande ».",
+      "coordInvalid": "Nombre décimal (exemple : 36,7213). Copiez-le depuis Google Maps : clic droit sur la boutique."
     },
     "days": {
       "0": "Dimanche",
@@ -1558,5 +1575,107 @@
     "of": "Décant de <0>{{bottle}}</0>",
     "pool": "<0>{{open}}</0> ouverts · <0>{{reserved}}</0> réservés",
     "free": "<0>{{ml}}</0> dispo"
+  },
+  "errors": {
+    "NETWORK": "Connexion au serveur impossible. Vérifiez la connexion et réessayez : rien n’est perdu, le formulaire reste rempli.",
+    "GENERIC": "Une erreur est survenue. Réessayez ; si elle revient, notez ce que vous faisiez.",
+    "REQUIRED": "Champ obligatoire.",
+    "TOO_SHORT": "{{min}} caractères au minimum.",
+    "TOO_LONG": "{{max}} caractères au maximum.",
+    "TOO_SMALL": "{{min}} au minimum.",
+    "TOO_BIG": "{{max}} au maximum.",
+    "TOO_FEW": "{{min}} au minimum.",
+    "TOO_MANY": "{{max}} au maximum.",
+    "EMAIL_INVALID": "Adresse email invalide (exemple : nom@domaine.dz).",
+    "URL_INVALID": "Lien invalide : collez l’adresse complète de la page.",
+    "URL_HTTPS": "Le lien doit commencer par https://.",
+    "FORMAT": "Format invalide.",
+    "INVALID": "Valeur invalide.",
+    "NUMBER_FORMAT": "Nombre entier sans point ni virgule (exemple : 1500).",
+    "PHONE_INVALID": "Mobile algérien : 05, 06 ou 07 puis 8 chiffres.",
+    "SHOP_PHONE_INVALID": "Mobile algérien (0661…) ou numéro international commençant par +.",
+    "NAME_REQUIRED": "Indiquez le nom (des lettres, pas seulement des chiffres ou des symboles).",
+    "ADDRESS_REQUIRED": "Indiquez l’adresse de livraison.",
+    "COMMUNE_REQUIRED": "Choisissez la commune de livraison.",
+    "COMMUNE_MISMATCH": "Cette commune n’appartient pas à la wilaya choisie.",
+    "WILAYA_UNKNOWN": "Wilaya inconnue.",
+    "SLUG_TAKEN": "Cette adresse est déjà utilisée : choisissez-en une autre.",
+    "USERNAME_TAKEN": "Cet identifiant est déjà pris.",
+    "EMAIL_TAKEN": "Cet email est déjà utilisé par un autre compte.",
+    "VALUE_TAKEN": "Cette valeur existe déjà.",
+    "IN_USE": "Utilisé par {{count}} produit(s) : désactivez-le plutôt.",
+    "PASSWORD_WEAK": "Des lettres et des chiffres, 12 caractères au minimum.",
+    "COMPARE_AT_LOW": "Le prix barré doit être supérieur au prix.",
+    "DUPLICATE_SIZE": "Même concentration et même contenance qu’à la ligne {{line}}.",
+    "BARCODE_DUPLICATE": "Le code-barres {{barcode}} est saisi deux fois.",
+    "SKU_DUPLICATE": "Ce SKU est saisi deux fois.",
+    "DECANT_SOURCE_TWICE": "Ce flacon est déjà la source d’un autre décant.",
+    "DECANT_SOURCE_UNKNOWN": "Le flacon source n’existe pas ou a été retiré.",
+    "DECANT_SELF": "Un décant ne peut pas être puisé dans lui-même.",
+    "DECANT_OF_DECANT": "Un décant se puise dans un flacon, pas dans un autre décant.",
+    "DECANT_UNIT": "Un décant se mesure en ml.",
+    "DECANT_WHOLE_ML": "Un nombre entier de ml.",
+    "DECANT_NOT_SMALLER": "Le décant doit être plus petit que le flacon ({{size}} ml).",
+    "DECANT_CONCENTRATION": "Même concentration que le flacon source.",
+    "DECANT_RESERVED": "{{count}} commande(s) en cours réservent ce décant.",
+    "DECANT_HAS_OPEN_ML": "Ce flacon a encore des ml ouverts : videz-les avant.",
+    "DECANT_HELD": "Le décant {{sku}} est puisé dans ce flacon.",
+    "DISCOUNT_OVER": "La remise dépasse le total ({{max}} DA au maximum).",
+    "DELAY_ORDER": "Wilaya {{code}} : le délai minimum dépasse le maximum.",
+    "HOURS_REQUIRED": "Indiquez l’ouverture et la fermeture.",
+    "HOURS_SAME": "Même heure d’ouverture et de fermeture : choisissez « Ouvert 24 h » ou corrigez.",
+    "DAY_DUPLICATE": "Un horaire par jour.",
+    "BANNER_TEXT_REQUIRED": "Le bandeau activé a besoin d’un texte en français et en arabe.",
+    "CANCEL_REASON_REQUIRED": "Indiquez le motif de l’annulation.",
+    "CALLBACK_REQUIRED": "Choisissez quand rappeler.",
+    "NO_CHANGE": "Aucune modification à enregistrer.",
+    "ITEM_DUPLICATE": "Cet article est déjà dans la liste : changez sa quantité.",
+    "ORDER_STALE": "La commande a été modifiée entre-temps. Rechargez la page.",
+    "ORDER_SAME_STATUS": "La commande a déjà ce statut.",
+    "ORDER_CLOSED": "Commande clôturée : elle ne peut plus être modifiée.",
+    "ORDER_SHIPPED": "Le colis est parti : seuls le transporteur et le suivi sont modifiables.",
+    "ORDER_ITEMS_LOCKED": "Les articles ne sont modifiables qu’avant l’expédition.",
+    "CSRF": "Session renouvelée : réessayez.",
+    "UNAUTHORIZED": "Session expirée : reconnectez-vous.",
+    "FORBIDDEN": "Votre rôle ne permet pas cette action.",
+    "TOO_MANY_REQUESTS": "Trop de tentatives : patientez un moment puis réessayez.",
+    "FILE_TYPE": "« {{name}} » n’est pas une image JPEG, PNG, WebP ou AVIF.",
+    "FILE_SIZE": "« {{name}} » dépasse 5 Mo.",
+    "field": {
+      "username": {
+        "FORMAT": "3 à 32 caractères : lettres minuscules, chiffres, point, tiret ou tiret bas."
+      },
+      "slug": {
+        "FORMAT": "Lettres minuscules, chiffres et tirets."
+      },
+      "sku": {
+        "FORMAT": "Lettres majuscules, chiffres et tirets."
+      },
+      "barcode": {
+        "FORMAT": "4 à 32 caractères : chiffres, lettres ou tirets."
+      }
+    },
+    "INVALID_CREDENTIALS": "Identifiant ou mot de passe incorrect.",
+    "TOTP_INVALID": "Code de vérification incorrect.",
+    "TOTP_REQUIRED": "Code de vérification requis.",
+    "BAD_PASSWORD": "Mot de passe actuel incorrect.",
+    "TOTP_ALREADY_ON": "La validation en deux étapes est déjà activée.",
+    "TOTP_OFF": "La validation en deux étapes n’est pas activée.",
+    "TOTP_NOT_SET_UP": "Recommencez la configuration.",
+    "SELF_CHANGE": "Vous ne pouvez pas modifier votre propre rôle ni vous désactiver.",
+    "LAST_SUPER_ADMIN": "Il doit rester au moins un super-admin actif.",
+    "USERNAME_SUPER_ADMIN": "Seul le super-admin peut changer un identifiant de connexion.",
+    "STOCK_STATE": "La réservation de stock ne correspond plus. Rechargez la commande.",
+    "STOCK_BELOW_RESERVED": "Le stock ne peut pas descendre sous les unités réservées par des commandes en cours.",
+    "POOL_BELOW_RESERVED": "Le flacon ouvert ne peut pas descendre sous les ml réservés par des commandes en cours.",
+    "NOT_A_BOTTLE": "Seul un flacon entier en ml peut être ouvert pour des décants.",
+    "DECANT_STOCK": "Un décant n’a pas de stock propre : ajustez les ml du flacon ouvert dont il est puisé.",
+    "UPLOAD_UNAVAILABLE": "Stockage d’images non configuré.",
+    "LINE_UNAVAILABLE": "Un article n’est plus disponible."
+  },
+  "reauth": {
+    "title": "Session expirée",
+    "body": "Reconnectez-vous en tant que {{username}} : l’enregistrement repart ensuite, ce que vous avez saisi reste en place.",
+    "submit": "Se reconnecter et enregistrer"
   }
 }

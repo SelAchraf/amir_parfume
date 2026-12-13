@@ -9,7 +9,7 @@ export const slugSchema = z
   .toLowerCase()
   .min(2)
   .max(96)
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Lettres minuscules, chiffres et tirets uniquement");
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Lettres minuscules, chiffres et tirets uniquement"); // → FORMAT, read as `slug.FORMAT`
 
 export const idParam = z.object({ id: z.string().min(1).max(40) });
 export const da = z.number().int().min(0).max(10_000_000);
@@ -114,7 +114,11 @@ export const variantSchema = z
     decantSourceId: z.string().min(1).max(40).nullable().default(null),
     decantSourceIndex: z.number().int().min(0).max(19).nullable().default(null),
   })
-  .refine((v) => v.compareAtDa == null || v.compareAtDa > v.priceDa, { message: "Le prix barré doit être supérieur au prix", path: ["compareAtDa"] });
+  .refine((v) => v.compareAtDa == null || v.compareAtDa > v.priceDa, {
+    message: "Le prix barré doit être supérieur au prix",
+    path: ["compareAtDa"],
+    params: { code: "COMPARE_AT_LOW" },
+  });
 
 const ids = z.array(z.string().min(1).max(40)).max(40);
 
@@ -152,34 +156,43 @@ export function decantSourceOf(variants: DecantLine[], i: number): number | null
 }
 
 /** D-082 rules a décant line must meet within the form: same product, ml, smaller, same concentration. */
-export function decantIssues(variants: DecantLine[]): { path: (string | number)[]; message: string }[] {
-  const out: { path: (string | number)[]; message: string }[] = [];
+type LineIssue = { path: (string | number)[]; message: string; params: Record<string, string | number> & { code: string } };
+export function decantIssues(variants: DecantLine[]): LineIssue[] {
+  const out: LineIssue[] = [];
   variants.forEach((v, i) => {
     const j = decantSourceOf(variants, i);
     if (j === null) return;
     const path = ["variants", i, "decantSourceId"];
-    const add = (message: string) => out.push({ path, message });
-    if (v.decantSourceId && v.decantSourceIndex != null) return add("Choisissez le flacon d’origine une seule fois.");
-    if (j < 0) return add("Le flacon d’origine d’un décant doit être une contenance de ce produit.");
-    if (j === i) return add("Une contenance ne peut pas être son propre décant.");
+    const add = (message: string, code: string, extra: Record<string, number> = {}) => out.push({ path, message, params: { code, ...extra } });
+    if (v.decantSourceId && v.decantSourceIndex != null) return add("Choisissez le flacon d’origine une seule fois.", "DECANT_SOURCE_TWICE");
+    if (j < 0) return add("Le flacon d’origine d’un décant doit être une contenance de ce produit.", "DECANT_SOURCE_UNKNOWN");
+    if (j === i) return add("Une contenance ne peut pas être son propre décant.", "DECANT_SELF");
     const src = variants[j];
-    if (!src) return add("Le flacon d’origine d’un décant doit être une contenance de ce produit.");
-    if (decantSourceOf(variants, j) !== null) return add("Le flacon d’origine est lui-même un décant : choisissez un flacon entier.");
-    if (v.sizeUnit !== "ML" || src.sizeUnit !== "ML") return add("Un décant et son flacon se mesurent en ml.");
-    if (!Number.isInteger(v.size)) return add("La taille d’un décant se donne en ml entiers.");
-    if (v.size >= src.size) return add(`Un décant doit être plus petit que son flacon (${src.size} ml).`);
-    if (v.concentration !== src.concentration) return add("Un décant a la même concentration que son flacon d’origine.");
+    if (!src) return add("Le flacon d’origine d’un décant doit être une contenance de ce produit.", "DECANT_SOURCE_UNKNOWN");
+    if (decantSourceOf(variants, j) !== null) return add("Le flacon d’origine est lui-même un décant : choisissez un flacon entier.", "DECANT_OF_DECANT");
+    if (v.sizeUnit !== "ML" || src.sizeUnit !== "ML") return add("Un décant et son flacon se mesurent en ml.", "DECANT_UNIT");
+    if (!Number.isInteger(v.size)) return add("La taille d’un décant se donne en ml entiers.", "DECANT_WHOLE_ML");
+    if (v.size >= src.size) return add(`Un décant doit être plus petit que son flacon (${src.size} ml).`, "DECANT_NOT_SMALLER", { size: src.size });
+    if (v.concentration !== src.concentration) return add("Un décant a la même concentration que son flacon d’origine.", "DECANT_CONCENTRATION");
   });
   return out;
 }
 
+/** Concentration + size + unit: two sizes of one product may not share it (the size sheet refuses it too, D-083). */
+const sizeKey = (v: { concentration: string | null; size: number; sizeUnit: string }) => `${v.concentration ?? ""}|${v.size}|${v.sizeUnit}`;
+
 function refineProduct(p: z.infer<typeof productFields>, ctx: z.RefinementCtx) {
   for (const issue of decantIssues(p.variants)) ctx.addIssue({ code: "custom", ...issue });
+  const keys = p.variants.map(sizeKey);
+  keys.forEach((k, i) => {
+    const first = keys.indexOf(k);
+    if (first !== i) ctx.addIssue({ code: "custom", message: `Cette contenance existe déjà (ligne ${first + 1})`, path: ["variants", i, "size"], params: { code: "DUPLICATE_SIZE", line: first + 1 } });
+  });
   const codes = p.variants.flatMap((v) => v.barcodes);
   const dup = codes.find((c, i) => codes.indexOf(c) !== i);
-  if (dup) ctx.addIssue({ code: "custom", message: `Code-barres en double : ${dup}`, path: ["variants"] });
+  if (dup) ctx.addIssue({ code: "custom", message: `Code-barres en double : ${dup}`, path: ["variants"], params: { code: "BARCODE_DUPLICATE", barcode: dup } });
   const skus = p.variants.map((v) => v.sku).filter(Boolean);
-  if (new Set(skus).size !== skus.length) ctx.addIssue({ code: "custom", message: "SKU en double", path: ["variants"] });
+  if (new Set(skus).size !== skus.length) ctx.addIssue({ code: "custom", message: "SKU en double", path: ["variants"], params: { code: "SKU_DUPLICATE" } });
 }
 export const productSchema = productFields.superRefine(refineProduct);
 export type ProductInput = z.infer<typeof productSchema>;

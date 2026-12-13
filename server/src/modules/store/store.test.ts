@@ -269,20 +269,36 @@ describe("checkout", () => {
     expect(o.statusEvents).toHaveLength(1);
     expect((await prisma.variant.findUniqueOrThrow({ where: { sku: "KH-100" } })).reserved).toBe(1);
     expect(await prisma.stockMovement.findFirst({ where: { orderId: o.id } })).toMatchObject({ reason: "RESERVATION", delta: 1 });
-    expect((await order().expect(201)).body.number).toMatch(/-000002$/);
+    // Sent again within 2 min (the answer was lost): the same order comes back, nothing reserved twice (D-092).
+    const again = await order().expect(201);
+    expect(again.body.number).toBe(res.body.number);
+    expect((await prisma.variant.findUniqueOrThrow({ where: { sku: "KH-100" } })).reserved).toBe(1);
+    expect((await order({ items: [{ variantId: fx.khamrah.variants.find((v) => v.sku === "KH-100")!.id, qty: 2 }] }).expect(201)).body.number).toMatch(/-000002$/);
   });
 
   it("refuses bots, invalid input, blacklisted phones and unavailable delivery", async () => {
-    await order({ website: "http://spam" }).expect(422);
-    await order({ elapsedMs: 800 }).expect(422);
-    await order({ phone: "021 23 45 67" }).expect(400);
-    await order({ address: "" }).expect(400);
-    await order({ communeId: 900 }).expect(400);
-    await order({ wilayaCode: 11, communeId: 900 }).expect(422); // home delivery disabled there
+    expect((await order({ website: "http://spam" }).expect(422)).body.error.code).toBe("BOT_SUSPECT");
+    expect((await order({ elapsedMs: 800 }).expect(422)).body.error.code).toBe("BOT_SUSPECT");
+    const codeOf = async (body: Record<string, unknown>) => (await order(body).expect(400)).body.error.details.map((d: { path: string; code: string }) => `${d.path}:${d.code}`);
+    expect(await codeOf({ phone: "021 23 45 67" })).toEqual(["body.phone:PHONE_INVALID"]);
+    expect(await codeOf({ address: "" })).toEqual(["body.address:ADDRESS_REQUIRED"]);
+    expect(await codeOf({ name: "   " })).toEqual(["body.name:NAME_REQUIRED"]);
+    expect(await codeOf({ name: "😀😀" })).toEqual(["body.name:NAME_REQUIRED"]);
+    expect(await codeOf({ name: "Amina ".repeat(15) })).toEqual(["body.name:TOO_LONG"]);
+    expect(await codeOf({ communeId: 900 })).toEqual(["body.communeId:COMMUNE_MISMATCH"]);
+    const mode = await order({ wilayaCode: 11, communeId: 900 }).expect(409); // home delivery disabled there
+    expect(mode.body.error.code).toBe("MODE_UNAVAILABLE");
     await order({ deliveryMode: "DESK", address: "", wilayaCode: 11, communeId: 900 }).expect(201);
     await prisma.phoneBlacklist.create({ data: { phoneNormalized: "+213550000000" } });
     const blocked = await order({ phone: "0550 00 00 00" }).expect(422);
     expect(blocked.body.error.message).toContain("WhatsApp");
+    expect(blocked.body.error.code).toBe("ORDER_REFUSED");
+  });
+
+  it("reads phone numbers typed with Arabic-Indic digits or « +213 (0) » (shared rule, D-092)", async () => {
+    const res = await order({ phone: "٠٦٦١ ٢٣ ٤٥ ٦٧" }).expect(201);
+    expect((await prisma.order.findUniqueOrThrow({ where: { number: res.body.number } })).phoneNormalized).toBe("+213661234567");
+    await order({ phone: "+213 (0) 7 71 23 45 67", items: [{ variantId: fx.khamrah.variants.find((v) => v.sku === "KH-100")!.id, qty: 2 }] }).expect(201);
   });
 
   it("never oversells: the last unit goes to one order only", async () => {
@@ -297,12 +313,14 @@ describe("checkout", () => {
   });
 
   it("flags duplicates and caps orders per phone per hour", async () => {
+    const kh = fx.khamrah.variants.find((v) => v.sku === "KH-100")!.id;
     await order().expect(201);
-    await order().expect(201);
+    await order({ items: [{ variantId: kh, qty: 2 }] }).expect(201); // same items, another quantity: a new order, flagged
     const dup = await prisma.order.findMany({ orderBy: { createdAt: "asc" } });
     expect(dup.map((o) => o.isFlaggedDuplicate)).toEqual([false, true]);
     await order({ items: [{ variantId: fx.asad.variants[0]!.id, qty: 1 }] }).expect(201);
-    await order().expect(429);
+    const capped = await order({ items: [{ variantId: kh, qty: 3 }] }).expect(429);
+    expect(capped.body.error.code).toBe("TOO_MANY_ORDERS");
   });
 
   it("refuses an order posted from a foreign origin", async () => {
@@ -321,6 +339,16 @@ describe("tracking", () => {
       data: [["second", 1], ["first", 0]].map(([n, sort]) => ({ productId: fx.khamrah.id, url: `https://img.test/${n}.jpg`, width: 800, height: 1000, sort: Number(sort) })),
     });
     expect((await track()).body.items).toEqual([{ ...line, image: "https://img.test/first.jpg" }]);
+  });
+
+  it("reads the order number as typed: lower case, spaces, no AP, Arabic-Indic digits (shared rule, D-092)", async () => {
+    const { body } = await order().expect(201);
+    const digits = body.number.slice(3).replace("-", "");
+    for (const typed of [body.number.toLowerCase().replace(/-/g, " "), body.number.slice(3), `AP${digits}`.replace(/\d/g, (d: string) => String.fromCharCode(0x660 + Number(d)))]) {
+      await request(app).post("/api/v1/store/orders/track").send({ number: typed, phone: "٠٦٦١٢٣٤٥٦٧" }).expect(200);
+    }
+    const bad = await request(app).post("/api/v1/store/orders/track").send({ number: "AP-12", phone: "0661234567" }).expect(400);
+    expect(bad.body.error.details[0]).toMatchObject({ path: "body.number", code: "ORDER_NUMBER_FORMAT" });
   });
 
   it("needs the number and the matching phone; never echoes the phone", async () => {

@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { orders, toApiError } from "~/services/admin";
+import { orders } from "~/services/admin";
 import type { CallOutcome, OrderDetail } from "~/types/admin";
 import { Badge, Button, Field, Input, Textarea, cx, useConfirm, useToast } from "./ui";
 import { useAdminI18n } from "./i18n";
+import { errorMessage } from "~/components/admin/form-errors";
 
 /** Quick callback slots, in Algiers time (the shop's clock). */
 function slot(kind: "1h" | "3h" | "evening" | "tomorrow"): Date {
@@ -28,6 +29,7 @@ export function CallForm({ orderId, onDone, compact }: { orderId: string; onDone
   const { t } = useAdminI18n();
   const [mode, setMode] = useState<null | "RAPPELER" | "ANNULEE">(null);
   const [note, setNote] = useState("");
+  const [reasonError, setReasonError] = useState<string>();
   const [when, setWhen] = useState(() => localInput(slot("1h")));
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState<CallOutcome | null>(null);
@@ -42,7 +44,7 @@ export function CallForm({ orderId, onDone, compact }: { orderId: string; onDone
       setReason("");
       onDone(o);
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     } finally {
       setBusy(null);
     }
@@ -86,11 +88,15 @@ export function CallForm({ orderId, onDone, compact }: { orderId: string; onDone
 
       {mode === "ANNULEE" && (
         <div className="border-alerte/30 bg-alerte-fond grid gap-3 rounded-xs border p-3">
-          <Field label={t("call.reason")} required hint={t("call.reasonHint")}>
-            {(id, d) => <Input id={id} aria-describedby={d} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("call.reasonPlaceholder")} />}
+          <Field label={t("call.reason")} required hint={t("call.reasonHint")} error={reasonError}>
+            {(id, d) => <Input id={id} aria-describedby={d} value={reason} onChange={(e) => { setReason(e.target.value); setReasonError(undefined); }} placeholder={t("call.reasonPlaceholder")} />}
           </Field>
           <div>
-            <Button variant="danger" busy={busy === "ANNULEE"} disabled={reason.trim().length < 2} onClick={() => send("ANNULEE", { cancelReason: reason.trim() })}>
+            <Button variant="danger" busy={busy === "ANNULEE"} onClick={() => {
+                // Say why instead of a dead button (D-092): the server wants a reason of 2 characters or more.
+                if (reason.trim().length < 2) return setReasonError(reason.trim() ? t("errors.TOO_SHORT", { min: 2 }) : t("errors.REQUIRED"));
+                void send("ANNULEE", { cancelReason: reason.trim() });
+              }}>
               {t("enum.statusAction.ANNULEE")}
             </Button>
           </div>

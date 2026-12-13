@@ -4,12 +4,14 @@ import type { Route } from "./+types/track";
 import { apiMessage, store } from "~/services/store";
 import { localeFromPath } from "~/lib/i18n";
 import { translator } from "~/lib/i18n/translate";
-import { normalizeAlgerianMobile } from "~/lib/phone";
 import { pageTitle } from "~/lib/seo";
 import { useLocale } from "~/lib/use-locale";
 import { isEnded, StatusTimeline, useOrderDates } from "~/components/store/order-status";
 import { ShopContact } from "~/components/store/shop-contact";
-import { RequiredMark } from "~/components/ui/required-mark";
+import { Field, FormAlert, fieldClass } from "~/components/store/form";
+import { readLastOrder } from "~/features/cart/last-order";
+import { formatAlgerianMobile } from "~/lib/phone";
+import { normalizeAlgerianMobile, normalizeOrderNumber } from "@shared/rules.js";
 import { useOrderPdf } from "~/features/order-pdf/use-order-pdf";
 import { PdfButton } from "~/features/order-pdf/pdf-button";
 import type { Tracked } from "~/types/store";
@@ -19,9 +21,6 @@ export function meta({ location, matches }: Route.MetaArgs) {
   return [{ title: pageTitle(translator(matches)("track.title"), locale) }, { name: "robots", content: "noindex,follow" }];
 }
 
-/** Same rule as the server (store.schema.ts): AP, the year, six digits. */
-const NUMBER = /^AP-\d{4}-\d{6}$/;
-const clean = (n: string) => n.trim().toUpperCase().replace(/\s+/g, "");
 
 type Outcome = { kind: "found"; order: Tracked } | { kind: "notFound" } | { kind: "network" } | { kind: "tooMany" } | null;
 
@@ -30,6 +29,16 @@ export default function Track() {
   const [params] = useSearchParams();
   const [number, setNumber] = useState(params.get("commande") ?? "");
   const [phone, setPhone] = useState("");
+  // The order placed in this tab: its phone is already known, one field less (forms audit F15).
+  useEffect(() => {
+    const last = readLastOrder();
+    const asked = params.get("commande");
+    if (last && (!asked || normalizeOrderNumber(asked) === last.number)) {
+      const e164 = normalizeAlgerianMobile(last.phone);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPhone((p) => p || (e164 ? formatAlgerianMobile(e164) : last.phone));
+    }
+  }, [params]);
   const [outcome, setOutcome] = useState<Outcome>(null);
   const [invalid, setInvalid] = useState<{ number: null | "empty" | "format"; phone: boolean }>({ number: null, phone: false });
   const [busy, setBusy] = useState(false);
@@ -43,14 +52,15 @@ export default function Track() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    const n = clean(number);
-    const bad = { number: !n ? ("empty" as const) : !NUMBER.test(n) ? ("format" as const) : null, phone: !normalizeAlgerianMobile(phone) };
+    // « ap 2026 000123 », « 2026-000123 », Arabic digits: the shared rule reads them all, as the server does.
+    const n = normalizeOrderNumber(number);
+    const bad = { number: !number.trim() ? ("empty" as const) : !n ? ("format" as const) : null, phone: !normalizeAlgerianMobile(phone) };
     setInvalid(bad);
     if (bad.number || bad.phone) return document.getElementById(bad.number ? "t-number" : "t-phone")?.focus();
     setBusy(true);
     setOutcome(null);
     try {
-      setOutcome({ kind: "found", order: await store.track(n, phone) });
+      setOutcome({ kind: "found", order: await store.track(n ?? "", phone) });
     } catch (err) {
       const { status } = apiMessage(err);
       setOutcome({ kind: status === 0 ? "network" : status === 429 ? "tooMany" : "notFound" });
@@ -58,30 +68,28 @@ export default function Track() {
       setBusy(false);
     }
   };
-  const field = "field num aria-invalid:border-danger h-12 w-full px-3 text-start outline-none rtl:text-end";
+  const field = `${fieldClass} num text-start rtl:text-end`;
   return (
     <div className="mx-auto min-h-[60svh] max-w-330 px-4 pt-8 pb-16 sm:px-8 lg:pt-12 *:max-w-176 *:data-wide:max-w-264">
       <h1 className="page-title">{t("track.title")}</h1>
       <p className="text-brume mt-3">{t("track.lede")}</p>
       <form onSubmit={submit} noValidate className="mt-8 grid items-start gap-4 sm:grid-cols-[1fr_1fr_auto]">
-        <div className="grid gap-1.5">
-          <label htmlFor="t-number" className="text-small font-semibold">{t("track.number")}<RequiredMark /></label>
-          <input
-            id="t-number" dir="ltr" autoComplete="off" enterKeyHint="next" autoCapitalize="characters" spellCheck={false} aria-required aria-invalid={Boolean(invalid.number)}
-            aria-describedby={invalid.number ? "e-number" : undefined} placeholder={t("track.numberHint")} value={number}
-            onChange={(e) => { setNumber(e.target.value); setInvalid((v) => ({ ...v, number: null })); }} className={field}
-          />
-          {invalid.number && <p id="e-number" className="text-danger text-small">{t(invalid.number === "empty" ? "track.errNumber" : "track.errFormat")}</p>}
-        </div>
-        <div className="grid gap-1.5">
-          <label htmlFor="t-phone" className="text-small font-semibold">{t("track.phone")}<RequiredMark /></label>
-          <input
-            id="t-phone" autoComplete="tel-national" enterKeyHint="search" aria-required aria-invalid={invalid.phone} aria-describedby={invalid.phone ? "e-phone" : undefined}
-            type="tel" inputMode="tel" dir="ltr" placeholder="0661 23 45 67" value={phone}
-            onChange={(e) => { setPhone(e.target.value); setInvalid((v) => ({ ...v, phone: false })); }} className={field}
-          />
-          {invalid.phone && <p id="e-phone" className="text-danger text-small">{t("checkout.errPhone")}</p>}
-        </div>
+        <Field id="t-number" label={t("track.number")} required error={invalid.number ? t(invalid.number === "empty" ? "track.errNumber" : "track.errFormat") : undefined}>
+          {(c) => (
+            <input
+              {...c} dir="ltr" autoComplete="off" enterKeyHint="next" autoCapitalize="characters" spellCheck={false} placeholder={t("track.numberHint")} value={number}
+              onChange={(e) => { setNumber(e.target.value); setInvalid((v) => ({ ...v, number: null })); }} className={field}
+            />
+          )}
+        </Field>
+        <Field id="t-phone" label={t("track.phone")} required error={invalid.phone ? t("checkout.errPhone") : undefined}>
+          {(c) => (
+            <input
+              {...c} autoComplete="tel-national" enterKeyHint="search" type="tel" inputMode="tel" dir="ltr" placeholder="0661 23 45 67" value={phone}
+              onChange={(e) => { setPhone(e.target.value); setInvalid((v) => ({ ...v, phone: false })); }} className={field}
+            />
+          )}
+        </Field>
         <button type="submit" aria-disabled={busy || undefined} className="btn-primary h-12 px-6 aria-disabled:cursor-progress sm:mt-6.75">
           {busy ? t("track.submitBusy") : t("track.submit")}
         </button>
@@ -100,7 +108,7 @@ export default function Track() {
               : outcome.kind === "notFound" ? <NotFound />
               : (
                 <div className="max-w-176">
-                  <p role="alert" className="border-danger/50 border px-4 py-3">{t(outcome.kind === "network" ? "checkout.errNetwork" : "track.errTooMany")}</p>
+                  <FormAlert>{t(outcome.kind === "network" ? "checkout.errNetwork" : "track.errTooMany")}</FormAlert>
                   {outcome.kind === "tooMany" && <ShopContact className="mt-4" />}
                 </div>
               )}

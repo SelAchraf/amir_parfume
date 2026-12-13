@@ -6,7 +6,8 @@ import { prisma } from "../../lib/prisma.js";
 import { actor, requirePermission } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 
-const fee = z.number().int().min(0).max(100_000);
+const FEE_MAX = 100_000;
+const fee = z.number().int().min(0).max(FEE_MAX);
 const delay = z.number().int().min(0).max(30);
 const fields = z.object({
   homeFeeDa: fee.optional(),
@@ -16,6 +17,8 @@ const fields = z.object({
   delayMinDays: delay.optional(),
   delayMaxDays: delay.optional(),
 });
+/** The fee table's save: every changed row in one request, all or nothing (forms audit FM23, D-092). */
+const rowsSchema = z.object({ rows: z.array(fields.extend({ code: z.number().int().min(1).max(69) })).min(1).max(69) });
 const codeParam = z.object({ code: z.coerce.number().int().min(1).max(69) });
 const bulkSchema = z
   .object({
@@ -28,7 +31,10 @@ const bulkSchema = z
 
 type Wilaya = { code: number; homeFeeDa: number; deskFeeDa: number; delayMinDays: number; delayMaxDays: number };
 const checkDelays = (w: Wilaya, name: string) => {
-  if (w.delayMinDays > w.delayMaxDays) throw badRequest(`${name} : le délai minimum dépasse le délai maximum`);
+  if (w.delayMinDays > w.delayMaxDays) {
+    const message = `${name} : le délai minimum dépasse le délai maximum`;
+    throw badRequest(message, [{ path: `body.rows.${w.code}.delayMinDays`, code: "DELAY_ORDER", message, params: { code: w.code } }]);
+  }
 };
 
 export const deliveryRouter = Router();
@@ -52,6 +58,25 @@ deliveryRouter.patch("/:code", requirePermission("delivery:write"), validate({ p
   res.json(updated);
 });
 
+deliveryRouter.put("/", requirePermission("delivery:write"), validate({ body: rowsSchema }), async (req, res) => {
+  const { rows } = req.body as z.infer<typeof rowsSchema>;
+  if (new Set(rows.map((r) => r.code)).size !== rows.length) throw badRequest("Wilaya en double");
+  const before = await prisma.wilaya.findMany({ where: { code: { in: rows.map((r) => r.code) } } });
+  if (before.length !== rows.length) throw notFound("Wilaya inconnue");
+  for (const r of rows) {
+    const w = before.find((b) => b.code === r.code);
+    if (w) checkDelays({ ...w, ...r }, w.nameFr);
+  }
+  await prisma.$transaction(async (tx) => {
+    for (const { code, ...data } of rows) {
+      const w = before.find((b) => b.code === code);
+      await tx.wilaya.update({ where: { code }, data });
+      await audit(tx, { userId: actor(req).id, action: "delivery.update", entity: "Wilaya", entityId: String(code), diff: w ? diffOf(w, data) : data, ip: req.ip });
+    }
+  });
+  res.json({ updated: rows.length });
+});
+
 deliveryRouter.post("/bulk", requirePermission("delivery:write"), validate({ body: bulkSchema }), async (req, res) => {
   const { codes, set, adjust } = req.body as z.infer<typeof bulkSchema>;
   const rows = await prisma.wilaya.findMany({ where: { code: { in: codes } } });
@@ -62,6 +87,11 @@ deliveryRouter.post("/bulk", requirePermission("delivery:write"), validate({ bod
       deskFeeDa: Math.max(0, (set.deskFeeDa ?? w.deskFeeDa) + (adjust.deskDa ?? 0)),
     };
     checkDelays(n, w.nameFr);
+    // An added amount must not carry a fee past the cap the table itself enforces.
+    if (n.homeFeeDa > FEE_MAX || n.deskFeeDa > FEE_MAX) {
+      const message = `${w.nameFr} : ${FEE_MAX} DA au maximum`;
+      throw badRequest(message, [{ path: "body.adjust", code: "TOO_BIG", message, params: { max: FEE_MAX, code: w.code } }]);
+    }
     return n;
   });
   await prisma.$transaction(async (tx) => {

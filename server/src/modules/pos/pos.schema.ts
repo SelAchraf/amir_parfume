@@ -10,18 +10,18 @@ export const saleSchema = z.object({
     .array(z.object({ variantId: z.string().min(1).max(40), qty: z.number().int().min(1).max(99) }))
     .min(1, "Panier vide")
     .max(50)
-    .refine((l) => new Set(l.map((i) => i.variantId)).size === l.length, "Article en double"),
+    .refine((l) => new Set(l.map((i) => i.variantId)).size === l.length, { message: "Article en double", params: { code: "ITEM_DUPLICATE" } }),
   customerName: z.string().trim().max(80).optional().default(""),
   phone: z
     .string()
     .trim()
-    .max(20)
+    .max(40)
     .optional()
     .default("")
     .transform((s, ctx) => {
       if (!s) return "";
       const n = normalizeAlgerianMobile(s);
-      if (!n) ctx.addIssue({ code: "custom", message: "Numéro mobile algérien invalide" });
+      if (!n) ctx.addIssue({ code: "custom", message: "Numéro mobile algérien invalide (05, 06 ou 07 + 8 chiffres)", params: { code: "PHONE_INVALID" } });
       return n ?? "";
     }),
   note: z.string().trim().max(300).optional().default(""),

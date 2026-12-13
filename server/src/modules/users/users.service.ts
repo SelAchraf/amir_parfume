@@ -1,6 +1,6 @@
 import type { Prisma, Role } from "../../generated/prisma/client.js";
 import { audit, diffOf } from "../../lib/audit.js";
-import { AppError, conflict, forbidden, notFound } from "../../lib/errors.js";
+import { AppError, fieldError, forbidden, notFound } from "../../lib/errors.js";
 import { addDays, startOfDay } from "../../lib/days.js";
 import { paged, skipTake } from "../../lib/pagination.js";
 import { hashPassword } from "../../lib/password.js";
@@ -19,8 +19,8 @@ type Contact = { email?: string | null; phone?: string | null };
 
 async function assertFree(input: { username?: string; email?: string | null }, exceptId?: string) {
   const not = exceptId ? { NOT: { id: exceptId } } : {};
-  if (input.username && (await prisma.user.count({ where: { username: input.username, ...not } }))) throw conflict("Cet identifiant est déjà pris");
-  if (input.email && (await prisma.user.count({ where: { email: input.email, ...not } }))) throw conflict("Cet email est déjà utilisé par un autre compte");
+  if (input.username && (await prisma.user.count({ where: { username: input.username, ...not } }))) throw fieldError(409, "USERNAME_TAKEN", "body.username", "Cet identifiant est déjà pris");
+  if (input.email && (await prisma.user.count({ where: { email: input.email, ...not } }))) throw fieldError(409, "EMAIL_TAKEN", "body.email", "Cet email est déjà utilisé par un autre compte");
 }
 
 export async function create(by: AuthUser, input: { username: string; name: string; role: Role; password: string } & Contact, ip?: string) {

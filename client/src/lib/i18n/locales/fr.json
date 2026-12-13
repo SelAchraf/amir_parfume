@@ -217,7 +217,8 @@
     "unavailable": "N’est plus disponible",
     "notEnough_one": "Plus que {{count}} disponible",
     "notEnough_other": "Plus que {{count}} disponibles",
-    "cod": "Paiement à la livraison"
+    "cod": "Paiement à la livraison",
+    "maxQty": "{{max}} au maximum par article. Pour davantage, écrivez-nous."
   },
   "checkout": {
     "title": "Commande",
@@ -245,7 +246,7 @@
     "placing": "Envoi…",
     "delay": "Livraison estimée : {{min}} à {{max}} jours",
     "errName": "Indiquez votre nom et prénom.",
-    "errPhone": "Numéro mobile algérien invalide (05, 06 ou 07 suivi de 8 chiffres).",
+    "errPhone": "Mobile algérien : 05, 06 ou 07 puis 8 chiffres.",
     "errWilaya": "Choisissez votre wilaya.",
     "errCommune": "Choisissez votre commune.",
     "errAddress": "Indiquez votre adresse de livraison.",
@@ -260,7 +261,20 @@
     "errUnavailable": "Un article de votre panier n’est plus disponible. Retirez-le pour continuer.",
     "byWilaya": "selon la wilaya",
     "items_one": "{{count}} article",
-    "items_other": "{{count}} articles"
+    "items_other": "{{count}} articles",
+    "errNameLong": "Le nom est trop long : {{max}} caractères au maximum.",
+    "errAddressLong": "L’adresse est trop longue : {{max}} caractères au maximum.",
+    "errMode": "Ce mode de livraison n’est plus proposé pour cette wilaya. Choisissez l’autre.",
+    "errRetry": "La commande n’est pas partie. Réessayez dans un instant.",
+    "errBusy": "Trop d’essais depuis cette connexion. Réessayez un peu plus tard, ou écrivez-nous sur WhatsApp.",
+    "errLines": "{{max}} articles différents au maximum par commande. Retirez-en un, ou passez une seconde commande.",
+    "communesFailed": "Les communes n’ont pas pu être chargées.",
+    "retry": "Réessayer",
+    "remember": "Se souvenir de moi sur cet appareil",
+    "rememberHint": "Nom, téléphone, wilaya et commune restent sur cet appareil pour la prochaine commande. L’adresse n’est pas gardée.",
+    "remembered": "Vos coordonnées de la dernière commande sur cet appareil.",
+    "notMe": "Ce n’est pas moi",
+    "callOn": "Nous vous appellerons au {{phone}} pour confirmer."
   },
   "confirm": {
     "title": "Merci, commande reçue",
@@ -326,7 +340,7 @@
     "date": "Date de commande",
     "delay": "Livraison estimée",
     "days": "{{min}} à {{max}} jours",
-    "errTooMany": "Trop de recherches en peu de temps. Réessayez dans un quart d’heure, ou contactez la boutique."
+    "errTooMany": "Trop de recherches en peu de temps. Réessayez un peu plus tard, ou contactez la boutique."
   },
   "status": {
     "NOUVELLE": "Reçue",

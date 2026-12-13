@@ -15,11 +15,11 @@ const email = z
 const phone = z
   .string()
   .trim()
-  .max(20)
+  .max(40)
   .transform((s, ctx) => {
     if (s === "") return null;
     const n = normalizeAlgerianMobile(s);
-    if (!n) ctx.addIssue({ code: "custom", message: "Numéro de mobile algérien invalide (05, 06 ou 07)" });
+    if (!n) ctx.addIssue({ code: "custom", message: "Numéro mobile algérien invalide (05, 06 ou 07 + 8 chiffres)", params: { code: "PHONE_INVALID" } });
     return n;
   })
   .nullable();

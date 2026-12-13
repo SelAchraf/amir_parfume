@@ -1,7 +1,7 @@
 import { Fragment, useState } from "react";
 import { Form, Link, useLocation, useNavigate, useRevalidator } from "react-router";
 import type { Route } from "./+types/orders";
-import { delivery, orders, ORDER_EXPORT_LIMIT, toApiError } from "~/services/admin";
+import { delivery, orders, ORDER_EXPORT_LIMIT } from "~/services/admin";
 import { ExportMenu } from "~/components/admin/export-menu";
 import { formatAlgerianMobile } from "~/lib/phone";
 import { Badge, Button, DateField, RowCheck, useToast, EmptyState, ListPanel, Filters, Num, PageHeader, Select, cx, tabBarClass, tabClass, useActiveInView, NUM_COL, Pager, ListSearchInput, ListStatus, useListParams, useListSearch } from "~/components/admin/ui";
@@ -13,6 +13,7 @@ import { useCan } from "./layout";
 import { CallbackBadge } from "~/components/admin/call-form";
 import { waitingOrders } from "~/components/admin/call-queue";
 import { callQueue, setEach } from "~/components/admin/order-view";
+import { errorMessage } from "~/components/admin/form-errors";
 
 export const meta: Route.MetaFunction = () => adminTitle("orders.title");
 
@@ -63,7 +64,7 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
       if (first) void navigate(`/admin/commandes/${first.id}`, { state: { ordersSearch: search, fromCall: true } });
       else toast("success", t("order.next.none"));
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     } finally {
       setStarting(false);
     }

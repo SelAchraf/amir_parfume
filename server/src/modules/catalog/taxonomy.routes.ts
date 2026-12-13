@@ -1,7 +1,7 @@
 import { Router } from "express";
 import type { RedirectEntity } from "../../generated/prisma/client.js";
 import { audit, diffOf } from "../../lib/audit.js";
-import { conflict, notFound } from "../../lib/errors.js";
+import { coded, fieldError, notFound } from "../../lib/errors.js";
 import { paged, skipTake } from "../../lib/pagination.js";
 import { prisma } from "../../lib/prisma.js";
 import { slugify } from "../../lib/slug.js";
@@ -25,7 +25,7 @@ import {
   type TaxonomyListQuery,
 } from "./catalog.schema.js";
 import { consumePending } from "./pending-images.js";
-import { uniqueSlug } from "./slugs.js";
+import { claimSlug, uniqueSlug } from "./slugs.js";
 
 const read = requirePermission("catalog:read");
 const write = requirePermission("catalog:write");
@@ -52,7 +52,7 @@ categoriesRouter.get("/", read, async (_req, res) => {
 categoriesRouter.post("/", write, validate({ body: categoryCreateSchema }), async (req, res) => {
   const { imageId, ...body } = req.body as ReturnType<typeof categoryCreateSchema.parse>;
   const by = actor(req);
-  const slug = await uniqueSlug("category", body.slug ?? slugify(body.nameFr));
+  const slug = body.slug ? await claimSlug("category", body.slug) : await uniqueSlug("category", slugify(body.nameFr));
   const row = await prisma.$transaction(async (tx) => {
     const [img] = await consumePending(tx, by.id, "CATEGORY", imageId ? [imageId] : []);
     const created = await tx.category.create({ data: { ...body, slug, imageUrl: img?.url, imagePublicId: img?.publicId } });
@@ -67,7 +67,7 @@ categoriesRouter.patch("/:id", write, validate({ params: idParam, body: category
   const before = await prisma.category.findUnique({ where: { id } });
   if (!before) throw notFound();
   const body = req.body as ReturnType<typeof categoryPatchSchema.parse>;
-  const slug = body.slug && body.slug !== before.slug ? await uniqueSlug("category", body.slug, id) : undefined;
+  const slug = body.slug && body.slug !== before.slug ? await claimSlug("category", body.slug, id) : undefined;
   const row = await prisma.category.update({ where: { id }, data: { ...body, slug } });
   await recordRedirect("CATEGORY", before.slug, slug, id);
   await audit(prisma, { userId: actor(req).id, action: "category.update", entity: "Category", entityId: id, diff: diffOf(before, { ...body, slug }), ip: req.ip });
@@ -77,7 +77,7 @@ categoriesRouter.patch("/:id", write, validate({ params: idParam, body: category
 categoriesRouter.delete("/:id", write, validate({ params: idParam }), async (req, res) => {
   const id = String(req.params.id);
   const count = await prisma.product.count({ where: { categoryId: id } });
-  if (count > 0) throw conflict(`Catégorie utilisée par ${count} produit(s) : désactivez-la plutôt`);
+  if (count > 0) throw coded(409, "IN_USE", `Catégorie utilisée par ${count} produit(s) : désactivez-la plutôt`, { count });
   const row = await prisma.category.delete({ where: { id } });
   if (row.imageUrl) await deleteImage({ url: row.imageUrl, publicId: row.imagePublicId });
   await audit(prisma, { userId: actor(req).id, action: "category.delete", entity: "Category", entityId: id, diff: { slug: row.slug }, ip: req.ip });
@@ -119,7 +119,7 @@ brandsRouter.get("/", read, validate({ query: taxonomyListQuery }), async (req, 
 brandsRouter.post("/", write, validate({ body: brandCreateSchema }), async (req, res) => {
   const { imageId, ...body } = req.body as ReturnType<typeof brandCreateSchema.parse>;
   const by = actor(req);
-  const slug = await uniqueSlug("brand", body.slug ?? slugify(body.name));
+  const slug = body.slug ? await claimSlug("brand", body.slug) : await uniqueSlug("brand", slugify(body.name));
   const row = await prisma.$transaction(async (tx) => {
     const [img] = await consumePending(tx, by.id, "BRAND", imageId ? [imageId] : []);
     const created = await tx.brand.create({ data: { ...body, slug, logoUrl: img?.url, logoPublicId: img?.publicId } });
@@ -134,7 +134,7 @@ brandsRouter.patch("/:id", write, validate({ params: idParam, body: brandPatchSc
   const before = await prisma.brand.findUnique({ where: { id } });
   if (!before) throw notFound();
   const body = req.body as ReturnType<typeof brandPatchSchema.parse>;
-  const slug = body.slug && body.slug !== before.slug ? await uniqueSlug("brand", body.slug, id) : undefined;
+  const slug = body.slug && body.slug !== before.slug ? await claimSlug("brand", body.slug, id) : undefined;
   const row = await prisma.brand.update({ where: { id }, data: { ...body, slug } });
   await recordRedirect("BRAND", before.slug, slug, id);
   await audit(prisma, { userId: actor(req).id, action: "brand.update", entity: "Brand", entityId: id, diff: diffOf(before, { ...body, slug }), ip: req.ip });
@@ -144,7 +144,7 @@ brandsRouter.patch("/:id", write, validate({ params: idParam, body: brandPatchSc
 brandsRouter.delete("/:id", write, validate({ params: idParam }), async (req, res) => {
   const id = String(req.params.id);
   const count = await prisma.product.count({ where: { brandId: id } });
-  if (count > 0) throw conflict(`Marque utilisée par ${count} produit(s) : désactivez-la plutôt`);
+  if (count > 0) throw coded(409, "IN_USE", `Marque utilisée par ${count} produit(s) : désactivez-la plutôt`, { count });
   const row = await prisma.brand.delete({ where: { id } });
   if (row.logoUrl) await deleteImage({ url: row.logoUrl, publicId: row.logoPublicId });
   await audit(prisma, { userId: actor(req).id, action: "brand.delete", entity: "Brand", entityId: id, diff: { slug: row.slug }, ip: req.ip });
@@ -185,7 +185,7 @@ attributesRouter.get("/", read, async (_req, res) => {
 
 attributesRouter.post("/", write, validate({ body: attributeSchema }), async (req, res) => {
   const body = req.body as ReturnType<typeof attributeSchema.parse>;
-  const slug = await uniqueSlug("attribute", body.slug ?? slugify(body.nameFr));
+  const slug = body.slug ? await claimSlug("attribute", body.slug) : await uniqueSlug("attribute", slugify(body.nameFr));
   const row = await prisma.attribute.create({ data: { ...body, slug } });
   await audit(prisma, { userId: actor(req).id, action: "attribute.create", entity: "Attribute", entityId: row.id, ip: req.ip });
   res.status(201).json(row);
@@ -196,7 +196,7 @@ attributesRouter.patch("/:id", write, validate({ params: idParam, body: attribut
   const before = await prisma.attribute.findUnique({ where: { id } });
   if (!before) throw notFound();
   const body = req.body as ReturnType<typeof attributePatchSchema.parse>;
-  const slug = body.slug && body.slug !== before.slug ? await uniqueSlug("attribute", body.slug, id) : undefined;
+  const slug = body.slug && body.slug !== before.slug ? await claimSlug("attribute", body.slug, id) : undefined;
   const row = await prisma.attribute.update({ where: { id }, data: { ...body, slug } });
   await audit(prisma, { userId: actor(req).id, action: "attribute.update", entity: "Attribute", entityId: id, diff: diffOf(before, { ...body, slug }), ip: req.ip });
   res.json(row);
@@ -205,7 +205,7 @@ attributesRouter.patch("/:id", write, validate({ params: idParam, body: attribut
 attributesRouter.delete("/:id", write, validate({ params: idParam }), async (req, res) => {
   const id = String(req.params.id);
   const used = await prisma.productAttributeValue.count({ where: { attributeValue: { attributeId: id } } });
-  if (used > 0) throw conflict(`Attribut utilisé par ${used} produit(s)`);
+  if (used > 0) throw coded(409, "IN_USE", `Attribut utilisé par ${used} produit(s)`, { count: used });
   await prisma.attribute.delete({ where: { id } });
   await audit(prisma, { userId: actor(req).id, action: "attribute.delete", entity: "Attribute", entityId: id, ip: req.ip });
   res.status(204).end();
@@ -215,7 +215,7 @@ attributesRouter.post("/:id/values", write, validate({ params: idParam, body: at
   const attributeId = String(req.params.id);
   const body = req.body as ReturnType<typeof attributeValueSchema.parse>;
   const slug = body.slug ?? slugify(body.labelFr);
-  if (await prisma.attributeValue.findUnique({ where: { attributeId_slug: { attributeId, slug } } })) throw conflict("Cette valeur existe déjà");
+  if (await prisma.attributeValue.findUnique({ where: { attributeId_slug: { attributeId, slug } } })) throw fieldError(409, "VALUE_TAKEN", "body.labelFr", "Cette valeur existe déjà");
   const row = await prisma.attributeValue.create({ data: { ...body, slug, attributeId } });
   await audit(prisma, { userId: actor(req).id, action: "attribute_value.create", entity: "AttributeValue", entityId: row.id, ip: req.ip });
   res.status(201).json(row);
@@ -233,7 +233,7 @@ attributesRouter.patch("/values/:id", write, validate({ params: idParam, body: a
 attributesRouter.delete("/values/:id", write, validate({ params: idParam }), async (req, res) => {
   const id = String(req.params.id);
   const used = await prisma.productAttributeValue.count({ where: { attributeValueId: id } });
-  if (used > 0) throw conflict(`Valeur utilisée par ${used} produit(s)`);
+  if (used > 0) throw coded(409, "IN_USE", `Valeur utilisée par ${used} produit(s)`, { count: used });
   await prisma.attributeValue.delete({ where: { id } });
   await audit(prisma, { userId: actor(req).id, action: "attribute_value.delete", entity: "AttributeValue", entityId: id, ip: req.ip });
   res.status(204).end();
@@ -261,7 +261,7 @@ notesRouter.get("/", read, validate({ query: taxonomyListQuery }), async (req, r
 notesRouter.post("/", write, validate({ body: noteCreateSchema }), async (req, res) => {
   const { imageId, ...body } = req.body as ReturnType<typeof noteCreateSchema.parse>;
   const by = actor(req);
-  const slug = await uniqueSlug("note", body.slug ?? slugify(body.nameFr));
+  const slug = body.slug ? await claimSlug("note", body.slug) : await uniqueSlug("note", slugify(body.nameFr));
   const row = await prisma.$transaction(async (tx) => {
     const [img] = await consumePending(tx, by.id, "NOTE", imageId ? [imageId] : []);
     const created = await tx.note.create({ data: { ...body, slug, imageUrl: img?.url, imagePublicId: img?.publicId } });
@@ -276,7 +276,7 @@ notesRouter.patch("/:id", write, validate({ params: idParam, body: noteSchema.pa
   const before = await prisma.note.findUnique({ where: { id } });
   if (!before) throw notFound();
   const body = req.body as Partial<ReturnType<typeof noteSchema.parse>>;
-  const slug = body.slug && body.slug !== before.slug ? await uniqueSlug("note", body.slug, id) : undefined;
+  const slug = body.slug && body.slug !== before.slug ? await claimSlug("note", body.slug, id) : undefined;
   const row = await prisma.note.update({ where: { id }, data: { ...body, slug } });
   await audit(prisma, { userId: actor(req).id, action: "note.update", entity: "Note", entityId: id, diff: diffOf(before, { ...body, slug }), ip: req.ip });
   res.json(row);
@@ -285,7 +285,7 @@ notesRouter.patch("/:id", write, validate({ params: idParam, body: noteSchema.pa
 notesRouter.delete("/:id", write, validate({ params: idParam }), async (req, res) => {
   const id = String(req.params.id);
   const used = await prisma.productNote.count({ where: { noteId: id } });
-  if (used > 0) throw conflict(`Note utilisée par ${used} produit(s)`);
+  if (used > 0) throw coded(409, "IN_USE", `Note utilisée par ${used} produit(s)`, { count: used });
   const row = await prisma.note.delete({ where: { id } });
   if (row.imageUrl) await deleteImage({ url: row.imageUrl, publicId: row.imagePublicId });
   await audit(prisma, { userId: actor(req).id, action: "note.delete", entity: "Note", entityId: id, ip: req.ip });

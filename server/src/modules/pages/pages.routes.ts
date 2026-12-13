@@ -8,7 +8,7 @@ import { slugify } from "../../lib/slug.js";
 import { actor, requirePermission } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { slugSchema } from "../catalog/catalog.schema.js";
-import { uniqueSlug } from "../catalog/slugs.js";
+import { claimSlug, uniqueSlug } from "../catalog/slugs.js";
 
 /** Linked from the storefront footer and checkout: their address is fixed and they cannot be deleted. */
 export const SYSTEM_PAGES = new Set(["livraison-retours", "faq", "a-propos", "cgv", "confidentialite", "contact"]);
@@ -49,7 +49,7 @@ pagesRouter.get("/:id", requirePermission("pages:write"), validate({ params: idP
 
 pagesRouter.post("/", requirePermission("pages:write"), validate({ body: pageSchema }), async (req, res) => {
   const body = req.body as z.infer<typeof pageSchema>;
-  const slug = await uniqueSlug("page", body.slug ?? (slugify(body.titleFr) || "page"));
+  const slug = body.slug ? await claimSlug("page", body.slug) : await uniqueSlug("page", slugify(body.titleFr) || "page");
   const created = await prisma.$transaction(async (tx) => {
     const p = await tx.page.create({ data: { ...body, slug, needsReview: false } });
     await audit(tx, { userId: actor(req).id, action: "page.create", entity: "Page", entityId: p.id, diff: { slug }, ip: req.ip });
@@ -66,7 +66,7 @@ pagesRouter.put("/:id", requirePermission("pages:write"), validate({ params: idP
   if (!before) throw notFound("Page introuvable");
   const wanted = body.slug ?? before.slug;
   if (wanted !== before.slug && SYSTEM_PAGES.has(before.slug)) throw conflict("L’adresse de cette page est utilisée par le site et ne peut pas changer.");
-  const slug = wanted === before.slug ? before.slug : await uniqueSlug("page", wanted, id);
+  const slug = wanted === before.slug ? before.slug : await claimSlug("page", wanted, id);
   const updated = await prisma.$transaction(async (tx) => {
     const p = await tx.page.update({ where: { id }, data: { ...body, slug, needsReview: false } });
     if (slug !== before.slug) {

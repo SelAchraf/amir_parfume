@@ -2,10 +2,11 @@ import { useState } from "react";
 import { useRevalidator } from "react-router";
 import type { Route } from "./+types/blacklist";
 import { blacklist, toApiError } from "~/services/admin";
-import { Button, EmptyState, ListPanel, ErrorNote, Field, Input, ListSearch, ListStatus, PageHeader, Pager, Panel, useListParams, useToast } from "~/components/admin/ui";
+import { Button, EmptyState, ListPanel, ErrorNote, Field, Input, ListSearch, ListStatus, PageHeader, Pager, Panel, useListParams, useToast, FieldErrors, useFieldErrors } from "~/components/admin/ui";
 import { listQuery, pastLastPage } from "~/components/admin/list-page";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
-import { isAlgerianMobile } from "~/lib/phone";
+import { isAlgerianMobile } from "@shared/rules.js";
+import { errorMessage, summaryOf } from "~/components/admin/form-errors";
 
 export const meta: Route.MetaFunction = () => adminTitle("blacklist.title");
 
@@ -26,11 +27,12 @@ export default function Blacklist({ loaderData }: Route.ComponentProps) {
   const [phone, setPhone] = useState("");
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const fe = useFieldErrors();
   const [busy, setBusy] = useState<string | null>(null);
 
   const add = async () => {
     setBusy("add");
-    setError(null);
+    setError(null); fe.clear();
     try {
       await blacklist.add(phone, reason);
       toast("success", t("blacklist.blocked"));
@@ -39,7 +41,8 @@ export default function Blacklist({ loaderData }: Route.ComponentProps) {
       void revalidator.revalidate();
     } catch (err) {
       const e = toApiError(err);
-      setError(e.details?.map((d) => d.message).join(" · ") || e.message);
+      fe.take(e);
+      setError(summaryOf(e));
     } finally {
       setBusy(null);
     }
@@ -51,13 +54,14 @@ export default function Blacklist({ loaderData }: Route.ComponentProps) {
       toast("success", t("order.phone.unblocked"));
       void revalidator.revalidate();
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     } finally {
       setBusy(null);
     }
   };
 
   return (
+    <FieldErrors value={fe.fields}>
     <div>
       <PageHeader title={t("blacklist.title")} description={t("blacklist.intro")} />
       <div className="grid gap-5">
@@ -70,8 +74,8 @@ export default function Blacklist({ loaderData }: Route.ComponentProps) {
               void add();
             }}
           >
-            <Field label={t("order.customer.phone")} required>{(id) => <Input id={id} inputMode="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0661 23 45 67" />}</Field>
-            <Field label={t("stock.adj.reason")}>{(id) => <Input id={id} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("blacklist.reasonPlaceholder")} />}</Field>
+            <Field name="phone" label={t("order.customer.phone")} required>{(id) => <Input id={id} inputMode="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0661 23 45 67" />}</Field>
+            <Field name="reason" label={t("stock.adj.reason")}>{(id) => <Input id={id} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("blacklist.reasonPlaceholder")} />}</Field>
             <Button type="submit" variant="danger" busy={busy === "add"} disabled={!isAlgerianMobile(phone)}>{t("blacklist.block")}</Button>
           </form>
         </Panel>
@@ -107,5 +111,6 @@ export default function Blacklist({ loaderData }: Route.ComponentProps) {
         </div>
       </div>
     </div>
+    </FieldErrors>
   );
 }

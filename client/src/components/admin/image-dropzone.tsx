@@ -17,13 +17,46 @@ export function matchesAccept(file: File, accept: string): boolean {
     .some((a) => (a.startsWith(".") ? name.endsWith(a) : a.endsWith("/*") ? type.startsWith(a.slice(0, -1)) : type === a));
 }
 
-type DropOptions = { accept: string; multiple?: boolean; onFiles: (files: File[]) => void; inactive?: boolean };
+/** Same limit as the server (middleware/upload.ts): refused here, by name, before the upload starts (forms audit FM19). */
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+/**
+ * Splits picked or dropped files into those to send and a message for each one left out, so a wrong file is
+ * named instead of vanishing without a word.
+ */
+function useScreen(accept: string, onFiles: (files: File[]) => void, multiple?: boolean) {
+  const { t } = useAdminI18n();
+  const [refused, setRefused] = useState<string[]>([]);
+  const deliver = (all: File[]) => {
+    const images = accept.includes("image/");
+    const notes: string[] = [];
+    const ok = all.filter((f) => {
+      if (!matchesAccept(f, accept)) return notes.push(t(images ? "errors.FILE_TYPE" : "images.wrongType", { name: f.name, interpolation: { escapeValue: false } })), false;
+      if (images && f.size > MAX_IMAGE_BYTES) return notes.push(t("errors.FILE_SIZE", { name: f.name, interpolation: { escapeValue: false } })), false;
+      return true;
+    });
+    setRefused(notes);
+    if (ok.length) onFiles(multiple ? ok : ok.slice(0, 1));
+  };
+  return { refused, deliver };
+}
+
+function Refused({ notes }: { notes: string[] }) {
+  if (!notes.length) return null;
+  return (
+    <ul role="alert" className="text-alerte mt-2 grid gap-0.5 text-xs font-medium">
+      {notes.map((n) => <li key={n}>{n}</li>)}
+    </ul>
+  );
+}
+
+type DropOptions = { multiple?: boolean; onFiles: (files: File[]) => void; inactive?: boolean };
 
 /**
  * Drag-and-drop of files onto one element. A depth counter keeps the highlight steady while the
  * pointer crosses child elements; drags that carry no files (e.g. reordering images) are ignored.
  */
-function useFileDrop({ accept, multiple, onFiles, inactive }: DropOptions) {
+function useFileDrop({ multiple, onFiles, inactive }: DropOptions) {
   const [over, setOver] = useState(false);
   const depth = useRef(0);
   const hasFiles = (e: DragEvent) => e.dataTransfer.types.includes("Files");
@@ -50,7 +83,7 @@ function useFileDrop({ accept, multiple, onFiles, inactive }: DropOptions) {
       e.preventDefault();
       reset();
       if (inactive) return;
-      const files = [...e.dataTransfer.files].filter((f) => matchesAccept(f, accept));
+      const files = [...e.dataTransfer.files];
       if (files.length) onFiles(multiple ? files : files.slice(0, 1));
     },
   };
@@ -99,7 +132,8 @@ export function ImageDropzone({ multiple, accept = IMAGE_ACCEPT, onFiles, busy, 
   const titleId = useId();
   const rulesId = useId();
   const inactive = busy || disabled;
-  const { over, handlers } = useFileDrop({ accept, multiple, onFiles, inactive });
+  const { refused, deliver } = useScreen(accept, onFiles, multiple);
+  const { over, handlers } = useFileDrop({ multiple, onFiles: deliver, inactive });
 
   return (
     <>
@@ -129,7 +163,8 @@ export function ImageDropzone({ multiple, accept = IMAGE_ACCEPT, onFiles, busy, 
           {hint && <> {hint}</>}
         </span>
       </button>
-      <HiddenPicker inputRef={inputRef} accept={accept} multiple={multiple} onFiles={onFiles} />
+      <Refused notes={refused} />
+      <HiddenPicker inputRef={inputRef} accept={accept} multiple={multiple} onFiles={deliver} />
     </>
   );
 }
@@ -142,7 +177,8 @@ export function ImageDropTarget({ accept = IMAGE_ACCEPT, onFiles, busy, disabled
   // A callback ref kept in state: `pick` reaches the input without reading a ref during render.
   const [input, setInput] = useState<HTMLInputElement | null>(null);
   const inactive = busy || disabled;
-  const { over, handlers } = useFileDrop({ accept, onFiles, inactive });
+  const { refused, deliver } = useScreen(accept, onFiles);
+  const { over, handlers } = useFileDrop({ onFiles: deliver, inactive });
   const pick = () => { if (!inactive) input?.click(); };
   return (
     <div
@@ -151,7 +187,8 @@ export function ImageDropTarget({ accept = IMAGE_ACCEPT, onFiles, busy, disabled
       className={cx("-m-2 rounded-xs border border-transparent p-2 transition-colors duration-160 ease-expo motion-reduce:transition-none", over && "border-accent bg-accent-fond", className)}
     >
       {children(pick)}
-      <HiddenPicker inputRef={setInput} accept={accept} onFiles={onFiles} />
+      <Refused notes={refused} />
+      <HiddenPicker inputRef={setInput} accept={accept} onFiles={deliver} />
     </div>
   );
 }

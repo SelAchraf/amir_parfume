@@ -3,10 +3,11 @@ import { useRevalidator } from "react-router";
 import type { Route } from "./+types/users";
 import { toApiError, users } from "~/services/admin";
 import type { Role, StaffUser } from "~/types/admin";
-import { Badge, Button, ErrorNote, Field, Input, PageHeader, Select, Sheet, Switch, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
+import { Badge, Button, ErrorNote, Field, Input, PageHeader, Select, Sheet, Switch, useToast, useConfirm, SheetCancel, FieldErrors, useFieldErrors } from "~/components/admin/ui";
 import { adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import { useCan, useMe } from "./layout";
 import { useDirty } from "~/components/admin/use-dirty";
+import { errorMessage, summaryOf } from "~/components/admin/form-errors";
 
 export const meta: Route.MetaFunction = () => adminTitle("users.title");
 
@@ -45,8 +46,9 @@ export default function Users({ loaderData }: Route.ComponentProps) {
   const [detailsOpened, setDetailsOpened] = useState<Details | null>(null);
   const createDirty = useDirty(blank, draft).dirty;
   const detailsDirty = useDirty(detailsOpened, details).dirty;
-  const openDetails = (d: Details) => { setError(null); setDetailsOpened(d); setDetails(d); };
+  const openDetails = (d: Details) => { setError(null); fe.clear(); setDetailsOpened(d); setDetails(d); };
   const [error, setError] = useState<string | null>(null);
+  const fe = useFieldErrors();
   const [busy, setBusy] = useState(false);
   const [toggling, setToggling] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
@@ -57,12 +59,13 @@ export default function Users({ loaderData }: Route.ComponentProps) {
 
   const explain = (err: unknown) => {
     const e = toApiError(err);
-    setError(e.details?.map((d) => d.message).join(" · ") || e.message);
+    fe.take(e);
+    setError(summaryOf(e));
   };
 
   const create = async () => {
     setBusy(true);
-    setError(null);
+    setError(null); fe.clear();
     try {
       await users.create({ ...draft, username: draft.username.trim(), name: draft.name.trim(), email: draft.email.trim(), phone: draft.phone.trim() });
       toast("success", t("users.created", { username: draft.username.trim().toLowerCase() }));
@@ -78,7 +81,7 @@ export default function Users({ loaderData }: Route.ComponentProps) {
   const saveDetails = async () => {
     if (!details || !detailsOpened) return;
     setBusy(true);
-    setError(null);
+    setError(null); fe.clear();
     try {
       const { id, username, role, isActive, password, ...body } = details;
       await users.update(id, {
@@ -113,7 +116,7 @@ export default function Users({ loaderData }: Route.ComponentProps) {
       toast("success", t(u.isActive ? "users.deactivated" : "users.activated"));
       await revalidator.revalidate();
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     } finally {
       setToggling(null);
     }
@@ -125,16 +128,17 @@ export default function Users({ loaderData }: Route.ComponentProps) {
       toast("success", t("users.totpDone"));
       revalidator.revalidate();
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     }
   };
 
   return (
+    <FieldErrors value={fe.fields}>
     <div>
       <PageHeader
         title={t("users.title")}
         description={t("users.intro")}
-        actions={writable && <Button variant="primary" onClick={() => { setError(null); setDraft(blank); setCreating(true); }}>{t("users.new")}</Button>}
+        actions={writable && <Button variant="primary" onClick={() => { setError(null); fe.clear(); setDraft(blank); setCreating(true); }}>{t("users.new")}</Button>}
       />
 
       <div className="border-trait bg-nacre scroll-cue-x relative overflow-x-auto rounded-xs border">
@@ -203,8 +207,8 @@ export default function Users({ loaderData }: Route.ComponentProps) {
         <div className="grid gap-4">
           {error && <ErrorNote>{error}</ErrorNote>}
           <AccountFields value={draft} onChange={(v) => setDraft({ ...draft, ...v })} />
-          <Field label={t("users.col.role")} required>{(id) => <Select id={id} value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value as Role })}>{roles.map((r) => <option key={r} value={r}>{labels.role(r)}</option>)}</Select>}</Field>
-          <Field label={t("users.initialPassword")} required hint={t("users.initialPasswordHint")}>
+          <Field name="role" label={t("users.col.role")} required>{(id) => <Select id={id} value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value as Role })}>{roles.map((r) => <option key={r} value={r}>{labels.role(r)}</option>)}</Select>}</Field>
+          <Field name="password" label={t("users.initialPassword")} required hint={t("users.initialPasswordHint")}>
             {(id, d) => <Input id={id} aria-describedby={d} type="text" autoComplete="new-password" className="num" dir="ltr" value={draft.password} onChange={(e) => setDraft({ ...draft, password: e.target.value })} />}
           </Field>
         </div>
@@ -222,10 +226,10 @@ export default function Users({ loaderData }: Route.ComponentProps) {
           <div className="grid gap-4">
             {error && <ErrorNote>{error}</ErrorNote>}
             <AccountFields value={details} onChange={(v) => setDetails({ ...details, ...v })} usernameHint={t(canRename ? "users.usernameChangeHint" : "users.usernameSuperOnly")} usernameLocked={!canRename} />
-            <Field label={t("users.col.role")} required hint={t("users.roleHint")}>
+            <Field name="role" label={t("users.col.role")} required hint={t("users.roleHint")}>
               {(id, d) => <Select id={id} aria-describedby={d} value={details.role} onChange={(e) => setDetails({ ...details, role: e.target.value as Role })}>{roles.map((r) => <option key={r} value={r}>{labels.role(r)}</option>)}</Select>}
             </Field>
-            <Field label={t("users.newPassword")} hint={t("users.newPasswordHint")}>
+            <Field name="password" label={t("users.newPassword")} hint={t("users.newPasswordHint")}>
               {(id, d) => <Input id={id} aria-describedby={d} type="text" autoComplete="new-password" autoCapitalize="none" spellCheck={false} className="num" dir="ltr" value={details.password} onChange={(e) => setDetails({ ...details, password: e.target.value })} />}
             </Field>
             <Switch checked={details.isActive} onChange={(isActive) => setDetails({ ...details, isActive })} label={t("users.activeLabel")} hint={t("users.activeHint")} />
@@ -242,6 +246,7 @@ export default function Users({ loaderData }: Route.ComponentProps) {
         )}
       </Sheet>
     </div>
+    </FieldErrors>
   );
 }
 
@@ -260,18 +265,18 @@ function AccountFields({
   return (
     <>
       <div className="grid items-start gap-4 sm:grid-cols-2">
-      <Field label={t("users.col.name")} required>{(id) => <Input id={id} autoComplete="off" value={value.name} onChange={(e) => onChange({ name: e.target.value })} />}</Field>
-      <Field label={t("users.username")} required={!usernameLocked} hint={usernameHint ?? t("users.usernameHint")}>
+      <Field name="name" label={t("users.col.name")} required>{(id) => <Input id={id} autoComplete="off" value={value.name} onChange={(e) => onChange({ name: e.target.value })} />}</Field>
+      <Field name="username" label={t("users.username")} required={!usernameLocked} hint={usernameHint ?? t("users.usernameHint")}>
         {(id, d) => (
           <Input id={id} aria-describedby={d} className="num" dir="ltr" autoComplete="off" autoCapitalize="none" spellCheck={false} disabled={usernameLocked} value={value.username} onChange={(e) => onChange({ username: e.target.value.toLowerCase().replace(/\s/g, "") })} />
         )}
       </Field>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("pos.phone")} hint={t("users.phoneHint")}>
+        <Field name="phone" label={t("pos.phone")} hint={t("users.phoneHint")}>
           {(id, d) => <Input id={id} aria-describedby={d} type="tel" inputMode="tel" className="num" dir="ltr" autoComplete="off" placeholder="0661 23 45 67" value={value.phone} onChange={(e) => onChange({ phone: e.target.value })} />}
         </Field>
-        <Field label={t("users.email")} hint={t("users.emailHint")}>
+        <Field name="email" label={t("users.email")} hint={t("users.emailHint")}>
           {(id, d) => <Input id={id} aria-describedby={d} type="email" dir="ltr" autoComplete="off" value={value.email} onChange={(e) => onChange({ email: e.target.value })} />}
         </Field>
       </div>

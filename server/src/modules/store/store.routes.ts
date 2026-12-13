@@ -22,7 +22,8 @@ const limiter = (windowMs: number, limit: number) =>
   });
 
 const browseLimit = limiter(60_000, 300);
-const orderLimit = limiter(60 * 60_000, 5);
+/** Per visitor IP: high enough for many phones behind one carrier IP (CGNAT); the per-phone limit (3 / h) stays (D-092). */
+const orderLimit = limiter(60 * 60_000, 20);
 const trackLimit = limiter(15 * 60_000, 10);
 
 /** Public, short-lived caching; Express adds a weak ETag to JSON bodies for revalidation. */

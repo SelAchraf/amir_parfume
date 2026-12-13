@@ -5,14 +5,14 @@ import { apiMessage, store } from "~/services/store";
 import { localeFromPath } from "~/lib/i18n";
 import { translator } from "~/lib/i18n/translate";
 import { pageTitle } from "~/lib/seo";
-import { normalizeAlgerianMobile } from "~/lib/phone";
+import { LIMITS, addressIssue, formatAlgerianMobile, nameIssue, normalizeAlgerianMobile } from "@shared/rules.js";
 import { useLocale } from "~/lib/use-locale";
 import { useCart } from "~/features/cart/cart";
 import { useLineLabel } from "~/features/cart/line-label";
 import { useQuote } from "~/features/cart/use-quote";
 import { Icon } from "~/components/store/icons";
 import { Picture } from "~/components/ui/picture";
-import { RequiredMark } from "~/components/ui/required-mark";
+import { Field, FormAlert, fieldClass, fieldOf } from "~/components/store/form";
 import { EmptyState } from "~/components/store/empty-state";
 import { ShopContact } from "~/components/store/shop-contact";
 import { Select } from "~/components/store/select";
@@ -31,7 +31,59 @@ export function meta({ location, matches }: Route.MetaArgs) {
   return [{ title: pageTitle(translator(matches)("checkout.title"), locale) }, { name: "robots", content: "noindex,nofollow" }];
 }
 
-type Errors = Partial<Record<"name" | "phone" | "wilaya" | "commune" | "address" | "form", string>>;
+type Errors = Partial<Record<"name" | "phone" | "wilaya" | "commune" | "mode" | "address" | "form", string>>;
+
+/**
+ * What the shopper typed, kept in this tab only until the order leaves (forms audit FM9): a refresh, a call or a
+ * look at the cart loses nothing. sessionStorage, not localStorage: closing the tab forgets it (no accounts, D-092).
+ */
+const DRAFT_KEY = "amir.checkout.draft";
+type Draft = { name: string; phone: string; wilayaCode: number | ""; communeId: number | ""; mode: "HOME" | "DESK"; address: string; note: string };
+
+function readDraft(): Partial<Draft> {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null") as unknown;
+    if (!v || typeof v !== "object") return {};
+    const o = v as Record<string, unknown>;
+    const str = (k: string) => (typeof o[k] === "string" ? (o[k] as string) : undefined);
+    const num = (k: string) => (typeof o[k] === "number" ? (o[k] as number) : undefined);
+    return { name: str("name"), phone: str("phone"), wilayaCode: num("wilayaCode"), communeId: num("communeId"), mode: o.mode === "DESK" ? "DESK" : o.mode === "HOME" ? "HOME" : undefined, address: str("address"), note: str("note") };
+  } catch {
+    return {};
+  }
+}
+const writeDraft = (d: Draft | null) => {
+  try {
+    if (d) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+    else sessionStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // storage full or blocked: the form still works, it just is not kept
+  }
+};
+
+/**
+ * « Se souvenir de moi sur cet appareil » (D-093): opt-in, after an order. Name, phone, wilaya and commune stay in
+ * this browser's localStorage, never on the server (no accounts); the address is not kept. « Ce n'est pas moi » clears it.
+ */
+export const SHOPPER_KEY = "amir.shopper";
+type Shopper = { name: string; phone: string; wilayaCode: number; communeId: number | "" };
+function readShopper(): Shopper | null {
+  const v = storage.get<unknown>(SHOPPER_KEY, null);
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  if (typeof o.name !== "string" || typeof o.phone !== "string" || typeof o.wilayaCode !== "number") return null;
+  return { name: o.name, phone: o.phone, wilayaCode: o.wilayaCode, communeId: typeof o.communeId === "number" ? o.communeId : "" };
+}
+const forgetShopper = () => {
+  try {
+    localStorage.removeItem(SHOPPER_KEY);
+  } catch {
+    // storage blocked: nothing was kept
+  }
+};
+
+/** The server refuses an order sent less than 3 s after the page opened (bot guard); a quick human just waits. */
+const MIN_FILL_MS = 3000;
 
 export default function Checkout({ loaderData }: Route.ComponentProps) {
   const { wilayas } = loaderData;
@@ -54,8 +106,48 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
   /** The send failed for a reason the shopper cannot fix in the form: the shop's call and WhatsApp go with the message. */
   const [reach, setReach] = useState(false);
   const [busy, setBusy] = useState(false);
+  const sending = useRef(false);
+  const [restored, setRestored] = useState(false);
+  const [communesFailed, setCommunesFailed] = useState(false);
+  const [communesTry, setCommunesTry] = useState(0);
+  const [remember, setRemember] = useState(false);
+  /** The fields came from this device's last order: « Ce n'est pas moi » is offered. */
+  const [known, setKnown] = useState(false);
 
   useEffect(() => { openedAt.current = Date.now(); }, []);
+  // Bring back what was typed in this tab before a refresh.
+  useEffect(() => {
+    const d = readDraft();
+    /* eslint-disable react-hooks/set-state-in-effect */
+    const me = readShopper();
+    if (me) {
+      setRemember(true);
+      // What is being typed in this tab wins over what was remembered.
+      if (!d.name && !d.phone) {
+        setName(me.name);
+        setPhone(me.phone);
+        if (wilayas.some((w) => w.code === me.wilayaCode)) {
+          setWilayaCode(me.wilayaCode);
+          setCommuneId(me.communeId);
+        }
+        setKnown(true);
+      }
+    }
+    if (d.name) setName(d.name);
+    if (d.phone) setPhone(d.phone);
+    if (d.wilayaCode && wilayas.some((w) => w.code === d.wilayaCode)) {
+      setWilayaCode(d.wilayaCode);
+      if (d.communeId) setCommuneId(d.communeId);
+    }
+    if (d.mode) setMode(d.mode);
+    if (d.address) setAddress(d.address);
+    if (d.note) setNote(d.note);
+    setRestored(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [wilayas]);
+  useEffect(() => {
+    if (restored) writeDraft({ name, phone, wilayaCode, communeId, mode, address, note });
+  }, [restored, name, phone, wilayaCode, communeId, mode, address, note]);
   // The wilaya already given (product page estimate, an earlier order on this device): one decision less.
   useEffect(() => {
     const saved = storage.get<number | null>(WILAYA_KEY, null);
@@ -65,9 +157,13 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
   useEffect(() => {
     if (!wilayaCode) return;
     let live = true;
-    store.communes(wilayaCode).then((r) => live && setCommunes(r.items)).catch(() => live && setCommunes([]));
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCommunesFailed(false);
+    store.communes(wilayaCode)
+      .then((r) => live && setCommunes(r.items))
+      .catch(() => { if (live) { setCommunes([]); setCommunesFailed(true); } });
     return () => { live = false; };
-  }, [wilayaCode]);
+  }, [wilayaCode, communesTry]);
 
   const wilaya = wilayas.find((w) => w.code === wilayaCode);
   // Pick the mode that is actually offered when the wilaya changes.
@@ -87,13 +183,20 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
   const fee = !offered ? null : quote?.delivery?.available ? quote.deliveryFeeDa : mode === "HOME" ? wilaya.homeFeeDa : wilaya.deskFeeDa;
   const total = fee != null && quote?.delivery?.available ? quote.totalDa : subtotal + (fee ?? 0);
 
+  // The same rules as the server (shared/rules.js): what passes here is not refused there.
+  const nameError = (code: string | null | undefined) =>
+    code === "TOO_LONG" ? t("checkout.errNameLong", { max: LIMITS.name }) : code ? t("checkout.errName") : undefined;
+  const addressError = (code: string | null | undefined) =>
+    code === "TOO_LONG" ? t("checkout.errAddressLong", { max: LIMITS.address }) : code ? t("checkout.errAddress") : undefined;
   const validate = (): Errors => {
     const e: Errors = {};
-    if (name.trim().length < 2) e.name = t("checkout.errName");
+    const n = nameError(nameIssue(name));
+    if (n) e.name = n;
     if (!normalizeAlgerianMobile(phone)) e.phone = t("checkout.errPhone");
     if (!wilayaCode) e.wilaya = t("checkout.errWilaya");
     if (!communeId) e.commune = t("checkout.errCommune");
-    if (mode === "HOME" && address.trim().length < 5) e.address = t("checkout.errAddress");
+    const a = mode === "HOME" ? addressError(addressIssue(address)) : undefined;
+    if (a) e.address = a;
     return e;
   };
 
@@ -103,12 +206,17 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
 
   const submit = async (ev: FormEvent) => {
     ev.preventDefault();
+    if (sending.current) return; // a second tap while the first is on its way
     const e = validate();
     setErrors(e);
     if (Object.keys(e).length) return focusFirst(e);
     if (blocked) return setErrors({ form: t("checkout.errUnavailable") });
+    if (cart.lines.length > LIMITS.lines) return setErrors({ form: t("checkout.errLines", { max: LIMITS.lines }) });
+    sending.current = true;
     setBusy(true);
     try {
+      const early = MIN_FILL_MS + 200 - (Date.now() - openedAt.current);
+      if (early > 0) await new Promise((r) => setTimeout(r, early));
       const order = await store.order({
         items: cart.lines.map((l) => ({ variantId: l.variantId, qty: l.qty })),
         name: name.trim(), phone, wilayaCode, communeId, deliveryMode: mode,
@@ -120,26 +228,40 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
       } catch {
         // sessionStorage unavailable: the confirmation page falls back to the number only
       }
+      writeDraft(null);
+      // Kept tidy (« 0661 23 45 67 »), whatever digits were typed: validate() made sure it is a mobile.
+      if (remember) storage.set(SHOPPER_KEY, { name: name.trim(), phone: formatAlgerianMobile(normalizeAlgerianMobile(phone) ?? phone), wilayaCode: Number(wilayaCode), communeId } satisfies Shopper);
+      else forgetShopper();
       cart.clear();
       navigate(path(`/commande/confirmee/${order.number}`), { replace: true });
     } catch (err) {
-      const { status, details } = apiMessage(err);
+      // Stable codes from the server (D-092), not its French messages.
+      const { status, code, details } = apiMessage(err);
       const fieldErrs: Errors = {};
       for (const d of details ?? []) {
-        if (d.path.endsWith("phone")) fieldErrs.phone = t("checkout.errPhone");
-        if (d.path.endsWith("name")) fieldErrs.name = t("checkout.errName");
-        if (d.path.endsWith("address")) fieldErrs.address = t("checkout.errAddress");
+        const f = fieldOf(d.path);
+        if (f === "phone") fieldErrs.phone = t("checkout.errPhone");
+        else if (f === "name") fieldErrs.name = nameError(d.code ?? "NAME_REQUIRED");
+        else if (f === "address") fieldErrs.address = addressError(d.code ?? "ADDRESS_REQUIRED");
+        else if (f === "communeId") fieldErrs.commune = t("checkout.errCommune");
+        else if (f === "wilayaCode") fieldErrs.wilaya = t("checkout.errWilaya");
+        else if (f === "deliveryMode") fieldErrs.mode = t("checkout.errMode");
       }
+      const known = Object.keys(fieldErrs).length > 0;
       const form =
         status === 0 ? t("checkout.errNetwork")
+        : code === "MODE_UNAVAILABLE" ? undefined
         : status === 409 ? t("checkout.errStock")
-        : status === 429 ? t("checkout.errTooMany")
+        : code === "TOO_MANY_ORDERS" ? t("checkout.errTooMany")
+        : status === 429 ? t("checkout.errBusy")
+        : code === "BOT_SUSPECT" ? t("checkout.errRetry")
         : status === 422 ? t("checkout.errRefused")
-        : Object.keys(fieldErrs).length ? undefined : t("checkout.errGeneric");
+        : known ? undefined : t("checkout.errGeneric");
       setErrors({ ...fieldErrs, form });
       setReach(status === 0 || status === 422 || status === 429 || form === t("checkout.errGeneric"));
       if (!form) focusFirst(fieldErrs);
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   };
@@ -153,10 +275,20 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
     );
   }
 
-  const field = "field aria-invalid:border-danger h-12 w-full px-3 outline-none";
-  const labelClass = "text-small font-semibold";
-  const err = (k: keyof Errors) => errors[k] && <p id={`e-${k}`} className="text-danger text-small">{errors[k]}</p>;
-  const desc = (k: keyof Errors) => (errors[k] ? `e-${k}` : undefined);
+  const field = fieldClass;
+  const notMe = () => {
+    forgetShopper();
+    setKnown(false);
+    setRemember(false);
+    setName("");
+    setPhone("");
+    setWilayaCode("");
+    setCommuneId("");
+    setCommunes([]);
+    setErrors({});
+    requestAnimationFrame(() => document.getElementById("f-name")?.focus());
+  };
+  const callOn = normalizeAlgerianMobile(phone);
 
   return (
     <div className="mx-auto min-h-[calc(100svh-6.5rem)] max-w-330 px-4 pt-8 pb-16 sm:px-8 lg:pt-12">
@@ -172,37 +304,51 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
         <div className="grid content-start gap-10">
           <fieldset className="grid gap-4">
             <legend className="font-display opsz-24 mb-4 text-2xl">{t("checkout.you")}</legend>
-            <div className="grid gap-1.5">
-              <label htmlFor="f-name" className={labelClass}>{t("checkout.name")}<RequiredMark /></label>
-              <input id="f-name" autoComplete="name" enterKeyHint="next" value={name} onChange={(e) => { setName(e.target.value); fix("name"); }} aria-required aria-invalid={Boolean(errors.name)} aria-describedby={desc("name")} className={field} />
-              {err("name")}
-            </div>
-            <div className="grid gap-1.5">
-              <label htmlFor="f-phone" className={labelClass}>{t("checkout.phone")}<RequiredMark /></label>
-              <input id="f-phone" type="tel" inputMode="tel" autoComplete="tel-national" enterKeyHint="next" dir="ltr" placeholder="0661 23 45 67" value={phone} onChange={(e) => { setPhone(e.target.value); fix("phone"); }} aria-required aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? "e-phone" : "h-phone"} className={`${field} num text-start rtl:text-end`} />
-              {errors.phone ? err("phone") : <p id="h-phone" className="text-brume text-small">{t("checkout.phoneHint")}</p>}
+            {known && (
+              <p className="text-brume text-small -mt-2 flex flex-wrap items-center gap-x-2">
+                {t("checkout.remembered")}
+                <button type="button" onClick={notMe} className="text-link flex min-h-11 items-center underline">{t("checkout.notMe")}</button>
+              </p>
+            )}
+            <Field id="f-name" label={t("checkout.name")} required error={errors.name}>
+              {(c) => <input {...c} autoComplete="name" autoCapitalize="words" enterKeyHint="next" value={name} onChange={(e) => { setName(e.target.value); fix("name"); }} className={field} />}
+            </Field>
+            <Field id="f-phone" label={t("checkout.phone")} required error={errors.phone} hint={t("checkout.phoneHint")}>
+              {(c) => <input {...c} type="tel" inputMode="tel" autoComplete="tel-national" enterKeyHint="next" dir="ltr" placeholder="0661 23 45 67" value={phone} onChange={(e) => { setPhone(e.target.value); fix("phone"); }} className={`${field} num text-start rtl:text-end`} />}
+            </Field>
+            <div className="grid gap-0.5">
+              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} aria-describedby="f-remember-hint" className="accent-accent size-4 shrink-0" />
+                {t("checkout.remember")}
+              </label>
+              <p id="f-remember-hint" className="text-brume text-small ps-7">{t("checkout.rememberHint")}</p>
             </div>
           </fieldset>
 
           <fieldset className="grid gap-4">
             <legend className="font-display opsz-24 mb-4 text-2xl">{t("checkout.where")}</legend>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid content-start gap-1.5">
-                <label htmlFor="f-wilaya" className={labelClass}>{t("checkout.wilaya")}<RequiredMark /></label>
-                <Select id="f-wilaya" value={wilayaCode} onChange={(e) => { const code = e.target.value ? Number(e.target.value) : ""; setWilayaCode(code); if (code) storage.set(WILAYA_KEY, code); setCommuneId(""); setCommunes([]); fix("wilaya"); }} aria-required aria-invalid={Boolean(errors.wilaya)} aria-describedby={desc("wilaya")} className="h-12">
-                  <option value="">{t("checkout.chooseWilaya")}</option>
-                  {wilayas.map((w) => <option key={w.code} value={w.code}>{String(w.code).padStart(2, "0")} · {pick(w.nameFr, w.nameAr)}</option>)}
-                </Select>
-                {err("wilaya")}
-              </div>
-              <div className="grid content-start gap-1.5">
-                <label htmlFor="f-commune" className={labelClass}>{t("checkout.commune")}<RequiredMark /></label>
-                <Select id="f-commune" value={communeId} disabled={!wilayaCode || communes.length === 0} onChange={(e) => { setCommuneId(e.target.value ? Number(e.target.value) : ""); fix("commune"); }} aria-required aria-invalid={Boolean(errors.commune)} aria-describedby={desc("commune")} className="h-12">
-                  <option value="">{t("checkout.chooseCommune")}</option>
-                  {communes.map((c) => <option key={c.id} value={c.id}>{pick(c.nameFr, c.nameAr)}</option>)}
-                </Select>
-                {err("commune")}
-              </div>
+              <Field id="f-wilaya" label={t("checkout.wilaya")} required error={errors.wilaya}>
+                {(c) => (
+                  <Select {...c} value={wilayaCode} onChange={(e) => { const code = e.target.value ? Number(e.target.value) : ""; if (code === wilayaCode) return; setWilayaCode(code); if (code) storage.set(WILAYA_KEY, code); setCommuneId(""); setCommunes([]); fix("wilaya"); }} className="h-12">
+                    <option value="">{t("checkout.chooseWilaya")}</option>
+                    {wilayas.map((w) => <option key={w.code} value={w.code}>{String(w.code).padStart(2, "0")} · {pick(w.nameFr, w.nameAr)}</option>)}
+                  </Select>
+                )}
+              </Field>
+              <Field id="f-commune" label={t("checkout.commune")} required error={communesFailed ? t("checkout.communesFailed") : errors.commune}>
+                {(c) => <>
+                  <Select {...c} value={communeId} disabled={!wilayaCode || communes.length === 0} onChange={(e) => { setCommuneId(e.target.value ? Number(e.target.value) : ""); fix("commune"); }} className="h-12">
+                    <option value="">{t("checkout.chooseCommune")}</option>
+                    {communes.map((x) => <option key={x.id} value={x.id}>{pick(x.nameFr, x.nameAr)}</option>)}
+                  </Select>
+                  {communesFailed && (
+                    <button type="button" onClick={() => setCommunesTry((n) => n + 1)} className="text-link order-last flex min-h-11 items-center justify-self-start text-sm underline">
+                      {t("checkout.retry")}
+                    </button>
+                  )}
+                </>}
+              </Field>
             </div>
 
             <div role="radiogroup" aria-label={t("checkout.mode")} className="grid gap-3 sm:grid-cols-2">
@@ -211,7 +357,7 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
                 const fee = wilaya ? (m === "HOME" ? wilaya.homeFeeDa : wilaya.deskFeeDa) : null;
                 return (
                   <label key={m} className={`border-ligne-forte has-checked:border-accent has-checked:bg-nacre has-checked:outline has-checked:outline-accent flex cursor-pointer items-start gap-3 rounded-xs border p-4 ${enabled ? "" : "cursor-not-allowed opacity-50"}`}>
-                    <input type="radio" name="mode" value={m} checked={mode === m} disabled={!enabled} onChange={() => setMode(m)} className="accent-accent mt-1 size-4" />
+                    <input type="radio" name="mode" value={m} checked={mode === m} disabled={!enabled} onChange={() => { setMode(m); fix("mode"); }} className="accent-accent mt-1 size-4" />
                     <span className="grid flex-1 gap-0.5">
                       <span className="flex justify-between gap-2 font-semibold">
                         {t(m === "HOME" ? "checkout.home" : "checkout.desk")}
@@ -223,21 +369,19 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
                 );
               })}
             </div>
+            {errors.mode && <p id="f-mode" tabIndex={-1} className="text-danger text-small outline-none">{errors.mode}</p>}
             {wilaya && <p className="text-brume text-small">{t("checkout.delay", { min: wilaya.delayMinDays, max: wilaya.delayMaxDays })}</p>}
 
             {mode === "HOME" && (
-              <div className="grid gap-1.5">
-                <label htmlFor="f-address" className={labelClass}>{t("checkout.address")}<RequiredMark /></label>
-                <input id="f-address" autoComplete="address-line1" enterKeyHint="next" value={address} onChange={(e) => { setAddress(e.target.value); fix("address"); }} aria-required aria-invalid={Boolean(errors.address)} aria-describedby={errors.address ? "e-address" : "h-address"} className={field} />
-                {errors.address ? err("address") : <p id="h-address" className="text-brume text-small">{t("checkout.addressHint")}</p>}
-              </div>
+              <Field id="f-address" label={t("checkout.address")} required error={errors.address} hint={t("checkout.addressHint")}>
+                {(c) => <input {...c} autoComplete="address-line1" enterKeyHint="next" value={address} onChange={(e) => { setAddress(e.target.value); fix("address"); }} className={field} />}
+              </Field>
             )}
             {/* Optional: a link until the shopper wants it, so the button comes sooner on a phone. */}
             {noteOpen || note ? (
-              <div className="grid gap-1.5">
-                <label htmlFor="f-note" className={labelClass}>{t("checkout.note")}</label>
-                <textarea id="f-note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className={`${field} h-auto py-2`} />
-              </div>
+              <Field id="f-note" label={t("checkout.note")}>
+                {(c) => <textarea {...c} rows={2} maxLength={LIMITS.note} value={note} onChange={(e) => setNote(e.target.value)} className={`${field} h-auto py-2`} />}
+              </Field>
             ) : (
               <button type="button" onClick={() => { setNoteOpen(true); requestAnimationFrame(() => document.getElementById("f-note")?.focus()); }} className="text-link text-brume flex min-h-11 items-center justify-self-start text-sm underline">
                 {t("checkout.addNote")}
@@ -282,8 +426,10 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
               {fee != null && <div className="border-ligne flex justify-between border-t pt-3 text-base font-semibold"><dt>{t("cart.total")}</dt><dd className="num">{price(total)}</dd></div>}
             </dl>
             {/* Beside the button that was pressed: at the top of the form it would be off screen on a phone. */}
-            {errors.form && <p role="alert" className="border-danger text-danger border px-4 py-3 text-sm">{errors.form}</p>}
+            {errors.form && <FormAlert>{errors.form}</FormAlert>}
             {errors.form && reach && <ShopContact />}
+            {/* The confirmation call is the only contact: the number is read back where the order is placed (D-093). */}
+            {callOn && <p className="text-brume text-small">{t("checkout.callOn", { phone: `\u2066${formatAlgerianMobile(callOn)}\u2069` })}</p>}
             <button type="submit" disabled={busy} className="btn-primary h-13 text-base">
               {busy ? t("checkout.placing") : t("checkout.place")}
             </button>

@@ -3,7 +3,7 @@ import { useLocale } from "~/lib/use-locale";
 import { Icon } from "~/components/store/icons";
 import { Picture } from "~/components/ui/picture";
 import type { Quote } from "~/types/store";
-import { useCart } from "./cart";
+import { MAX_QTY, useCart } from "./cart";
 import { useLineLabel } from "./line-label";
 
 /** Cart lines with qty stepper; prices come from the server quote when available. */
@@ -42,12 +42,14 @@ export function CartLines({ quote, compact }: { quote: Quote | null; compact?: b
                     <Icon name="minus" className="size-4" />
                   </button>
                   <span className="num w-8 text-center text-sm" aria-live="polite">{l.qty}</span>
-                  <button type="button" className="hover:bg-poudre grid size-11 place-items-center disabled:opacity-40" onClick={() => cart.setQty(l.variantId, l.qty + 1)} disabled={l.qty >= 10} aria-label={t("product.increase")}>
+                  <button type="button" className="hover:bg-poudre grid size-11 place-items-center disabled:opacity-40" onClick={() => cart.setQty(l.variantId, l.qty + 1)} disabled={l.qty >= MAX_QTY} aria-label={t("product.increase")}>
                     <Icon name="plus" className="size-4" />
                   </button>
                 </div>
                 <span className={`num font-semibold ${compact ? "text-sm" : ""}`}>{price(unit * l.qty)}</span>
               </div>
+              {/* Why « + » stopped: the cap is per line, not a stock problem. */}
+              {l.qty >= MAX_QTY && <span className="text-brume text-small">{t("cart.maxQty", { max: MAX_QTY })}</span>}
             </div>
           </li>
         );

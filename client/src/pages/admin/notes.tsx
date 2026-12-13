@@ -4,7 +4,7 @@ import type { Route } from "./+types/notes";
 import { catalog, toApiError } from "~/services/admin";
 import type { Note } from "~/types/admin";
 import { imageUrl } from "~/lib/image";
-import { Button, EmptyState, ListPanel, ErrorNote, Field, Input, ListSearch, ListStatus, PageHeader, Pager, Sheet, cx, useListParams, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
+import { Button, EmptyState, ListPanel, ErrorNote, Field, Input, ListSearch, ListStatus, PageHeader, Pager, Sheet, cx, useListParams, useToast, useConfirm, SheetCancel, FieldErrors, useFieldErrors } from "~/components/admin/ui";
 import { listQuery, pastLastPage } from "~/components/admin/list-page";
 import { ROW, RowActions, TABLE, TD_NUM, TH, TH_NUM, Thumb } from "~/components/admin/catalog-table";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
@@ -12,6 +12,7 @@ import { useDirty } from "~/components/admin/use-dirty";
 import { usePendingImage } from "~/components/admin/use-pending-image";
 import { ImageDropTarget, ImageDropzone } from "~/components/admin/image-dropzone";
 import { useCan } from "./layout";
+import { errorMessage, summaryOf } from "~/components/admin/form-errors";
 
 export const meta: Route.MetaFunction = () => adminTitle("notes.title");
 
@@ -42,17 +43,18 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
   const [opened, setOpened] = useState<Draft | null>(null);
   const { dirty } = useDirty(names(opened), names(editing));
   const [error, setError] = useState<string | null>(null);
+  const fe = useFieldErrors();
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const pendingImage = usePendingImage("note");
   const close = () => { pendingImage.discard(); setEditing(null); };
-  const open = (d: Draft) => { setError(null); setOpened(d); setEditing(d); };
+  const open = (d: Draft) => { setError(null); fe.clear(); setOpened(d); setEditing(d); };
   const set = (patch: Draft) => setEditing((d) => ({ ...d, ...patch }));
 
   const save = async () => {
     if (!editing) return;
     setBusy(true);
-    setError(null);
+    setError(null); fe.clear();
     try {
       const body = { nameFr: editing.nameFr?.trim(), nameAr: editing.nameAr?.trim() };
       // A new note takes the picture uploaded in the form (D-059); an existing one saved it already.
@@ -69,7 +71,8 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
       }
     } catch (err) {
       const e = toApiError(err);
-      setError(e.details?.map((d) => d.message).join(" · ") || e.message);
+      fe.take(e);
+      setError(summaryOf(e));
     } finally {
       setBusy(false);
     }
@@ -89,7 +92,7 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
         const img = await pendingImage.stage(file);
         if (img) set({ imageUrl: img.url });
       } catch (err) {
-        toast("error", toApiError(err).message);
+        toast("error", errorMessage(err));
       } finally {
         setUploading(false);
       }
@@ -103,7 +106,7 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
       setOpened((o) => ({ ...o, imageUrl: updated.imageUrl }));
       revalidator.revalidate();
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     } finally {
       setUploading(false);
     }
@@ -116,11 +119,12 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
       setEditing(null);
       revalidator.revalidate();
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     }
   };
 
   return (
+    <FieldErrors value={fe.fields}>
     <div>
       <PageHeader
         title={t("notes.title")}
@@ -187,8 +191,8 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
           <fieldset disabled={!writable} className="grid gap-4">
             {error && <ErrorNote>{error}</ErrorNote>}
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t("common.nameFr")} required>{(id) => <Input id={id} dir="ltr" lang="fr" value={editing.nameFr ?? ""} onChange={(e) => set({ nameFr: e.target.value })} autoFocus={!editing.id} />}</Field>
-              <Field label={t("common.nameAr")} required>{(id) => <Input id={id} dir="rtl" lang="ar" value={editing.nameAr ?? ""} onChange={(e) => set({ nameAr: e.target.value })} />}</Field>
+              <Field name="nameFr" label={t("common.nameFr")} required>{(id) => <Input id={id} dir="ltr" lang="fr" value={editing.nameFr ?? ""} onChange={(e) => set({ nameFr: e.target.value })} autoFocus={!editing.id} />}</Field>
+              <Field name="nameAr" label={t("common.nameAr")} required>{(id) => <Input id={id} dir="rtl" lang="ar" value={editing.nameAr ?? ""} onChange={(e) => set({ nameAr: e.target.value })} />}</Field>
             </div>
             <div className="grid gap-2">
               <span className="text-[13px] font-semibold">{t("notes.image")}</span>
@@ -213,5 +217,6 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
         )}
       </Sheet>
     </div>
+    </FieldErrors>
   );
 }

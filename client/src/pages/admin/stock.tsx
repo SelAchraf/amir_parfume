@@ -2,13 +2,16 @@ import { useEffect, useState } from "react";
 import { Form, Link, useRevalidator } from "react-router";
 import { Trans } from "react-i18next";
 import type { Route } from "./+types/stock";
-import { catalog, stock, toApiError } from "~/services/admin";
+import { catalog, stock } from "~/services/admin";
 import { Badge, Button, EmptyState, ListPanel, LoadState, ErrorNote, Field, Input, Num, PageHeader, Select, Sheet, cx, useToast, SheetCancel, NUM_COL, tabBarClass, tabClass, Pager, ListSearchInput, ListStatus, useListParams, useListSearch } from "~/components/admin/ui";
 import { ADMIN_PAGE_SIZE } from "~/components/admin/list-page";
 import { adminTitle, useAdminI18n, useLabels } from "~/components/admin/i18n";
 import type { StockMovement, StockReason, StockRow } from "~/types/admin";
 import { useCan } from "./layout";
 import { PoolSheet, TOUCH_SM, useOpenBottle, type PoolTarget } from "~/components/admin/decant-pool";
+import { errorMessage } from "~/components/admin/form-errors";
+import { LIMITS, parseWhole } from "@shared/rules.js";
+import { useErrorText } from "~/components/admin/form-errors";
 
 export const meta: Route.MetaFunction = () => adminTitle("stock.title");
 
@@ -192,10 +195,17 @@ function AdjustSheet({ row, onClose }: { row: StockRow; onClose: () => void }) {
   const [qty, setQty] = useState("");
   const [note, setNote] = useState("");
   const [threshold, setThreshold] = useState(String(row.lowStockThreshold));
+  const errorText = useErrorText();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const n = Math.trunc(Number(qty));
-  const valid = qty !== "" && Number.isFinite(n) && (reason === "INVENTAIRE" ? n >= 0 : n > 0);
+  // Shared parse (D-092): « 1 500 » and Arabic digits are read, « 1.5 » is refused with a message, never cut to 1.
+  const parsed = parseWhole(qty, LIMITS.stockMax);
+  const n = parsed.ok ? (parsed.value ?? Number.NaN) : Number.NaN;
+  const qtyError = errorText.number(parsed, LIMITS.stockMax);
+  const valid = parsed.ok && parsed.value !== null && (reason === "INVENTAIRE" ? n >= 0 : n > 0);
+  const limitParsed = parseWhole(threshold, LIMITS.stockMax);
+  const thresholdError = errorText.number(limitParsed, LIMITS.stockMax);
+  const limitValue = limitParsed.ok ? limitParsed.value : null;
   const after = !valid ? null : reason === "INVENTAIRE" ? n : reason === "CASSE" ? row.stock - n : row.stock + n;
   const belowReserved = after !== null && after < row.reserved;
 
@@ -208,15 +218,15 @@ function AdjustSheet({ row, onClose }: { row: StockRow; onClose: () => void }) {
         const r = await stock.adjust(body);
         toast("success", r.delta === 0 ? t("stock.adj.noDiff") : t("stock.adj.done", { count: r.stock }));
       }
-      const limit = Math.trunc(Number(threshold));
-      if (Number.isFinite(limit) && limit >= 0 && limit !== row.lowStockThreshold) {
+      const limit = limitValue;
+      if (limit !== null && limit !== row.lowStockThreshold) {
         await stock.setThreshold(row.id, limit);
         if (!valid) toast("success", t("stock.adj.thresholdSaved"));
       }
       void revalidator.revalidate();
       onClose();
     } catch (err) {
-      setError(toApiError(err).message);
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -226,13 +236,13 @@ function AdjustSheet({ row, onClose }: { row: StockRow; onClose: () => void }) {
     <Sheet
       open
       onClose={onClose}
-      dirty={qty !== "" || note.trim() !== "" || reason !== "RECEPTION" || Number(threshold) !== row.lowStockThreshold}
+      dirty={qty !== "" || note.trim() !== "" || reason !== "RECEPTION" || threshold !== String(row.lowStockThreshold)}
       busy={busy}
       title={t("stock.adj.title", { name: `${row.product.brand.name} ${pick(row.product.nameFr, row.product.nameAr)} ${row.label}` })}
       footer={
         <>
           <SheetCancel variant="ghost" />
-          <Button variant="primary" busy={busy} disabled={belowReserved} pristine={!valid && Number(threshold) === row.lowStockThreshold} onClick={save}>{t("common.save")}</Button>
+          <Button variant="primary" busy={busy} disabled={belowReserved || Boolean(qtyError || thresholdError)} pristine={!valid && limitValue === row.lowStockThreshold} onClick={save}>{t("common.save")}</Button>
         </>
       }
     >
@@ -260,16 +270,16 @@ function AdjustSheet({ row, onClose }: { row: StockRow; onClose: () => void }) {
         </fieldset>
         <Field
           label={t(reason === "INVENTAIRE" ? "stock.adj.counted" : reason === "CASSE" ? "stock.adj.removed" : "stock.adj.added")}
-          error={belowReserved ? t("stock.adj.belowReserved", { count: row.reserved }) : undefined}
+          error={qtyError ?? (belowReserved ? t("stock.adj.belowReserved", { count: row.reserved }) : undefined)}
           hint={after !== null ? <>{t("stock.adj.after")} <strong className="num">{after}</strong></> : undefined}
         >
-          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={belowReserved || undefined} type="number" min={0} inputMode="numeric" className="num" value={qty} onChange={(e) => setQty(e.target.value)} autoFocus />}
+          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={belowReserved || undefined} inputMode="numeric" dir="ltr" className="num" value={qty} onChange={(e) => setQty(e.target.value)} autoFocus />}
         </Field>
         <Field label={t("order.status.note")} hint={t("stock.adj.noteHint")}>
           {(id, d) => <Input id={id} aria-describedby={d} value={note} onChange={(e) => setNote(e.target.value)} />}
         </Field>
-        <Field label={t("stock.adj.threshold")} hint={t("stock.adj.thresholdHint")}>
-          {(id, d) => <Input id={id} aria-describedby={d} type="number" min={0} className="num w-28" value={threshold} onChange={(e) => setThreshold(e.target.value)} />}
+        <Field label={t("stock.adj.threshold")} hint={t("stock.adj.thresholdHint")} error={thresholdError}>
+          {(id, d) => <Input id={id} aria-describedby={d} inputMode="numeric" dir="ltr" className="num w-28" value={threshold} onChange={(e) => setThreshold(e.target.value)} />}
         </Field>
       </div>
     </Sheet>
@@ -290,7 +300,7 @@ function HistorySheet({ scope, onClose }: { scope: HistoryScope; onClose: () => 
       const r = await stock.movements({ ...query, reason: reason || undefined, page, pageSize: 40 });
       setState((s) => ({ ...s, items: page === 1 ? r.items : [...s.items, ...r.items], page: r.page, pages: r.pages, loading: false }));
     } catch (err) {
-      setState((s) => ({ ...s, loading: false, error: toApiError(err).message }));
+      setState((s) => ({ ...s, loading: false, error: errorMessage(err) }));
     }
   };
   // First page on open (setState only in the promise callbacks).
@@ -299,7 +309,7 @@ function HistorySheet({ scope, onClose }: { scope: HistoryScope; onClose: () => 
     stock
       .movements({ ...query, page: 1, pageSize: 40 })
       .then((r) => live && setState((s) => ({ ...s, items: r.items, page: r.page, pages: r.pages, loading: false })))
-      .catch((err: unknown) => live && setState((s) => ({ ...s, loading: false, error: toApiError(err).message })));
+      .catch((err: unknown) => live && setState((s) => ({ ...s, loading: false, error: errorMessage(err) })));
     return () => {
       live = false;
     };

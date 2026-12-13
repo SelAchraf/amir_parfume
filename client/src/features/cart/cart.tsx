@@ -23,7 +23,11 @@ type CartCtx = {
 };
 
 const KEY = "amir.cart.v1";
-const MAX_QTY = 10;
+/**
+ * Same cap as the server (LIMITS.qtyMax in shared/rules.js, D-092), kept as a literal: the cart is on every page and
+ * importing the rules module would add its chunk to each one. `shared-rules.test.ts` fails if the two differ.
+ */
+export const MAX_QTY = 10;
 const Ctx = createContext<CartCtx | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {

@@ -1421,3 +1421,60 @@
 - **Tests:** `pnpm check` green: client 32 files / 193 tests, server 24 files / 397 tests, `pnpm audit --prod` clean.
 - **Not exercised:** a real Android phone, Safari / iOS (the sheet exit fade is Chromium-only today; Safari closes at once), the counter device, a really hidden tab, INP from real taps. These are TASKS owner items.
 - **Scratch:** database `amir_motion_check` and the test servers on :4300, :3300 and :8070 were stopped and dropped at the end of the pass.
+
+## 2026-12-13 — Forms and validation audit (owner brief, step 1 only)
+- **Step 1, audit:** `docs/audits/forms-2026-12.md`. It holds the field inventory with client vs server rules side by side, the findings FM1–FM24, the components to unify and a step-2 proposal (shared rules module + stable error codes). No code changed.
+- **Method:** production build, demo seed in the scratch DB `amir_forms_check`, scripted headless Chrome. Storefront at 360 px FR / AR, admin at 1366 px in Arabic as `demo.nadia`. The scratch DB was dropped and the :3400 / :4400 / :8060 servers stopped.
+- **Top findings:**
+  - blocks: the per-IP limit refuses a 6th shopper from the same IP and blames « ce numéro »; the 3 s fill time refuses fast real shoppers; Arabic-Indic digits are refused in phone fields; if the communes fail to load, the picker stays disabled for good;
+  - bad data: in admin money fields « 1.500 » becomes 100 DA and an empty fee becomes 0 DA; duplicate sizes are refused by the browser only;
+  - slows: admin errors are shown raw (French, or Zod's English, in the Arabic admin); checkout maps a too-long name to « Indiquez votre nom »;
+  - lost input: on refresh, language switch and admin session expiry.
+- **Corrections to the brief:**
+  - `docs/design/slop-audit-2026-12/` is gone;
+  - the receipt width is a setting, not a POS field;
+  - a bulk delivery-fee route already exists without a UI;
+  - the order-number prefix cannot be changed, so `AP-` on tracking is right.
+- **Not exercised:** real phone keyboards and autofill, the POS on a tablet, admin session expiry in the browser (read from code), the super-admin store settings panel, a real import file.
+- **Waiting for the owner:** the go-ahead for step 2, the shared-rules option (§9), the per-IP order limit, and FM10 (idempotency with or without a migration).
+
+## 2026-12-13 — Forms and validation pass (owner brief, steps 2 and 4; D-092)
+- **Owner's choices:** shared rules in a root `shared/` folder; 20 orders per hour per IP; FM10 without a migration.
+- **Before → after** (per finding: `docs/audits/forms-2026-12.md` §13):
+  - Phones: Arabic digits and « +213 (0) » refused → read everywhere, the same rule on both sides (`shared/rules.js`, agreement test).
+  - Admin numbers: « 1.500 » saved as 100 DA, a cleared fee saved as 0 → `NumberInput` reads « 1 500 DA », refuses « 1.500 » with a message, keeps empty as empty.
+  - Errors: the server's French (or Zod's English) shown in the Arabic admin → stable codes with field paths, translated FR + AR, shown on the field.
+  - Checkout: a refresh lost everything, a fast shopper was refused as a bot, the 6th shopper on one IP was blamed for « ce numéro », a lost answer made a second order → fields kept for the tab, a quiet wait under 3 s, 20 / h per IP with the right message, a 2-minute resend window.
+  - Communes failing to load left a dead picker → a message and « Réessayer ».
+  - Session expiry during a save lost the form → a sign-in dialog over it, then the save goes through.
+  - Delivery fees saved row by row (half-saved on a refusal) → one all-or-nothing `PUT /admin/delivery`.
+  - Duplicate sizes, taken slugs, same opening and closing hours: accepted or renamed silently → refused on the field.
+  - The call form's cancel button was dead without saying why (FM18) → it says « Champ obligatoire » or « 2 caractères au minimum ».
+- **Components:** storefront `components/store/form.tsx` (`Field`, `FormAlert`); admin `Field` (aria-invalid / aria-required, `name` + `FieldErrors`), `NumberInput`, `form-errors.ts`, `reauth.tsx`. Rules in `docs/DESIGN.md` §5 « Forms (D-092) ».
+- **Checks:**
+  - `pnpm check` green: client 259 tests, server 453, lint, typecheck, no known vulnerabilities (local PostgreSQL).
+  - New tests: `server/src/lib/rules-agreement.test.ts` (Zod vs shared rules), form-rule cases in catalog, settings and inventory tests; client `shared-rules.test.ts`, `form-fields.test.tsx`, `cart-lines.test.tsx`, checkout cases.
+  - Walks (production build, scratch DB `amir_forms_check`, headless Chrome): storefront checkout and tracking at 360 px FR and AR (valid, refused, pasted Arabic-digit phone, network drop, communes retry, refresh); admin AR then FR (product price, delivery table, hours, session expiry, leave guard). Scratch servers stopped and the DB dropped.
+  - Impeccable: regex detect on 15 changed files, no findings; rendered detect on `/commande`, `/ar/commande`, `/suivi`, `/ar/suivi`: only `cream-palette`, the accepted Atelier Rosé token.
+  - Storefront JS, Arabic, gzip: home 164.3 KB (was 164.1), listing 166.1 (166.0), product 169.8 (169.6), checkout 165.0 (163.1), track 164.1, cart 158.7, confirmation 162.5. All under 170 KB.
+- **Gotcha:** importing `@shared/rules` from the cart or `lib/phone.ts` put its chunk on every page (Arabic product page 170.5 KB). Those two keep local copies pinned by tests.
+- **Corrections to the brief (docs win):** see audit §1 « Corrections » (the slop-audit folder is gone, the receipt width is a setting, a bulk delivery route already exists, `AP-` cannot change).
+- **Not exercised:** a real phone with autofill and its keyboards; the POS on a tablet; a real import file; upload progress (not built, FM19); the order items quantity input (left as is); free-text server messages without a code yet (`OUT_OF_STOCK` with a product name, import file errors) fall back to French.
+- **Step 3:** five proposals in audit §14, not built, waiting for the owner's pick.
+
+## 2026-12-13 — Forms step 3: phone read-back, remember me, bulk delivery fees, import error report (D-093)
+- **Owner's pick:** proposals 1–4 of `docs/audits/forms-2026-12.md` §14; 5 (typed wilaya picker) not picked.
+- **Before → after:**
+  - Checkout: nothing confirmed the number before sending → « Nous vous appellerons au 0661 23 45 67 pour confirmer. » above « Commander » once the phone is valid (Arabic-digit input shown in Latin digits).
+  - Checkout: a returning shopper typed everything again → opt-in « Se souvenir de moi sur cet appareil » (name, phone, wilaya, commune, never the address; this browser only), filled on the next visit with « Ce n'est pas moi » to erase.
+  - Delivery fees: a new carrier price meant editing 69 rows → tick rows (or all visible), « Fixer à / Ajouter / Retirer » an amount on one or both fees; the change shows in the table as unsaved edits and goes through the usual save.
+  - Import: errors listed on screen only → « Télécharger le fichier avec les erreurs » returns the owner's file with an « erreur » column and tinted rows, which can be fixed and dropped back in as is.
+  - `POST /admin/delivery/bulk` stored fees past 100 000 DA when adding → refused (`TOO_BIG`).
+- **Server:** `POST /admin/stock/import/report` (`catalog:write`, role-matrix case; dry run, no audit row), `modules/inventory/import-report.ts`. Privacy page seed (FR + AR) mentions the remember-me storage.
+- **Checks:**
+  - `pnpm check` green: client 264 tests, server 457, lint, typecheck, no known vulnerabilities.
+  - New tests: checkout read-back, remember / « Ce n'est pas moi » / unticked (FR and AR); `pages/admin/delivery.test.tsx` (bulk subtract and set, refusals, one save); server import report (columns, line numbers, barcode zeros, re-import ignores the column, vendeur 403) and the bulk cap.
+  - Walk (production build, scratch DB `amir_forms_check`, headless Chrome): checkout at 360 px FR and AR (read-back, remember, next visit, « Ce n'est pas moi »; orders AP-2026-000001 and 000002); admin AR at 360 and 1280 and FR at 1280 (bulk +100 on two wilayas, no request before saving, one PUT on save, bar without overflow at 360; import report downloaded as `bad-import-erreurs.xlsx` and dropped back with the same two errors). No page errors. Scratch servers stopped and the DB dropped.
+  - Impeccable: regex detect on the 4 changed UI files, no findings; rendered `/commande`, `/ar/commande`: only the accepted `cream-palette`.
+  - Storefront JS, Arabic, gzip: checkout 165.6 KB (was 165.0), product 169.8 (unchanged), home 164.4, listing 166.2, cart 158.8, confirmation 162.7, track 164.3. The +0.1–0.2 KB on other pages is the Arabic strings file.
+- **Not exercised:** a real phone (autofill together with the remembered fields); the privacy page in an existing database (the seed does not overwrite it).

@@ -5,6 +5,7 @@ import { badRequest } from "../../lib/errors.js";
 import { isZip, readXlsxRows, XlsxError } from "../../lib/xlsx.js";
 import { actor, requirePermission } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
+import { buildImportReport, REPORT_FILENAME } from "./import-report.js";
 import { buildImportTemplate, TEMPLATE_FILENAME, XLSX_TYPE } from "./import-template.js";
 import { importProducts } from "./import.service.js";
 import { adjustSchema, importQuery, movementsQuery, openBottleSchema, poolAdjustSchema, stockListQuery, thresholdSchema, variantParam } from "./inventory.schema.js";
@@ -80,4 +81,13 @@ stockRouter.get("/import/template", requirePermission("catalog:write"), async (_
 stockRouter.post("/import", requirePermission("catalog:write"), validate({ query: importQuery }), importUpload, async (req, res) => {
   const { dryRun } = req.query as unknown as { dryRun: "true" | "false" };
   res.json(await importProducts(actor(req), res.locals.table as string[][], dryRun === "true", req.ip));
+});
+
+// The file sent back with an « erreur » column (D-093). A dry run: nothing is written, so no audit row.
+stockRouter.post("/import/report", requirePermission("catalog:write"), importUpload, async (req, res) => {
+  const table = res.locals.table as string[][];
+  const report = await importProducts(actor(req), table, true, req.ip);
+  res
+    .set({ "Content-Type": XLSX_TYPE, "Content-Disposition": `attachment; filename="${REPORT_FILENAME}"`, "Cache-Control": "no-store" })
+    .send(buildImportReport(table, report));
 });

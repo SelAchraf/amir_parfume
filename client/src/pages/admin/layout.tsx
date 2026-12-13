@@ -9,6 +9,7 @@ import { AdminI18nProvider, adminInstance, adminT, adminTitle, loadAdminI18n, us
 import { ConfirmProvider, Spinner, ToastProvider, buttonClass, cx } from "~/components/admin/ui";
 import { useOrderAlerts } from "~/components/admin/order-alerts";
 import { ShortcutsSheet } from "~/components/admin/shortcuts";
+import { ReauthProvider } from "~/components/admin/reauth";
 import { AdminIcon, type AdminIconName } from "~/components/admin/icons";
 
 export const meta: Route.MetaFunction = () => [...adminTitle("shell.title"), { name: "robots", content: "noindex,nofollow" }];
@@ -229,6 +230,7 @@ function Shell({ loaderData }: Route.ComponentProps) {
   return (
     <ToastProvider>
       <ConfirmProvider>
+      <ReauthProvider username={user.username} />
       <div
         dir={locale === "ar" ? "rtl" : "ltr"}
         lang={locale === "ar" ? "ar-DZ" : "fr-DZ"}

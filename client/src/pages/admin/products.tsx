@@ -2,7 +2,7 @@ import { Fragment, useState } from "react";
 import { Form, Link, useNavigate, useRevalidator } from "react-router";
 import type { Route } from "./+types/products";
 import { Trans } from "react-i18next";
-import { catalog, toApiError } from "~/services/admin";
+import { catalog } from "~/services/admin";
 import { Badge, Button, EmptyState, ListPanel, Filters, RowCheck, Num, PageHeader, Select, useConfirm, useToast, cx, buttonClass, Pager, ListSearchInput, ListStatus, useListParams, useListSearch } from "~/components/admin/ui";
 import { ADMIN_PAGE_SIZE } from "~/components/admin/list-page";
 import { ROW, RowActions, TD_NUM, TH_NUM } from "~/components/admin/catalog-table";
@@ -10,6 +10,7 @@ import { GENDER_KEYS, PRODUCT_STATUS_KEYS, adminTitle, useAdminI18n, useLabels }
 import type { ProductRow } from "~/types/admin";
 import { useCan } from "./layout";
 import { imageUrl } from "~/lib/image";
+import { errorMessage } from "~/components/admin/form-errors";
 
 export const meta: Route.MetaFunction = () => adminTitle("products.title");
 
@@ -70,7 +71,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
       setAction("");
       revalidator.revalidate();
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -84,7 +85,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
       toast("success", t("productEdit.deleted"));
       revalidator.revalidate();
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     }
   };
 

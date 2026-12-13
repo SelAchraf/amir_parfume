@@ -21,3 +21,11 @@ export const gone = () => new AppError(410, "GONE", "Cette ressource n'existe pl
 export const conflict = (message: string) => new AppError(409, "CONFLICT", message);
 export const tooMany = () =>
   new AppError(429, "TOO_MANY_REQUESTS", "Trop de tentatives, réessayez plus tard");
+
+/** A refusal tied to one field, in the same shape as a Zod refusal (path, stable code, French text; D-092). */
+export const fieldError = (status: number, code: string, path: string, message: string, params?: Record<string, unknown>) =>
+  new AppError(status, code, message, [{ path, code, message, ...(params && { params }) }]);
+
+/** A refusal about the whole request, with a stable code and the figures its message needs (path "", D-092). */
+export const coded = (status: number, code: string, message: string, params?: Record<string, unknown>) =>
+  new AppError(status, code, message, params ? [{ path: "", code, message, params }] : undefined);

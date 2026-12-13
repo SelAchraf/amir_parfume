@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { catalog, toApiError } from "~/services/admin";
+import { catalog } from "~/services/admin";
 import type { ProductImage, StagedImage } from "~/types/admin";
 import { Button, Input, cx, useConfirm, useToast } from "./ui";
 import { useAdminI18n } from "./i18n";
 import { ImageDropzone } from "./image-dropzone";
+import { errorMessage } from "~/components/admin/form-errors";
 
 export const MAX_PRODUCT_IMAGES = 12;
 
@@ -36,7 +37,7 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
       else onChange([...images, ...(await catalog.stageImages("product", files)).map((img, i) => pendingImage(img, images.length + i))]);
       toast("success", t("images.added", { count: files.length }));
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -50,7 +51,7 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
       onChange((await catalog.orderImages(productId, ids)).items);
     } catch (err) {
       onChange(prev);
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     }
   };
   const move = (id: string, delta: number) => {
@@ -79,7 +80,7 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
       await catalog.deleteImage(img.id);
       onChange(images.filter((i) => i.id !== img.id));
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     }
   };
   const saveAlt = async (img: ProductImage, altFr: string) => {
@@ -92,7 +93,7 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
       const updated = await catalog.saveImageAlt(img.id, { altFr: altFr || null, altAr: img.altAr });
       onChange(images.map((i) => (i.id === img.id ? updated : i)));
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     }
   };
 

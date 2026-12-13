@@ -10,7 +10,7 @@ import type { AuthUser } from "../../middleware/auth.js";
 import { decantSourceOf, type ProductCreateInput, type ProductInput, type productListQuery, type bulkSchema } from "./catalog.schema.js";
 import { consumePending } from "./pending-images.js";
 import type { z } from "zod";
-import { uniqueSlug } from "./slugs.js";
+import { claimSlug, uniqueSlug } from "./slugs.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -145,7 +145,8 @@ async function syncRelations(tx: Tx, productId: string, input: ProductInput) {
 }
 
 const HOLDING_STATUSES = ["NOUVELLE", "CONFIRMEE", "PREPAREE"] as const;
-const variantIssue = (i: number, message: string) => badRequest(message, [{ path: `variants.${i}.decantSourceId`, message }]);
+const variantIssue = (i: number, message: string, code: string, params?: Record<string, string | number>) =>
+  badRequest(message, [{ path: `variants.${i}.decantSourceId`, code, message, ...(params ? { params } : {}) }]);
 
 /**
  * D-082 rules that need the database: a size becomes a décant only with no units held by open
@@ -164,17 +165,17 @@ async function assertDecants(tx: Tx, input: ProductInput, existing: { id: string
     const sourceLine = j === null || j < 0 ? undefined : input.variants[j];
     if (sourceLine) {
       const removed = sourceLine.id === undefined ? null : existing.find((e) => e.id === sourceLine.id);
-      if (sourceLine.id && !removed) throw variantIssue(i, "Le flacon d’origine d’un décant doit être une contenance de ce produit.");
+      if (sourceLine.id && !removed) throw variantIssue(i, "Le flacon d’origine d’un décant doit être une contenance de ce produit.", "DECANT_SOURCE_UNKNOWN");
       if (current && !current.decantSourceId && current.reserved > 0) {
-        throw variantIssue(i, `Des commandes en cours tiennent ${current.reserved} unité(s) de cette contenance : elle devient un décant une fois ces commandes expédiées ou annulées.`);
+        throw variantIssue(i, `Des commandes en cours tiennent ${current.reserved} unité(s) de cette contenance : elle devient un décant une fois ces commandes expédiées ou annulées.`, "DECANT_RESERVED", { count: current.reserved });
       }
-      if (current && (current.openMl > 0 || current.reservedMl > 0)) throw variantIssue(i, "Ce flacon a des ml ouverts : il ne peut pas devenir un décant.");
+      if (current && (current.openMl > 0 || current.reservedMl > 0)) throw variantIssue(i, "Ce flacon a des ml ouverts : il ne peut pas devenir un décant.", "DECANT_HAS_OPEN_ML");
     }
     if (!current?.decantSourceId) continue;
     const newSource = sourceLine ? (sourceLine.id ?? "new") : null;
     if (newSource === current.decantSourceId && Number(current.size) === v.size) continue;
     const held = await tx.orderItem.count({ where: { variantId: current.id, order: { source: "WEB", status: { in: [...HOLDING_STATUSES] } } } });
-    if (held) throw variantIssue(i, `Des commandes en cours tiennent ce décant (${current.sku}) : son flacon et sa taille ne changent qu’une fois ces commandes expédiées ou annulées.`);
+    if (held) throw variantIssue(i, `Des commandes en cours tiennent ce décant (${current.sku}) : son flacon et sa taille ne changent qu’une fois ces commandes expédiées ou annulées.`, "DECANT_HELD", { sku: current.sku });
   }
 }
 
@@ -236,7 +237,7 @@ async function syncVariants(tx: Tx, productId: string, slug: string, input: Prod
 
 /** `images`: photos uploaded from the create form (the stock import creates products without any). */
 export async function create(by: AuthUser, { images = [], ...input }: ProductInput & Partial<Pick<ProductCreateInput, "images">>, ip?: string) {
-  const slug = await uniqueSlug("product", input.slug ?? slugify(`${await brandName(input.brandId)} ${input.nameFr}`));
+  const slug = input.slug ? await claimSlug("product", input.slug) : await uniqueSlug("product", slugify(`${await brandName(input.brandId)} ${input.nameFr}`));
   return prisma
     .$transaction(async (tx) => {
       await assertRefs(tx, input);
@@ -263,7 +264,7 @@ async function brandName(brandId: string) {
 export async function update(by: AuthUser, id: string, input: ProductInput, ip?: string) {
   const before = await prisma.product.findFirst({ where: { id, deletedAt: null }, include: { variants: true } });
   if (!before) throw notFound("Produit introuvable");
-  const slug = input.slug && input.slug !== before.slug ? await uniqueSlug("product", input.slug, id) : before.slug;
+  const slug = input.slug && input.slug !== before.slug ? await claimSlug("product", input.slug, id) : before.slug;
   return prisma
     .$transaction(async (tx) => {
       await assertRefs(tx, input, id, before);

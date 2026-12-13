@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../../app.js";
 import { invalidateCache } from "../../lib/cache.js";
 import { prisma } from "../../lib/prisma.js";
-import { packXlsx } from "../../lib/xlsx.js";
+import { packXlsx, readXlsxRows } from "../../lib/xlsx.js";
 import { resetDb } from "../../test/db.js";
 import { seedStore } from "../../test/catalog-fixture.js";
 import { loginAs, type Session } from "../../test/admin-session.js";
@@ -134,6 +134,47 @@ describe("CSV import", () => {
     expect((await csv("nom;prix\nX;1", true).expect(200)).body.errors[0].message).toMatch(/Colonnes obligatoires/);
     await csv(GOOD, true, vendeur).expect(403);
     await admin.agent.post(`${S}/import`).set("X-CSRF-Token", admin.csrf).attach("file", Buffer.from([0, 1, 2]), { filename: "x.csv", contentType: "text/csv" }).expect(400);
+  });
+
+  it("sends the file back with an « erreur » column that a re-import ignores (D-093)", async () => {
+    await addBrands("Armaf");
+    const bad = [
+      "marque;nom;categorie;genre;contenance;prix;codes_barres",
+      "Armaf;A;Inconnue;Homme;100;5000;",
+      "Armaf;C;Orientaux;Homme;100;5000;0012345",
+      "Armaf;D;Orientaux;Homme;100;50,5;",
+    ].join("\n");
+    const report = (text: string, s: Session = admin) =>
+      s.agent.post(`${S}/import/report`).set("X-CSRF-Token", s.csrf).attach("file", Buffer.from(text, "utf8"), { filename: "produits.csv", contentType: "text/csv" }).buffer(true).parse(binary);
+    const res = await report(bad).expect(200);
+    expect(res.headers["content-type"]).toContain("spreadsheetml");
+    expect(res.headers["content-disposition"]).toContain("import-erreurs.xlsx");
+    const rows = readXlsxRows(res.body as Buffer, { sheet: "Produits" });
+    expect(rows[0]).toEqual(["erreur", "marque", "nom", "categorie", "genre", "contenance", "prix", "codes_barres"]);
+    // Rows keep their line number; a good line has no message; a barcode keeps its leading zeros.
+    expect(rows[1]![0]).toMatch(/Inconnue/);
+    expect([rows[2]![0], rows[2]!.at(-1)]).toEqual(["", "0012345"]);
+    expect(rows[3]![0]).toMatch(/entiers/);
+    const list = readXlsxRows(res.body as Buffer, { sheet: "Erreurs" });
+    expect(list.slice(1).map((r) => r[0])).toEqual(["2", "4"]);
+    expect(await prisma.product.count()).toBe(4);
+
+    // The same file, imported as it came back: the « erreur » column is ignored, the same lines are refused.
+    const again = await xlsx(res.body as Buffer, true, "import-erreurs.xlsx").expect(200);
+    expect(again.body.errors.map((e: { line: number }) => e.line)).toEqual([2, 4]);
+
+    await report(bad, vendeur).expect(403);
+  });
+
+  it("refuses the same size twice for one product, on the second line (D-092)", async () => {
+    await addBrands("Armaf");
+    const twice = [
+      "marque;nom;categorie;genre;concentration;contenance;prix",
+      "Armaf;Club de Nuit Intense;Orientaux;Homme;EDT;105;5900",
+      "Armaf;Club de Nuit Intense;Orientaux;Homme;EDT;105;6100",
+    ].join("\n");
+    const res = await csv(twice, true).expect(200);
+    expect(res.body.errors).toEqual([expect.objectContaining({ line: 3, message: expect.stringMatching(/contenance|taille/i) })]);
   });
 
   it("reports « inspire_de » on a category that does not allow it as a row error (D-061)", async () => {

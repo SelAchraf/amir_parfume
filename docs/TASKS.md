@@ -451,3 +451,17 @@
 - [ ] **Owner:** on the POS machine, scan the same item twice and another once: is the tint on the line enough to see which line changed, at the counter's light?
 - [x] **Owner:** approved fixing AGENTS.md (2026-12-13): the Stack line now says "Motion: CSS, plus `motion/mini` (WAAPI) for the fly-to-cart only (D-047, D-091)"; rule 7 never mentioned LazyMotion and is unchanged
 - [ ] **Owner:** decide whether View Transitions from listing to product are wanted now that listings have 4 KB of budget (CSS only, Chromium first)
+
+## Forms and validation (owner brief, 2026-12-13, D-092, D-093) — steps 1–4 done (awaiting owner review)
+- [x] Step 1: `docs/audits/forms-2026-12.md` (inventory, FM1–FM24, components to unify)
+- [x] Step 2: shared rules (`shared/`), stable error codes FR + AR, unified fields, FM1–FM24 (audit §13)
+- [x] Step 4: tests, walks FR / AR at 360 px, Impeccable scans, JS per route, DESIGN.md + SECURITY.md
+- [ ] **Owner:** place a test order with autofill on your own phone (Chrome on Android, then Safari): do name, phone and address fill, and does the order go through at once?
+- [ ] **Owner:** create a real product with two sizes and a décant
+- [ ] **Owner:** run a real import file
+- [x] Step 3 (owner picked 1–4, D-093): phone read-back, remember me on this device, bulk delivery fees, import error report
+- [ ] **Owner:** paste the « Se souvenir de moi » sentence into the « Confidentialité » page of any database seeded before today (yours, and production if seeded earlier) (FR + AR text in `server/prisma/seeds/pages.json`; the seed does not overwrite an existing page)
+- [ ] **Owner:** on your phone, order once with « Se souvenir de moi » ticked, open the checkout again, then try « Ce n'est pas moi »
+- [ ] **Owner:** delivery fees: tick a few wilayas, « Ajouter » 100, check the highlighted rows, then « Annuler » (or save)
+- [ ] **Owner:** import a file with a mistake, download « le fichier avec les erreurs », fix it in Excel and drop it back
+- [ ] Later: upload progress and retry (FM19); codes for the remaining free-text messages (`OUT_OF_STOCK`, import file errors)

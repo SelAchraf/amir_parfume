@@ -1,25 +1,14 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { useNavigate, useOutletContext, useRevalidator, useSearchParams } from "react-router";
+import { useBlocker, useNavigate, useOutletContext, useRevalidator, useSearchParams } from "react-router";
 import type { Route } from "./+types/account";
 import { auth, toApiError } from "~/services/admin";
-import {
-  Button,
-  ErrorNote,
-  Field,
-  Input,
-  PageHeader,
-  Panel,
-  SectionTabs,
-  Switch,
-  sectionPanelProps,
-  useToast,
-  type SectionTab,
-} from "~/components/admin/ui";
+import { Button, ErrorNote, Field, Input, PageHeader, Panel, SectionTabs, Switch, sectionPanelProps, useLeaveGuard, useToast, type SectionTab, FieldErrors, useFieldErrors } from "~/components/admin/ui";
 import type { useOrderAlerts } from "~/components/admin/order-alerts";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { TwoFactorPanel } from "~/components/admin/two-factor";
 import { useMe } from "./layout";
 import { useDirty } from "~/components/admin/use-dirty";
+import { summaryOf } from "~/components/admin/form-errors";
 
 export const meta: Route.MetaFunction = () => adminTitle("account.title");
 
@@ -82,18 +71,23 @@ export default function Account({ loaderData }: Route.ComponentProps) {
   const [loadedInfo] = useState(info);
   const { dirty: infoDirty, commit: commitInfo } = useDirty(loadedInfo, info);
   const [infoError, setInfoError] = useState<string | null>(null);
+  const fe = useFieldErrors();
   const [infoBusy, setInfoBusy] = useState(false);
 
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Leaving with the profile or a password half typed asks first (forms audit FM20).
+  const anyDirty = infoDirty || Boolean(current || next || confirm);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => anyDirty && currentLocation.pathname !== nextLocation.pathname);
+  useLeaveGuard(blocker);
   const [busy, setBusy] = useState(false);
 
   const saveInfo = async (e: FormEvent) => {
     e.preventDefault();
     setInfoBusy(true);
-    setInfoError(null);
+    setInfoError(null); fe.clear();
     try {
       const saved = await auth.saveProfile({
         name: info.name.trim(),
@@ -109,7 +103,8 @@ export default function Account({ loaderData }: Route.ComponentProps) {
       revalidator.revalidate();
     } catch (err) {
       const e2 = toApiError(err);
-      setInfoError(e2.details?.map((d) => d.message).join(" · ") || e2.message);
+      fe.take(e2);
+      setInfoError(summaryOf(e2));
     } finally {
       setInfoBusy(false);
     }
@@ -119,7 +114,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
     e.preventDefault();
     if (next !== confirm) return setError(t("account.mismatch"));
     setBusy(true);
-    setError(null);
+    setError(null); fe.clear();
     try {
       await auth.changePassword(current, next);
       setCurrent("");
@@ -128,7 +123,8 @@ export default function Account({ loaderData }: Route.ComponentProps) {
       toast("success", t("account.passwordChanged"));
     } catch (err) {
       const e2 = toApiError(err);
-      setError(e2.details?.[0]?.message ?? e2.message);
+      fe.take(e2);
+      setError(summaryOf(e2));
     } finally {
       setBusy(false);
     }
@@ -140,6 +136,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
   };
 
   return (
+    <FieldErrors value={fe.fields}>
     <div>
       <PageHeader title={t("account.title")} />
       <div className="mb-6">
@@ -150,7 +147,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
           <form onSubmit={saveInfo} className="grid gap-4">
             {infoError && <ErrorNote>{infoError}</ErrorNote>}
             <div className="grid items-start gap-4 sm:grid-cols-2">
-            <Field label={t("users.col.name")} required>
+            <Field name="name" label={t("users.col.name")} required>
               {(id) => (
                 <Input
                   id={id}
@@ -160,7 +157,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
                 />
               )}
             </Field>
-            <Field label={t("users.username")} required={canRename} hint={t(canRename ? "account.usernameHint" : "users.usernameSuperOnly")}>
+            <Field name="username" label={t("users.username")} required={canRename} hint={t(canRename ? "account.usernameHint" : "users.usernameSuperOnly")}>
               {(id, d) => (
                 <Input
                   id={id}
@@ -178,7 +175,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
             </Field>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t("pos.phone")} hint={t("users.phoneHint")}>
+              <Field name="phone" label={t("pos.phone")} hint={t("users.phoneHint")}>
                 {(id, d) => (
                   <Input
                     id={id}
@@ -193,7 +190,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
                   />
                 )}
               </Field>
-              <Field label={t("users.email")} hint={t("users.emailHint")}>
+              <Field name="email" label={t("users.email")} hint={t("users.emailHint")}>
                 {(id, d) => (
                   <Input
                     id={id}
@@ -225,7 +222,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
             {error && <ErrorNote>{error}</ErrorNote>}
             <input type="text" autoComplete="username" value={me.username} readOnly hidden />
             <div className="grid gap-4">
-              <Field label={t("account.current")} required>
+              <Field name="currentPassword" label={t("account.current")} required>
                 {(id) => (
                   <Input
                     id={id}
@@ -236,7 +233,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
                   />
                 )}
               </Field>
-              <Field label={t("account.new")} required>
+              <Field name="newPassword" label={t("account.new")} required>
                 {(id) => (
                   <Input
                     id={id}
@@ -293,5 +290,6 @@ export default function Account({ loaderData }: Route.ComponentProps) {
         </Panel>)}
       </div>
     </div>
+    </FieldErrors>
   );
 }

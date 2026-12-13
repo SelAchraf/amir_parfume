@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/product-import";
-import { catalog, stock, toApiError } from "~/services/admin";
+import { catalog, stock } from "~/services/admin";
 import { Badge, Button, PageHeader, Spinner, buttonClass, useToast, NUM_COL, cx } from "~/components/admin/ui";
 import type { ImportReport } from "~/types/admin";
 import { Trans } from "react-i18next";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { AdminIcon } from "~/components/admin/icons";
 import { ImageDropTarget, ImageDropzone } from "~/components/admin/image-dropzone";
+import { errorMessage } from "~/components/admin/form-errors";
 
 export const meta: Route.MetaFunction = () => adminTitle("import.title");
 
@@ -80,6 +81,7 @@ export default function StockImport({ loaderData }: Route.ComponentProps) {
   const [busy, setBusy] = useState<"check" | "import" | null>(null);
   const [error, setError] = useState<{ message: string; dryRun: boolean } | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [reporting, setReporting] = useState(false);
 
   const downloadTemplate = async () => {
     setDownloading(true);
@@ -92,6 +94,19 @@ export default function StockImport({ loaderData }: Route.ComponentProps) {
     }
   };
 
+  // The owner's own file back, with the errors in it: fixed in place, then dropped here again (D-093).
+  const downloadReport = async () => {
+    if (!file) return;
+    setReporting(true);
+    try {
+      saveBlob(await stock.importReport(file), `${file.name.replace(/\.(xlsx|csv|txt)$/i, "")}-erreurs.xlsx`);
+    } catch (err) {
+      toast("error", errorMessage(err) || t("import.reportError"));
+    } finally {
+      setReporting(false);
+    }
+  };
+
   const run = async (f: File, dryRun: boolean) => {
     setBusy(dryRun ? "check" : "import");
     setError(null);
@@ -100,7 +115,7 @@ export default function StockImport({ loaderData }: Route.ComponentProps) {
       setReport(r);
       if (r.committed) toast("success", t(one("import.created", r.created), { count: r.created }));
     } catch (err) {
-      setError({ message: toApiError(err).message, dryRun });
+      setError({ message: errorMessage(err), dryRun });
     } finally {
       setBusy(null);
     }
@@ -265,6 +280,16 @@ export default function StockImport({ loaderData }: Route.ComponentProps) {
                       </div>
                     )}
                   </div>
+
+                  {report.errors.length > 0 && !report.committed && (
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                      <Button size="sm" busy={reporting} disabled={!!busy} onClick={downloadReport}>
+                        {!reporting && <AdminIcon name="download" className="size-4" />}
+                        {t("import.report")}
+                      </Button>
+                      <p className="text-encre-2 min-w-[min(100%,16rem)] flex-1 text-xs">{t("import.reportHint")}</p>
+                    </div>
+                  )}
 
                   {report.errors.length > 0 && (
                     <ul className="border-alerte/30 divide-alerte/15 max-h-80 divide-y overflow-y-auto rounded-xs border">

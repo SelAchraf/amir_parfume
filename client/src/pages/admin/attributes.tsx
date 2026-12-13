@@ -3,11 +3,12 @@ import { useRevalidator } from "react-router";
 import type { Route } from "./+types/attributes";
 import { catalog, toApiError } from "~/services/admin";
 import type { Attribute, AttributeValue } from "~/types/admin";
-import { Badge, Button, Check, EmptyState, ListPanel, ErrorNote, Field, Input, PageHeader, Select, Sheet, cx, useToast, useConfirm, SheetCancel } from "~/components/admin/ui";
+import { Badge, Button, Check, EmptyState, ListPanel, ErrorNote, Field, Input, NumberInput, PageHeader, Select, Sheet, cx, useToast, useConfirm, SheetCancel, FieldErrors, useFieldErrors } from "~/components/admin/ui";
 import { ROW, RowActions, TABLE, TD_NUM, TH, TH_NUM } from "~/components/admin/catalog-table";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
 import { useCan } from "./layout";
+import { errorMessage, summaryOf } from "~/components/admin/form-errors";
 
 export const meta: Route.MetaFunction = () => adminTitle("attributes.title");
 
@@ -27,13 +28,14 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
   const [attr, setAttr] = useState<AttrDraft | null>(null);
   const [value, setValue] = useState<ValueDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const fe = useFieldErrors();
   const [valueError, setValueError] = useState<string | null>(null);
   // What each sheet opened with: Save stays off until the draft differs from it.
   const [attrOpened, setAttrOpened] = useState<AttrDraft | null>(null);
   const [valueOpened, setValueOpened] = useState<ValueDraft | null>(null);
   const attrDirty = useDirty(attrOpened, attr).dirty;
   const valueDirty = useDirty(valueOpened, value).dirty;
-  const openAttr = (d: AttrDraft) => { setError(null); setAttrOpened(d); setAttr(d); };
+  const openAttr = (d: AttrDraft) => { setError(null); fe.clear(); setAttrOpened(d); setAttr(d); };
   const openValue = (d: ValueDraft) => { setValueError(null); setValueOpened(d); setValue(d); };
   const closeValue = () => { setValue(null); setValueOpened(null); };
   const closeAttr = () => { setAttr(null); closeValue(); };
@@ -52,7 +54,8 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
       revalidator.revalidate();
     } catch (err) {
       const e = toApiError(err);
-      setErr(e.details?.map((d) => d.message).join(" · ") || e.message);
+      fe.take(e);
+      setErr(summaryOf(e));
     } finally {
       setBusy(false);
     }
@@ -64,7 +67,7 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
       close();
       revalidator.revalidate();
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     }
   };
 
@@ -82,9 +85,9 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
     >
       {valueError && <ErrorNote>{valueError}</ErrorNote>}
       <div className="grid gap-3 sm:grid-cols-[1fr_1fr_5.5rem]">
-        <Field label={t("attributes.labelFr")} required>{(id) => <Input id={id} dir="ltr" lang="fr" autoFocus value={value.labelFr ?? ""} onChange={(e) => setValue({ ...value, labelFr: e.target.value })} />}</Field>
-        <Field label={t("attributes.labelAr")} required>{(id) => <Input id={id} dir="rtl" lang="ar" value={value.labelAr ?? ""} onChange={(e) => setValue({ ...value, labelAr: e.target.value })} />}</Field>
-        <Field label={t("common.order")}>{(id) => <Input id={id} type="number" min={0} className="num" value={value.sort ?? 0} onChange={(e) => setValue({ ...value, sort: Number(e.target.value) })} />}</Field>
+        <Field name="labelFr" label={t("attributes.labelFr")} required>{(id) => <Input id={id} dir="ltr" lang="fr" autoFocus value={value.labelFr ?? ""} onChange={(e) => setValue({ ...value, labelFr: e.target.value })} />}</Field>
+        <Field name="labelAr" label={t("attributes.labelAr")} required>{(id) => <Input id={id} dir="rtl" lang="ar" value={value.labelAr ?? ""} onChange={(e) => setValue({ ...value, labelAr: e.target.value })} />}</Field>
+        <Field name="sort" label={t("common.order")}>{(id) => <NumberInput id={id} max={999} className="w-28" value={value.sort ?? 0} onValue={(n) => setValue({ ...value, sort: n ?? 0 })} />}</Field>
       </div>
       <div className="flex justify-end gap-2">
         <Button size="sm" disabled={busy} onClick={closeValue}>{t("common.cancel")}</Button>
@@ -94,6 +97,7 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
   );
 
   return (
+    <FieldErrors value={fe.fields}>
     <div>
       <PageHeader
         title={t("attributes.title")}
@@ -211,12 +215,12 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
           <div className="grid gap-4">
             {error && <ErrorNote>{error}</ErrorNote>}
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t("common.nameFr")} required>{(id) => <Input id={id} dir="ltr" lang="fr" value={attr.nameFr ?? ""} onChange={(e) => setAttr({ ...attr, nameFr: e.target.value })} />}</Field>
-              <Field label={t("common.nameAr")} required>{(id) => <Input id={id} dir="rtl" lang="ar" value={attr.nameAr ?? ""} onChange={(e) => setAttr({ ...attr, nameAr: e.target.value })} />}</Field>
+              <Field name="nameFr" label={t("common.nameFr")} required>{(id) => <Input id={id} dir="ltr" lang="fr" value={attr.nameFr ?? ""} onChange={(e) => setAttr({ ...attr, nameFr: e.target.value })} />}</Field>
+              <Field name="nameAr" label={t("common.nameAr")} required>{(id) => <Input id={id} dir="rtl" lang="ar" value={attr.nameAr ?? ""} onChange={(e) => setAttr({ ...attr, nameAr: e.target.value })} />}</Field>
               <Field label={t("attributes.type")} required>
                 {(id) => <Select id={id} value={attr.type} onChange={(e) => setAttr({ ...attr, type: e.target.value as Attribute["type"] })}><option value="MULTI">{t("attributes.typeMulti")}</option><option value="SINGLE">{t("attributes.typeSingle")}</option></Select>}
               </Field>
-              <Field label={t("common.order")}>{(id) => <Input id={id} type="number" min={0} className="num" value={attr.sort ?? 0} onChange={(e) => setAttr({ ...attr, sort: Number(e.target.value) })} />}</Field>
+              <Field name="sort" label={t("common.order")}>{(id) => <NumberInput id={id} max={999} className="w-28" value={attr.sort ?? 0} onValue={(n) => setAttr({ ...attr, sort: n ?? 0 })} />}</Field>
             </div>
             <Check label={t("attributes.asFilter")} checked={attr.isFilterable ?? true} onChange={(e) => setAttr({ ...attr, isFilterable: e.target.checked })} />
             <section aria-labelledby="attr-values" className="border-trait grid gap-3 border-t pt-4">
@@ -264,5 +268,6 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
       </Sheet>
 
     </div>
+    </FieldErrors>
   );
 }

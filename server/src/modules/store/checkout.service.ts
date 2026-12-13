@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { env } from "../../config/env.js";
-import { AppError, badRequest, notFound } from "../../lib/errors.js";
+import { AppError, fieldError, notFound } from "../../lib/errors.js";
 import { lineTotal, sumDa } from "../../lib/money.js";
 import { normalizeAlgerianMobile } from "../../lib/phone.js";
 import { prisma } from "../../lib/prisma.js";
@@ -65,7 +65,7 @@ export async function quote(db: Db, items: Line[], wilayaCode?: number, delivery
   let delivery: { feeDa: number; delayMinDays: number; delayMaxDays: number; available: boolean } | null = null;
   if (wilayaCode && deliveryMode) {
     const w = await db.wilaya.findUnique({ where: { code: wilayaCode } });
-    if (!w) throw badRequest("Wilaya inconnue");
+    if (!w) throw fieldError(400, "WILAYA_UNKNOWN", "body.wilayaCode", "Wilaya inconnue");
     const available = deliveryMode === "HOME" ? w.homeEnabled : w.deskEnabled;
     delivery = { feeDa: deliveryMode === "HOME" ? w.homeFeeDa : w.deskFeeDa, delayMinDays: w.delayMinDays, delayMaxDays: w.delayMaxDays, available };
   }
@@ -81,30 +81,53 @@ export async function nextNumber(tx: Prisma.TransactionClient, prefix: string) {
   return `${prefix}-${year}-${String(row.last).padStart(6, "0")}`;
 }
 
-const refused = (message: string) => new AppError(422, "ORDER_REFUSED", message);
+const refused = (code: string, message: string) => new AppError(422, code, message);
+
+/** The same order sent again within this window (an answer lost on a weak network) gives back the first one (D-092). */
+export const RESEND_WINDOW_MS = 2 * 60_000;
+
+/** The order this attempt repeats: same phone, same lines and quantities, same visitor, within RESEND_WINDOW_MS. */
+async function repeatedOrder(input: OrderInput, ipKey: string | null) {
+  if (!ipKey) return null;
+  const since = new Date(Date.now() - RESEND_WINDOW_MS);
+  const recent = await prisma.order.findMany({
+    where: { phoneNormalized: input.phone, source: "WEB", ipHash: ipKey, createdAt: { gte: since }, status: { notIn: ["ANNULEE"] } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, number: true, totalDa: true, items: { select: { variantId: true, qty: true } } },
+  });
+  const key = (items: { variantId: string | null; qty: number }[]) => items.map((i) => `${i.variantId}:${i.qty}`).sort().join(",");
+  const wanted = key(input.items);
+  const hit = recent.find((o) => key(o.items) === wanted);
+  return hit ? { id: hit.id, number: hit.number, totalDa: hit.totalDa } : null;
+}
 
 export async function placeOrder(input: OrderInput, ip?: string) {
-  // Bot signals: honeypot filled, or the form submitted faster than a human can type.
-  if (input.website || input.elapsedMs < 3000) throw refused("Commande refusée. Réessayez dans un instant.");
+  // Bot signals: honeypot filled, or the form submitted faster than a human can type. The client
+  // waits out the 3 s itself before sending, so a real shopper never sees this (forms audit FM2).
+  if (input.website || input.elapsedMs < 3000) throw refused("BOT_SUSPECT", "Commande refusée. Réessayez dans un instant.");
 
   const phone = input.phone;
   if (await prisma.phoneBlacklist.findUnique({ where: { phoneNormalized: phone } })) {
-    throw refused("Nous ne pouvons pas valider cette commande en ligne. Contactez-nous sur WhatsApp.");
+    throw refused("ORDER_REFUSED", "Nous ne pouvons pas valider cette commande en ligne. Contactez-nous sur WhatsApp.");
   }
+  const ipKey = ipHash(ip);
+  const again = await repeatedOrder(input, ipKey);
+  if (again) return again;
+
   const hourAgo = new Date(Date.now() - 3_600_000);
   if ((await prisma.order.count({ where: { phoneNormalized: phone, source: "WEB", createdAt: { gte: hourAgo } } })) >= 3) {
     throw new AppError(429, "TOO_MANY_ORDERS", "Plusieurs commandes viennent d’être passées avec ce numéro. Nous vous appelons pour les confirmer.");
   }
   const commune = await prisma.commune.findUnique({ where: { id: input.communeId } });
-  if (!commune || commune.wilayaCode !== input.wilayaCode) throw badRequest("Commune inconnue pour cette wilaya");
+  if (!commune || commune.wilayaCode !== input.wilayaCode) throw fieldError(400, "COMMUNE_MISMATCH", "body.communeId", "Commune inconnue pour cette wilaya");
 
   const settings = await prisma.setting.findUnique({ where: { key: "orders" } });
   const cfg = (settings?.value ?? {}) as { duplicateWindowMinutes?: number; numberPrefix?: string };
 
   const order = await prisma.$transaction(async (tx) => {
     const q = await quote(tx, input.items, input.wilayaCode, input.deliveryMode);
-    if (q.lines.some((l) => l.unavailable)) throw refused("Un article n’est plus disponible. Mettez votre panier à jour.");
-    if (!q.delivery?.available) throw refused("Ce mode de livraison n’est pas disponible pour cette wilaya.");
+    if (q.lines.some((l) => l.unavailable)) throw new AppError(409, "LINE_UNAVAILABLE", "Un article n’est plus disponible. Mettez votre panier à jour.");
+    if (!q.delivery?.available) throw fieldError(409, "MODE_UNAVAILABLE", "body.deliveryMode", "Ce mode de livraison n’est pas disponible pour cette wilaya.");
     const lines = q.lines.filter((l): l is Extract<(typeof q.lines)[number], { unavailable: false }> => !l.unavailable);
 
     const windowStart = new Date(Date.now() - (cfg.duplicateWindowMinutes ?? 30) * 60_000);
@@ -134,7 +157,7 @@ export async function placeOrder(input: OrderInput, ip?: string) {
         totalDa: q.totalDa,
         paymentMethod: "COD",
         isFlaggedDuplicate: duplicate,
-        ipHash: ipHash(ip),
+        ipHash: ipKey,
         items: {
           create: lines.map((l) => ({
             variantId: l.variantId, qty: l.qty, unitPriceDa: l.unitPriceDa, lineTotalDa: l.lineTotalDa,

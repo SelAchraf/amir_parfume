@@ -1,4 +1,4 @@
-import axios, { AxiosError } from "axios";
+import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import type {
   AllSettings, Attribute, ListQuery, DashboardStats, AttributeValue, AuditEntry, BlacklistEntry, Brand, CallOutcome, Category, CmsPage, CmsPageRow, Commune, ImportReport, Me, Note,
   OrderDetail, OrderList, OrderStatus, Paged, PosItem, ProductDetail, ProductImage, ProductInput, StagedImage, StagedImageKind, ProductRow, Pulse, ReceiptData, Role, SaleDiscount, SaleResult,
@@ -18,17 +18,49 @@ adminApi.interceptors.request.use((config) => {
   return config;
 });
 
-export type ApiError = { status: number; message: string; code?: string; details?: { path: string; message: string }[] };
+/**
+ * Session lost during a write (forms audit FM24): the layout registers a sign-in dialog here. The request waits,
+ * the person signs in again on the same screen, and the write is sent again: what was typed is not lost.
+ */
+let reauth: (() => Promise<boolean>) | null = null;
+export const setReauth = (fn: (() => Promise<boolean>) | null) => { reauth = fn; };
+type Retryable = InternalAxiosRequestConfig & { retried?: boolean };
 
-/** Normalizes any failure into a French, user-facing message. */
+adminApi.interceptors.response.use(undefined, async (err: unknown) => {
+  if (!(err instanceof AxiosError) || !err.config) throw err;
+  const config = err.config as Retryable;
+  const write = Boolean(config.method && !["get", "head", "options"].includes(config.method));
+  if (!write || config.retried || config.url?.startsWith("/auth/")) throw err;
+  const code = (err.response?.data as { error?: { code?: string } } | undefined)?.error?.code;
+  // Token renewed elsewhere (another tab signed in again): once more, with the cookie as it is now.
+  if (err.response?.status === 403 && code === "CSRF") {
+    config.retried = true;
+    return adminApi(config);
+  }
+  if (err.response?.status === 401 && reauth) {
+    config.retried = true;
+    if (await reauth()) return adminApi(config);
+  }
+  throw err;
+});
+
+/** A refused field (D-092): stable code to translate, path such as `body.variants.1.size`, the figures for the message. */
+export type FieldIssue = { path: string; code?: string; message: string; params?: Record<string, unknown> };
+export type ApiError = { status: number; message: string; code?: string; details?: FieldIssue[] };
+
+/**
+ * Normalizes any failure. `message` is the server's French text, kept as the fallback; screens show
+ * `useErrorText()`, which translates `code` and each detail's code into the admin language.
+ */
 export function toApiError(err: unknown): ApiError {
   if (err instanceof AxiosError) {
     const status = err.response?.status ?? 0;
-    const body = err.response?.data as { error?: { message?: string; code?: string; details?: ApiError["details"] } } | undefined;
-    if (status === 0) return { status, message: "Connexion au serveur impossible. Vérifiez la connexion et réessayez." };
-    return { status, message: body?.error?.message ?? "Une erreur est survenue", code: body?.error?.code, details: body?.error?.details };
+    const body = err.response?.data as { error?: { message?: string; code?: string; details?: unknown } } | undefined;
+    if (status === 0) return { status, code: "NETWORK", message: "Connexion au serveur impossible. Vérifiez la connexion et réessayez." };
+    const details = Array.isArray(body?.error?.details) ? (body.error.details as FieldIssue[]) : undefined;
+    return { status, message: body?.error?.message ?? "Une erreur est survenue", code: body?.error?.code, details };
   }
-  return { status: 0, message: "Une erreur est survenue" };
+  return { status: 0, code: "GENERIC", message: "Une erreur est survenue" };
 }
 
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data);
@@ -147,6 +179,12 @@ export const stock = {
     fd.append("file", file);
     return data<ImportReport>(adminApi.post(`/admin/stock/import?dryRun=${dryRun}`, fd, { timeout: 120_000 }));
   },
+  /** The file sent back with an « erreur » column and the lines to fix tinted (D-093). */
+  importReport: (file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return data<Blob>(adminApi.post("/admin/stock/import/report", fd, { responseType: "blob", timeout: 120_000 }));
+  },
   /** The xlsx import model, built by the server from the live brands and categories (D-062). */
   template: () => data<Blob>(adminApi.get("/admin/stock/import/template", { responseType: "blob", timeout: 60_000 })),
 };
@@ -155,6 +193,9 @@ export const delivery = {
   list: () => data<{ items: Wilaya[]; ratesNeedReview: boolean }>(adminApi.get("/admin/delivery")),
   update: (code: number, body: Partial<Pick<Wilaya, "homeFeeDa" | "deskFeeDa" | "homeEnabled" | "deskEnabled" | "delayMinDays" | "delayMaxDays">>) =>
     data<Wilaya>(adminApi.patch(`/admin/delivery/${code}`, body)),
+  /** The whole table in one request: every row is saved, or none (D-092). */
+  save: (rows: (Partial<Pick<Wilaya, "homeFeeDa" | "deskFeeDa" | "homeEnabled" | "deskEnabled" | "delayMinDays" | "delayMaxDays">> & { code: number })[]) =>
+    data<{ updated: number }>(adminApi.put("/admin/delivery", { rows })),
   bulk: (body: { codes: number[]; set?: Record<string, number | boolean>; adjust?: { homeDa?: number; deskDa?: number } }) =>
     data<{ updated: number }>(adminApi.post("/admin/delivery/bulk", body)),
   /** Public endpoints, shared with checkout (readable by every role). */

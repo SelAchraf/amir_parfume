@@ -1,7 +1,7 @@
 import type { OrderStatus, Prisma } from "../../generated/prisma/client.js";
 import { audit } from "../../lib/audit.js";
 import { invalidateCache } from "../../lib/cache.js";
-import { AppError, badRequest, conflict, forbidden, notFound } from "../../lib/errors.js";
+import { AppError, badRequest, coded, conflict, fieldError, forbidden, notFound } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
 import { lineTotal, sumDa } from "../../lib/money.js";
 import { paged, skipTake, type PageQuery } from "../../lib/pagination.js";
@@ -85,7 +85,7 @@ async function transition(
     Object.assign(data, await deliveryProvider().ship(order, { carrierName: opts.carrierName, trackingNumber: opts.trackingNumber }));
   }
   const { count } = await tx.order.updateMany({ where: { id: order.id, status: from as OrderStatus }, data });
-  if (count !== 1) throw conflict("La commande a été modifiée entre-temps. Rechargez la page.");
+  if (count !== 1) throw coded(409, "ORDER_STALE", "La commande a été modifiée entre-temps. Rechargez la page.");
   await tx.orderStatusEvent.create({
     data: { orderId: order.id, fromStatus: from as OrderStatus, toStatus: to as OrderStatus, userId: by?.id ?? null, note: opts.note ?? (to === "ANNULEE" ? opts.cancelReason : null) ?? null },
   });
@@ -108,7 +108,7 @@ export async function changeStatus(
   ip?: string,
 ) {
   const order = await loadMovable(id);
-  if (order.status === body.status) throw conflict("La commande a déjà ce statut");
+  if (order.status === body.status) throw coded(409, "ORDER_SAME_STATUS", "La commande a déjà ce statut");
   await prisma.$transaction((tx) => transition(tx, order, body.status, by, { ...body, ip }));
   return detail(id);
 }
@@ -124,7 +124,7 @@ export async function logCall(
   ip?: string,
 ) {
   const order = await loadMovable(id);
-  if (!CALLABLE.includes(order.status)) throw conflict("Cette commande est clôturée");
+  if (!CALLABLE.includes(order.status)) throw coded(409, "ORDER_CLOSED", "Cette commande est clôturée");
   await prisma.$transaction(async (tx) => {
     await tx.callAttempt.create({
       data: { orderId: id, agentId: by.id, outcome: body.outcome, note: body.note ?? null, callbackAt: body.outcome === "RAPPELER" && body.callbackAt ? new Date(body.callbackAt) : null },
@@ -293,10 +293,10 @@ export async function updateDetails(
 ) {
   const o = await prisma.order.findUnique({ where: { id } });
   if (!o) throw notFound("Commande introuvable");
-  if (CLOSED.includes(o.status as Status)) throw conflict("Commande clôturée : elle ne peut plus être modifiée.");
+  if (CLOSED.includes(o.status as Status)) throw coded(409, "ORDER_CLOSED", "Commande clôturée : elle ne peut plus être modifiée.");
   const { carrierName, trackingNumber, ...customer } = body;
   const touchesCustomer = Object.values(customer).some((v) => v !== undefined);
-  if (touchesCustomer && o.status === "EXPEDIEE") throw conflict("Le colis est parti : seuls le transporteur et le suivi sont modifiables.");
+  if (touchesCustomer && o.status === "EXPEDIEE") throw coded(409, "ORDER_SHIPPED", "Le colis est parti : seuls le transporteur et le suivi sont modifiables.");
   if (touchesCustomer && o.source !== "WEB") throw conflict("Seules les commandes du site ont une adresse de livraison.");
 
   const data: Prisma.OrderUncheckedUpdateManyInput = {};
@@ -307,12 +307,12 @@ export async function updateDetails(
     const wilayaCode = body.wilayaCode ?? o.wilayaCode;
     const wilayaChanged = body.wilayaCode !== undefined && body.wilayaCode !== o.wilayaCode;
     const communeId = body.communeId ?? (wilayaChanged ? null : o.communeId);
-    if (!wilayaCode || !communeId) throw badRequest("Choisissez la commune de livraison");
+    if (!wilayaCode || !communeId) throw fieldError(400, "COMMUNE_REQUIRED", "body.communeId", "Choisissez la commune de livraison");
     const commune = await prisma.commune.findUnique({ where: { id: communeId }, include: { wilaya: true } });
-    if (!commune || commune.wilayaCode !== wilayaCode) throw badRequest("Commune inconnue pour cette wilaya");
+    if (!commune || commune.wilayaCode !== wilayaCode) throw fieldError(400, "COMMUNE_MISMATCH", "body.communeId", "Commune inconnue pour cette wilaya");
     const mode = body.deliveryMode ?? (o.deliveryMode as "HOME" | "DESK");
     const address = body.address !== undefined ? body.address : o.address;
-    if (mode === "HOME" && (address?.length ?? 0) < 5) throw badRequest("Adresse requise pour la livraison à domicile");
+    if (mode === "HOME" && (address?.length ?? 0) < 5) throw fieldError(400, "ADDRESS_REQUIRED", "body.address", "Adresse requise pour la livraison à domicile");
     const modeChanged = body.deliveryMode !== undefined && body.deliveryMode !== o.deliveryMode;
     const fee = body.deliveryFeeDa ?? (wilayaChanged || modeChanged ? (mode === "HOME" ? commune.wilaya.homeFeeDa : commune.wilaya.deskFeeDa) : o.deliveryFeeDa);
     Object.assign(data, {
@@ -328,7 +328,7 @@ export async function updateDetails(
 
   await prisma.$transaction(async (tx) => {
     const { count } = await tx.order.updateMany({ where: { id, status: o.status, updatedAt: o.updatedAt }, data });
-    if (count !== 1) throw conflict("La commande a été modifiée entre-temps. Rechargez la page.");
+    if (count !== 1) throw coded(409, "ORDER_STALE", "La commande a été modifiée entre-temps. Rechargez la page.");
     // Audit without customer PII: changed personal fields are named, never copied.
     const changed: Record<string, unknown> = { number: o.number };
     const personal: string[] = [];
@@ -351,7 +351,7 @@ export async function updateDetails(
 export async function updateItems(by: AuthUser, id: string, items: { variantId: string; qty: number }[], ip?: string) {
   const o = await prisma.order.findUnique({ where: { id }, include: { items: true } });
   if (!o) throw notFound("Commande introuvable");
-  if (o.source !== "WEB" || !HOLDING.includes(o.status as Status)) throw conflict("Les articles ne sont modifiables qu’avant l’expédition.");
+  if (o.source !== "WEB" || !HOLDING.includes(o.status as Status)) throw coded(409, "ORDER_ITEMS_LOCKED", "Les articles ne sont modifiables qu’avant l’expédition.");
 
   await prisma.$transaction(async (tx) => {
     const ctx = { orderId: id, userId: by.id, note: o.number };
@@ -396,7 +396,7 @@ export async function updateItems(by: AuthUser, id: string, items: { variantId: 
       where: { id, status: o.status, updatedAt: o.updatedAt },
       data: { subtotalDa, totalDa: subtotalDa - o.discountDa + o.deliveryFeeDa },
     });
-    if (count !== 1) throw conflict("La commande a été modifiée entre-temps. Rechargez la page.");
+    if (count !== 1) throw coded(409, "ORDER_STALE", "La commande a été modifiée entre-temps. Rechargez la page.");
     await audit(tx, { userId: by.id, action: "order.items", entity: "Order", entityId: id, diff: { number: o.number, qty: changes, subtotalDa: [o.subtotalDa, subtotalDa] }, ip });
   });
   invalidateCache(); // availability changed

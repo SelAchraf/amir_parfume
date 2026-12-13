@@ -4,6 +4,7 @@ import type { Route } from "./+types/login";
 import { auth, toApiError } from "~/services/admin";
 import { Button, ErrorNote, Field, Input } from "~/components/admin/ui";
 import { AdminIcon } from "~/components/admin/icons";
+import { errorTextOf } from "~/components/admin/form-errors";
 import { AdminI18nProvider, adminInstance, adminT, loadAdminI18n, useAdminI18n } from "~/components/admin/i18n";
 
 export const meta: Route.MetaFunction = () => [{ title: `${adminT("login.title")} — Amir Parfume` }, { name: "robots", content: "noindex,nofollow" }];
@@ -65,12 +66,12 @@ function LoginForm() {
       if (apiErr.code === "TOTP_REQUIRED") {
         setNeedsCode(true);
       } else if (apiErr.code === "TOTP_INVALID") {
-        setError(apiErr.message);
+        setError(errorTextOf(apiErr));
         setCode("");
       } else {
         // Wrong password, lockout or rate limit: back to the first step.
         restart();
-        setError(apiErr.status === 429 ? t("totp.tooMany") : apiErr.message);
+        setError(apiErr.status === 429 ? t("totp.tooMany") : errorTextOf(apiErr));
       }
     } finally {
       setBusy(false);

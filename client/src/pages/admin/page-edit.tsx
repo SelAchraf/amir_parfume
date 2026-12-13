@@ -2,11 +2,12 @@ import { useState } from "react";
 import { Link, useBlocker, useNavigate, useRevalidator } from "react-router";
 import type { Route } from "./+types/page-edit";
 import { pages, toApiError } from "~/services/admin";
-import { Button, buttonClass, Check, Counter, ErrorNote, Field, Input, Panel, SaveBar, Textarea, useConfirm, useLeaveGuard, useToast } from "~/components/admin/ui";
+import { Button, buttonClass, Check, Counter, ErrorNote, Field, Input, Panel, SaveBar, Textarea, useConfirm, useLeaveGuard, useToast, FieldErrors, useFieldErrors } from "~/components/admin/ui";
 import { RichText } from "~/components/admin/rich-text";
 import type { CmsPage } from "~/types/admin";
 import { useDirty } from "~/components/admin/use-dirty";
 import { adminT, useAdminI18n } from "~/components/admin/i18n";
+import { errorMessage } from "~/components/admin/form-errors";
 
 export const meta: Route.MetaFunction = ({ loaderData }) => [{ title: `${loaderData?.page?.titleFr ?? adminT("pages.new")} — Amir Parfume` }];
 
@@ -31,6 +32,7 @@ function PageEditor({ page }: { page: Route.ComponentProps["loaderData"]["page"]
   const [saved, setSaved] = useState<Draft>(() => (page ? { ...blank, ...page } : blank));
   const [d, setD] = useState<Draft>(saved);
   const [error, setError] = useState<string | null>(null);
+  const fe = useFieldErrors();
   const [busy, setBusy] = useState(false);
   const { dirty } = useDirty(saved, d);
 
@@ -39,7 +41,7 @@ function PageEditor({ page }: { page: Route.ComponentProps["loaderData"]["page"]
 
   const save = async () => {
     setBusy(true);
-    setError(null);
+    setError(null); fe.clear();
     try {
       const { slug, ...rest } = d;
       const r = await pages.save({ ...rest, ...(slug ? { slug } : {}) }, page?.id);
@@ -52,7 +54,8 @@ function PageEditor({ page }: { page: Route.ComponentProps["loaderData"]["page"]
       else void revalidator.revalidate();
     } catch (err) {
       const e = toApiError(err);
-      setError(e.details?.map((x) => `${x.path.replace("body.", "")} : ${x.message}`).join(" · ") || e.message);
+      fe.take(e);
+      setError(e.details?.length ? t("common.errorsIn", { count: e.details.length }) : errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -65,11 +68,11 @@ function PageEditor({ page }: { page: Route.ComponentProps["loaderData"]["page"]
       toast("success", t("pageEdit.deleted"));
       navigate("/admin/pages");
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
     }
   };
   const seo = (k: "seoTitleFr" | "seoTitleAr" | "seoDescFr" | "seoDescAr", label: string, max: number, ar = false) => (
-    <Field label={label} hint={<Counter value={d[k]} max={max} />}>
+    <Field name={k} label={label} hint={<Counter value={d[k]} max={max} />}>
       {(id, h) =>
         k.startsWith("seoDesc") ? (
           <Textarea id={id} aria-describedby={h} rows={2} className="min-h-0" dir={ar ? "rtl" : "ltr"} lang={ar ? "ar" : "fr"} value={d[k] ?? ""} onChange={(e) => setD({ ...d, [k]: e.target.value || null })} />
@@ -81,6 +84,7 @@ function PageEditor({ page }: { page: Route.ComponentProps["loaderData"]["page"]
   );
 
   return (
+    <FieldErrors value={fe.fields}>
     <div>
       {/* The page's own header under the tab bar: the h1 is « Pages » (parent route). */}
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
@@ -100,7 +104,7 @@ function PageEditor({ page }: { page: Route.ComponentProps["loaderData"]["page"]
           {/* No panel: the editor already has its own frame. */}
           <section className="grid content-start gap-4">
             <h3 className="font-sans text-[15px] font-bold">Français</h3>
-              <Field label={t("pageEdit.titleFr")} required>{(id) => <Input id={id} dir="ltr" lang="fr" value={d.titleFr} onChange={(e) => setD({ ...d, titleFr: e.target.value })} />}</Field>
+              <Field name="titleFr" label={t("pageEdit.titleFr")} required>{(id) => <Input id={id} dir="ltr" lang="fr" value={d.titleFr} onChange={(e) => setD({ ...d, titleFr: e.target.value })} />}</Field>
               <div className="grid gap-1.5">
                 <span className="text-[13px] font-semibold">{t("pageEdit.bodyFr")}</span>
                 <RichText id="body-fr" label={t("pageEdit.bodyFrLabel")} dir="ltr" lang="fr" value={saved.bodyFr} key={`fr-${page?.id ?? "new"}`} onChange={(html) => setD((x) => ({ ...x, bodyFr: html }))} />
@@ -108,7 +112,7 @@ function PageEditor({ page }: { page: Route.ComponentProps["loaderData"]["page"]
           </section>
           <section className="grid content-start gap-4">
             <h3 className="font-sans text-[15px] font-bold">العربية</h3>
-              <Field label={t("pageEdit.titleAr")} required>{(id) => <Input id={id} dir="rtl" lang="ar" value={d.titleAr} onChange={(e) => setD({ ...d, titleAr: e.target.value })} />}</Field>
+              <Field name="titleAr" label={t("pageEdit.titleAr")} required>{(id) => <Input id={id} dir="rtl" lang="ar" value={d.titleAr} onChange={(e) => setD({ ...d, titleAr: e.target.value })} />}</Field>
               <div className="grid gap-1.5">
                 <span className="text-[13px] font-semibold">{t("pageEdit.bodyAr")}</span>
                 <RichText id="body-ar" label={t("pageEdit.bodyArLabel")} dir="rtl" lang="ar" value={saved.bodyAr} key={`ar-${page?.id ?? "new"}`} onChange={(html) => setD((x) => ({ ...x, bodyAr: html }))} />
@@ -120,7 +124,7 @@ function PageEditor({ page }: { page: Route.ComponentProps["loaderData"]["page"]
           <Panel title={t("pageEdit.publication")}>
             <div className="grid gap-4">
               <Check label={t("pageEdit.published")} checked={d.isPublished} onChange={(e) => setD({ ...d, isPublished: e.target.checked })} />
-              <Field label={t("common.slug")} hint={t(page?.system ? "pageEdit.slugSystem" : "pageEdit.slugHint")}>
+              <Field name="slug" label={t("common.slug")} hint={t(page?.system ? "pageEdit.slugSystem" : "pageEdit.slugHint")}>
                 {(id, h) => <Input id={id} aria-describedby={h} dir="ltr" value={d.slug} disabled={page?.system} onChange={(e) => setD({ ...d, slug: e.target.value.toLowerCase() })} />}
               </Field>
               {page && !page.system && <div><Button variant="danger" size="sm" onClick={remove}>{t("pageEdit.delete")}</Button></div>}
@@ -144,5 +148,6 @@ function PageEditor({ page }: { page: Route.ComponentProps["loaderData"]["page"]
         <Button variant="primary" busy={busy} pristine={!dirty} onClick={save}>{t("common.save")}</Button>
       </SaveBar>
     </div>
+    </FieldErrors>
   );
 }

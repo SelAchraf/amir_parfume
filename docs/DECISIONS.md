@@ -718,3 +718,56 @@ Format: context → decision → consequences. Status: Accepted unless noted.
   - *Test:* `components/motion/motion.test.tsx`. Under reduced motion `replay`, `pulse` and `flyTo` do nothing, and `flyTo` still calls `onArrive` once. A double tap during a flight adds one bottle. Every `@utility` in `app.css` that animates is guarded by `prefers-reduced-motion`. No component uses a Tailwind `animate-*` class without `motion-safe:` (spinner excepted).
 - **Not built:** View Transitions from listing to product (proposal 5). The budget was too tight, it was patchy outside Chromium, and it would be a second way to arrive on a page. With 4 KB freed on listings it can be reconsidered, as CSS `@view-transition` only.
 - **AGENTS.md:** its Stack line said "Framer Motion (LazyMotion + m)". With the owner's approval (2026-12-13) it now reads "Motion: CSS, plus `motion/mini` (WAAPI) for the fly-to-cart only (D-047, D-091)". Rule 7 never mentioned LazyMotion (the brief said it did); it is unchanged.
+
+## D-092 — Forms and validation: shared rules, stable error codes, nothing typed is lost (2026-12-13)
+- **Audit:** `docs/audits/forms-2026-12.md` (field inventory, client vs server rules, findings FM1–FM24, what changed in step 2).
+- **Shared rules (owner's choice: a root `shared/` folder).** `shared/rules.js` is plain ESM JavaScript with a hand-written `rules.d.ts`. It holds the limits (`LIMITS`: name 80, address 300, note 500, 10 per line, 20 lines, price 10 000 000 DA, fee 100 000 DA, stock 100 000) and the rules both sides use: Algerian mobile (Arabic and Persian digits, « +213 (0) », separators), order number (« ap 2026 000123 », « 2026-000123 »), name and address checks (a name needs a letter), and whole-number parsing for DA, ml and units (« 1 500 DA » and Arabic digits are read; « 1.500 » and « 1,5 » are refused, never guessed).
+  - Why plain JS rather than TypeScript or client Zod: the server compiles with `rootDir: src` and runs `dist/`, so a `.ts` file outside it would not build; the same relative path works from `src/` and `dist/`. Client Zod would cost 3–15 KB on pages that have 0.2–0.4 KB of budget left.
+  - The server imports it by relative path; the client through the `@shared/*` alias (tsconfig paths, which Vite reads).
+  - Pages loaded everywhere do not import it: the cart keeps `MAX_QTY = 10` and `lib/phone.ts` keeps the display helpers, each pinned to the shared value by a test. Importing it there put its 0.8 KB chunk on every page (the Arabic product page went to 170.5 KB).
+  - `server/src/lib/rules-agreement.test.ts` checks that the server's Zod schemas accept and refuse exactly what the shared functions do (phone, quantity, price, ml).
+- **Stable error codes.** Every refusal carries `details: [{ path, code, message, params? }]`. `path` is the field (`body.variants.1.size`), `code` is stable (`REQUIRED`, `TOO_LONG`, `PHONE_INVALID`, `DUPLICATE_SIZE`…), `params` carries the figures (`max`, `line`, `count`). The French `message` stays as a fallback. The validator maps Zod issues to generic codes; refinements and services give their own (`fieldError()` and `coded()` in `lib/errors.ts`). The settings route used to build its own error list without codes; it now uses the same mapper.
+  - The storefront translates the codes in `checkout.*`; the admin in a new `errors` namespace (FR + AR), with per-field wording where a generic one would mislead (`errors.field.username.FORMAT`). `useErrorText()` and `errorMessage()` replace the 35 places that showed the server's French text in an Arabic admin.
+- **Field components.**
+  - Storefront `components/store/form.tsx`: `Field` (label, control, then the error in place of the hint, ids wired), `FormAlert`, `fieldClass`.
+  - Admin `components/admin/ui.tsx`:
+    - `Field` now marks its control `aria-invalid` and `aria-required` itself; with a `name`, it shows the server's message for that field from `FieldErrors` (`useFieldErrors()`).
+    - `NumberInput`: a text input with the numeric keyboard and the shared parse. Empty stays `null`, never 0, and wrong text stays on screen with a message after the field is left. It replaces every `type="number"` that held money, ml, stock, days or a sort order.
+- **Checkout.**
+  - The same rules as the server before sending.
+  - A send within 3 s of opening waits quietly instead of being refused as a bot.
+  - One send however many taps.
+  - What was typed is kept in `sessionStorage` (this tab only) until the order is placed (FM9).
+  - A retry when the communes fail to load.
+  - One message per refusal code: busy connection, too many orders on this number, retry, refused.
+- **Order limits (owner's choice).**
+  - 20 orders per hour per IP (was 5): mobile carriers put many people behind one address (CGNAT). The per-phone limit stays at 3 per hour.
+  - *Resend window* (FM10, the owner chose no migration): the same phone, the same items and quantities, from the same IP, within 2 minutes of a web order that is not cancelled, returns that order instead of creating a second one. It runs after the blacklist and before the per-phone limit.
+- **Admin.**
+  - The delivery table saves in one request, `PUT /admin/delivery` (`delivery:write`, audited per row, all or nothing). A cleared fee is refused, not saved as 0.
+  - Settings: the shop's phone and WhatsApp accept a national mobile; social links get `https://` added; hours refuse the same opening and closing time, on that day; coordinates are typed as text, so a cleared box is no longer 0.
+  - A typed slug that is taken is refused on the field (`SLUG_TAKEN`) instead of silently becoming `-2`; generated slugs still get `-2`.
+  - A product refuses the same concentration and size twice (`DUPLICATE_SIZE`), the import too.
+  - Leave guards on settings and the account page.
+  - Images of the wrong type or over 5 MB are named instead of dropped without a word.
+- **Session expiry during a save (FM24).** A 401 on a write opens a sign-in dialog over the form, for the same account only. After sign-in the write is sent again, and nothing typed is lost. A CSRF mismatch (code `CSRF`, token renewed in another tab) is retried once.
+- **Not done:** upload progress bars (FM19); the order items editor keeps its own quantity input (1–50, clamped). Codes for the remaining free-text server messages (`OUT_OF_STOCK` with a product name, import file errors, a few catalogue refusals) fall back to the French text.
+
+## D-093 — Forms step 3: phone read-back, remember me, bulk delivery fees, import error report (2026-12-13)
+- **Context:** the owner picked proposals 1–4 of `docs/audits/forms-2026-12.md` §14 (the typed wilaya picker, 5, was left out).
+- **Phone read-back (checkout).** Once the phone is a valid mobile, a line above « Commander » reads « Nous vous appellerons au 0661 23 45 67 pour confirmer. » (AR too), the number formatted by the shared rule and isolated as an LTR run. The confirmation call is the only contact, so a wrong digit loses the order.
+- **Remember me on this device (checkout).**
+  - A box « Se souvenir de moi sur cet appareil », unticked by default, with a line saying what is kept: name, phone (stored as « 0661 23 45 67 »), wilaya and commune, in `localStorage` (`amir.shopper`), written only when an order is placed with the box ticked. The address is never kept. Nothing is stored on the server: no accounts (D-092 stays).
+  - On the next visit the fields are filled (unless this tab has a draft, which wins), the box is ticked, and « Ce n'est pas moi » empties the fields and erases the record. Unticking and ordering erases it too.
+  - The privacy page seed says so (FR + AR). The seed never overwrites an existing page, so a page seeded earlier needs the sentence pasted in by the owner (TASKS).
+  - The localStorage removal lives in the checkout, not in `features/storage.ts`, which every page loads (Arabic product page at 169.8 KB).
+- **Bulk delivery fees (admin, `delivery:write`).**
+  - Row checkboxes and « Tout sélectionner » (the visible rows, so the filter narrows the choice). A bar: which fee (both, home, stop-desk), « Fixer à », « Ajouter » or « Retirer », an amount, « Appliquer ».
+  - The change is written into the table as unsaved edits, highlighted, and saved with the table's own all-or-nothing `PUT /admin/delivery` (D-092). « Annuler » undoes it. A result under 0 DA or over 100 000 DA is refused with the wilaya named, never clamped.
+  - An earlier bulk bar (saving at once through `POST /admin/delivery/bulk`, blocked while other edits were pending) was removed on 2026-12-05 without a recorded reason; this one differs in that nothing is saved before the owner sees it. `POST /admin/delivery/bulk` stays (unused by the page); it now refuses an added amount that passes the 100 000 DA cap (`TOO_BIG`), which it used to store.
+- **Import error report (admin, `catalog:write`).**
+  - `POST /admin/stock/import/report`: the same upload and checks as the import, a dry run, then an xlsx: « Produits » is the file as sent, with an « erreur » column first and the refused rows tinted, rows at their original line; « Erreurs » lists every message with its line (including whole-file ones on line 1).
+  - The importer ignores unknown columns, so the corrected report is imported as it is.
+  - Messages are the importer's French text (D-054), as on the page. The proposal said FR or AR; this is French only.
+  - The page shows « Télécharger le fichier avec les erreurs » when a checked file has errors; it downloads as `<nom>-erreurs.xlsx`.
+- **Not built:** the typed wilaya picker (proposal 5). It was built on 2026-12-13 after all, then removed the same day at the owner's request: skipped for good.

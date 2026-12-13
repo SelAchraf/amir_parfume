@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { useRevalidator } from "react-router";
-import { stock, toApiError } from "~/services/admin";
+import { stock } from "~/services/admin";
 import { Button, ErrorNote, Field, Input, Num, Sheet, SheetCancel, cx, useConfirm, useToast } from "~/components/admin/ui";
 import { useAdminI18n, useLabels } from "~/components/admin/i18n";
+import { errorMessage } from "~/components/admin/form-errors";
+import { LIMITS, parseMl } from "@shared/rules.js";
+import { useErrorText } from "~/components/admin/form-errors";
 
 /**
  * D-082 / D-084: the two actions on an opened bottle, shared by Stock → Décants and the product
@@ -30,11 +33,15 @@ export function PoolSheet({ target, onClose, onDone }: { target: PoolTarget; onC
   const revalidator = useRevalidator();
   const [reason, setReason] = useState<PoolReason>("CASSE");
   const [ml, setMl] = useState("");
+  const errorText = useErrorText();
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const n = Math.trunc(Number(ml));
-  const valid = ml !== "" && Number.isFinite(n) && (reason === "INVENTAIRE" ? n >= 0 : n > 0);
+  // Shared parse (D-092): whole ml only, « 2.5 » refused with a message instead of cut to 2.
+  const parsed = parseMl(ml);
+  const n = parsed.ok ? (parsed.value ?? Number.NaN) : Number.NaN;
+  const mlError = errorText.number(parsed, LIMITS.stockMax);
+  const valid = parsed.ok && parsed.value !== null && (reason === "INVENTAIRE" ? n >= 0 : n > 0);
   const after = !valid ? null : reason === "INVENTAIRE" ? n : target.openMl - n;
   const belowReserved = after !== null && after < target.reservedMl;
 
@@ -48,7 +55,7 @@ export function PoolSheet({ target, onClose, onDone }: { target: PoolTarget; onC
       void revalidator.revalidate();
       onClose();
     } catch (err) {
-      setError(toApiError(err).message);
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -64,7 +71,7 @@ export function PoolSheet({ target, onClose, onDone }: { target: PoolTarget; onC
       footer={
         <>
           <SheetCancel variant="ghost" />
-          <Button variant="primary" className={TOUCH_MD} busy={busy} disabled={belowReserved} pristine={!valid} onClick={save}>{t("common.save")}</Button>
+          <Button variant="primary" className={TOUCH_MD} busy={busy} disabled={belowReserved || Boolean(mlError)} pristine={!valid} onClick={save}>{t("common.save")}</Button>
         </>
       }
     >
@@ -92,10 +99,10 @@ export function PoolSheet({ target, onClose, onDone }: { target: PoolTarget; onC
         </fieldset>
         <Field
           label={t(reason === "INVENTAIRE" ? "stock.pool.counted" : "stock.pool.removed")}
-          error={belowReserved ? t("stock.pool.belowReserved", { ml: target.reservedMl }) : undefined}
+          error={mlError ?? (belowReserved ? t("stock.pool.belowReserved", { ml: target.reservedMl }) : undefined)}
           hint={after !== null ? <>{t("stock.pool.after")} <strong><Num>{fmt.size(after, "ML")}</Num></strong></> : undefined}
         >
-          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={belowReserved || undefined} type="number" min={0} inputMode="numeric" className="num w-32 pointer-coarse:h-11" value={ml} onChange={(e) => setMl(e.target.value)} autoFocus />}
+          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={belowReserved || undefined} inputMode="numeric" dir="ltr" className="num w-32 pointer-coarse:h-11" value={ml} onChange={(e) => setMl(e.target.value)} autoFocus />}
         </Field>
         <Field label={t("order.status.note")} hint={t("stock.adj.noteHint")}>
           {(id, d) => <Input id={id} aria-describedby={d} value={note} onChange={(e) => setNote(e.target.value)} />}
@@ -126,7 +133,7 @@ export function useOpenBottle() {
       void revalidator.revalidate();
       return r;
     } catch (err) {
-      toast("error", toApiError(err).message);
+      toast("error", errorMessage(err));
       return null;
     } finally {
       setOpening(null);
