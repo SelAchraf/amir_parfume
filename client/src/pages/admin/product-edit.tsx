@@ -112,6 +112,8 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
   const [form, setForm] = useState<ProductInput>(initial);
   const [saved, setSaved] = useState(initial);
   const [images, setImages] = useState<ProductImage[]>(product?.images ?? []);
+  /** The version this form was loaded from: a save made elsewhere in between is refused, never overwritten (audit E3). */
+  const [version, setVersion] = useState(product?.updatedAt);
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   /** The sizes as they were sent when the last save failed: a row keeps its error flag until it changes. */
@@ -173,7 +175,8 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
     try {
       // First save: the photos already uploaded go with it, in their order and with their alt text.
       const pending = product ? undefined : images.map(({ id, altFr, altAr }) => ({ id, altFr, altAr }));
-      const result = await catalog.saveProduct({ ...form, images: pending }, product?.id);
+      const result = await catalog.saveProduct({ ...form, images: pending, ...(product && version ? { expectedUpdatedAt: version } : {}) }, product?.id);
+      setVersion(result.updatedAt);
       const next = toInput(result);
       setForm(next);
       setSaved(next);

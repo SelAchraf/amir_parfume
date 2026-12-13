@@ -102,7 +102,8 @@ describe("adjusting the pool", () => {
     await place([{ variantId: kh10, qty: 2 }]).expect(201);
     const below = await admin.post(`${S}/open-ml`, { variantId: kh100, reason: "INVENTAIRE", counted: 19 }).expect(409);
     expect(below.body.error.code).toBe("POOL_BELOW_RESERVED");
-    await admin.post(`${S}/open-ml`, { variantId: kh10, reason: "CASSE", ml: 1 }).expect(400);
+    // A décant has no pool of its own: the same refusal and status as a stock adjustment on it (DECANT_STOCK, 409).
+    expect((await admin.post(`${S}/open-ml`, { variantId: kh10, reason: "CASSE", ml: 1 }).expect(409)).body.error.code).toBe("DECANT_STOCK");
     await admin.post(`${S}/open-ml`, { variantId: kh100, reason: "RECEPTION", ml: 1 }).expect(400);
     expect(await prisma.auditLog.count({ where: { action: "stock.adjustOpenMl" } })).toBe(2);
     const history = (await vendeur.get(`${S}/movements?poolOf=${kh100}`).expect(200)).body.items;
@@ -189,8 +190,8 @@ describe("product editor", () => {
       notes: { TOP: [], HEART: [], BASE: [] }, attributeValueIds: [], variants: patch(variants),
     };
   };
-  const issue = async (patch: (vs: Record<string, unknown>[]) => Record<string, unknown>[], re: RegExp) => {
-    const r = await admin.put(`${P}/${fx.khamrah.id}`, await body(patch)).expect(400);
+  const issue = async (patch: (vs: Record<string, unknown>[]) => Record<string, unknown>[], re: RegExp, status = 400) => {
+    const r = await admin.put(`${P}/${fx.khamrah.id}`, await body(patch)).expect(status);
     expect(JSON.stringify(r.body.error), re.source).toMatch(re);
   };
   const by = (vs: Record<string, unknown>[], sku: string) => vs.find((v) => v.sku === sku)!;
@@ -215,7 +216,7 @@ describe("product editor", () => {
     await issue((vs) => { by(vs, "KH-5").concentration = "EDT"; return vs; }, /même concentration/);
     await issue((vs) => { by(vs, "KH-5").size = 7.5; return vs; }, /ml entiers/);
     await issue((vs) => vs.filter((v) => v.sku !== "KH-100"), /contenance de ce produit/);
-    await issue((vs) => vs.filter((v) => v.sku !== "KH-100").map((v) => ({ ...v, decantSourceId: null })), /37 ml ouverts/);
+    await issue((vs) => vs.filter((v) => v.sku !== "KH-100").map((v) => ({ ...v, decantSourceId: null })), /37 ml ouverts/, 409);
   });
 
   it("D-084: turns a size's sealed units into ml in its bottle, with two movements and an audit line", async () => {

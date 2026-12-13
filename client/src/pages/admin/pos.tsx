@@ -13,12 +13,16 @@ import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import type { PosItem, ReceiptData, SaleDiscount, SaleResult, SalesDay } from "~/types/admin";
 import { useCan } from "./layout";
 import { errorMessage, errorTextOf } from "~/components/admin/form-errors";
+import { forgetKey, keyFor, safeStorage } from "~/lib/attempt-key";
+import { Contain } from "~/app/failure";
 
 export const meta: Route.MetaFunction = () => adminTitle("pos.title");
 
 type Discount = { type: SaleDiscount["type"]; value: string };
 const CART_KEY = "amir-pos:cart";
 const AUTO_KEY = "amir-pos:auto-print";
+/** One key per sale (audit E1, D-094): a sale sent again after a lost answer is recorded once. */
+const SALE_KEY = "amir-pos:sale-key";
 
 const load = <T,>(k: string, fallback: T): T => {
   try {
@@ -177,7 +181,7 @@ export default function Pos() {
       add(await pos.lookup(code));
     } catch (err) {
       const e = toApiError(err);
-      if (e.status !== 404) return setFlash({ tone: "error", text: e.message });
+      if (e.status !== 404) return setFlash({ tone: "error", text: errorTextOf(e) });
       // Not a code: treat it as a name search (items without a label).
       if (code.length >= 2 && /\D/.test(code)) {
         const found = await pos.search(code).catch(() => []);
@@ -226,12 +230,22 @@ export default function Pos() {
     setBusy(true);
     setError(null);
     try {
-      const sale = await pos.sell({
+      const body = {
         items: cart.map((l) => ({ variantId: l.item.variantId, qty: l.qty })),
         ...(customer.name.trim() ? { customerName: customer.name.trim() } : {}),
         ...(customer.phone.trim() ? { phone: customer.phone.trim() } : {}),
         ...(discountDa > 0 ? { discount: { type: disc.type, value: discValue } } : {}),
+      };
+      // Kept in localStorage: a tab reloaded after a lost answer sends the same sale with the same key.
+      const idempotencyKey = keyFor(safeStorage("local"), SALE_KEY, body);
+      const send = () => pos.sell({ ...body, idempotencyKey });
+      const sale = await send().catch(async (err: unknown) => {
+        const f = toApiError(err);
+        if (!f.retryable || f.code === "OFFLINE" || f.status === 429) throw err;
+        await new Promise((r) => setTimeout(r, 1500));
+        return send();
       });
+      forgetKey(safeStorage("local"), SALE_KEY);
       setDisc({ type: "AMOUNT", value: "" });
       setCart([]);
       const receipt = await pos.receipt(sale.id).catch(() => null);
@@ -421,6 +435,15 @@ export default function Pos() {
               {cart.length === 0 ? (
                 <EmptyState title={t("pos.empty")} body={t("pos.emptyBody")} />
               ) : (
+                <Contain
+                  name="pos-cart"
+                  fallback={
+                    <div role="alert" className="grid justify-items-start gap-3 p-4 text-sm">
+                      <p>{t("pos.cartBroken")}</p>
+                      <Button variant="secondary" onClick={() => { setCart([]); window.location.reload(); }}>{t("pos.cartReset")}</Button>
+                    </div>
+                  }
+                >
                 <ul className="divide-trait @container divide-y">
                   {cart.map((l) => (
                     // Laid out by the cart's own width, not the window's: beside the menu and the total (1024 × 768 counter
@@ -448,6 +471,7 @@ export default function Pos() {
                     </li>
                   ))}
                 </ul>
+                </Contain>
               )}
             </div>
             {cart.length > 0 && (

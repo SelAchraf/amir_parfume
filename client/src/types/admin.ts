@@ -43,6 +43,8 @@ export type ProductDetail = Seo & {
   id: string; slug: string; nameFr: string; nameAr: string | null; gender: Gender; status: ProductStatus;
   categoryId: string; brandId: string; descriptionFr: string | null; descriptionAr: string | null;
   inspiredByName: string | null; inspiredByProductId: string | null; isNew: boolean; isBestSeller: boolean; isFeatured: boolean;
+  /** Sent back on save: the server refuses it if someone saved in between (PRODUCT_STALE, D-094). */
+  updatedAt: string;
   images: ProductImage[]; variants: Variant[];
   notes: { layer: NoteLayer; sort: number; note: Note }[];
   attributes: { attributeValue: AttributeValue }[];

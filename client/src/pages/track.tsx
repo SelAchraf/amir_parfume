@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/track";
-import { apiMessage, store } from "~/services/store";
+import { store } from "~/services/store";
+import { apiError, isUnavailable } from "~/services/api";
 import { localeFromPath } from "~/lib/i18n";
 import { translator } from "~/lib/i18n/translate";
 import { pageTitle } from "~/lib/seo";
@@ -22,7 +23,7 @@ export function meta({ location, matches }: Route.MetaArgs) {
 }
 
 
-type Outcome = { kind: "found"; order: Tracked } | { kind: "notFound" } | { kind: "network" } | { kind: "tooMany" } | null;
+type Outcome = { kind: "found"; order: Tracked } | { kind: "notFound" } | { kind: "network" } | { kind: "offline" } | { kind: "tooMany" } | null;
 
 export default function Track() {
   const { t } = useLocale();
@@ -62,8 +63,9 @@ export default function Track() {
     try {
       setOutcome({ kind: "found", order: await store.track(n ?? "", phone) });
     } catch (err) {
-      const { status } = apiMessage(err);
-      setOutcome({ kind: status === 0 ? "network" : status === 429 ? "tooMany" : "notFound" });
+      // A shop that does not answer is not « commande introuvable » (error-handling audit E20).
+      const f = apiError(err);
+      setOutcome({ kind: f.kind === "offline" ? "offline" : isUnavailable(f) ? "network" : f.status === 429 ? "tooMany" : "notFound" });
     } finally {
       setBusy(false);
     }
@@ -108,7 +110,7 @@ export default function Track() {
               : outcome.kind === "notFound" ? <NotFound />
               : (
                 <div className="max-w-176">
-                  <FormAlert>{t(outcome.kind === "network" ? "checkout.errNetwork" : "track.errTooMany")}</FormAlert>
+                  <FormAlert>{t(outcome.kind === "offline" ? "track.errOffline" : outcome.kind === "network" ? "track.errUnavailable" : "track.errTooMany")}</FormAlert>
                   {outcome.kind === "tooMany" && <ShopContact className="mt-4" />}
                 </div>
               )}

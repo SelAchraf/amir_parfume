@@ -1,7 +1,7 @@
 import type { OrderStatus, Prisma } from "../../generated/prisma/client.js";
 import { audit } from "../../lib/audit.js";
 import { invalidateCache } from "../../lib/cache.js";
-import { AppError, badRequest, coded, conflict, fieldError, forbidden, notFound } from "../../lib/errors.js";
+import { AppError, coded, fieldError, forbidden, notFound } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
 import { lineTotal, sumDa } from "../../lib/money.js";
 import { paged, skipTake, type PageQuery } from "../../lib/pagination.js";
@@ -66,7 +66,7 @@ async function transition(
   opts: { note?: string | null; cancelReason?: string | null; carrierName?: string | null; trackingNumber?: string | null; ip?: string },
 ) {
   const from = order.status;
-  if (!FLOW[from].includes(to)) throw conflict(`Passage impossible de « ${from} » à « ${to} »`);
+  if (!FLOW[from].includes(to)) throw coded(409, "STATUS_FLOW", `Passage impossible de « ${from} » à « ${to} »`, { from, to });
   assertRoleMayMove(by, from, to);
 
   const ctx = { orderId: order.id, userId: by?.id ?? null, note: order.number };
@@ -297,7 +297,7 @@ export async function updateDetails(
   const { carrierName, trackingNumber, ...customer } = body;
   const touchesCustomer = Object.values(customer).some((v) => v !== undefined);
   if (touchesCustomer && o.status === "EXPEDIEE") throw coded(409, "ORDER_SHIPPED", "Le colis est parti : seuls le transporteur et le suivi sont modifiables.");
-  if (touchesCustomer && o.source !== "WEB") throw conflict("Seules les commandes du site ont une adresse de livraison.");
+  if (touchesCustomer && o.source !== "WEB") throw coded(409, "ORDER_NOT_WEB", "Seules les commandes du site ont une adresse de livraison.");
 
   const data: Prisma.OrderUncheckedUpdateManyInput = {};
   if (carrierName !== undefined) data.carrierName = carrierName;
@@ -379,7 +379,7 @@ export async function updateItems(by: AuthUser, id: string, items: { variantId: 
         where: { id: variantId },
         include: { product: { select: { nameFr: true, status: true, deletedAt: true, brand: { select: { name: true } } } } },
       });
-      if (!v || !v.isActive || v.product.deletedAt || v.product.status !== "ACTIVE") throw badRequest("Cet article n’est pas en vente");
+      if (!v || !v.isActive || v.product.deletedAt || v.product.status !== "ACTIVE") throw coded(409, "LINE_UNAVAILABLE", "Cet article n’est pas en vente");
       const name = `${v.product.brand.name} ${v.product.nameFr}`;
       const label = variantLabel(v);
       await reserve(tx, variantId, qty, `${name} ${label}`, ctx);
@@ -390,7 +390,7 @@ export async function updateItems(by: AuthUser, id: string, items: { variantId: 
     }
 
     const lines = await tx.orderItem.findMany({ where: { orderId: id }, select: { lineTotalDa: true } });
-    if (!lines.length) throw badRequest("Au moins un article");
+    if (!lines.length) throw coded(400, "ITEMS_REQUIRED", "Au moins un article");
     const subtotalDa = sumDa(lines.map((l) => l.lineTotalDa));
     const { count } = await tx.order.updateMany({
       where: { id, status: o.status, updatedAt: o.updatedAt },

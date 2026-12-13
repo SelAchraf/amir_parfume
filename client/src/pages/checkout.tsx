@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import type { Route } from "./+types/checkout";
-import { apiMessage, store } from "~/services/store";
+import { store } from "~/services/store";
+import { apiError, isUnavailable } from "~/services/api";
+import { forgetKey, keyFor, safeStorage } from "~/lib/attempt-key";
 import { localeFromPath } from "~/lib/i18n";
 import { translator } from "~/lib/i18n/translate";
 import { pageTitle } from "~/lib/seo";
@@ -81,6 +83,11 @@ const forgetShopper = () => {
     // storage blocked: nothing was kept
   }
 };
+
+/** One idempotency key per order attempt, kept with the draft in this tab (error-handling audit E2, D-094). */
+const ATTEMPT_KEY = "amir.checkout.attempt";
+/** No answer, or a gateway error (a deploy restarting the api): one quiet retry with the same key after this wait. */
+const RETRY_AFTER_MS = 1500;
 
 /** The server refuses an order sent less than 3 s after the page opened (bot guard); a quick human just waits. */
 const MIN_FILL_MS = 3000;
@@ -217,12 +224,22 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
     try {
       const early = MIN_FILL_MS + 200 - (Date.now() - openedAt.current);
       if (early > 0) await new Promise((r) => setTimeout(r, early));
-      const order = await store.order({
+      const payload = {
         items: cart.lines.map((l) => ({ variantId: l.variantId, qty: l.qty })),
         name: name.trim(), phone, wilayaCode, communeId, deliveryMode: mode,
-        address: mode === "HOME" ? address.trim() : "", note: note.trim(), website,
-        elapsedMs: Date.now() - openedAt.current, locale,
+        address: mode === "HOME" ? address.trim() : "", note: note.trim(),
+      };
+      // The same order sent again (a lost answer, a second tap, a reload) carries the same key: the server answers with
+      // the order it already made, never a second one. Any change to the order makes a new key.
+      const idempotencyKey = keyFor(safeStorage("session"), ATTEMPT_KEY, payload);
+      const send = () => store.order({ ...payload, website, elapsedMs: Date.now() - openedAt.current, locale, idempotencyKey });
+      const order = await send().catch(async (err: unknown) => {
+        const f = apiError(err);
+        if (!isUnavailable(f) || f.kind === "offline") throw err;
+        await new Promise((r) => setTimeout(r, RETRY_AFTER_MS));
+        return send();
       });
+      forgetKey(safeStorage("session"), ATTEMPT_KEY);
       try {
         sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify({ number: order.number, phone, name: name.trim(), address: mode === "HOME" ? address.trim() : "" }));
       } catch {
@@ -236,7 +253,8 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
       navigate(path(`/commande/confirmee/${order.number}`), { replace: true });
     } catch (err) {
       // Stable codes from the server (D-092), not its French messages.
-      const { status, code, details } = apiMessage(err);
+      const failure = apiError(err);
+      const { status, code, fields: details } = failure;
       const fieldErrs: Errors = {};
       for (const d of details ?? []) {
         const f = fieldOf(d.path);
@@ -249,7 +267,8 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
       }
       const known = Object.keys(fieldErrs).length > 0;
       const form =
-        status === 0 ? t("checkout.errNetwork")
+        failure.kind === "offline" ? t("checkout.errOffline")
+        : isUnavailable(failure) ? t("checkout.errNetwork")
         : code === "MODE_UNAVAILABLE" ? undefined
         : status === 409 ? t("checkout.errStock")
         : code === "TOO_MANY_ORDERS" ? t("checkout.errTooMany")
@@ -258,7 +277,7 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
         : status === 422 ? t("checkout.errRefused")
         : known ? undefined : t("checkout.errGeneric");
       setErrors({ ...fieldErrs, form });
-      setReach(status === 0 || status === 422 || status === 429 || form === t("checkout.errGeneric"));
+      setReach(isUnavailable(failure) || status === 422 || status === 429 || form === t("checkout.errGeneric"));
       if (!form) focusFirst(fieldErrs);
     } finally {
       sending.current = false;

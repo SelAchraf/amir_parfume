@@ -1478,3 +1478,38 @@
   - Impeccable: regex detect on the 4 changed UI files, no findings; rendered `/commande`, `/ar/commande`: only the accepted `cream-palette`.
   - Storefront JS, Arabic, gzip: checkout 165.6 KB (was 165.0), product 169.8 (unchanged), home 164.4, listing 166.2, cart 158.8, confirmation 162.7, track 164.3. The +0.1–0.2 KB on other pages is the Arabic strings file.
 - **Not exercised:** a real phone (autofill together with the remembered fields); the privacy page in an existing database (the seed does not overwrite it).
+
+## 2026-12-13 — Error-handling audit (owner brief, step 1 only)
+- **Step 1, audit:** `docs/audits/error-handling-2026-12.md`. It has the failure inventory (server, multi-step writes, what the user sees), findings E1–E19, the error codes in use today, a step-2 outline and three questions. No code changed.
+- **Method:**
+  - production builds of the API (:4500) and storefront (:3500) on the scratch DB `amir_errors_check` (demo seed);
+  - extra instances with the database refused or hung, and web instances with the API returning 500, hung or down;
+  - curl, headless Chrome for storage, `psql` for consistency.
+  - The scratch servers were stopped and the DB dropped.
+- **Top findings:**
+  - **duplicates:** a retried POS sale is recorded twice (E1); two checkout sends at once, or a resend from another IP, make two orders (E2);
+  - **silent overwrite:** two tabs on one product, the last save wins (E3);
+  - **stuck:** a cart stored with the wrong shape breaks every shop page in that browser for good (E4); a hung database hangs every request and `/health` with no log (E5); API down, timeout or rate limit gives a bare 500 root page with no contact (E6); polling failures hide new orders silently (E7).
+- **Holds up:** checkout, stock, décant pools, POS and status changes are atomic. SIGTERM during 8 concurrent orders completed all 8 consistently. Killed DB connections recover. No PII in the 5xx logs (a duplicate-email race logs the constraint name, not the value).
+- **Corrections to the brief:** storefront `api.ts` is `fetch`, not axios; `fieldError` / `coded` and stable codes exist since D-092; FM10 was decided without a migration (D-092), which this brief reopens; the slop-audit folder is gone.
+- **Waiting for the owner:** the go-ahead for step 2 and the three questions in audit §7 (idempotency migration, SSR browse limit, contact source on the error page).
+
+## 2026-12-13 — Error handling, steps 2–4 (owner brief; D-094)
+- **Step 2 (fixes), data first:**
+  - new migration `20261213170000_order_idempotency_key` (additive, nullable, unique); checkout and POS send a key per attempt and retry once by themselves;
+  - product stale guard (`PRODUCT_STALE`); taxonomy and image writes in one transaction with their audit row; uploads cleaned up on failure; `IMPORT_PARTIAL`;
+  - stored cart and favourites validated on read;
+  - one error shape with `requestId`, a single mapper (`lib/error-map.ts`), French Zod messages, codes for the remaining admin refusals (FR + AR in the admin dictionary);
+  - pg and Cloudinary timeouts, `/health` with a 2 s DB check, graceful SIGTERM, fatal handlers;
+  - storefront 503 / 429 pages with `Retry-After`, wording per kind, retry, contact and reference, from the locale and page boundaries; tracking no longer says « introuvable » for a server failure (E20);
+  - admin: translated boundaries, reference on 5xx, polling notice, silent-chime hint, one reload on a failed chunk; `Contain` around gallery, brand strip, dashboard chart and POS cart;
+  - nginx: `$request_id` passed and logged, `always` dropped on static cache headers.
+- **Step 3:** five proposals in the audit §10, monitoring compared (self-hosted vs hosted), not chosen.
+- **Step 4, before → after** (audit §11): DB hung → `/health` 503 in 2.1 s, store 503 in 5.1 s (was: no answer); API refused or hung → localized 503 page with `Retry-After` (was: bare 500); one request id across web and api; SIGTERM lets the in-flight request answer; corrupt carts no longer break the shop.
+- **Impeccable audit (error pages, 360 px, FR and AR):** one heading, one line, the primary action first, contact as secondary buttons, the reference small and last; logical properties; RTL order correct, phone number isolated as LTR; no overflow; DESIGN tokens only (warning notice in the admin uses `avis`); no icons on the shop error page (budget). Admin notices reuse the existing banner pattern.
+- **Tests:** server 491 (26 new in `error-handling.test.ts`, idempotency and stale tests in store, pos, catalog), client 294 (api, store loaders, attempt key, stored lists, contact pinned to the seed, failure helpers, page boundary FR/AR, admin errors, checkout key and offline). `pnpm check` green.
+- **JS budget:** Arabic product page **171.8 KB** (169.8 before; 1.8 KB over the 170 KB budget), Arabic listing 168.1 KB. Already trimmed what could be without dropping a fix. Owner decision in TASKS.
+- **Not exercised:** nginx (not installed here), a real phone offline mid-checkout, a Cloudinary outage, the 429 page under real traffic, a real uncaught exception, 90 s of failed polling in a real admin tab, a chunk 404 after a real deploy (each unit-tested or read from code).
+- **Owner answers (same day):** browse limit unchanged at 300/min (Q2); contact as a build-time constant (Q3).
+- **Owner, same day:** the budget was raised to **172 KB gzip** (AGENTS.md rule 7, D-094). The Arabic product page at 171.8 KB is within it, with 0.2 KB left.
+- **Owner, same day:** audit §7 answered: the browse limit stays at 300/min (Q2) and the error-page contact stays a build-time constant (Q3). D-094 updated; no code change.

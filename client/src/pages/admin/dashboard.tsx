@@ -10,6 +10,7 @@ import { useAdminI18n, useLabels } from "~/components/admin/i18n";
 import { PRESETS, presetOf, presetRange, rangeParts } from "~/components/admin/periods";
 import { SERIES, SalesChart } from "~/components/admin/sales-chart";
 import type { DashboardStats, OrderStatus } from "~/types/admin";
+import { Contain } from "~/app/failure";
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -64,7 +65,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
         title={t(stats.period.granularity === "month" ? "dashboard.byMonth" : "dashboard.byDay")}
         description={t("dashboard.chartHint")}
       >
-        <SalesChart points={stats.series} showWeb={!mine} />
+        <Contain name="sales-chart" fallback={<p className="text-encre-2 text-sm">{t("dashboard.chartFailed")}</p>}><SalesChart points={stats.series} showWeb={!mine} /></Contain>
       </Panel>
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">

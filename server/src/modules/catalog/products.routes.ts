@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { audit } from "../../lib/audit.js";
-import { badRequest, notFound } from "../../lib/errors.js";
+import { badRequest, coded, notFound } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
 import { deleteImage, storeImage } from "../../lib/cloudinary.js";
 import { actor, requirePermission } from "../../middleware/auth.js";
@@ -46,13 +46,21 @@ productsRouter.post("/:id/images", write, validate({ params: idParam }), imageUp
   const product = await prisma.product.findFirst({ where: { id: productId, deletedAt: null }, select: { nameFr: true, _count: { select: { images: true } } } });
   if (!product) throw notFound("Produit introuvable");
   const files = res.locals.images as CheckedImage[];
-  if (product._count.images + files.length > MAX_PRODUCT_IMAGES) throw badRequest(`${MAX_PRODUCT_IMAGES} images maximum par produit`);
-  const stored = [];
-  for (const f of files) stored.push(await storeImage(f.buffer, `products/${productId}`, f.ext, f));
-  await prisma.productImage.createMany({
-    data: stored.map((img, i) => ({ productId, ...img, sort: product._count.images + i, altFr: product.nameFr })),
-  });
-  await audit(prisma, { userId: actor(req).id, action: "product.images.add", entity: "Product", entityId: productId, diff: { count: stored.length }, ip: req.ip });
+  if (product._count.images + files.length > MAX_PRODUCT_IMAGES) throw coded(400, "IMAGE_LIMIT", `${MAX_PRODUCT_IMAGES} images maximum par produit`, { max: MAX_PRODUCT_IMAGES });
+  const stored: Awaited<ReturnType<typeof storeImage>>[] = [];
+  // All or nothing (audit E12): a failed upload or write removes the pictures this request already stored.
+  try {
+    for (const f of files) stored.push(await storeImage(f.buffer, `products/${productId}`, f.ext, f));
+    await prisma.$transaction(async (tx) => {
+      await tx.productImage.createMany({
+        data: stored.map((img, i) => ({ productId, ...img, sort: product._count.images + i, altFr: product.nameFr })),
+      });
+      await audit(tx, { userId: actor(req).id, action: "product.images.add", entity: "Product", entityId: productId, diff: { count: stored.length }, ip: req.ip });
+    });
+  } catch (err) {
+    await Promise.all(stored.map((img) => deleteImage(img)));
+    throw err;
+  }
   res.status(201).json({ items: await prisma.productImage.findMany({ where: { productId }, orderBy: { sort: "asc" } }) });
 });
 
@@ -74,8 +82,10 @@ productImagesRouter.patch("/:id", write, validate({ params: idParam, body: image
 productImagesRouter.delete("/:id", write, validate({ params: idParam }), async (req, res) => {
   const img = await prisma.productImage.findUnique({ where: { id: String(req.params.id) } });
   if (!img) throw notFound();
-  await prisma.productImage.delete({ where: { id: img.id } });
+  await prisma.$transaction(async (tx) => {
+    await tx.productImage.delete({ where: { id: img.id } });
+    await audit(tx, { userId: actor(req).id, action: "product.images.delete", entity: "Product", entityId: img.productId, ip: req.ip });
+  });
   await deleteImage(img);
-  await audit(prisma, { userId: actor(req).id, action: "product.images.delete", entity: "Product", entityId: img.productId, ip: req.ip });
   res.status(204).end();
 });

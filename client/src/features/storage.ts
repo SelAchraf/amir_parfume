@@ -9,6 +9,14 @@ export const storage = {
       return fallback;
     }
   },
+  /**
+   * A stored list, keeping only the entries `ok` accepts. Anything else (an object, a string, a line saved by an
+   * older version) is dropped instead of breaking every page that renders it (error-handling audit E4).
+   */
+  list<T>(key: string, ok: (x: unknown) => x is T): T[] {
+    const v = storage.get<unknown>(key, []);
+    return Array.isArray(v) ? v.filter(ok) : [];
+  },
   set(key: string, value: unknown) {
     try {
       window.localStorage.setItem(key, JSON.stringify(value));

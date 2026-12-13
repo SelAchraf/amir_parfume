@@ -64,7 +64,7 @@ describe("counter sale", () => {
   });
 
   it("refuses unknown items and units reserved by web orders", async () => {
-    await vendeur.post(`${P}/sales`, { items: [{ variantId: "nope", qty: 1 }] }).expect(400);
+    expect((await vendeur.post(`${P}/sales`, { items: [{ variantId: "nope", qty: 1 }] }).expect(409)).body.error.code).toBe("LINE_UNAVAILABLE");
     await prisma.variant.update({ where: { id: kh100 }, data: { reserved: 4 } }); // 5 in stock, 4 held by web orders
     await vendeur.post(`${P}/sales`, { items: [{ variantId: kh100, qty: 2 }] }).expect(409);
     await vendeur.post(`${P}/sales`, { items: [{ variantId: kh100, qty: 1 }] }).expect(201);
@@ -85,6 +85,31 @@ describe("counter sale", () => {
     await vendeur.post(`/api/v1/admin/orders/${r.body.id}/status`, { status: "RETOURNEE" }).expect(403);
     await admin.post(`/api/v1/admin/orders/${r.body.id}/status`, { status: "RETOURNEE", note: "Flacon scellé" }).expect(200);
     expect(await variant(asad)).toEqual({ stock: 3, reserved: 0 });
+  });
+});
+
+describe("a sale sent twice (error-handling audit E1, D-094)", () => {
+  const KEY = "7c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f";
+  const sale = (who: Session) => who.post(`${P}/sales`, { items: [{ variantId: kh100, qty: 2 }], idempotencyKey: KEY });
+
+  it("the same key gives back the first sale: one order, stock taken once", async () => {
+    const first = await sale(vendeur).expect(201);
+    const again = await sale(vendeur).expect(201);
+    expect(again.body).toEqual(first.body);
+    expect(await prisma.order.count({ where: { source: "BOUTIQUE" } })).toBe(1);
+    expect((await variant(kh100)).stock).toBe(3);
+  });
+
+  it("two sends at the same moment make one sale", async () => {
+    const [a, b] = await Promise.all([sale(vendeur), sale(vendeur)]);
+    expect([a.status, b.status]).toEqual([201, 201]);
+    expect(a.body.id).toBe(b.body.id);
+    expect((await variant(kh100)).stock).toBe(3);
+  });
+
+  it("another seller's key is refused, never shown", async () => {
+    await sale(vendeur).expect(201);
+    expect((await sale(admin).expect(409)).body.error.code).toBe("IDEMPOTENCY_CONFLICT");
   });
 });
 

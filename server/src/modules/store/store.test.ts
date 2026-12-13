@@ -328,6 +328,41 @@ describe("checkout", () => {
   });
 });
 
+describe("idempotent orders (error-handling audit E2, D-094)", () => {
+  const KEY = "3f2b8c1e-9a4d-4e6b-8f00-1a2b3c4d5e6f";
+  const reserved = async () => (await prisma.variant.findUniqueOrThrow({ where: { sku: "KH-100" } })).reserved;
+
+  it("the same key sent again, even from another network after the 2-minute window, gives back the first order", async () => {
+    const first = await order({ idempotencyKey: KEY }).set("X-Forwarded-For", "10.0.0.1").expect(201);
+    await prisma.order.update({ where: { number: first.body.number }, data: { createdAt: new Date(Date.now() - 10 * 60_000) } });
+    const again = await order({ idempotencyKey: KEY }).set("X-Forwarded-For", "10.9.9.9").expect(201);
+    expect(again.body).toEqual(first.body);
+    expect(await prisma.order.count()).toBe(1);
+    expect(await reserved()).toBe(1);
+  });
+
+  it("two sends of one attempt at the same moment make one order", async () => {
+    const [a, b] = await Promise.all([order({ idempotencyKey: KEY }), order({ idempotencyKey: KEY })]);
+    expect([a.status, b.status]).toEqual([201, 201]);
+    expect(a.body.number).toBe(b.body.number);
+    expect(await prisma.order.count()).toBe(1);
+    expect(await reserved()).toBe(1);
+  });
+
+  it("a new key is a new order; a malformed key is refused", async () => {
+    await order({ idempotencyKey: KEY }).expect(201);
+    await order({ idempotencyKey: "9e0d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b", phone: "0770 11 22 33" }).expect(201);
+    expect(await prisma.order.count()).toBe(2);
+    expect((await order({ idempotencyKey: "short" }).expect(400)).body.error.fields[0].path).toBe("body.idempotencyKey");
+  });
+
+  it("a key already used by a counter sale is refused, not answered with that sale", async () => {
+    const vendeur = await loginAs(app, "VENDEUR");
+    await vendeur.post("/api/v1/admin/pos/sales", { items: [{ variantId: fx.asad.variants[0]!.id, qty: 1 }], idempotencyKey: KEY }).expect(201);
+    expect((await order({ idempotencyKey: KEY }).expect(409)).body.error.code).toBe("IDEMPOTENCY_CONFLICT");
+  });
+});
+
 describe("tracking", () => {
   it("gives each line the product's first photo, or null, and no catalogue internals", async () => {
     const { body } = await order().expect(201);

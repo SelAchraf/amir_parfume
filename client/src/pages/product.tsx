@@ -19,6 +19,7 @@ import { ProductCard } from "~/components/product/product-card";
 import type { Card, Product, Wilaya } from "~/types/store";
 import { storage } from "~/features/storage";
 import { WILAYA_KEY } from "~/lib/wilaya-memory";
+import { Contain } from "~/app/failure";
 
 export async function loader({ params, request }: Route.LoaderArgs) {
   const locale = localeFromPath(new URL(request.url).pathname);
@@ -106,7 +107,7 @@ function ProductView({ product: p }: { product: Product }) {
       <Breadcrumbs links={[{ to: `/rayon/${p.category.slug}`, label: pick(p.category.nameFr, p.category.nameAr) }]} current={name} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-8 md:grid-cols-2 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-14">
-        <Gallery product={p} name={name} />
+        <Contain name="gallery" fallback={<div />}><Gallery product={p} name={name} /></Contain>
 
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-6">
           <header className="grid min-w-0 gap-2">

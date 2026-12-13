@@ -18,6 +18,9 @@ if (settings) cloudinary.config(cloudinaryOptions(settings));
 
 export const cloudinaryEnabled = () => settings !== null;
 
+/** One picture of at most 5 MB: 30 s is generous on the VPS link, and short enough not to hold a request forever. */
+const UPLOAD_TIMEOUT_MS = 30_000;
+
 /**
  * Signed upload (API secret server-side). Cloudinary re-encodes the image; we keep publicId + size.
  * `dims` is required for the dev fallback, which cannot measure images itself.
@@ -26,8 +29,9 @@ export async function storeImage(buffer: Buffer, folder: string, ext: string, di
   if (cloudinaryEnabled()) {
     const res = await new Promise<UploadApiResponse>((ok, fail) => {
       cloudinary.uploader
-        .upload_stream({ folder: `${settings?.folder}/${folder}`, asset_folder: `${settings?.folder}/${folder}`, resource_type: "image", overwrite: false, unique_filename: true }, (err, out) =>
-          err || !out ? fail(err ?? new Error("upload failed")) : ok(out),
+        .upload_stream({ folder: `${settings?.folder}/${folder}`, asset_folder: `${settings?.folder}/${folder}`, resource_type: "image", overwrite: false, unique_filename: true, timeout: UPLOAD_TIMEOUT_MS }, (err, out) =>
+          // Cloudinary down, slow or refusing: a retryable 502 with a code, the cause kept for the log (audit E5).
+          err || !out ? fail(Object.assign(new AppError(502, "UPLOAD_FAILED", "Envoi de l’image impossible pour le moment, réessayez"), { cause: err })) : ok(out),
         )
         .end(buffer);
     });

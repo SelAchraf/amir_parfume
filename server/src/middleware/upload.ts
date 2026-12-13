@@ -1,7 +1,7 @@
 import type { RequestHandler } from "express";
 import multer from "multer";
 import { fileTypeFromBuffer } from "file-type";
-import { badRequest } from "../lib/errors.js";
+import { coded } from "../lib/errors.js";
 
 const ALLOWED = new Map([
   ["image/jpeg", "jpg"],
@@ -43,14 +43,14 @@ export function imageSize(buf: Buffer, ext: string): { width: number; height: nu
 /** multer (size, count, declared type) + magic-byte check: the declared MIME type is never trusted alone. */
 export const imageUpload: RequestHandler = (req, res, next) => {
   multerImages(req, res, async (err: unknown) => {
-    if (err) return next(badRequest(err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE" ? "Image trop lourde (5 Mo max)" : "Envoi invalide"));
+    if (err) return next(err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE" ? coded(400, "IMAGE_TOO_BIG", "Image trop lourde (5 Mo max)", { max: "5 Mo" }) : coded(400, "IMAGE_INVALID", "Envoi invalide"));
     const files = (req.files as Express.Multer.File[] | undefined) ?? [];
-    if (files.length === 0) return next(badRequest("Aucune image valide (JPEG, PNG, WebP, AVIF)"));
+    if (files.length === 0) return next(coded(400, "IMAGE_INVALID", "Aucune image valide (JPEG, PNG, WebP, AVIF)"));
     const checked: CheckedImage[] = [];
     for (const f of files) {
       const type = await fileTypeFromBuffer(f.buffer);
       const ext = type && ALLOWED.get(type.mime);
-      if (!ext) return next(badRequest(`« ${f.originalname} » n’est pas une image valide`));
+      if (!ext) return next(coded(400, "FILE_TYPE", `« ${f.originalname} » n’est pas une image valide`, { name: f.originalname }));
       checked.push({ buffer: f.buffer, ext, ...imageSize(f.buffer, ext) });
     }
     res.locals.images = checked;

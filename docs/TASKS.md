@@ -465,3 +465,18 @@
 - [ ] **Owner:** delivery fees: tick a few wilayas, « Ajouter » 100, check the highlighted rows, then « Annuler » (or save)
 - [ ] **Owner:** import a file with a mistake, download « le fichier avec les erreurs », fix it in Excel and drop it back
 - [ ] Later: upload progress and retry (FM19); codes for the remaining free-text messages (`OUT_OF_STOCK`, import file errors)
+
+## Error handling (owner brief, 2026-12-13) — steps 1–4 done (awaiting owner review)
+- [x] Step 1: `docs/audits/error-handling-2026-12.md` (failure inventory, E1–E20, error codes in use)
+- [x] Owner go-ahead for step 2 with the `idempotencyKey` migration
+- [x] Step 2: fixes E1–E20 (status per finding: audit §9), D-094; migration `20261213170000_order_idempotency_key`
+- [x] Step 3: five proposals in audit §10 (none built)
+- [x] Step 4: cases re-run before → after (audit §11), tests, ARCHITECTURE §2a, SECURITY A09/A10, DEPLOYMENT §4/§6/§9
+- [x] **Owner:** JS budget: accepted; the budget is now 172 KB gzip (AGENTS.md rule 7, D-094). Arabic product page at 171.8 KB
+- [x] **Owner:** audit §7 Q2 and Q3 answered: browse limit stays at 300/min; error-page contact stays a build-time constant (D-094)
+- [ ] **Owner:** choose monitoring (audit §10 proposal 1: self-hosted journald check, or a hosted service) and any of proposals 2–5
+- [ ] **Owner:** check the error pages on your phone (FR and AR): stop the api on staging, open the shop, tap « Réessayer », the phone and WhatsApp links
+- [ ] **Owner:** on staging, deploy (`release.sh`) while an order is being placed: the order must arrive once, and the page must recover by itself or with « Réessayer »
+- [ ] **Owner:** on the server, `sudo nginx -t` after installing the new `amir.conf` (request id, `always` removed); not testable here
+- [ ] After the next deploy: remove the `details` alias next to `fields` in the error body (D-094)
+

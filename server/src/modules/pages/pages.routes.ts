@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { audit, diffOf } from "../../lib/audit.js";
-import { conflict, notFound } from "../../lib/errors.js";
+import { coded, notFound } from "../../lib/errors.js";
 import { sanitizeRichText } from "../../lib/html.js";
 import { prisma } from "../../lib/prisma.js";
 import { slugify } from "../../lib/slug.js";
@@ -65,7 +65,7 @@ pagesRouter.put("/:id", requirePermission("pages:write"), validate({ params: idP
   const before = await prisma.page.findUnique({ where: { id } });
   if (!before) throw notFound("Page introuvable");
   const wanted = body.slug ?? before.slug;
-  if (wanted !== before.slug && SYSTEM_PAGES.has(before.slug)) throw conflict("L’adresse de cette page est utilisée par le site et ne peut pas changer.");
+  if (wanted !== before.slug && SYSTEM_PAGES.has(before.slug)) throw coded(409, "SYSTEM_PAGE", "L’adresse de cette page est utilisée par le site et ne peut pas changer.");
   const slug = wanted === before.slug ? before.slug : await claimSlug("page", wanted, id);
   const updated = await prisma.$transaction(async (tx) => {
     const p = await tx.page.update({ where: { id }, data: { ...body, slug, needsReview: false } });
@@ -90,7 +90,7 @@ pagesRouter.delete("/:id", requirePermission("pages:write"), validate({ params: 
   const id = String(req.params.id);
   const p = await prisma.page.findUnique({ where: { id } });
   if (!p) throw notFound("Page introuvable");
-  if (SYSTEM_PAGES.has(p.slug)) throw conflict("Cette page est liée depuis le site : dépubliez-la plutôt que de la supprimer.");
+  if (SYSTEM_PAGES.has(p.slug)) throw coded(409, "SYSTEM_PAGE", "Cette page est liée depuis le site : dépubliez-la plutôt que de la supprimer.");
   await prisma.$transaction(async (tx) => {
     await tx.page.delete({ where: { id } });
     await tx.slugRedirect.deleteMany({ where: { entity: "PAGE", targetId: id } });

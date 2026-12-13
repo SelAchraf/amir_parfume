@@ -51,10 +51,29 @@ const paramsOf = (issue: Issue): FieldIssue["params"] => {
   return undefined;
 };
 
+/** French text for Zod's own English messages (« Too small: expected… »); a message the schema wrote stays (audit E19). */
+const FRENCH: Record<string, (p: FieldIssue["params"]) => string> = {
+  REQUIRED: () => "Champ obligatoire",
+  TOO_SHORT: (p) => `Au moins ${p?.min} caractères`,
+  TOO_LONG: (p) => `Au plus ${p?.max} caractères`,
+  TOO_SMALL: (p) => `Au moins ${p?.min}`,
+  TOO_BIG: (p) => `Au plus ${p?.max}`,
+  TOO_FEW: (p) => `Au moins ${p?.min} élément(s)`,
+  TOO_MANY: (p) => `Au plus ${p?.max} élément(s)`,
+  EMAIL_INVALID: () => "Adresse email invalide",
+  URL_INVALID: () => "Adresse web invalide",
+  FORMAT: () => "Format invalide",
+  INVALID: () => "Valeur invalide",
+};
+const ZOD_DEFAULT = /^(Invalid|Too (small|big)|Expected|Unrecognized|Required)/;
+
 export const toFieldIssues = (part: string, issues: readonly Issue[]): FieldIssue[] =>
   issues.map((i) => {
     const params = paramsOf(i);
-    return { path: [part, ...i.path].join("."), code: issueCode(i), message: i.message, ...(params ? { params } : {}) };
+    const code = issueCode(i);
+    const french = FRENCH[code];
+    const message = ZOD_DEFAULT.test(i.message) && french ? french(params) : i.message;
+    return { path: [part, ...i.path].join("."), code, message, ...(params ? { params } : {}) };
   });
 
 /** Validates and replaces params / query / body. Unknown keys are stripped by the schemas. */

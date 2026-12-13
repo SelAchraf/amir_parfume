@@ -8,15 +8,30 @@ import type { RenderToPipeableStreamOptions } from "react-dom/server";
 import { renderToPipeableStream } from "react-dom/server";
 import { NonceContext, createNonce, securityHeaders } from "~/lib/security-headers";
 import { setServerHeaders } from "~/services/api";
-import { visitorHeaders } from "~/lib/visitor.server";
+import { currentRequestId, visitorHeaders } from "~/lib/visitor.server";
+import { setRequestIdGetter } from "~/services/request-id";
 
-// SSR api calls carry the visitor's IP so the api rate-limits shoppers, not this server (D-050).
+// SSR api calls carry the visitor's IP so the api rate-limits shoppers, not this server (D-050), and the page's request id (D-094).
 setServerHeaders(() => visitorHeaders());
+setRequestIdGetter(currentRequestId);
 
 /** CSP and friends go out only from production builds: Vite's dev server injects inline scripts and a websocket. */
 const PROD = process.env.NODE_ENV === "production";
 const HTTPS =
   (import.meta.env.VITE_PUBLIC_SITE_URL as string | undefined)?.startsWith("https://") ?? false;
+
+/**
+ * One JSON line per failed render or loader (error-handling audit E13), named by the request id the api log also
+ * carries, instead of React Router's multi-line stack. Path only: a query string can hold a search.
+ */
+export function handleError(error: unknown, { request }: { request: Request }) {
+  if (request.signal.aborted) return; // the visitor left: not an error
+  const e = error instanceof Error ? error : new Error(String(error));
+  console.error(JSON.stringify({
+    level: "error", msg: "render failed", requestId: currentRequestId(), method: request.method, path: new URL(request.url).pathname,
+    err: { type: e.name, message: e.message.slice(0, 300), stack: e.stack?.split("\n").slice(1, 6).map((l) => l.trim()) },
+  }));
+}
 
 export const streamTimeout = 5_000;
 
@@ -93,9 +108,7 @@ export default function handleRequest(
           // Log streaming rendering errors from inside the shell.  Don't log
           // errors encountered during initial shell rendering since they'll
           // reject and get logged in handleDocumentRequest.
-          if (shellRendered) {
-            console.error(error);
-          }
+          if (shellRendered) handleError(error, { request });
         },
       },
     );

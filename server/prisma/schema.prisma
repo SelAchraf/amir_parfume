@@ -529,6 +529,9 @@ model Order {
   /// Hash of the client IP (never the raw IP) for abuse checks.
   ipHash             String?
   sellerId           String?
+  /// Key the client makes for one order attempt (checkout) or one sale (POS): the same key sent again
+  /// returns the order it created instead of a second one (error-handling audit E1, E2).
+  idempotencyKey     String?       @unique
 
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt

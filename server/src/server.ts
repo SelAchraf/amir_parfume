@@ -36,14 +36,52 @@ async function sweepUploads() {
     logger.error({ err }, "upload sweep failed");
   }
 }
-const hourly = () => void sweepSessions().then(releaseStaleOrders).then(sweepUploads);
+/** The hourly jobs in progress, so a shutdown lets them finish their transaction instead of cutting them. */
+let running: Promise<void> | null = null;
+const hourly = () => {
+  if (running) return;
+  running = sweepSessions().then(releaseStaleOrders).then(sweepUploads).finally(() => (running = null));
+};
 const sweep = setInterval(hourly, 60 * 60 * 1000);
 sweep.unref();
 
-function shutdown(signal: string) {
+/** systemd sends SIGKILL after 15 s (TimeoutStopSec): finish well before, whatever is still open. */
+const SHUTDOWN_GRACE_MS = 10_000;
+let stopping = false;
+
+/**
+ * Deploy or restart (error-handling audit E14): stop taking requests, let the ones in flight and a running
+ * hourly job finish (each order is one transaction, so nothing is left half done), then close the pool.
+ */
+function shutdown(signal: string, code = 0) {
+  if (stopping) return;
+  stopping = true;
   logger.info({ signal }, "shutting down");
   clearInterval(sweep);
-  server.close(() => void prisma.$disconnect().finally(() => process.exit(0)));
+  setTimeout(() => {
+    logger.error({ signal }, "shutdown grace period over, exiting");
+    process.exit(code || 1);
+  }, SHUTDOWN_GRACE_MS).unref();
+  server.close(() => {
+    void Promise.resolve(running)
+      .catch(() => undefined)
+      .then(() => prisma.$disconnect())
+      .finally(() => process.exit(code));
+  });
+  server.closeIdleConnections();
 }
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
+
+/**
+ * A bug outside any request: log it once as JSON (pino writes synchronously to stdout), then exit so systemd
+ * restarts a clean process (Restart=on-failure). Continuing after an uncaught exception is unsafe.
+ */
+process.on("uncaughtException", (err) => {
+  logger.fatal({ err }, "uncaught exception");
+  shutdown("uncaughtException", 1);
+});
+process.on("unhandledRejection", (reason) => {
+  logger.fatal({ err: reason instanceof Error ? reason : new Error(String(reason)) }, "unhandled rejection");
+  shutdown("unhandledRejection", 1);
+});

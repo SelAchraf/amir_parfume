@@ -1,3 +1,4 @@
+import { idempotencyKeyField } from "../../lib/idempotency.js";
 import { z } from "zod";
 import { LIMITS, addressIssue, nameIssue, normalizeOrderNumber, tidy } from "../../../../shared/rules.js";
 import { normalizeAlgerianMobile } from "../../lib/phone.js";
@@ -74,6 +75,8 @@ export const orderSchema = z
     /** Milliseconds the form was open; bots submit instantly. */
     elapsedMs: z.number().int().min(0).max(86_400_000),
     locale: z.enum(["fr", "ar"]).default("fr"),
+    /** One key per order attempt: a resend with the same key returns the first order (audit E2). */
+    idempotencyKey: idempotencyKeyField,
   })
   .refine((o) => o.deliveryMode === "DESK" || addressIssue(o.address) === null, {
     message: "Adresse de livraison requise",

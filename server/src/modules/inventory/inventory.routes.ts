@@ -1,7 +1,7 @@
 import { Router, type RequestHandler } from "express";
 import multer from "multer";
 import { decodeText, parseCsv } from "../../lib/csv.js";
-import { badRequest } from "../../lib/errors.js";
+import { coded } from "../../lib/errors.js";
 import { isZip, readXlsxRows, XlsxError } from "../../lib/xlsx.js";
 import { actor, requirePermission } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -23,20 +23,20 @@ const WRONG_FILE = "Envoyez le modèle Excel (.xlsx) ou un fichier CSV (.csv)";
  */
 const importUpload: RequestHandler = (req, res, next) => {
   multer({ storage: multer.memoryStorage(), limits: { fileSize: 1024 * 1024, files: 1, fields: 5 } }).single("file")(req, res, (err: unknown) => {
-    if (err) return next(badRequest(err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE" ? "Fichier trop lourd (1 Mo max)" : "Envoi invalide"));
+    if (err) return next(err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE" ? coded(400, "IMPORT_TOO_BIG", "Fichier trop lourd (1 Mo max)", { max: "1 Mo" }) : coded(400, "IMPORT_FILE_TYPE", WRONG_FILE));
     const f = req.file;
-    if (!f) return next(badRequest(WRONG_FILE));
+    if (!f) return next(coded(400, "IMPORT_FILE_TYPE", WRONG_FILE));
     if (/\.xlsx$/i.test(f.originalname)) {
-      if (!XLSX_TYPES.has(f.mimetype) || !isZip(f.buffer)) return next(badRequest(WRONG_FILE));
+      if (!XLSX_TYPES.has(f.mimetype) || !isZip(f.buffer)) return next(coded(400, "IMPORT_FILE_TYPE", WRONG_FILE));
       try {
         res.locals.table = readXlsxRows(f.buffer, { sheet: "Produits", maxRows: 1001 });
       } catch (e) {
-        if (e instanceof XlsxError) return next(badRequest("Fichier Excel illisible : ouvrez-le dans Excel et enregistrez-le de nouveau au format .xlsx"));
+        if (e instanceof XlsxError) return next(coded(400, "XLSX_UNREADABLE", "Fichier Excel illisible : ouvrez-le dans Excel et enregistrez-le de nouveau au format .xlsx"));
         return next(e);
       }
       return next();
     }
-    if (!CSV_TYPES.has(f.mimetype) || !/\.(csv|txt)$/i.test(f.originalname) || f.buffer.includes(0)) return next(badRequest(WRONG_FILE));
+    if (!CSV_TYPES.has(f.mimetype) || !/\.(csv|txt)$/i.test(f.originalname) || f.buffer.includes(0)) return next(coded(400, "IMPORT_FILE_TYPE", WRONG_FILE));
     res.locals.table = parseCsv(decodeText(f.buffer));
     next();
   });

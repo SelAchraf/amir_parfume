@@ -93,8 +93,46 @@ describe("checkout", () => {
     fireEvent.change(screen.getByLabelText(new RegExp(dict.checkout.address)), { target: { value: "Cité 200 logements" } });
     fireEvent.click(screen.getByRole("button", { name: dict.checkout.place }));
     await afterSend();
+    // No answer at all: one quiet retry 1.5 s later, with the same key (D-094).
+    if (!status) await act(() => vi.advanceTimersByTimeAsync(1600));
     expect(screen.getByRole("alert").textContent).toBe(message);
     expect(screen.getByRole("link", { name: dict.track.whatsapp }).getAttribute("href")).toContain("wa.me/213540567653");
+  });
+
+  it("sends one key per attempt: the same after a failure, the retry included; forgotten once the order is made", async () => {
+    localStorage.setItem(WILAYA_KEY, "16");
+    const order = vi.spyOn(store, "order")
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce({ id: "o1", number: "AP-2026-000001", totalDa: 1100 });
+    renderCheckout("fr");
+    await settle();
+    fill(fr);
+    fireEvent.click(screen.getByRole("button", { name: fr.checkout.place }));
+    await afterSend();
+    await act(() => vi.advanceTimersByTimeAsync(1600));
+    expect(order).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("alert").textContent).toBe(fr.checkout.errNetwork);
+    fireEvent.click(screen.getByRole("button", { name: fr.checkout.place }));
+    await afterSend();
+    expect(order).toHaveBeenCalledTimes(3);
+    const keys = order.mock.calls.map((c) => (c[0] as { idempotencyKey?: string }).idempotencyKey);
+    expect(keys[0]).toMatch(/^[A-Za-z0-9-]{16,64}$/);
+    expect(new Set(keys).size).toBe(1);
+    expect(sessionStorage.getItem("amir.checkout.attempt")).toBeNull();
+  });
+
+  it("an offline send says so and is not retried", async () => {
+    localStorage.setItem(WILAYA_KEY, "16");
+    // What the fetch client throws when the device says it is offline.
+    const order = vi.spyOn(store, "order").mockRejectedValue(new HttpError(0, null, "offline"));
+    renderCheckout("fr");
+    await settle();
+    fill(fr);
+    fireEvent.click(screen.getByRole("button", { name: fr.checkout.place }));
+    await afterSend();
+    expect(order).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("alert").textContent).toBe(fr.checkout.errOffline);
   });
 
   it("keeps the contact out of a plain field error", async () => {

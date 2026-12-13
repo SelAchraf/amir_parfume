@@ -190,6 +190,21 @@ describe("products", () => {
     expect(JSON.stringify(log.diff)).toContain("[6900,7200]");
   });
 
+  it("two tabs on one product: a save started from an older version is refused, the newer one stands (audit E3)", async () => {
+    const created = (await s.post("/api/v1/admin/catalog/products", product()).expect(201)).body;
+    const variants = created.variants.map((v: { barcodes: { code: string }[] }) => ({ ...v, barcodes: v.barcodes.map((b) => b.code) }));
+    const tabA = { ...product({ variants }), expectedUpdatedAt: created.updatedAt };
+    const tabB = { ...product({ variants, descriptionFr: "Texte de l’onglet B" }), expectedUpdatedAt: created.updatedAt };
+    const saved = (await s.put(`/api/v1/admin/catalog/products/${created.id}`, { ...tabA, variants: [{ ...variants[0], priceDa: 7200 }, variants[1]] }).expect(200)).body;
+    const stale = await s.put(`/api/v1/admin/catalog/products/${created.id}`, tabB).expect(409);
+    expect(stale.body.error.code).toBe("PRODUCT_STALE");
+    const now = await prisma.product.findUniqueOrThrow({ where: { id: created.id }, include: { variants: true } });
+    expect(now.descriptionFr).toBe("Cannelle et datte.");
+    expect(now.variants.find((v) => v.size.toString() === "100")?.priceDa).toBe(7200);
+    // Reloaded: the version it now carries saves.
+    await s.put(`/api/v1/admin/catalog/products/${created.id}`, { ...tabB, expectedUpdatedAt: saved.updatedAt }).expect(200);
+  });
+
   it("does not let the product form change stock of an existing variant", async () => {
     const created = (await s.post("/api/v1/admin/catalog/products", product()).expect(201)).body;
     const [big] = created.variants;

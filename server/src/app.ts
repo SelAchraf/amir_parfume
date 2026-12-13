@@ -5,10 +5,12 @@ import cookieParser from "cookie-parser";
 import { env } from "./config/env.js";
 import { apiRouter } from "./routes.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
+import { requestId } from "./middleware/request-id.js";
 
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
+  app.use(requestId); // first: every response, even a refused one, carries its id
   app.set("trust proxy", env.TRUST_PROXY); // hops: 1 = nginx (prod); staging per host (TEST_DEPLOYMENT.md)
 
   app.use(

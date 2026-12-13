@@ -32,7 +32,7 @@ See §3 of the brief, mirrored in `docs/ARCHITECTURE.md`. Server feature code li
 4. **Validate** params, query and body with Zod. Don't log PII (phone, address, name).
 5. **i18n/RTL:** no hard-coded UI strings. Every customer-facing field has FR + AR. Use logical CSS properties (`ms-`, `me-`, `start`, `end`), never left or right. Mirror directional icons. Isolate numbers with units as LTR runs.
 6. **Design:** follow `docs/DESIGN.md` tokens. Run the **Impeccable** audit on any UI change and log it in `docs/PROGRESS.md`. Never: eyebrow labels above headings, emoji icons, gradient text, invented stats or reviews.
-7. **Performance:** storefront initial JS < 170 KB gzip. Admin code never imported from storefront routes. Images go through `lib/image.ts` (Cloudinary `f_auto,q_auto`, srcset, explicit size).
+7. **Performance:** storefront initial JS < 172 KB gzip (raised from 170 KB by the owner on 2026-12-13, D-094). Admin code never imported from storefront routes. Images go through `lib/image.ts` (Cloudinary `f_auto,q_auto`, srcset, explicit size).
 8. **SEO:** new public pages ship with title, description, canonical, hreflang and JSON-LD where relevant (`docs/SEO.md`).
 9. Follow `docs/SECURITY.md` and `docs/SEO.md` checklists.
 10. **Finish a task by** running `pnpm check`, then updating `docs/PROGRESS.md` (dated entry) and `docs/TASKS.md`.

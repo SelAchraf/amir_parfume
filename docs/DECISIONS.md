@@ -771,3 +771,54 @@ Format: context → decision → consequences. Status: Accepted unless noted.
   - Messages are the importer's French text (D-054), as on the page. The proposal said FR or AR; this is French only.
   - The page shows « Télécharger le fichier avec les erreurs » when a checked file has errors; it downloads as `<nom>-erreurs.xlsx`.
 - **Not built:** the typed wilaya picker (proposal 5). It was built on 2026-12-13 after all, then removed the same day at the owner's request: skipped for good.
+
+## D-094 — Error handling: one error shape, idempotent orders, honest error pages (2026-12-13)
+- **Context:** the owner's error-handling brief. Step 1 is the audit `docs/audits/error-handling-2026-12.md` (E1–E20). For step 2 the owner said « go ahead with step 2, add the idempotencyKey migration ». The other two questions in §7 had no answer, so the defaults below apply until the owner says otherwise.
+- **One API error shape:** `{ error: { code, message, fields?, requestId } }`.
+  - `message` is French: the log language and the last fallback. Clients translate `code`, and each field's `code`, with D-092's dictionaries.
+  - `details` is sent next to `fields`, with the same content, for one release so open tabs keep working. Remove it after the next deploy.
+- **Errors mapped in one place, `server/src/lib/error-map.ts`:**
+  - body parser: 400 `BAD_JSON`, 413 `TOO_LARGE`, 415 `UNSUPPORTED_TYPE`;
+  - database unreachable, hung or out of connections: 503 `UNAVAILABLE` with `Retry-After: 5`;
+  - CHECK violation: 409 `CONSTRAINT`; foreign key: 409 `IN_USE`;
+  - unique violation: 409 `CONFLICT`, or a field error (`USERNAME_TAKEN`, `EMAIL_TAKEN`, `SLUG_TAKEN`, `SKU_DUPLICATE`, `BARCODE_DUPLICATE`) named from the constraint, never from the value;
+  - record not found: 404 `NOT_FOUND`;
+  - anything else: 500 `INTERNAL` with « Une erreur est survenue ». Internals never reach the client.
+  - Zod's English defaults become French per code (`REQUIRED`, `TOO_SHORT`…). The admin and POS refusals that were free French text now carry codes; the codes are listed in ARCHITECTURE.md §2a.
+- **Request id:**
+  - nginx makes it (`$request_id`). The web server passes it to the API in `X-Request-Id`; the API accepts it, or makes one.
+  - It appears in every response header, in every 5xx log line (`requestId, method, route pattern, status, code, userId`, no path values, no PII), in the web's one-line JSON log, and on the error pages as its first 8 characters.
+  - A database outage is logged once per 10 s, with how many failures were skipped.
+- **Idempotent orders (E1, E2):**
+  - a new migration, `20261213170000_order_idempotency_key`, adds `orders.idempotencyKey TEXT UNIQUE`, nullable;
+  - checkout and the POS send a client UUID per attempt. It is kept for as long as the attempt is the same (`sessionStorage` for checkout, `localStorage` for the till, so a reload resends the same key) and forgotten after success;
+  - the server returns the order already made for that key. A concurrent pair is settled by the unique index. The same key from the other channel or another seller → 409 `IDEMPOTENCY_CONFLICT`;
+  - with the key, both clients retry once by themselves, 1.5 s after a failure with no answer (not when offline, not on 429);
+  - this supersedes the « no migration » choice of D-092 FM10. D-092's resend window stays as the fallback for tabs opened before the deploy.
+- **Stale product save (E3):** the editor sends the `updatedAt` it loaded. A save made elsewhere in between → 409 `PRODUCT_STALE`, and the form keeps the edits.
+- **Writes in one transaction (E12):** taxonomy writes (change, its 301 redirect and its audit row) and product image add or delete with their audit row. An upload is removed from Cloudinary if the database write fails. An interrupted import writes its audit row and answers `IMPORT_PARTIAL` with the line and the count already created.
+- **Server process:**
+  - outbound limits: pg connect 5 s, statement 20 s, query 25 s, idle-in-transaction 30 s; Cloudinary upload 30 s, which becomes 502 `UPLOAD_FAILED`;
+  - `/health` checks the database within 2 s and answers 503 when it is down;
+  - SIGTERM: stop accepting, let requests in flight and a running hourly job finish, then close the pool; forced exit after 10 s;
+  - `uncaughtException` and `unhandledRejection`: one `fatal` log line, then exit 1 (systemd restarts).
+- **Storefront error pages:**
+  - the store loaders turn an API that is down or timing out into 503, and its limit into 429, both with `Retry-After`. The locale boundaries render the page error with the dictionary their chunk already carries, so the api being down no longer reaches the bare root page;
+  - the words follow the kind: offline, shop unavailable, too many visits, error. Each page offers « Réessayer » (or the catalogue for 404/410), the shop phone and WhatsApp when a retry may not be enough, and the reference;
+  - the root boundary is a short last resort, FR or AR, for a crash of the shell itself and the print views.
+- **Error-page contact (audit §7 Q3):** a build-time constant, `client/src/lib/shop-contact.ts`, so it works with the api down. A test pins it to `server/prisma/seeds/settings.json`. If the shop number changes, change both and redeploy. **Confirmed by the owner (2026-12-13).**
+- **SSR browse limit (audit §7 Q2):** unchanged at 300 per minute per visitor. Only the page shown when it is hit changed (429 « Beaucoup de visites », not a bare 500). **Confirmed by the owner (2026-12-13).**
+- **Client robustness:**
+  - stored lists (cart, favourites) drop anything that is not a valid line instead of breaking every page (E4);
+  - an HTML 502 from nginx is a 502, not a JSON SyntaxError (E10);
+  - a failed chunk import reloads the page once (a 60 s guard against loops);
+  - narrow boundaries (`Contain`) around the product gallery, the brand strip, the dashboard chart and the POS cart. The order PDF already reports its own failures;
+  - order alerts say so after 3 failed polls (90 s), and when the browser kept the chime silent (E7).
+- **nginx:**
+  - `$request_id` is passed on and logged;
+  - the year-long cache header on `/assets/` and `/fonts/` no longer uses `always`, so a 404 for an old chunk is never cached (E18).
+- **Unchanged:**
+  - the CSP;
+  - the generic wording of auth and blacklist refusals;
+  - no new runtime dependency.
+- **JS budget:** the Arabic product page is at 171.8 KB, against 169.8 KB before this pass. **The owner accepted it and raised the storefront budget from 170 KB to 172 KB gzip (2026-12-13; AGENTS.md rule 7).** That leaves 0.2 KB on the Arabic product page: the next storefront addition must pay for itself.

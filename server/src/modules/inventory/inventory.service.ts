@@ -1,6 +1,6 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { audit } from "../../lib/audit.js";
-import { AppError, badRequest, notFound } from "../../lib/errors.js";
+import { AppError, notFound } from "../../lib/errors.js";
 import { paged, skipTake } from "../../lib/pagination.js";
 import { prisma } from "../../lib/prisma.js";
 import { invalidateCache } from "../../lib/cache.js";
@@ -158,7 +158,7 @@ export async function adjustOpenMl(by: AuthUser, input: PoolAdjustInput, ip?: st
     // Lock the row so a count compares against the pool as it is right now.
     const [row] = await tx.$queryRaw<{ openMl: number; reservedMl: number; sku: string; decantSourceId: string | null }[]>`SELECT "openMl", "reservedMl", "sku", "decantSourceId" FROM "variants" WHERE "id" = ${input.variantId} FOR UPDATE`;
     if (!row) throw notFound("Contenance introuvable");
-    if (row.decantSourceId) throw badRequest("Ajustez les ml sur le flacon d’où le décant est puisé.");
+    if (row.decantSourceId) throw new AppError(409, "DECANT_STOCK", "Un décant n’a pas de stock propre : ajustez les ml du flacon ouvert dont il est puisé.");
     const delta = input.reason === "INVENTAIRE" ? input.counted - row.openMl : -input.ml;
     await adjustPool(tx, input.variantId, delta, input.reason, { userId: by.id, note: input.note ?? null });
     await audit(tx, {

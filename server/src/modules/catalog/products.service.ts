@@ -1,6 +1,6 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { audit, diffOf } from "../../lib/audit.js";
-import { badRequest, conflict, notFound } from "../../lib/errors.js";
+import { badRequest, coded, notFound } from "../../lib/errors.js";
 import { paged, skipTake } from "../../lib/pagination.js";
 import { prisma } from "../../lib/prisma.js";
 import { availableOf } from "../../lib/decant.js";
@@ -112,7 +112,7 @@ async function assertRefs(tx: Tx, input: ProductInput, selfId?: string, current?
       where: { code: { in: codes }, ...(ownVariantIds.length ? { variantId: { notIn: ownVariantIds } } : {}) },
       include: { variant: { select: { sku: true, product: { select: { nameFr: true } } } } },
     });
-    if (clash) throw conflict(`Le code-barres ${clash.code} appartient déjà à ${clash.variant.product.nameFr} (${clash.variant.sku})`);
+    if (clash) throw coded(409, "BARCODE_TAKEN", `Le code-barres ${clash.code} appartient déjà à ${clash.variant.product.nameFr} (${clash.variant.sku})`, { barcode: clash.code, sku: clash.variant.sku });
   }
 }
 
@@ -124,11 +124,11 @@ async function uniqueSku(tx: Tx, base: string) {
     const candidate = i === 1 ? base : `${base.slice(0, 36)}-${i}`;
     if (!(await tx.variant.count({ where: { sku: candidate } }))) return candidate;
   }
-  throw conflict("SKU indisponible");
+  throw coded(409, "SKU_TAKEN", "SKU indisponible");
 }
 
 function productData(input: ProductInput) {
-  const { variants: _v, notes: _n, attributeValueIds: _a, slug: _s, ...rest } = input;
+  const { variants: _v, notes: _n, attributeValueIds: _a, slug: _s, expectedUpdatedAt: _e, ...rest } = input;
   return { ...rest, inspiredByProductId: input.inspiredByProductId ?? null };
 }
 
@@ -157,7 +157,7 @@ async function assertDecants(tx: Tx, input: ProductInput, existing: { id: string
   const kept = new Set(input.variants.map((v) => v.id).filter(Boolean));
   for (const old of existing) {
     if (kept.has(old.id)) continue;
-    if (old.openMl > 0 || old.reservedMl > 0) throw badRequest(`Le flacon ${old.sku} a ${old.openMl} ml ouverts : ajustez-les à 0 dans Stock avant de retirer cette contenance.`);
+    if (old.openMl > 0 || old.reservedMl > 0) throw coded(409, "DECANT_HAS_OPEN_ML", `Le flacon ${old.sku} a ${old.openMl} ml ouverts : ajustez-les à 0 dans Stock avant de retirer cette contenance.`, { sku: old.sku, ml: old.openMl });
   }
   for (const [i, v] of input.variants.entries()) {
     const j = decantSourceOf(input.variants, i);
@@ -268,7 +268,12 @@ export async function update(by: AuthUser, id: string, input: ProductInput, ip?:
   return prisma
     .$transaction(async (tx) => {
       await assertRefs(tx, input, id, before);
-      await tx.product.update({ where: { id }, data: { ...productData(input), slug } });
+      // Two tabs on one product: the save that started from an older version is refused, never merged (audit E3).
+      const { count } = await tx.product.updateMany({
+        where: { id, deletedAt: null, ...(input.expectedUpdatedAt ? { updatedAt: new Date(input.expectedUpdatedAt) } : {}) },
+        data: { ...productData(input), slug },
+      });
+      if (count !== 1) throw coded(409, "PRODUCT_STALE", "Ce produit a été modifié entre-temps (autre onglet ou autre personne). Rechargez-le avant d’enregistrer.");
       if (slug !== before.slug) {
         await tx.slugRedirect.upsert({
           where: { entity_oldSlug: { entity: "PRODUCT", oldSlug: before.slug } },

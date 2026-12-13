@@ -19,7 +19,9 @@ type Ctx = { orderId?: string | null; userId?: string | null; note?: string | nu
 const movement = (tx: Tx, variantId: string, delta: number, reason: StockReason, ctx: Ctx, quantityMl: number | null = null) =>
   tx.stockMovement.create({ data: { variantId, delta, reason, quantityMl, orderId: ctx.orderId ?? null, userId: ctx.userId ?? null, note: ctx.note ?? null } });
 
-export const outOfStock = (label: string, hint = "") => new AppError(409, "OUT_OF_STOCK", `Stock insuffisant pour ${label}.${hint ? ` ${hint}` : ""}`);
+/** `label` travels as a parameter so clients can name the item in their own language (D-092 left it French). */
+export const outOfStock = (label: string, hint = "") =>
+  new AppError(409, "OUT_OF_STOCK", `Stock insuffisant pour ${label}.${hint ? ` ${hint}` : ""}`, [{ path: "", code: "OUT_OF_STOCK", message: `Stock insuffisant pour ${label}`, params: { label } }]);
 const stockState = () => new AppError(409, "STOCK_STATE", "La réservation de stock ne correspond plus. Rechargez la commande.");
 
 /** The bottle a décant is poured from and the ml one unit takes; null for any other variant. */

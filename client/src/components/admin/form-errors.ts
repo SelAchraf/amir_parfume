@@ -16,8 +16,11 @@ const issueWith = (t: T, d: Pick<FieldIssue, "code" | "message" | "params"> & { 
   const name = d.path ? nameOf(fieldKey(d.path)) : "";
   return name ? t(`errors.field.${name}.${d.code}`, { ...opts, defaultValue: generic }) : generic;
 };
-const textWith = (t: T, e: ApiError) =>
-  e.details?.length ? e.details.map((d) => issueWith(t, d)).join(" · ") : issueWith(t, { code: e.code ?? "GENERIC", message: e.message, params: undefined });
+const textWith = (t: T, e: ApiError) => {
+  const text = e.details?.length ? e.details.map((d) => issueWith(t, d)).join(" · ") : issueWith(t, { code: e.code ?? "GENERIC", message: e.message, params: undefined });
+  // A server failure carries its reference, so the owner can find the log line (D-094); refusals do not need one.
+  return e.requestId && e.status >= 500 ? `${text} (${t("common.errorRef", { id: e.requestId.slice(0, 8) })})` : text;
+};
 
 /** Any failure as one line in the admin language, for toasts and code outside a component. */
 export const errorMessage = (err: unknown) => textWith(adminT as T, toApiError(err));

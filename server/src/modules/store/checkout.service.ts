@@ -8,6 +8,7 @@ import { prisma } from "../../lib/prisma.js";
 import { invalidateCache } from "../../lib/cache.js";
 import { availableOf } from "../../lib/decant.js";
 import { reserve } from "../../lib/stock.js";
+import { isKeyClash, orderForKey } from "../../lib/idempotency.js";
 import type { OrderInput } from "./store.schema.js";
 
 type Db = Prisma.TransactionClient | typeof prisma;
@@ -106,6 +107,10 @@ export async function placeOrder(input: OrderInput, ip?: string) {
   // waits out the 3 s itself before sending, so a real shopper never sees this (forms audit FM2).
   if (input.website || input.elapsedMs < 3000) throw refused("BOT_SUSPECT", "Commande refusée. Réessayez dans un instant.");
 
+  // The same attempt sent again (an answer lost, a double send, another network): the first order (audit E2).
+  const known = await orderForKey(input.idempotencyKey, "WEB");
+  if (known) return { id: known.id, number: known.number, totalDa: known.totalDa };
+
   const phone = input.phone;
   if (await prisma.phoneBlacklist.findUnique({ where: { phoneNormalized: phone } })) {
     throw refused("ORDER_REFUSED", "Nous ne pouvons pas valider cette commande en ligne. Contactez-nous sur WhatsApp.");
@@ -124,7 +129,7 @@ export async function placeOrder(input: OrderInput, ip?: string) {
   const settings = await prisma.setting.findUnique({ where: { key: "orders" } });
   const cfg = (settings?.value ?? {}) as { duplicateWindowMinutes?: number; numberPrefix?: string };
 
-  const order = await prisma.$transaction(async (tx) => {
+  const create = () => prisma.$transaction(async (tx) => {
     const q = await quote(tx, input.items, input.wilayaCode, input.deliveryMode);
     if (q.lines.some((l) => l.unavailable)) throw new AppError(409, "LINE_UNAVAILABLE", "Un article n’est plus disponible. Mettez votre panier à jour.");
     if (!q.delivery?.available) throw fieldError(409, "MODE_UNAVAILABLE", "body.deliveryMode", "Ce mode de livraison n’est pas disponible pour cette wilaya.");
@@ -158,6 +163,7 @@ export async function placeOrder(input: OrderInput, ip?: string) {
         paymentMethod: "COD",
         isFlaggedDuplicate: duplicate,
         ipHash: ipKey,
+        idempotencyKey: input.idempotencyKey ?? null,
         items: {
           create: lines.map((l) => ({
             variantId: l.variantId, qty: l.qty, unitPriceDa: l.unitPriceDa, lineTotalDa: l.lineTotalDa,
@@ -175,6 +181,15 @@ export async function placeOrder(input: OrderInput, ip?: string) {
     }
     return created;
   });
+  let order;
+  try {
+    order = await create();
+  } catch (err) {
+    // Two sends of one attempt raced: the other one committed first, so its order is this one.
+    const first = isKeyClash(err) ? await orderForKey(input.idempotencyKey, "WEB") : null;
+    if (first) return { id: first.id, number: first.number, totalDa: first.totalDa };
+    throw err;
+  }
   invalidateCache(); // availability changed
   return order;
 }

@@ -257,7 +257,7 @@
     "errStock": "Un article n’a plus assez de stock. Ajustez la quantité dans votre panier.",
     "errRefused": "La commande n’a pas pu être validée en ligne. Écrivez-nous sur WhatsApp, nous la prenons directement.",
     "errTooMany": "Plusieurs commandes viennent d’être passées avec ce numéro. Nous vous appelons pour les confirmer.",
-    "errNetwork": "Connexion impossible. Vérifiez votre réseau et réessayez.",
+    "errNetwork": "La boutique ne répond pas. Vos informations sont gardées : appuyez de nouveau sur « Confirmer la commande » dans un instant, elle ne sera pas envoyée deux fois.",
     "errUnavailable": "Un article de votre panier n’est plus disponible. Retirez-le pour continuer.",
     "byWilaya": "selon la wilaya",
     "items_one": "{{count}} article",
@@ -274,7 +274,8 @@
     "rememberHint": "Nom, téléphone, wilaya et commune restent sur cet appareil pour la prochaine commande. L’adresse n’est pas gardée.",
     "remembered": "Vos coordonnées de la dernière commande sur cet appareil.",
     "notMe": "Ce n’est pas moi",
-    "callOn": "Nous vous appellerons au {{phone}} pour confirmer."
+    "callOn": "Nous vous appellerons au {{phone}} pour confirmer.",
+    "errOffline": "Vous êtes hors ligne. Vos informations sont gardées : reconnectez-vous, puis appuyez de nouveau sur « Confirmer la commande »."
   },
   "confirm": {
     "title": "Merci, commande reçue",
@@ -340,7 +341,9 @@
     "date": "Date de commande",
     "delay": "Livraison estimée",
     "days": "{{min}} à {{max}} jours",
-    "errTooMany": "Trop de recherches en peu de temps. Réessayez un peu plus tard, ou contactez la boutique."
+    "errTooMany": "Trop de recherches en peu de temps. Réessayez un peu plus tard, ou contactez la boutique.",
+    "errUnavailable": "La boutique ne répond pas pour le moment. Réessayez dans un instant.",
+    "errOffline": "Vous êtes hors ligne. Reconnectez-vous, puis réessayez."
   },
   "status": {
     "NOUVELLE": "Reçue",
@@ -380,8 +383,15 @@
   },
   "error": {
     "title": "Une erreur est survenue",
-    "body": "Réessayez dans un instant.",
-    "retry": "Réessayer"
+    "body": "Réessayez dans un instant. Si cela revient, appelez-nous ou écrivez-nous sur WhatsApp.",
+    "retry": "Réessayer",
+    "offlineTitle": "Vous êtes hors ligne",
+    "offlineBody": "Vérifiez votre connexion, puis réessayez. Votre panier reste sur cet appareil.",
+    "unavailableTitle": "La boutique ne répond pas pour le moment",
+    "unavailableBody": "Réessayez dans un instant ; votre panier reste sur cet appareil. Pour commander tout de suite, appelez-nous ou écrivez-nous sur WhatsApp.",
+    "busyTitle": "Beaucoup de visites en ce moment",
+    "busyBody": "Patientez une minute, puis réessayez. Votre panier reste sur cet appareil.",
+    "ref": "Référence {{id}}"
   },
   "currency": "DA",
   "cms": {

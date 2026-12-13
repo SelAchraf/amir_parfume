@@ -30,6 +30,12 @@ const KEY = "amir.cart.v1";
 export const MAX_QTY = 10;
 const Ctx = createContext<CartCtx | null>(null);
 
+const rec = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null;
+/** A stored line the cart can render and send: everything else is dropped on read (audit E4). */
+export const isCartLine = (x: unknown): x is CartLine =>
+  rec(x) && typeof x.variantId === "string" && Number.isInteger(x.qty) && (x.qty as number) > 0 && (x.qty as number) <= MAX_QTY &&
+  rec(x.display) && typeof x.display.slug === "string" && typeof x.display.nameFr === "string" && typeof x.display.label === "string" && typeof x.display.priceDa === "number";
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [ready, setReady] = useState(false);
@@ -38,10 +44,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Hydrate after mount: SSR renders an empty cart, the browser fills it in.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLines(storage.get<CartLine[]>(KEY, []).filter((l) => l && typeof l.variantId === "string" && l.qty > 0));
+    setLines(storage.list(KEY, isCartLine));
     setReady(true);
     const onStorage = (e: StorageEvent) => {
-      if (e.key === KEY) setLines(storage.get<CartLine[]>(KEY, []));
+      if (e.key === KEY) setLines(storage.list(KEY, isCartLine));
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);

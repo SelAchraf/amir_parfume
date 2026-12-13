@@ -75,7 +75,8 @@
     "unsaved": "modifications non enregistrées",
     "filters": "Filtres",
     "choose": "Choisir…",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "errorRef": "Réf. {{id}}"
   },
   "enum": {
     "gender": {
@@ -197,7 +198,9 @@
       "users": "Utilisateurs",
       "activity": "Journal d’activité"
     },
-    "openNew": "Voir les commandes à confirmer"
+    "openNew": "Voir les commandes à confirmer",
+    "pollFailing": "Les nouvelles commandes ne se mettent plus à jour : le serveur ne répond pas depuis plus d’une minute. Vérifiez la connexion.",
+    "soundBlocked": "La sonnerie n’a pas pu jouer : cliquez une fois dans la page pour l’autoriser."
   },
   "periods": {
     "label": "Période",
@@ -289,7 +292,8 @@
     "lowHint": "Contenances dont le stock disponible est au niveau du seuil d’alerte ou en dessous.",
     "noLow": "Aucune alerte de stock.",
     "available": "<0>{{count}}</0> dispo",
-    "seeAllLow": "Voir tous les stocks bas"
+    "seeAllLow": "Voir tous les stocks bas",
+    "chartFailed": "Le graphique n’a pas pu s’afficher. Les montants ci-dessus restent justes."
   },
   "products": {
     "title": "Produits",
@@ -1268,7 +1272,9 @@
       "errNegative": "La remise ne peut pas être négative.",
       "errPercent": "100 % au plus.",
       "errOver": "Pas plus que le sous-total ({{amount}})."
-    }
+    },
+    "cartBroken": "Le panier n’a pas pu s’afficher. Videz-le et scannez de nouveau les articles : aucune vente n’a été enregistrée.",
+    "cartReset": "Vider le panier"
   },
   "call": {
     "confirmed": "Commande {{number}} confirmée.",
@@ -1671,7 +1677,36 @@
     "NOT_A_BOTTLE": "Seul un flacon entier en ml peut être ouvert pour des décants.",
     "DECANT_STOCK": "Un décant n’a pas de stock propre : ajustez les ml du flacon ouvert dont il est puisé.",
     "UPLOAD_UNAVAILABLE": "Stockage d’images non configuré.",
-    "LINE_UNAVAILABLE": "Un article n’est plus disponible."
+    "LINE_UNAVAILABLE": "Un article n’est plus disponible.",
+    "INTERNAL": "Une erreur est survenue côté serveur. Réessayez ; si elle revient, donnez la référence affichée.",
+    "UNAVAILABLE": "Le serveur ne répond pas pour le moment. Rien n’est perdu : réessayez dans quelques secondes.",
+    "TIMEOUT": "Le serveur met trop de temps à répondre. Réessayez : rien n’est perdu.",
+    "OFFLINE": "Pas de connexion internet. Rien n’est perdu : réessayez une fois la connexion revenue.",
+    "GONE": "Cet élément n’existe plus. Rechargez la page.",
+    "BAD_JSON": "Envoi illisible par le serveur. Rechargez la page et réessayez.",
+    "TOO_LARGE": "Envoi trop volumineux.",
+    "UNSUPPORTED_TYPE": "Type d’envoi non accepté. Rechargez la page et réessayez.",
+    "PRODUCT_STALE": "Ce produit a été modifié entre-temps (autre onglet ou autre personne). Vos changements sont gardés ici : rechargez le produit dans un autre onglet pour comparer, puis enregistrez de nouveau.",
+    "CONSTRAINT": "Opération refusée : elle rendrait les données incohérentes. Rechargez et réessayez.",
+    "IDEMPOTENCY_CONFLICT": "Cette vente a déjà été enregistrée ailleurs. Rechargez la page.",
+    "UPLOAD_FAILED": "Envoi de l’image impossible pour le moment. Réessayez.",
+    "OUT_OF_STOCK": "Stock insuffisant pour {{label}}.",
+    "NO_FREE_BOTTLE": "Aucun flacon libre à ouvrir : ceux en stock sont réservés par des commandes, ou le stock est à zéro.",
+    "STATUS_FLOW": "Ce changement de statut n’est pas permis depuis le statut actuel. Rechargez la commande.",
+    "ORDER_NOT_WEB": "Seules les commandes du site ont une adresse de livraison.",
+    "ITEMS_REQUIRED": "Ajoutez au moins un article.",
+    "BARCODE_TAKEN": "Le code-barres {{barcode}} appartient déjà à {{sku}}.",
+    "SKU_TAKEN": "Ce SKU est déjà utilisé.",
+    "SYSTEM_PAGE": "Cette page est liée depuis le site : son adresse ne change pas et elle ne se supprime pas (dépubliez-la plutôt).",
+    "IMPORT_TOO_BIG": "Fichier trop lourd ({{max}} au maximum).",
+    "IMPORT_FILE_TYPE": "Envoyez le modèle Excel (.xlsx) ou un fichier CSV (.csv).",
+    "XLSX_UNREADABLE": "Fichier Excel illisible : ouvrez-le dans Excel et enregistrez-le de nouveau au format .xlsx.",
+    "IMAGE_TOO_BIG": "Image trop lourde ({{max}} au maximum).",
+    "IMAGE_INVALID": "Envoi d’image invalide. Choisissez de nouveau le fichier.",
+    "IMAGE_LIMIT": "{{max}} images au maximum par produit.",
+    "IMPORT_PARTIAL": "Import interrompu à la ligne {{line}} : {{created}} produit(s) déjà créé(s). Corrigez cette ligne et déposez de nouveau le même fichier : les produits déjà créés seront ignorés.",
+    "CONFLICT": "Cet élément existe déjà. Rechargez et réessayez.",
+    "NOT_FOUND": "Élément introuvable : il a peut-être été supprimé. Rechargez la page."
   },
   "reauth": {
     "title": "Session expirée",

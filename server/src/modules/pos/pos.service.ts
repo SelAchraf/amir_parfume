@@ -1,6 +1,7 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { audit } from "../../lib/audit.js";
-import { badRequest, forbidden, notFound } from "../../lib/errors.js";
+import { badRequest, coded, forbidden, notFound } from "../../lib/errors.js";
+import { isKeyClash, orderForKey } from "../../lib/idempotency.js";
 import { lineTotal, sumDa } from "../../lib/money.js";
 import { prisma } from "../../lib/prisma.js";
 import { can } from "../../lib/roles.js";
@@ -68,12 +69,15 @@ export function discountOf(subtotalDa: number, d: SaleInput["discount"]): number
 
 export async function sell(by: AuthUser, input: SaleInput, ip?: string) {
   if (input.discount && input.discount.value > 0 && !can(by.role, "pos:discount")) throw forbidden();
-  const sale = await prisma.$transaction(async (tx) => {
+  // A retry after a lost answer (till Wi-Fi): the sale already made, never a second one (audit E1).
+  const known = await orderForKey(input.idempotencyKey, "BOUTIQUE", by.id);
+  if (known) return known;
+  const run = () => prisma.$transaction(async (tx) => {
     const variants = await tx.variant.findMany({ where: { ...sellableWhere, id: { in: input.items.map((i) => i.variantId) } }, select: itemSelect });
     // Prices always come from the catalogue, never from the till (SECURITY.md).
     const lines = input.items.map((i) => {
       const v = variants.find((x) => x.id === i.variantId);
-      if (!v) throw badRequest("Un article du panier n’est plus en vente. Retirez-le et scannez à nouveau.");
+      if (!v) throw coded(409, "LINE_UNAVAILABLE", "Un article du panier n’est plus en vente. Retirez-le et scannez à nouveau.");
       return { v, qty: i.qty, name: `${v.product.brand.name} ${v.product.nameFr}`, label: variantLabel(v), lineTotalDa: lineTotal(v.priceDa, i.qty) };
     });
     const subtotalDa = sumDa(lines.map((l) => l.lineTotalDa));
@@ -98,6 +102,7 @@ export async function sell(by: AuthUser, input: SaleInput, ip?: string) {
         totalDa,
         paymentMethod: "CASH",
         sellerId: by.id,
+        idempotencyKey: input.idempotencyKey ?? null,
         confirmedAt: new Date(),
         deliveredAt: new Date(),
         items: {
@@ -117,6 +122,14 @@ export async function sell(by: AuthUser, input: SaleInput, ip?: string) {
       }, ip });
     return order;
   });
+  let sale;
+  try {
+    sale = await run();
+  } catch (err) {
+    const first = isKeyClash(err) ? await orderForKey(input.idempotencyKey, "BOUTIQUE", by.id) : null;
+    if (first) return first;
+    throw err;
+  }
   invalidateCache(); // availability changed on the shop
   return sale;
 }

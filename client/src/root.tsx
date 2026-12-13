@@ -10,6 +10,7 @@ import type { Route } from "./+types/root";
 import { dirOf, localeFromPath } from "~/lib/i18n";
 import { useNonce } from "~/lib/security-headers";
 import { requestMiddleware } from "~/lib/visitor.server";
+import { failureOf, reloadOnce } from "~/app/failure";
 import "./styles/app.css";
 
 export const middleware: Route.MiddlewareFunction[] = [requestMiddleware];
@@ -64,18 +65,42 @@ export default function App() {
   return <Outlet />;
 }
 
-/** Last resort (the shop shell itself failed, or the admin): no dictionary is loaded here, hence the two literals. */
+/** Last resort (the shop shell itself failed: the api down, slow or busy; or the admin). No dictionary is loaded here, hence the literals. */
+/**
+ * Last resort (D-094): the shop's own failures (api down, rate limit, offline) are shown by the locale and page
+ * boundaries in the page's language and dictionary. This one only sees a crash of the shell itself, or the print
+ * views, so it stays short: its words ship with every page (JS budget).
+ */
+const TEXT = {
+  fr: ["Une erreur est survenue", "Réessayez dans un instant. Votre panier reste sur cet appareil.", "Réessayer", "Accueil", "Référence"],
+  ar: ["حدث خطأ", "أعد المحاولة بعد قليل. سلتك محفوظة على هذا الجهاز.", "أعد المحاولة", "الرئيسية", "المرجع"],
+} as const;
+
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  const ar = localeFromPath(useLocation().pathname) === "ar";
+  const { pathname } = useLocation();
+  const locale = localeFromPath(pathname);
+  const [title, body, retry, home, ref] = TEXT[locale];
+  const admin = pathname.startsWith("/admin");
+  const { requestId } = failureOf(error);
   return (
     <main className="mx-auto max-w-2xl px-4 py-24">
-      <h1 className="text-h2 opsz-40">{ar ? "حدث خطأ" : "Une erreur est survenue"}</h1>
-      <p className="text-brume mt-4">
-        {ar ? "أعد المحاولة بعد قليل." : "Réessayez dans un instant."}
-      </p>
+      <h1 className="text-h2 opsz-40">{title}</h1>
+      <p className="text-brume mt-4">{body}</p>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <button type="button" onClick={() => window.location.reload()} className="btn-primary h-12 px-6">{retry}</button>
+        <a href={admin ? "/admin" : locale === "ar" ? "/ar" : "/"} className="btn-ghost h-12 px-5">{admin ? "Administration" : home}</a>
+      </div>
+      {requestId && <p className="text-brume mt-8 text-xs">{ref} <bdi dir="ltr" className="num">{requestId.slice(0, 8)}</bdi></p>}
       {import.meta.env.DEV && error instanceof Error && (
         <pre className="bg-nacre mt-8 overflow-x-auto p-4 text-xs">{error.stack}</pre>
       )}
     </main>
   );
+}
+
+// A chunk missing after a deploy (an open tab, a lazy part): reload once for the new build (audit E11).
+if (typeof window !== "undefined") {
+  window.addEventListener("vite:preloadError", (event) => {
+    if (reloadOnce()) event.preventDefault();
+  });
 }

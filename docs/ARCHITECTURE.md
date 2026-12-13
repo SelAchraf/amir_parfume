@@ -34,7 +34,46 @@ flowchart LR
 
 ## 2. Request lifecycle (api)
 
-`request → helmet/CSP → CORS (allow-list) → body limit (100 kb; uploads go through multer) → rate limit (per route group; store limits keyed on the visitor, who SSR calls name with the shared key, D-050) → cookie session → CSRF check (unsafe methods) → requireRole/requirePermission → Zod validate (params, query, body) → controller → service (Prisma) → response / error-handler (generic messages, no PII in logs)`
+`request → helmet/CSP → CORS (allow-list) → body limit (100 kb; uploads go through multer) → rate limit (per route group; store limits keyed on the visitor, who SSR calls name with the shared key, D-050) → cookie session → CSRF check (unsafe methods) → requireRole/requirePermission → Zod validate (params, query, body) → controller → service (Prisma) → response / error-handler (§2a: one error shape, request id, no PII in logs)`
+
+## 2a. Errors (D-094)
+
+**Shape.** Every refusal or failure from the api:
+
+```json
+{ "error": { "code": "PRODUCT_STALE", "message": "Ce produit a été modifié entre-temps…", "fields": [{ "path": "body.slug", "code": "SLUG_TAKEN", "message": "…", "params": {} }], "requestId": "9f0aa434-…" } }
+```
+
+- `code` is stable; clients translate it (storefront: `lib/i18n/locales`, admin: `components/admin/i18n` `errors.*`). `message` is French, for the log and as the last fallback.
+- `fields` is present for field refusals (`path` such as `body.variants.1.size`, empty for the whole request). `details` carries the same list for one release (old tabs).
+- `X-Request-Id` is on every response. nginx makes the id, the web passes it on, and the api accepts it or makes one. Error pages show its first 8 characters.
+- 503 and 429 carry `Retry-After`.
+
+**Where errors are mapped.** `lib/error-map.ts` turns any error into an `AppError`; `middleware/error-handler.ts` logs 5xx (one JSON line: `requestId, method, route pattern, status, code, userId, err`; no request values, no PII; outages throttled to one line per 10 s) and sends the shape. Domain refusals throw `coded(status, CODE, message, params)` or `fieldError(...)` from `lib/errors.ts`.
+
+| Code | Status | When |
+|---|---|---|
+| `BAD_REQUEST` | 400 | Zod refusal (and a few older refusals with French text only); each field has its own code (`REQUIRED`, `TOO_SHORT`, `TOO_LONG`, `TOO_SMALL`, `TOO_BIG`, `FORMAT`, `INVALID`, `PHONE_INVALID`…) |
+| `BAD_JSON` / `TOO_LARGE` / `UNSUPPORTED_TYPE` | 400 / 413 / 415 | body parser |
+| `UNAUTHORIZED` / `FORBIDDEN` / `CSRF` | 401 / 403 / 403 | session, permission, CSRF token (auth wording stays generic) |
+| `NOT_FOUND` / `GONE` | 404 / 410 | missing record (including Prisma P2025) / retired product |
+| `CONFLICT` / `IN_USE` / `CONSTRAINT` | 409 | unique clash without a known field / still referenced / CHECK violation |
+| `USERNAME_TAKEN`, `EMAIL_TAKEN`, `SLUG_TAKEN`, `SKU_DUPLICATE`, `BARCODE_DUPLICATE` | 409 | unique clash on a known field (field error, value never echoed) |
+| `PRODUCT_STALE`, `ORDER_STALE` | 409 | saved elsewhere since the form was loaded |
+| `IDEMPOTENCY_CONFLICT` | 409 | an order key reused by another channel or seller |
+| `OUT_OF_STOCK` {label}, `NO_FREE_BOTTLE`, `LINE_UNAVAILABLE`, `DECANT_STOCK`, `DECANT_HAS_OPEN_ML` | 409 | stock refusals (guarded updates, D-082) |
+| `STATUS_FLOW` {from,to}, `ORDER_NOT_WEB`, `ITEMS_REQUIRED` | 409 / 400 | order rules |
+| `BARCODE_TAKEN` {barcode, sku}, `SKU_TAKEN`, `SYSTEM_PAGE` | 409 | catalogue and pages |
+| `IMAGE_TOO_BIG` {max}, `IMAGE_INVALID`, `IMAGE_LIMIT` {max}, `FILE_TYPE`, `IMPORT_TOO_BIG` {max}, `IMPORT_FILE_TYPE`, `XLSX_UNREADABLE`, `IMPORT_PARTIAL` {line, created} | 400 / 409 | uploads and import |
+| `TOO_MANY_REQUESTS`, `TOO_MANY_ORDERS` | 429 | rate limits, order flood per phone |
+| `UPLOAD_FAILED` | 502 | Cloudinary failed or timed out (30 s) |
+| `UNAVAILABLE` | 503 | database unreachable, hung or out of connections |
+| `INTERNAL` | 500 | anything else (logged with the request id) |
+
+**Clients.**
+- Storefront: `services/api.ts` `apiError(err)` → `{ status, kind: http|offline|timeout|network, code, message, fields, requestId, retryable }`; `isUnavailable()` for « the shop does not answer ». Store loaders turn unavailable into a 503 and a limit into a 429 (`PageFailure`), rendered by the locale and page boundaries (`app/page-boundary.tsx`, `app/failure.ts`); the root boundary is a short last resort.
+- Admin: `services/admin.ts` `toApiError()` (adds `requestId`, `retryable`, and `TIMEOUT`, `OFFLINE`, `NETWORK` for no answer); `components/admin/form-errors.ts` turns it into text in the admin language, with the reference on 5xx.
+- Orders: checkout and POS send `idempotencyKey` (`lib/attempt-key.ts`), so a resend returns the same order.
 
 ## 3. Modules (`server/src/modules/<name>`)
 

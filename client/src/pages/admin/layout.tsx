@@ -4,6 +4,8 @@ import { NavLink, Outlet, redirect, useLocation, useNavigate, useNavigation, use
 import { Trans } from "react-i18next";
 import type { Route } from "./+types/layout";
 import { auth, toApiError } from "~/services/admin";
+import { errorTextOf } from "~/components/admin/form-errors";
+import { isChunkError, reloadOnce } from "~/app/failure";
 import type { Me, Permission } from "~/types/admin";
 import { AdminI18nProvider, adminInstance, adminT, adminTitle, loadAdminI18n, useAdminI18n, useStoredAdminLocale, useLabels, type AdminLocale } from "~/components/admin/i18n";
 import { ConfirmProvider, Spinner, ToastProvider, buttonClass, cx } from "~/components/admin/ui";
@@ -396,6 +398,14 @@ function Shell({ loaderData }: Route.ComponentProps) {
           )}
         </div>
         <main id="admin-main" className="min-w-0 px-4 py-6 sm:px-8 sm:py-8">
+          {alerts.unreachable && (
+            <div role="status" className="bg-avis-fond text-avis border-avis/25 mb-5 flex border flex-wrap items-center gap-x-4 gap-y-1 rounded-xs px-4 py-2.5 text-sm">
+              <span>{t("shell.pollFailing")}</span>
+              <button type="button" onClick={() => void alerts.refresh()} className="text-accent font-semibold">
+                {t("common.retry")}
+              </button>
+            </div>
+          )}
           {alerts.fresh && (
             <div role="status" className="bg-info-fond text-encre border-info/30 mb-5 flex border flex-wrap items-center gap-x-4 gap-y-1 rounded-xs px-4 py-2.5 text-sm">
               <span>
@@ -404,6 +414,7 @@ function Shell({ loaderData }: Route.ComponentProps) {
               <NavLink to="/admin/commandes?status=NOUVELLE" onClick={alerts.dismiss} className="text-accent font-semibold">
                 {t("shell.openNew")}
               </NavLink>
+              {alerts.silenced && <span className="text-encre-2 text-xs">{t("shell.soundBlocked")}</span>}
               <button type="button" onClick={alerts.dismiss} className="text-encre-2 hover:text-encre ms-auto text-xs underline">
                 {t("shell.hide")}
               </button>
@@ -421,14 +432,16 @@ function Shell({ loaderData }: Route.ComponentProps) {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const ar = useStoredAdminLocale() === "ar";
+  // The admin's code or its dictionary gone after a deploy: one reload fetches the new build (audit E11).
+  if (isChunkError(error) && typeof window !== "undefined" && reloadOnce()) return null;
   const e = toApiError(error);
   // adminT falls back to the key only if the dictionary never loaded; the French wording then stays readable.
   const tr = (key: string, fr: string) => (adminT(key) === key ? fr : adminT(key));
-  const ar = useStoredAdminLocale() === "ar";
   return (
     <div className="admin min-h-svh px-8 py-16" dir={ar ? "rtl" : "ltr"}>
       <h1 className="font-display text-3xl">{e.status === 403 ? tr("shell.forbiddenTitle", "Accès refusé") : tr("shell.errorTitle", "Une erreur est survenue")}</h1>
-      <p className="text-encre-2 mt-2">{e.status === 403 ? tr("shell.forbiddenBody", "Votre rôle ne permet pas d’ouvrir cette page.") : e.message}</p>
+      <p className="text-encre-2 mt-2">{e.status === 403 ? tr("shell.forbiddenBody", "Votre rôle ne permet pas d’ouvrir cette page.") : adminT("errors.GENERIC") === "errors.GENERIC" ? e.message : errorTextOf(e)}</p>
       <a href="/admin" className="text-accent mt-6 inline-block font-semibold">
         {tr("shell.back", "Retour à l’administration")}
       </a>

@@ -44,6 +44,8 @@ As `amir` (`sudo -u amir -H bash`): `/srv/amir/current/deploy/scripts/release.sh
 
 Steps: lock (one release at a time) → `git fetch` → `git archive <ref>` into `releases/<ts>` → `pnpm install --frozen-lockfile` → `pnpm build` with `.env.web` loaded → `prisma migrate deploy` → atomic symlink switch → `systemctl restart amir-api amir-web` (the only sudo right `amir` has) → health check (api `/api/v1/health`, which includes the database, and web `/robots.txt`) for 30 s → keep the last 5 releases. **If the health check fails, the previous release is put back automatically** and the failed one stays in `releases/` for inspection. A failed build never touches `current`.
 
+**What a restart costs (D-094).** On SIGTERM the api stops accepting connections, lets requests in flight and a running hourly job finish, closes the database pool and exits, within 10 s (systemd's `TimeoutStopSec` is 15). For the second or so the api is down, nginx answers 502. Checkout and the till retry once by themselves after 1.5 s, using the same order key, so a send caught by the restart never makes a second order. A shop page loaded at that moment shows « La boutique ne répond pas » with « Réessayer » (503 and `Retry-After`).
+
 **First deploy only**, after the first release: `cd /srv/amir/current/server && pnpm db:seed` (settings, wilayas and communes, catalogue reference data, CMS pages, the super-admin). Then remove `SUPERADMIN_PASSWORD` from `.env.api` and sign in to change the password. Seeds are idempotent, but do not rerun them casually.
 
 ## 5. Rollback (`rollback.sh`)
@@ -54,6 +56,8 @@ Steps: lock (one release at a time) → `git fetch` → `git archive <ref>` into
 
 - **Visitor IP (D-050):** nginx overwrites `X-Real-IP` and `X-Forwarded-For` with the peer address and **removes** any `X-Visitor-IP` / `X-Internal-Key` a client sends. Tested: 305 outside requests with the real key and forged headers all fell into one rate-limit bucket.
 - **Access log without query strings** (`log_format amir`): an admin search can put a phone number in a URL. Tested: a phone in `?q=` never reached the log. The web process's own per-request log goes nowhere (`StandardOutput=null`), and its errors still reach journald.
+- **Request id (D-094):** nginx makes `$request_id`, sends it to both apps as `X-Request-Id` and writes it at the end of each access-log line. The api and the web log the same id, and error pages show its first 8 characters as « Référence ». To find a failure the owner reports: `journalctl -u amir-api -u amir-web | grep <8 chars>` and `grep <8 chars> /var/log/nginx/amir.access.log`.
+- **Static caching:** the year-long `immutable` header on `/assets/` (30 days on `/fonts/`) is added only to successful answers (no `always`). A 404 for a chunk an old tab asks for after a deploy is therefore never cached, and the page reloads itself once to pick up the new build.
 - Do **not** add `Content-Security-Policy`, `X-Frame-Options` or `Strict-Transport-Security` in nginx: the apps send them (D-048 web nonce, helmet on the api). Two CSP headers both apply, and a stricter nginx copy would break hydration. Rotating `SESSION_SECRET` signs everyone out **and** disables every 2FA authenticator (D-049).
 
 ## 7. TLS
@@ -91,7 +95,9 @@ It restores into `amir_restore_test`, prints migration, user, product and order 
 **Real restore** (data loss): `sudo systemctl stop amir-api amir-web` → `age -d -i amir-backup.key <file> | pg_restore --clean --if-exists --no-owner --no-privileges -d "$DATABASE_URL"` → `sudo systemctl start amir-api amir-web` → check the latest orders in the admin.
 
 ## 9. Logs
-journald keeps 30 days (max 1 GB): `journalctl -u amir-api -f`. The api logs JSON with customer PII redacted at the source. Failed sign-ins are logged as `"event":"auth.login_failed"` with the reason, account id and IP, never the typed username. nginx: `/var/log/nginx/amir.*.log`, rotated by Ubuntu's logrotate.
+journald keeps 30 days (max 1 GB): `journalctl -u amir-api -f`. The api logs JSON with customer PII redacted at the source.
+- **Failures (D-094):** each 5xx is one line `"msg":"request failed"` with `requestId`, method, route pattern (never the path values), status, code and user id. A database outage writes one line per 10 s with `skippedSinceLast`. A crash outside a request writes one `"level":60` (fatal) line, then the process exits and systemd restarts it. The web writes one JSON line `"msg":"api call failed"` per failed api call (path without its query), to stderr, so journald keeps it.
+- **Health:** `GET /api/v1/health` answers `{"status":"ok","db":"up"}`, or 503 `degraded/down` within 2 s when the database does not answer. Failed sign-ins are logged as `"event":"auth.login_failed"` with the reason, account id and IP, never the typed username. nginx: `/var/log/nginx/amir.*.log`, rotated by Ubuntu's logrotate.
 
 ## 10. Search Console
 Add a *Domain* property and verify it with the DNS TXT record Google gives. Under Sitemaps, submit `https://<domain>/sitemap.xml`. Check that `https://<domain>/robots.txt` lists the sitemap and does **not** say `Disallow: /` (that happens only when `SITE_NOINDEX=1`). Run the Rich Results Test on one product URL (Product + Breadcrumb) and on `/page/faq` (FAQPage). Ask for indexing of `/` and `/ar` with URL Inspection.

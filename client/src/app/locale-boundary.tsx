@@ -10,6 +10,10 @@ import { AnnouncementBar, Header } from "~/components/store/header";
 import { Footer } from "~/components/store/footer";
 import type { Nav, Settings } from "~/types/store";
 import { replay } from "~/components/motion/replay";
+import { ErrorBoundary as PageError } from "./page-boundary";
+import { passErrorHeaders } from "./failure";
+
+export const headers = passErrorHeaders;
 
 /** Shop chrome data (settings + navigation), loaded on the server with the page. */
 export async function loader() {
@@ -64,6 +68,23 @@ export function LocaleShell({ loaderData, dict }: { loaderData: ShellData; dict:
           <CartDrawer />
         </CartProvider>
       </WishlistProvider>
+    </I18nextProvider>
+  );
+}
+
+/**
+ * The shop's header data could not be loaded (api down, rate limit): the page error in the page's language, from
+ * the dictionary this chunk already carries, rather than the root's last-resort page (D-094).
+ */
+export function LocaleError({ error, dict }: { error: unknown; dict: Dictionary }) {
+  const { pathname } = useLocation();
+  const locale = localeFromPath(pathname);
+  const i18n = useMemo(() => createI18n(locale, dict), [locale, dict]);
+  return (
+    <I18nextProvider i18n={i18n}>
+      <main id="contenu" className="bg-creme">
+        <PageError error={error} />
+      </main>
     </I18nextProvider>
   );
 }

@@ -16,6 +16,7 @@ import { ProductCard } from "~/components/product/product-card";
 import { Picture } from "~/components/ui/picture";
 import { replay } from "~/components/motion/replay";
 import type { Card, ScentFamily } from "~/types/store";
+import { Contain } from "~/app/failure";
 
 export async function loader() {
   return { home: await store.home() };
@@ -48,7 +49,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       <Shop newest={home.newest} best={home.best} promo={home.promo} />
       <Families families={home.families} />
       <Categories categories={home.categories} />
-      {home.brands.length > 0 && <BrandMarquee brands={home.brands} />}
+      {home.brands.length > 0 && <Contain name="brands"><BrandMarquee brands={home.brands} /></Contain>}
       <DecantsSection decants={home.decants} />
     </>
   );

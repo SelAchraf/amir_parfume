@@ -123,6 +123,8 @@ export const variantSchema = z
 const ids = z.array(z.string().min(1).max(40)).max(40);
 
 const productFields = z.object({
+  /** The `updatedAt` the editor loaded: a save over a newer version is refused (PRODUCT_STALE, audit E3). */
+  expectedUpdatedAt: z.iso.datetime().optional(),
   slug: slugSchema.optional(),
   nameFr: text(120).min(1),
   nameAr: optText(120),

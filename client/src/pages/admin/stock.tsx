@@ -257,7 +257,7 @@ function AdjustSheet({ row, onClose }: { row: StockRow; onClose: () => void }) {
         </dl>
         {error && <ErrorNote>{error}</ErrorNote>}
         <fieldset className="grid gap-2">
-          <legend className="mb-1 text-[13px] font-semibold">{t("stock.adj.reason")}</legend>
+          <legend className="mb-1 text-small font-semibold">{t("stock.adj.reason")}</legend>
           {REASONS.map((r) => (
             <label key={r} className={cx("border-trait flex cursor-pointer gap-3 rounded-xs border px-3 py-2.5 text-sm", reason === r && "border-accent bg-accent-fond")}>
               <input type="radio" name="reason" className="accent-accent mt-0.5 size-4" checked={reason === r} onChange={() => setReason(r)} />

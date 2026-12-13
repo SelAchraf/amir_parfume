@@ -46,7 +46,13 @@ adminApi.interceptors.response.use(undefined, async (err: unknown) => {
 
 /** A refused field (D-092): stable code to translate, path such as `body.variants.1.size`, the figures for the message. */
 export type FieldIssue = { path: string; code?: string; message: string; params?: Record<string, unknown> };
-export type ApiError = { status: number; message: string; code?: string; details?: FieldIssue[] };
+export type ApiError = {
+  status: number; message: string; code?: string; details?: FieldIssue[];
+  /** The server's reference for this request (error-handling audit, D-094): shown small so the owner can find the log line. */
+  requestId?: string;
+  /** No answer, a timeout, or the api restarting: the same action may simply be tried again. */
+  retryable?: boolean;
+};
 
 /**
  * Normalizes any failure. `message` is the server's French text, kept as the fallback; screens show
@@ -55,10 +61,22 @@ export type ApiError = { status: number; message: string; code?: string; details
 export function toApiError(err: unknown): ApiError {
   if (err instanceof AxiosError) {
     const status = err.response?.status ?? 0;
-    const body = err.response?.data as { error?: { message?: string; code?: string; details?: unknown } } | undefined;
-    if (status === 0) return { status, code: "NETWORK", message: "Connexion au serveur impossible. Vérifiez la connexion et réessayez." };
-    const details = Array.isArray(body?.error?.details) ? (body.error.details as FieldIssue[]) : undefined;
-    return { status, message: body?.error?.message ?? "Une erreur est survenue", code: body?.error?.code, details };
+    const header = err.response?.headers?.["x-request-id"] as unknown;
+    // An HTML page from nginx (502 during a deploy) is a string here, not an error body.
+    const body = typeof err.response?.data === "object" ? (err.response.data as { error?: { message?: string; code?: string; fields?: unknown; details?: unknown; requestId?: unknown } } | null) : null;
+    const requestId = typeof body?.error?.requestId === "string" ? body.error.requestId : typeof header === "string" ? header : undefined;
+    if (status === 0) {
+      const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+      const code = offline ? "OFFLINE" : err.code === "ECONNABORTED" || err.code === "ETIMEDOUT" ? "TIMEOUT" : "NETWORK";
+      return { status, code, retryable: true, message: "Connexion au serveur impossible. Vérifiez la connexion et réessayez." };
+    }
+    const list = body?.error?.fields ?? body?.error?.details;
+    const details = Array.isArray(list) ? (list as FieldIssue[]) : undefined;
+    const fallback = status >= 500 ? (status === 500 ? "INTERNAL" : "UNAVAILABLE") : undefined;
+    return {
+      status, message: body?.error?.message ?? "Une erreur est survenue", code: body?.error?.code ?? fallback, details, requestId,
+      retryable: [429, 502, 503, 504].includes(status),
+    };
   }
   return { status: 0, code: "GENERIC", message: "Une erreur est survenue" };
 }
@@ -116,7 +134,7 @@ export const catalog = {
 
   products: (params: Record<string, string | number | undefined>) => data<Paged<ProductRow>>(adminApi.get(`${C}/products`, { params })),
   product: (id: string) => data<ProductDetail>(adminApi.get(`${C}/products/${id}`)),
-  saveProduct: (body: ProductInput & { images?: { id: string; altFr: string | null; altAr: string | null }[] }, id?: string) =>
+  saveProduct: (body: ProductInput & { images?: { id: string; altFr: string | null; altAr: string | null }[]; expectedUpdatedAt?: string }, id?: string) =>
     data<ProductDetail>(id ? adminApi.put(`${C}/products/${id}`, body) : adminApi.post(`${C}/products`, body)),
   deleteProduct: (id: string) => adminApi.delete(`${C}/products/${id}`),
   bulk: (ids: string[], action: string) => data<{ updated: number }>(adminApi.post(`${C}/products/bulk`, { ids, action })),
@@ -221,7 +239,7 @@ export const pages = {
 export const pos = {
   lookup: (code: string) => data<PosItem>(adminApi.get("/admin/pos/lookup", { params: { code } })),
   search: (q: string) => data<{ items: PosItem[] }>(adminApi.get("/admin/pos/search", { params: { q } })).then((r) => r.items),
-  sell: (body: { items: { variantId: string; qty: number }[]; customerName?: string; phone?: string; note?: string; discount?: SaleDiscount }) =>
+  sell: (body: { items: { variantId: string; qty: number }[]; customerName?: string; phone?: string; note?: string; discount?: SaleDiscount; idempotencyKey?: string }) =>
     data<SaleResult>(adminApi.post("/admin/pos/sales", body)),
   sales: (params: { day?: string; seller?: "me" | "all" }) => data<SalesDay>(adminApi.get("/admin/pos/sales", { params })),
   receipt: (id: string) => data<ReceiptData>(adminApi.get(`/admin/pos/sales/${id}/receipt`)),

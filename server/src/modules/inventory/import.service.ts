@@ -1,4 +1,5 @@
 import { audit } from "../../lib/audit.js";
+import { AppError, coded } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
 import { slugify } from "../../lib/slug.js";
 import { fold } from "../../lib/text.js";
@@ -246,7 +247,19 @@ export async function importProducts(by: AuthUser, table: string[][], dryRun: bo
 
   // Each product goes through the normal catalogue path (SKU, slug, stock movement).
   for (const g of ready) {
-    await products.create(by, g.input, ip);
+    try {
+      await products.create(by, g.input, ip);
+    } catch (err) {
+      // Each product is its own transaction: those already created stay. Say so, keep the audit row, and
+      // let the same file be dropped again (created products are skipped by brand + name). Audit E12.
+      const line = g.lines[0] ?? 0;
+      await audit(prisma, { userId: by.id, action: "product.import", entity: "Product", diff: { created: report.created, stoppedAtLine: line }, ip }).catch(() => undefined);
+      const status = err instanceof AppError ? err.status : 500;
+      throw Object.assign(
+        coded(status, "IMPORT_PARTIAL", `Import interrompu à la ligne ${line} : ${report.created} produit(s) déjà créé(s). Corrigez cette ligne et déposez de nouveau le même fichier : les produits créés seront ignorés.`, { created: report.created, line }),
+        { cause: err },
+      );
+    }
     report.created++;
   }
   await audit(prisma, { userId: by.id, action: "product.import", entity: "Product", diff: { created: report.created }, ip });

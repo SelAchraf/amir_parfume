@@ -1,3 +1,4 @@
+import { idempotencyKeyField } from "../../lib/idempotency.js";
 import { z } from "zod";
 import { normalizeAlgerianMobile } from "../../lib/phone.js";
 
@@ -6,6 +7,8 @@ export const searchQuery = z.object({ q: z.string().trim().min(2).max(80) });
 
 /** Walk-in customers are anonymous: name and phone are optional (a phone helps for returns). */
 export const saleSchema = z.object({
+  /** One key per sale: a retry after a lost answer returns the sale already made (audit E1). */
+  idempotencyKey: idempotencyKeyField,
   items: z
     .array(z.object({ variantId: z.string().min(1).max(40), qty: z.number().int().min(1).max(99) }))
     .min(1, "Panier vide")
