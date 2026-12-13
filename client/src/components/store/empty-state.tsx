@@ -22,7 +22,7 @@ export function EmptyState({ title, text, action }: { title?: string; text: stri
               <li key={c.slug}>
                 <Link to={path(`/rayon/${c.slug}`)} className="group bg-nacre block no-underline">
                   <span className="bg-poudre relative block aspect-3/2 overflow-hidden">
-                    <Picture preset="category-tile" src={c.imageUrl} alt="" fill imgClassName="ease-expo transition-[scale] duration-640 group-hover:scale-[1.03]" />
+                    <Picture preset="category-tile" src={c.imageUrl} alt="" fill imgClassName="transition-[scale] duration-320 group-hover:scale-[1.03]" />
                   </span>
                   <span className="font-display opsz-24 group-hover:text-accent block px-3 py-3 text-lg leading-tight transition-colors">{pick(c.nameFr, c.nameAr)}</span>
                 </Link>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/home";
 import { store } from "~/services/store";
@@ -14,7 +14,7 @@ import { DecantsSection } from "~/components/store/decants-section";
 import { tabBarClass, tabClass, useActiveInView } from "~/components/store/tabs";
 import { ProductCard } from "~/components/product/product-card";
 import { Picture } from "~/components/ui/picture";
-import { pageEnter, revealOnScroll } from "~/components/motion/motion";
+import { replay } from "~/components/motion/replay";
 import type { Card, ScentFamily } from "~/types/store";
 
 export async function loader() {
@@ -72,8 +72,7 @@ function heroImages(locale: Locale) {
 function Hero() {
   const { t, path, locale } = useLocale();
   const { wide, tall } = heroImages(locale);
-  // CSS, not Motion: it runs on the server-rendered page before any JS arrives (D-074).
-  const rise = "motion-safe:animate-[rise_900ms_var(--ease-expo)_both]";
+  // CSS, not Motion: it runs on the server-rendered page before any JS arrives (D-074). Title, then the button one step later.
   return (
     <section aria-labelledby="h1" className="bg-prune relative isolate h-[clamp(30rem,82svh,56rem)] overflow-clip wide:h-[max(22rem,min(88svh,820px,56vw))] short:h-[max(16rem,calc(100svh-6.5rem))]">
       <picture>
@@ -86,18 +85,18 @@ function Hero() {
           height={tall.height}
           alt=""
           fetchPriority="high"
-          className="absolute inset-0 -z-20 size-full object-cover object-[58%_100%] motion-safe:animate-[hero-in_1600ms_var(--ease-expo)] rtl:object-[42%_100%] wide:object-[88%_50%] wide:rtl:object-[12%_50%]"
+          className="absolute inset-0 -z-20 size-full object-cover object-[58%_100%] hero-settle rtl:object-[42%_100%] wide:object-[88%_50%] wide:rtl:object-[12%_50%]"
         />
       </picture>
       <div aria-hidden className="hero-scrim absolute inset-0 -z-10" />
       <div className={`${WRAP} text-nacre flex h-full flex-col items-start justify-between gap-8 py-8 wide:justify-center short:gap-5 short:py-5`}>
         <h1
           id="h1"
-          className={`font-display opsz-60 max-w-[15ch] text-[clamp(2.1rem,9.4vw,3.5rem)] leading-[1.06] rtl:leading-[1.4] wide:text-[clamp(2rem,5vw,4.75rem)] ${rise} [animation-delay:200ms]`}
+          className={`font-display opsz-60 max-w-[15ch] text-[clamp(2.1rem,9.4vw,3.5rem)] leading-[1.06] rtl:leading-[1.4] wide:text-[clamp(2rem,5vw,4.75rem)] hero-rise`}
         >
           {t("home.heroTitle")}
         </h1>
-        <div className={`${rise} [animation-delay:340ms]`}>
+        <div className="hero-rise [--rise-delay:120ms]">
           <Link to={path("/parfums")} prefetch="intent" className="btn-primary focus-visible:outline-nacre h-13 px-7 text-base">
             {t("home.heroCta")} <Icon name="arrow" className="flip-rtl size-4.5" />
           </Link>
@@ -179,7 +178,7 @@ function Shop({ newest, best, promo }: { newest: Card[]; best: Card[]; promo: Ca
               aria-controls="shop-panel"
               onClick={() => {
                 setActive(tab.key);
-                if (tab.key !== current.key && panel.current) pageEnter(panel.current);
+                if (tab.key !== current.key) replay(panel.current, "page-in");
               }}
               className={tabClass}
             >
@@ -203,10 +202,6 @@ function Shop({ newest, best, promo }: { newest: Card[]; best: Card[]; promo: Ca
 // Flex, not grid: the last row always fills its width, whatever number of families the owner keeps.
 function Families({ families }: { families: ScentFamily[] }) {
   const { t, pick, path, locale } = useLocale();
-  const list = useRef<HTMLUListElement>(null);
-  useEffect(() => {
-    if (list.current) return revealOnScroll(list.current, [...list.current.querySelectorAll<HTMLElement>("[data-reveal]")]);
-  }, []);
   if (!families.length) return null;
   return (
     <section aria-labelledby="h-fam" className="bg-poudre @container py-16 lg:py-28">
@@ -216,14 +211,14 @@ function Families({ families }: { families: ScentFamily[] }) {
           <p className="text-brume max-w-[38ch]">{t("home.familiesBody")}</p>
         </div>
         {/* The 1 px gaps show the list's own ground: hairlines that never double up, in either direction. */}
-        <ul ref={list} className="narrow-full bg-ligne-forte/40 border-ligne-forte/40 mt-8 flex flex-wrap gap-px border-y lg:mt-12">
+        <ul className="narrow-full bg-ligne-forte/40 border-ligne-forte/40 mt-8 flex flex-wrap gap-px border-y lg:mt-12">
           {families.map((f) => (
             <li key={f.slug} className="bg-poudre min-w-0 grow basis-[calc(50%-1px)] lg:basis-[calc(25%-1px)]">
               <Link
                 to={`${path("/parfums")}?famille=${f.slug}`}
                 className="group before:bg-accent before:ease-expo relative isolate flex h-full min-h-40 no-underline before:absolute before:inset-0 before:-z-10 before:origin-bottom before:scale-y-0 before:transition-[scale] before:duration-320 hover:before:scale-y-100 focus-visible:-outline-offset-4 sm:min-h-48 lg:min-h-60"
               >
-                <div data-reveal className="flex min-w-0 flex-1 flex-col justify-between gap-6 p-4 lg:p-6">
+                <div className="flex min-w-0 flex-1 flex-col justify-between gap-6 p-4 lg:p-6">
                   <span className="text-brume group-hover:text-on-accent flex items-center justify-between gap-2 text-small transition-colors duration-160">
                     <span className="num">{t("listing.count", { count: f.count })}</span>
                     <Icon name="arrow" className="flip-rtl ease-expo size-4.5 shrink-0 transition-[translate] duration-320 group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
@@ -281,7 +276,7 @@ function Categories({ categories }: { categories: Route.ComponentProps["loaderDa
                       alt=""
                       sizes={i > 0 && span.includes("col-span") ? "(min-width: 1024px) 47vw, 92vw" : undefined}
                       fill
-                      imgClassName="ease-expo transition-[scale] duration-640 group-hover:scale-[1.03]"
+                      imgClassName="transition-[scale] duration-320 group-hover:scale-[1.03]"
                     />
                   </span>
                   <span className={`flex flex-wrap justify-between gap-x-3 px-3 py-2.5 sm:flex-row sm:items-baseline sm:px-4 sm:py-3 ${i === 0 ? "items-baseline" : "flex-col"}`}>

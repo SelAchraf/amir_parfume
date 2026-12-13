@@ -95,8 +95,8 @@ const tipTarget = (t: EventTarget | null) => (t instanceof Element ? t.closest<H
 
 /** One row: 40 px tall; in the rail a centred 40 px square. `tight` for two buttons sharing a row. */
 const rowClass = (rail: boolean, tight = false) =>
-  cx("flex min-h-10 items-center rounded-xs text-sm no-underline transition-colors duration-150", tight ? "gap-1.5 px-1.5" : "gap-3 px-2.5", rail && "lg:justify-center lg:px-0");
-const headButton = "border-trait-fort bg-nacre text-encre-2 hover:text-encre hover:border-encre-2 grid size-9 shrink-0 place-items-center rounded-xs border pointer-coarse:size-10 transition-[border-color,color,transform] duration-150 ease-expo active:translate-y-px";
+  cx("flex min-h-10 items-center rounded-xs text-sm no-underline transition-colors duration-160", tight ? "gap-1.5 px-1.5" : "gap-3 px-2.5", rail && "lg:justify-center lg:px-0");
+const headButton = "border-trait-fort bg-nacre text-encre-2 hover:text-encre hover:border-encre-2 grid size-9 shrink-0 place-items-center rounded-xs border pointer-coarse:size-10 transition-[border-color,color,transform] duration-160 ease-expo active:translate-y-px";
 const idleRow = "text-encre-2 hover:text-encre hover:bg-nacre/60";
 
 type Tip = { text: string; top: number; start: number };
@@ -234,7 +234,7 @@ function Shell({ loaderData }: Route.ComponentProps) {
         lang={locale === "ar" ? "ar-DZ" : "fr-DZ"}
         className={cx(
           // Phones stack the header over the page: the page row takes the spare height, so a short page never stretches the header.
-          "admin grid min-h-svh max-lg:grid-rows-[auto_1fr] motion-safe:lg:transition-[grid-template-columns] motion-safe:lg:duration-200 motion-safe:lg:ease-expo",
+          "admin grid min-h-svh max-lg:grid-rows-[auto_1fr]",
           rail ? "lg:grid-cols-[72px_1fr]" : "lg:grid-cols-[236px_1fr]",
         )}
       >
@@ -407,7 +407,7 @@ function Shell({ loaderData }: Route.ComponentProps) {
               </button>
             </div>
           )}
-          <div aria-busy={opening || undefined} className={cx("transition-opacity", opening && "opacity-60 delay-200")}>
+          <div aria-busy={opening || undefined} className="busy">
             <Outlet context={alerts} />
           </div>
         </main>

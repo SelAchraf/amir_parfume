@@ -6,7 +6,7 @@
 Amir Parfume: perfume e-commerce + admin + POS for one shop in Mohammadia (Algiers). Cash on delivery, 69 wilayas, French (default) + Arabic (RTL). Product facts are in `PRODUCT.md` and `docs/PROJECT.md`.
 
 ## Stack
-pnpm workspaces · `client/`: React + Vite + TS, React Router (framework mode, SSR for the storefront, D-019), Tailwind, Framer Motion (LazyMotion + `m`), react-i18next, axios · `server/`: Express + TS, Prisma + PostgreSQL, Zod, cookie sessions, multer → Cloudinary · Vitest, ESLint, Prettier.
+pnpm workspaces · `client/`: React + Vite + TS, React Router (framework mode, SSR for the storefront, D-019), Tailwind, Motion: CSS, plus `motion/mini` (WAAPI) for the fly-to-cart only (D-047, D-091), react-i18next, axios · `server/`: Express + TS, Prisma + PostgreSQL, Zod, cookie sessions, multer → Cloudinary · Vitest, ESLint, Prettier.
 
 ## Commands
 | | |

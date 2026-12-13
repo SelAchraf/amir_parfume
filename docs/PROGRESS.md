@@ -1367,3 +1367,57 @@
 - **Step 3:** five proposals in the audit; none is built.
 - **Not exercised:** a real iPhone, Safari, the Instagram and TikTok in-app browsers, a real keyboard, the counter device and a thermal printer. These are TASKS owner items.
 - **Scratch:** database `amir_mobile_check` and test servers on :3200, :4200 and :8090. Stopped and dropped at the end of the pass. The earlier pass's servers (:3100, :4100, :8080) and `amir_ux_check` are left as they were.
+
+## 2026-12-13 — Animation and motion audit and fixes (owner brief, steps 1–4; D-091)
+- **Step 1, audit:** `docs/audits/animations-2026-12.md`.
+  - 38 animations inventoried with a verdict each; findings A1–A17.
+  - Method: production build with the demo seed in the scratch DB `amir_motion_check`; `playwright-core` with the system Chrome; 360 px at 4× CPU and 1280 px; FR and AR; reduced motion on and off.
+  - Measures: rAF frame times, Layout and Paint from traces, `getAnimations()` and a log of every WAAPI call.
+- **Corrections to the brief:**
+  - `docs/design/slop-audit-2026-12/` no longer exists (in git at 05ecd26).
+  - The tabs have no sliding indicator.
+  - The badge, the « ? » panel, the size sheet and the admin sheets had no motion.
+  - AGENTS.md mentions LazyMotion only in its Stack line; rule 7 never did. The Stack line was changed with the owner's approval (2026-12-13).
+  - The taste skill's motion rules (hover lifts, reveals) conflict with DESIGN.md §6, so DESIGN.md was followed.
+- **Owner answer (2026-12-13):** go for step 2, build proposals 1–4.
+- **Step 2, removed:**
+  - the families scroll reveal;
+  - the admin rail's grid transition;
+  - the thumbnails' shadow transition.
+- **Step 2, fixed:**
+  - a double tap during the fly-to-cart added two bottles: one flight at a time now;
+  - the drawer opens at 70 % of a 480 ms flight;
+  - page enter is CSS (`page-in` + `replay()`), so `motion/mini` loads only on the product page;
+  - theme-wide 160 ms expo default for transitions;
+  - hero at 640 ms with a working 120 ms stagger (the shorthand had zeroed the delays);
+  - hovers at 320 ms;
+  - marquee `will-change` only while moving;
+  - one `sheet` motion (cart drawer, filter sheet, photo zoom; 320 in, 160 out);
+  - a `busy` dim after 200 ms on listings and the admin.
+- **Step 3, built (proposals 1–4):**
+  - proposal 1 is the fly-to-cart fix above;
+  - the order-placed mark on the confirmation page;
+  - the POS line tint and quantity tick;
+  - `motion.test.tsx`: presets under reduced motion, the double tap, and guards on `app.css` and `animate-*` classes.
+  - Proposal 5 (View Transitions) is not built.
+- **Step 4, after (details in the audit):**
+  - tap → drawer about 1 s → about 0.5 s on a throttled phone;
+  - a double tap adds +1 instead of +2;
+  - the rail fold has 3 layouts, down from 14;
+  - families scroll-in: 1 layout, down from 8;
+  - page enter has 1 slow frame instead of 2–3;
+  - LCP and CLS unchanged (CLS 0);
+  - reduced motion: no movement anywhere, and the POS cue held 600 ms;
+  - RTL mirrors: marquee, drawer, arrows, check mark;
+  - interruptions leave no class, style, ghost or lost focus.
+- **Performance** (gzip KB, budget 170, FR / AR):
+  - home 163.7 / 164.1 (−4.0);
+  - listings 165.6 / 166.0 (−3.9; the Arabic listing now has 4.0 KB left, against 0.1);
+  - product 169.2 / 169.6 (−0.1);
+  - checkout 162.7 / 163.1;
+  - the other pages are 3.8–4.0 KB lower.
+- **Audit (impeccable):** the detector still finds only `cream-palette` (approved `creme`, D-051) on home, listing and product, FR and AR; `--changed` finds nothing. Screenshots of the confirmation mark (360 FR / AR, 1280) and the POS tint (1024 FR) were checked; the mark was moved onto the title's first line after the first look.
+- **Docs:** DESIGN.md §6 rewritten with the complete list of allowed animations; §9 sheets, rail and POS; D-091.
+- **Tests:** `pnpm check` green: client 32 files / 193 tests, server 24 files / 397 tests, `pnpm audit --prod` clean.
+- **Not exercised:** a real Android phone, Safari / iOS (the sheet exit fade is Chromium-only today; Safari closes at once), the counter device, a really hidden tab, INP from real taps. These are TASKS owner items.
+- **Scratch:** database `amir_motion_check` and the test servers on :4300, :3300 and :8070 were stopped and dropped at the end of the pass.

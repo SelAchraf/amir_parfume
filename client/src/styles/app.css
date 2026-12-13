@@ -100,6 +100,12 @@
 
   --radius-xs: 2px;
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Motion tokens (DESIGN.md §6): every bare `transition*` utility takes the state duration and expo-out. */
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: var(--ease-expo);
+  --duration-state: 160ms;
+  --duration-ui: 320ms;
+  --duration-reveal: 640ms;
 }
 
 @layer base {
@@ -404,11 +410,88 @@
 }
 @keyframes settle { from { transform: scale(1.04); } }
 
-@keyframes drawer-in { from { transform: translateX(100%); } }
-@keyframes drawer-in-rtl { from { transform: translateX(-100%); } }
-/* Starts part-faded, not invisible: the picture is the LCP element and counts from its first paint. */
+/* Hero entrance (signature A, D-074): CSS, so it runs on the server-rendered page before any JS. The picture starts
+   part-faded, not invisible: it is the LCP element and counts from its first paint. The rise takes an optional
+   `--rise-delay` (the button follows the title by one step); the shorthand would reset a separate delay utility. */
+@utility hero-settle {
+  @media (prefers-reduced-motion: no-preference) { animation: hero-in var(--duration-reveal) var(--ease-expo); }
+}
+@utility hero-rise {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: rise var(--duration-reveal) var(--ease-expo) both;
+    animation-delay: var(--rise-delay, 0ms);
+  }
+}
 @keyframes hero-in { from { opacity: 0.4; transform: scale(1.06); } }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+
+/* Page enter after a client navigation (D-047, replayed by `replay()` in motion/replay.ts): a short rise from an
+   already legible start. No fill, so no transform is left on <main> afterwards (it would isolate the logos' blend). */
+@utility page-in {
+  @media (prefers-reduced-motion: no-preference) { animation: page-in var(--duration-ui) var(--ease-expo); }
+}
+@keyframes page-in { from { opacity: 0.35; transform: translateY(8px); } }
+
+/* Storefront modal panels (native <dialog>): in over 320 ms, out over 160 ms, the backdrop fades with them.
+   `@starting-style` gives the entry, `overlay` / `display` allow-discrete keep the dialog painted during the exit.
+   Where unsupported, or with reduced motion, they open and close at once. Transform and opacity only. */
+@utility sheet {
+  @media (prefers-reduced-motion: no-preference) {
+    --sheet-from: translate(100%, 0);
+    [dir="rtl"] & { --sheet-from: translate(-100%, 0); }
+    transform: var(--sheet-from);
+    opacity: var(--sheet-fade, 1);
+    transition: transform var(--duration-state) var(--ease-expo), opacity var(--duration-state) var(--ease-expo), overlay var(--duration-state) allow-discrete, display var(--duration-state) allow-discrete;
+    &[open] { transform: none; opacity: 1; transition-duration: var(--duration-ui); }
+    @starting-style { &[open] { transform: var(--sheet-from); opacity: var(--sheet-fade, 1); } }
+    &::backdrop { opacity: 0; transition: opacity var(--duration-state) var(--ease-expo), overlay var(--duration-state) allow-discrete, display var(--duration-state) allow-discrete; }
+    &[open]::backdrop { opacity: 1; transition-duration: var(--duration-ui); }
+    @starting-style { &[open]::backdrop { opacity: 0; } }
+  }
+}
+/* Full-screen sheets rise a little and fade instead of travelling the whole screen height. */
+@utility sheet-rise {
+  --sheet-from: translate(0, 2rem) !important;
+  --sheet-fade: 0;
+}
+@utility sheet-fade {
+  --sheet-from: none !important;
+  --sheet-fade: 0;
+}
+
+/* Results waiting for an answer: dimmed only when the wait is long enough to notice (no blink on a fast answer). */
+@utility busy {
+  transition: opacity var(--duration-state) var(--ease-expo);
+  &[aria-busy="true"] { opacity: 0.6; transition-delay: 200ms; }
+}
+
+/* POS: the cart line a scan or Enter just added or raised (DESIGN.md §9). A tint held, then gone in 160 ms;
+   with reduced motion it holds 600 ms and goes at once, so the cue stays readable. */
+@utility pos-hit {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-accent-fond);
+  pointer-events: none;
+  opacity: 0;
+  animation: pos-hit 400ms linear;
+  @media (prefers-reduced-motion: reduce) {
+    animation: pos-hit-still 600ms steps(1, end) !important;
+    animation-duration: 600ms !important;
+  }
+}
+@keyframes pos-hit { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pos-hit-still { 0% { opacity: 1; } 100% { opacity: 0; } }
+@utility pos-tick {
+  @media (prefers-reduced-motion: no-preference) { animation: tick var(--duration-state) var(--ease-expo); }
+}
+@keyframes tick { from { transform: scale(1.25); } }
+
+/* Order placed (/commande/confirmation): the check settles once, on the page's first paint. */
+@utility check-in {
+  @media (prefers-reduced-motion: no-preference) { animation: check-in var(--duration-ui) var(--ease-expo) both; }
+}
+@keyframes check-in { from { opacity: 0; transform: scale(0.6); } }
 
 @media (prefers-reduced-motion: reduce) {
   *,

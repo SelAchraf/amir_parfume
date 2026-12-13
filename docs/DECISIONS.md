@@ -696,3 +696,25 @@ Format: context → decision → consequences. Status: Accepted unless noted.
   - M17: the largest hero master is 1916 px, so a 2560 px crop needs a larger photo from the owner.
   - M19: the hero crop at 640–900 px is a matter of taste, left as is.
   - The admin orders card layout and the POS counter-tablet layout are step-3 proposals.
+
+## D-091 — Motion audit: one system, page enter in CSS, one bottle per flight (2026-12-13)
+- **Audit:** `docs/audits/animations-2026-12.md` (inventory of 38 animations, findings A1–A17, before → after). DESIGN.md §6 now holds the complete list of allowed animations; anything else needs a decision.
+- **Removed:**
+  - the families index scroll reveal (`revealOnScroll`, `data-reveal`): a staggered fade-up that hid tiles until it played;
+  - the admin rail's `grid-template-columns` transition (layout on every frame; the rail now folds at once);
+  - the gallery thumbnails' `box-shadow` transition.
+- **Page enter is CSS.** `page-in` keyframes (320 ms, no fill) are replayed on `<main>` and on the home tab panel by `replay()` in `components/motion/replay.ts`, which needs no library. `motion.ts` and `motion/mini` are now imported only by the cart flight, so only the product page loads them. Storefront JS (gzip, FR / AR): home 167.7 / 168.1 → 163.7 / 164.1, listings 169.5 / 169.9 → 165.6 / 166.0, checkout 166.6 / 167.0 → 162.7 / 163.1, product 169.3 / 169.7 → 169.2 / 169.6. The class leaves nothing on `<main>` afterwards, which also retires the D-074 inline-style cleanup.
+- **Fly-to-cart (A1, A5).** One flight at a time (a module flag in `features/cart/fly.ts`): a second tap during the flight adds nothing and returns `false`, so « Ajouté » isn't reset. The flight is 480 ms (`DURATION.travel`), and the drawer opens at 70 % of it (`ARRIVE_AT`) through `flyTo`'s new `onArrive`, which runs exactly once, even when the animation is cancelled. Tap → drawer: about 1 s → about 0.5 s on a 4× throttled phone.
+- **Tokens.** `@theme` sets `--default-transition-duration: 160ms` and `--default-transition-timing-function: var(--ease-expo)`, so the 30-odd bare `transition*` classes that used Tailwind's 150 ms `cubic-bezier(0.4, 0, 0.2, 1)` follow the system. `--duration-state` / `-ui` / `-reveal` are CSS variables. Admin `duration-150` became `duration-160`. Hover answers on cards and tiles went from 640 ms to 320 ms.
+- **Hero.** `hero-settle` and `hero-rise` utilities at 640 ms. The rise's delay is a `--rise-delay` variable inside the utility, because the `animate-[…]` shorthand had been resetting `[animation-delay:…]` to 0 (the "title, then button" stagger never ran). The button now follows the title by 120 ms.
+- **Sheets.** The cart drawer, the listing's filter sheet and the photo zoom share `sheet`: `@starting-style` plus `overlay` / `display` `allow-discrete` transitions, 320 ms in and 160 ms out, with a backdrop fade. They are instant where unsupported (exit needs Chromium today) and with reduced motion. The `drawer-in` keyframes are gone. Admin sheets stay instant.
+- **Smaller:**
+  - the marquee sets `will-change` only while it moves and drops it off screen;
+  - listing results dim through the `busy` utility (`aria-busy`, 60 % after 200 ms, as in the admin), instead of at once;
+  - the buy bar takes the expo token through the theme default.
+- **Added (proposals 2–4).**
+  - *Order placed:* on `/commande/confirmee`, when this tab placed the order, the tracking steps' done mark (accent circle, check) sits beside the title and scales in once (`check-in`, 320 ms). Static with reduced motion.
+  - *POS scanned item:* the added or raised cart line gets an `accent-fond` tint that holds and fades (`pos-hit`, 400 ms, 160 ms fade). Its quantity ticks from 125 % when it grew (`pos-tick`, 160 ms). With reduced motion the tint holds 600 ms and goes at once, so the cue stays.
+  - *Test:* `components/motion/motion.test.tsx`. Under reduced motion `replay`, `pulse` and `flyTo` do nothing, and `flyTo` still calls `onArrive` once. A double tap during a flight adds one bottle. Every `@utility` in `app.css` that animates is guarded by `prefers-reduced-motion`. No component uses a Tailwind `animate-*` class without `motion-safe:` (spinner excepted).
+- **Not built:** View Transitions from listing to product (proposal 5). The budget was too tight, it was patchy outside Chromium, and it would be a second way to arrive on a page. With 4 KB freed on listings it can be reconsidered, as CSS `@view-transition` only.
+- **AGENTS.md:** its Stack line said "Framer Motion (LazyMotion + m)". With the owner's approval (2026-12-13) it now reads "Motion: CSS, plus `motion/mini` (WAAPI) for the fly-to-cart only (D-047, D-091)". Rule 7 never mentioned LazyMotion (the brief said it did); it is unchanged.

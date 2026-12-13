@@ -85,7 +85,7 @@ export function ExportMenu({ options, count, notice, label }: { options: ExportO
       >
         <AdminIcon name="download" className="size-4" />
         {label}
-        <AdminIcon name="chevron-down" className={cx("size-4 transition-transform duration-150 ease-expo", open && "rotate-180")} />
+        <AdminIcon name="chevron-down" className={cx("size-4 transition-transform duration-160 ease-expo", open && "rotate-180")} />
       </button>
       {open && (
         <div className="bg-nacre border-trait-fort absolute top-full z-30 mt-1.5 w-[min(20rem,calc(100vw-2rem))] rounded-xs border shadow-[0_8px_24px_color-mix(in_oklab,var(--color-prune)_14%,transparent)] max-sm:start-0 sm:end-0">

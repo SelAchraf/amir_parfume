@@ -6,7 +6,7 @@ import { useCart } from "./cart";
 import { CartLines } from "./cart-lines";
 import { useQuote } from "./use-quote";
 
-/** Side drawer from the inline end (mirrors in RTL). Native <dialog>: focus trap + Escape for free. */
+/** Side drawer from the inline end (mirrors in RTL; `sheet` motion, D-091). Native <dialog>: focus trap + Escape for free. */
 export function CartDrawer() {
   const { t, colon, path, price } = useLocale();
   const cart = useCart();
@@ -40,7 +40,7 @@ export function CartDrawer() {
       onClose={close}
       onClick={(e) => e.target === ref.current && close()}
       aria-label={t("cart.title")}
-      className="bg-creme text-prune border-ligne fixed inset-y-0 inset-e-0 inset-s-auto m-0 h-dvh max-h-none w-[min(440px,100vw)] max-w-none border-s p-0 safe-x backdrop:bg-prune/45 open:animate-[drawer-in_320ms_var(--ease-expo)] rtl:open:animate-[drawer-in-rtl_320ms_var(--ease-expo)]"
+      className="bg-creme text-prune border-ligne fixed inset-y-0 inset-e-0 inset-s-auto m-0 h-dvh max-h-none w-[min(440px,100vw)] max-w-none border-s p-0 safe-x sheet backdrop:bg-prune/45"
     >
       <div className="flex h-full flex-col">
         <header className="border-ligne flex items-center justify-between border-b px-5 py-4 short:py-1.5">

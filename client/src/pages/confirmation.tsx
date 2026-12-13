@@ -41,7 +41,16 @@ export default function Confirmation({ loaderData, params }: Route.ComponentProp
   const pdf = useOrderPdf(order, { auto: true });
   return (
     <div className="mx-auto min-h-[60svh] max-w-330 px-4 pt-10 pb-16 sm:px-8 lg:pt-16 *:max-w-176">
-      <h1 className="page-title">{t(titleKey(known))}</h1>
+      {/* The order placed moment (D-091): the same done mark as the tracking steps, settling once. Only when this tab
+          placed the order: a typed or shared link says nothing was received (D-078). */}
+      <div className="flex items-start gap-3 sm:gap-4">
+        {known && (
+          <span aria-hidden className="check-in bg-accent text-on-accent mt-1 grid size-10 shrink-0 place-items-center rounded-full sm:mt-2 sm:size-12">
+            <Icon name="check" className="size-5 sm:size-6" />
+          </span>
+        )}
+        <h1 className="page-title">{t(titleKey(known))}</h1>
+      </div>
 
       <OrderNumber number={params.number} />
 

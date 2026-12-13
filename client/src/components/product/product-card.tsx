@@ -25,11 +25,11 @@ export function ProductCard({ card, priority, large }: { card: Card; priority?: 
             sizes={large ? "(min-width: 1320px) 630px, (min-width: 1024px) 47vw, 59vw" : undefined}
             priority={priority}
             fill
-            imgClassName={`transition-[translate,scale,opacity] duration-640 ease-expo group-hover:-translate-y-1.5 group-hover:scale-[1.02] ${second ? "pointer-fine:group-hover:opacity-0" : ""}`}
+            imgClassName={`transition-[translate,scale,opacity] duration-320 group-hover:-translate-y-1.5 group-hover:scale-[1.02] ${second ? "pointer-fine:group-hover:opacity-0" : ""}`}
           />
           {/* Second view on hover; touch phones never download it. */}
           {second && (
-            <Picture preset={large ? "product-stage" : "product-card"} src={second.url} source={second} alt="" fill className="pointer-coarse:hidden" imgClassName="opacity-0 transition-opacity duration-640 group-hover:opacity-100" />
+            <Picture preset={large ? "product-stage" : "product-card"} src={second.url} source={second} alt="" fill className="pointer-coarse:hidden" imgClassName="opacity-0 transition-opacity duration-320 group-hover:opacity-100" />
           )}
         </span>
         <span className="absolute inset-s-3 bottom-3 flex gap-1.5">

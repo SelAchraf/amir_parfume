@@ -104,12 +104,44 @@ Help pages (D-075): title and intro over a hairline, then a 13 rem sticky list a
 
 ## 6. Motion
 
-- Easing `cubic-bezier(0.16, 1, 0.3, 1)` (expo out). Durations 160 (state) / 320 (UI) / 640 ms (reveal). Transform and opacity only.
-- **One signature moment per direction.** A: the hero picture settles from 106 % to 100 %, then the title and the button rise in turn (CSS, before any JS). B: choosing a flacon on the lit shelf raises it and fills the quick-buy bar.
-- Scroll-linked touches are CSS scroll timelines only (`settle-in` on the home décants picture): no JS, static without support or with reduced motion, never on an above-the-fold or LCP element.
-- Content is visible without JS; reveals are opt-in. `prefers-reduced-motion` turns off marquee, parallax and reveals. Motion mirrors correctly in RTL (marquee direction, arrow flips).
-- Shared presets live in `client/src/components/motion/motion.ts` and use Motion's `motion/mini` `animate` (WAAPI, about 2 KB), not LazyMotion (D-047): `pageEnter`, `pulse`, `flyTo`, `revealOnScroll` (families index). Each checks `prefers-reduced-motion` itself, because WAAPI ignores the CSS override.
-- Travel the eye must follow (fly-to-cart) uses `EASE_TRAVEL` `cubic-bezier(0.5, 0, 0.2, 1)` over 600 ms; expo-out would be 95 % done in the first third.
+Revised by the motion audit (D-091, `docs/audits/animations-2026-12.md`). Every animation gives feedback, orientation or continuity; the one exception is the hero's entrance, signature A.
+
+**Tokens.** Easing expo-out `cubic-bezier(0.16, 1, 0.3, 1)` (`--ease-expo`). Durations: 160 ms state change, 320 ms UI, 640 ms reveal (`--duration-state` / `-ui` / `-reveal` in `app.css`, `DURATION` in `motion.ts`). Tailwind's bare `transition*` utilities take 160 ms and expo-out through `@theme`, so a class never names a duration or easing unless it needs `duration-320`. Travel the eye must follow (fly-to-cart) uses `EASE_TRAVEL` `cubic-bezier(0.5, 0, 0.2, 1)` over `DURATION.travel` (480 ms); expo-out would be 95 % done in the first third. No other values.
+
+**Properties.** Movement is transform and opacity only (`translate`, `scale`, `rotate` included). State changes may also fade colour, border and background (hover, selected) at 160 ms. Never layout properties (width, height, grid tracks, margins), never `box-shadow` or `filter` in a transition.
+
+**Rules.**
+- Content is visible without JS, and JS never hides content to reveal it later. No scroll reveals, no staggered cards, no fade-up on sections.
+- `prefers-reduced-motion` turns every movement off. CSS animations sit inside `@media (prefers-reduced-motion: no-preference)`, the global rule zeroes transitions, and every WAAPI preset returns early (WAAPI ignores the CSS rule). Feedback that confirms an action stays visible without movement (the POS tint holds, the drawer opens at once). `motion.test.tsx` holds this.
+- Motion mirrors in RTL: logical insets, `flip-rtl` for arrows, the marquee drifts the other way, the drawer comes from the inline end. Spinners don't mirror.
+- `will-change` is set only while something moves (the marquee track while it drifts or is dragged, the fly-to-cart ghost); never in a class.
+- Anything that moves for more than 5 s has a visible pause control and stops off screen (WCAG 2.2.2). Nothing flashes.
+- Admin and POS: 160 ms at most, and no motion on anything staff repeat all day except the POS add cue. Sheets and dialogs open at once.
+- CSS for state changes and single animations; `motion/mini` (`animate`, WAAPI, D-047) only for the fly-to-cart sequence, imported only by the product page. No LazyMotion, no full `motion`, no other animation library, no Lenis, no scroll-jacking.
+
+**The allowed animations (the complete list).**
+
+| Where | Animation | Trigger | Duration | Properties | Reduced motion |
+|---|---|---|---|---|---|
+| Home hero (signature A) | picture settles 106 % → 100 % from 40 % opacity (`hero-settle`); title, then button one step (120 ms) later, rise 16 px (`hero-rise`) | first paint, CSS | 640 | transform, opacity | still |
+| Every page after a client navigation | `<main>` rises 8 px from 35 % opacity (`page-in`, replayed by `replay()`); never on the first load | navigation | 320 | transform, opacity | none |
+| Home « Nos parfums » tabs | the panel replays `page-in` | tab change | 320 | transform, opacity | none |
+| Home brand marquee | 50 px/s drift, drag and throw (350 ms settle), pause / play button, stops on hover, focus and off screen | always on screen | continuous | transform | still, draggable, no button |
+| Home décants picture | settles from 104 % as it scrolls in (`settle-in`, CSS scroll timeline) | scroll | scroll-linked | transform | still |
+| Product: add to cart | the picture flies to the header cart (`flyTo`); the drawer opens at 70 % of the flight; the cart icon pulses on landing (`pulse`, 1.18). One flight at a time: a second tap adds nothing | add | 480 · 320 | transform, opacity | drawer opens at once |
+| Cart drawer, filter sheet, photo zoom | `sheet`: in 320, out 160, backdrop fades with it. Drawer from the inline end; filter sheet rises 2 rem and fades (`sheet-rise`); photo zoom fades (`sheet-fade`) | open / close | 320 / 160 | transform, opacity | instant |
+| Product buy bar | slides up from the bottom | main button leaves the screen | 320 | translate | instant |
+| Header menus | list rises 16 px; chevron turns | open | 160 | transform, opacity, rotate | instant |
+| Order placed (`/commande/confirmee`) | the done mark scales in from 60 % (`check-in`), once, only when this tab placed the order | first paint | 320 | transform, opacity | static |
+| Hover answers (pointer only) | product card picture lifts 6 px and zooms 1.02, second photo cross-fades; category tiles zoom 1.03; family tile accent wipes up and its arrow nudges | hover | 320 | translate, scale, opacity | instant |
+| Buttons | press 1 px | `:active` | 160 | transform | instant |
+| Links, tabs, rows, chips | colour, border or background change | hover, selected | 160 | colour | instant |
+| Waiting results (listing, admin page) | dim to 60 % after 200 ms (`busy`, `aria-busy`) | fetch | 160 | opacity | instant |
+| Photo arrows | appear on hover (mouse) | hover | 160 | opacity | instant |
+| POS cart line | accent tint holds, then fades (`pos-hit`); the quantity ticks from 125 % when it grew (`pos-tick`) | scan or Enter | 400 (160 fade) · 160 | opacity, transform | tint held 600 ms, no fade, no tick |
+| Busy indicators | admin spinner (`animate-spin`), tracking map placeholder (`motion-safe:animate-pulse`) | while loading | 1 s / 2 s loops | rotate, opacity | stopped |
+
+Anything not in this table is added only with a decision and a row here.
 
 ## 7. Browser surfaces
 
@@ -155,11 +187,11 @@ The rose accent is kept for actions and selection; whole tables and cards are ne
 
 **Forms.** 40 px controls on `nacre` with a `trait-fort` border; focus turns the border `accent` with a 1 px accent ring (2 px total). Selects use `Select` only (never a raw `<select>`): `appearance-none` with an authored 16 px chevron (`encre-2`, 1.5 stroke) placed at the inline end with a 12 px gap, so it mirrors in RTL; `size="sm"` gives the 32 px bulk-bar variant. Labels 13 px semibold above the field, hint or error below; error text uses `alerte` and names the problem in words. Checkboxes and radios use the accent. Selected chips (attributes) and radio cards (stock reasons): accent border, inner accent ring, `accent-fond` fill.
 
-**Surfaces.** Panels: `nacre` with a 1 px `trait` border, 2 px radius, no shadow. Side sheets: native `<dialog>` on `nacre`, backdrop 40 % `prune`. Toasts sit bottom-end, tinted (`succes-fond` / `alerte-fond` with their text colour and a soft prune shadow); errors stay up longer. Bulk-action bars: `accent-fond` with an accent hairline, real outlined controls inside. Empty states: 15 px semibold title, one line of help, one action. The chart tooltip is a nacre card with a `trait-fort` border.
+**Surfaces.** Panels: `nacre` with a 1 px `trait` border, 2 px radius, no shadow. Side sheets: native `<dialog>` on `nacre`, backdrop 40 % `prune`, opened and closed at once (no motion, §6). The rail folds at once too. Toasts sit bottom-end, tinted (`succes-fond` / `alerte-fond` with their text colour and a soft prune shadow); errors stay up longer. Bulk-action bars: `accent-fond` with an accent hairline, real outlined controls inside. Empty states: 15 px semibold title, one line of help, one action. The chart tooltip is a nacre card with a `trait-fort` border.
 
 **Charts.** Site = `accent`, boutique = `cuivre`, separated by a 2 px gap in stacked bars, with a legend and the figures table (« Voir les chiffres ») so colour is never the only cue.
 
-**POS.** Same palette, high contrast and large targets: a 56 px scan field with a 2 px ink border (accent on focus), 48 px result rows, a 56 px « Encaisser » button and a 36 px total in ink. Every other POS target is at least 44 px. Below 1024 px the total and « Encaisser » sit in a bar fixed to the bottom (in flow on short screens). Cart lines follow the cart's own width: under 36 rem the name takes the whole row and the stepper and line total go under it (the 1024 × 768 counter tablet). Keyboard hints are hidden on touch screens (D-078).
+**POS.** Same palette, high contrast and large targets: a 56 px scan field with a 2 px ink border (accent on focus), 48 px result rows, a 56 px « Encaisser » button and a 36 px total in ink. Every other POS target is at least 44 px. Below 1024 px the total and « Encaisser » sit in a bar fixed to the bottom (in flow on short screens). Cart lines follow the cart's own width: under 36 rem the name takes the whole row and the stepper and line total go under it (the 1024 × 768 counter tablet). Keyboard hints are hidden on touch screens (D-078). A scanned or added item tints its cart line for a moment and a raised quantity ticks (`pos-hit`, `pos-tick`, §6), so the counter sees which line changed without reading the status line.
 
 **Print views** (`order-print.tsx`, `pos-ticket.tsx`, `receipt.tsx`) stay black on white with their own literal values: they are printed on paper and on thermal receipt printers. **The 2FA QR code** stays black modules on a white quiet zone so phones can scan it.
 

@@ -161,7 +161,7 @@ export function Timeline({ order: o }: { order: OrderDetail }) {
               aria-pressed={filter === f}
               onClick={() => setFilter(f)}
               className={cx(
-                "inline-flex h-10 items-center gap-1.5 px-3 text-sm font-semibold transition-colors duration-150 ease-expo focus-visible:outline-offset-[-4px] sm:px-4",
+                "inline-flex h-10 items-center gap-1.5 px-3 text-sm font-semibold transition-colors duration-160 ease-expo focus-visible:outline-offset-[-4px] sm:px-4",
                 filter === f ? "bg-encre text-nacre" : "bg-nacre text-encre-2 hover:bg-poudre hover:text-encre",
               )}
             >

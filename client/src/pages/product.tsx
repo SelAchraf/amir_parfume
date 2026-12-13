@@ -97,7 +97,7 @@ function ProductView({ product: p }: { product: Product }) {
   const quickAdd = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (!v || v.available <= 0) return;
     const label = `${v.concentration ? `${t(`concentration.${v.concentration}`)} ` : ""}${size(v.size, v.sizeUnit)}`;
-    void addToCart(e.currentTarget, v.id, 1, { slug: p.slug, nameFr: p.nameFr, nameAr: p.nameAr, brand: p.brand.name, label, image: p.images[0]?.url ?? null, priceDa: v.priceDa });
+    addToCart(e.currentTarget, v.id, 1, { slug: p.slug, nameFr: p.nameFr, nameAr: p.nameAr, brand: p.brand.name, label, image: p.images[0]?.url ?? null, priceDa: v.priceDa });
   };
   const hasNotes = p.notes.TOP.length + p.notes.HEART.length + p.notes.BASE.length > 0;
 

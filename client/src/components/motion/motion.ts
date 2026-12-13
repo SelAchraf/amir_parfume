@@ -1,53 +1,19 @@
 import { animate } from "motion/mini";
+import { prefersReducedMotion } from "./replay";
 
 /**
- * Shared motion presets (DESIGN.md §6, D-047). Built on Motion's mini `animate`, which drives the
- * browser's own Web Animations API: compositor-friendly on mid-range Android and ~2 KB, against
- * ~20 KB for LazyMotion + `m` + domAnimation. Transform and opacity only.
+ * WAAPI presets (DESIGN.md §6, D-047, D-091): fly-to-cart and the cart pulse. Built on Motion's mini `animate`, which
+ * drives the browser's own Web Animations API (transform and opacity only). Imported only by the cart flight, so pages
+ * that never fly a picture don't load it; page enter is CSS (`replay` in ./replay.ts).
  */
 export const EASE_EXPO = [0.16, 1, 0.3, 1] as const;
 /** For travel the eye has to follow (fly-to-cart): expo-out would be 95 % done in the first third. */
 export const EASE_TRAVEL = [0.5, 0, 0.2, 1] as const;
-export const DURATION = { state: 0.16, ui: 0.32, reveal: 0.64 } as const;
+export const DURATION = { state: 0.16, ui: 0.32, reveal: 0.64, travel: 0.48 } as const;
+/** Share of the flight after which the cart drawer starts to open (fly-to-cart). */
+export const ARRIVE_AT = 0.7;
 
-/** WAAPI animations ignore the CSS reduced-motion override, so every preset checks this first. */
-export const prefersReducedMotion = () =>
-  typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** Page content arriving after a client-side navigation: a short rise from an already-legible start. */
-export function pageEnter(el: Element) {
-  if (prefersReducedMotion()) return;
-  void animate(el, { opacity: [0.35, 1], transform: ["translateY(8px)", "translateY(0)"] }, { duration: DURATION.ui, ease: EASE_EXPO }).then(() => clear(el));
-}
-
-/** Motion leaves its last frame inline, and any transform isolates blend modes (white boxes round the logos) and traps `fixed` children. */
-function clear(el: Element) {
-  if (el instanceof HTMLElement) el.style.opacity = el.style.transform = "";
-}
-
-/**
- * Staggered rise the first time `root` scrolls into view. Opt-in: without JS, with reduced motion, or when it is
- * already on screen, the items just stay visible. Returns the cleanup.
- */
-export function revealOnScroll(root: Element, items: HTMLElement[]) {
-  if (prefersReducedMotion() || root.getBoundingClientRect().top < window.innerHeight) return () => {};
-  for (const el of items) el.style.opacity = "0";
-  const io = new IntersectionObserver(
-    ([entry]) => {
-      if (!entry?.isIntersecting) return;
-      io.disconnect();
-      items.forEach((el, i) => {
-        void animate(el, { opacity: [0, 1], transform: ["translateY(20px)", "translateY(0)"] }, { duration: DURATION.reveal, delay: i * 0.06, ease: EASE_EXPO }).then(() => clear(el));
-      });
-    },
-    { rootMargin: "0px 0px -12% 0px" },
-  );
-  io.observe(root);
-  return () => {
-    io.disconnect();
-    items.forEach(clear);
-  };
-}
+export { prefersReducedMotion };
 
 /** The cart button acknowledges a new item. */
 export function pulse(el: Element) {
@@ -68,16 +34,24 @@ const shownShare = (r: DOMRect) => {
  * Fly-to-cart: a copy of the product picture arcs into `target` and fades as it shrinks.
  * It leaves from the picture when most of it is on screen, otherwise from `origin` (the button
  * that was pressed), so it never appears from outside the viewport on a scrolled phone page.
- * Resolves when it lands (at once when motion is reduced or nothing suitable is on screen).
+ * `onArrive` runs at `ARRIVE_AT` of the flight, so what follows (the cart drawer) is not held back by its tail.
+ * Resolves when it lands. With reduced motion, or when nothing suitable is on screen, `onArrive` runs and it resolves
+ * at once.
  */
-export async function flyTo(source: Element | null, target: Element | null, origin?: Element | null): Promise<void> {
-  if (!source || !target || prefersReducedMotion()) return;
+export async function flyTo(source: Element | null, target: Element | null, origin?: Element | null, onArrive?: () => void): Promise<void> {
+  let arrived = false;
+  const now = () => {
+    if (arrived) return;
+    arrived = true;
+    onArrive?.();
+  };
+  if (!source || !target || prefersReducedMotion()) return now();
   const img = source instanceof HTMLImageElement ? source : source.querySelector("img");
   const to = target.getBoundingClientRect();
-  if (!img || !visible(to)) return;
+  if (!img || !visible(to)) return now();
   const pic = source.getBoundingClientRect();
   const from = shownShare(pic) >= 0.4 ? pic : origin?.getBoundingClientRect();
-  if (!from || !visible(from)) return;
+  if (!from || !visible(from)) return now();
 
   const size = from === pic ? Math.min(from.width, from.height, 220) : 72;
   const ghost = document.createElement("img");
@@ -102,6 +76,7 @@ export async function flyTo(source: Element | null, target: Element | null, orig
   const dy = to.top + to.height / 2 - (from.top + from.height / 2);
   const lift = Math.min(120, Math.abs(dx) * 0.25 + 40); // arc height: higher for longer flights
   const end = Math.max(0.1, 20 / size); // lands at about the size of the cart icon
+  const arrive = window.setTimeout(now, DURATION.travel * ARRIVE_AT * 1000);
   try {
     await animate(
       ghost,
@@ -109,9 +84,13 @@ export async function flyTo(source: Element | null, target: Element | null, orig
         transform: ["translate(0, 0) scale(1)", `translate(${dx * 0.55}px, ${dy * 0.45 - lift}px) scale(${(1 + end) / 2})`, `translate(${dx}px, ${dy}px) scale(${end})`],
         opacity: [1, 1, 0.25],
       },
-      { duration: 0.6, ease: EASE_TRAVEL },
+      { duration: DURATION.travel, ease: EASE_TRAVEL },
     );
+  } catch {
+    // A cancelled flight still ends below: the drawer must open.
   } finally {
     ghost.remove();
+    window.clearTimeout(arrive);
+    now(); // once only: a no-op when the timer already ran
   }
 }

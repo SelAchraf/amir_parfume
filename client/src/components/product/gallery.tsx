@@ -74,7 +74,7 @@ export function Gallery({ product: p, name }: { product: Product; name: string }
                 onClick={() => go(i)}
                 aria-current={i === index || undefined}
                 aria-label={t("product.photo", { n: i + 1 })}
-                className="stage aria-[current]:ring-accent ring-ligne hover:ring-ligne-forte block w-18 overflow-hidden rounded-xs ring-1 transition-shadow aria-[current]:ring-2"
+                className="stage aria-[current]:ring-accent ring-ligne hover:ring-ligne-forte block w-18 overflow-hidden rounded-xs ring-1 aria-[current]:ring-2"
               >
                 <Picture preset="product-thumb" src={img.url} source={img} alt="" />
               </button>
@@ -105,7 +105,7 @@ export function Gallery({ product: p, name }: { product: Product; name: string }
           if (!many || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return;
           step((e.key === "ArrowRight") === rtl ? -1 : 1);
         }}
-        className="stage backdrop:bg-prune/45 m-0 h-dvh max-h-none w-full max-w-none touch-pan-y touch-pinch-zoom p-0"
+        className="stage sheet sheet-fade backdrop:bg-prune/45 m-0 h-dvh max-h-none w-full max-w-none touch-pan-y touch-pinch-zoom p-0"
       >
         {/* Mounted on demand: a closed dialog must not download the large file. */}
         {open && current && (

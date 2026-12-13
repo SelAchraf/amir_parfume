@@ -432,7 +432,7 @@
 - [x] Point 4: `pnpm sweep:overflow` (`client/scripts/overflow-sweep.mjs`, `playwright-core` 1.65.2 as a dev dependency)
 - [x] Step 4: re-sweep 320–2560 px FR and AR, after screenshots in `docs/design/mobile-responsive/after/`, `pnpm check` green
 - [ ] Step 3: owner picks among the proposals (audit, « Step 3 »); none is built
-- [ ] Watch: the Arabic listing has 0.1 KB of JS budget left
+- [x] Watch: the Arabic listing has 0.1 KB of JS budget left (now 4.0 KB left after D-091)
 - [ ] **Owner:** order from an Instagram story link on your own Android phone, FR and « العربية »: cart kept on reload, WhatsApp and call links, the PDF button (what does it do?)
 - [ ] **Owner:** order from a TikTok bio link on your own Android phone, same checks
 - [ ] **Owner:** go through checkout on an iPhone (Safari): no zoom on any field, buy bar and « Commander » clear of the home bar, an error on « Confirmer la commande » lands on the field under the header
@@ -440,3 +440,14 @@
 - [ ] **Owner:** try the POS on the counter device you plan to buy: say its screen size; scan with the on-screen keyboard closed; print a ticket on the thermal printer (58 or 80 mm)
 - [ ] **Owner:** set Android to its largest font and open the shop in Chrome and in Instagram
 - [ ] **Owner:** for a sharper hero on very large screens, provide the hero photo at 2560 px or more (today's master is 1916 px, M17)
+
+## Animation and motion audit and fixes (owner brief, 2026-12-13, D-091) ✅ steps 1–4 (awaiting owner review)
+- [x] Step 1: audit `docs/audits/animations-2026-12.md` (inventory of 38 animations, A1–A17)
+- [x] Step 2: removed (families reveal, rail transition, thumbnail shadow transition), then fixed (one flight per add, drawer at 70 % of the flight, page enter in CSS, theme motion tokens, hero tokens and stagger, 320 ms hovers, marquee layer, one sheet motion, `busy` dim)
+- [x] Step 3: proposals 1–4 built (fly-to-cart fix, order-placed mark, POS line tint and tick, `motion.test.tsx`); proposal 5 (View Transitions) not built
+- [x] Step 4: traces before → after, interruptions, reduced motion, FR and AR, Impeccable scans, JS per route, DESIGN.md §6, `pnpm check` green
+- [ ] **Owner:** check the motion on your own Android phone, FR and « العربية »: the hero, the brand strip (drag it, pause it), add to cart twice quickly (one bottle), open and close the cart and the filters, the « Merci » page after a real order
+- [ ] **Owner:** turn on "Remove animations" in Android's accessibility settings and repeat: nothing should move, and the cart should open at once
+- [ ] **Owner:** on the POS machine, scan the same item twice and another once: is the tint on the line enough to see which line changed, at the counter's light?
+- [x] **Owner:** approved fixing AGENTS.md (2026-12-13): the Stack line now says "Motion: CSS, plus `motion/mini` (WAAPI) for the fly-to-cart only (D-047, D-091)"; rule 7 never mentioned LazyMotion and is unchanged
+- [ ] **Owner:** decide whether View Transitions from listing to product are wanted now that listings have 4 KB of budget (CSS only, Chromium first)

@@ -21,7 +21,7 @@ const BTN: Record<Variant, string> = {
   danger: "bg-nacre text-alerte border border-alerte hover:bg-alerte-fond",
 };
 const BTN_BASE =
-  "inline-flex items-center justify-center gap-2 rounded-xs font-semibold whitespace-nowrap no-underline transition-[background-color,border-color,color,transform] duration-150 ease-expo active:translate-y-px disabled:cursor-not-allowed disabled:active:translate-y-0 aria-disabled:cursor-not-allowed aria-disabled:active:translate-y-0";
+  "inline-flex items-center justify-center gap-2 rounded-xs font-semibold whitespace-nowrap no-underline transition-[background-color,border-color,color,transform] duration-160 ease-expo active:translate-y-px disabled:cursor-not-allowed disabled:active:translate-y-0 aria-disabled:cursor-not-allowed aria-disabled:active:translate-y-0";
 /** Button look for links (`<Link className={buttonClass("primary")}>`), so a link that acts as a button matches one. */
 export const buttonClass = (variant: Variant = "secondary", size: "sm" | "md" | "lg" = "md") =>
   cx(BTN_BASE, size === "sm" ? "h-8 px-3 text-[13px] pointer-coarse:h-10" : size === "lg" ? "h-12 px-5 text-base" : "h-10 px-4 text-sm", BTN[variant]);
@@ -177,14 +177,14 @@ export function Switch({ checked, onChange, label, hint }: { checked: boolean; o
         aria-describedby={hint ? `${id}-h` : undefined}
         onClick={() => onChange(!checked)}
         className={cx(
-          "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:content-[''] duration-150 ease-expo disabled:cursor-not-allowed disabled:opacity-50",
+          "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:content-[''] duration-160 ease-expo disabled:cursor-not-allowed disabled:opacity-50",
           checked ? "bg-accent border-accent hover:bg-accent-vif" : "bg-poudre border-trait-fort hover:border-encre-2",
         )}
       >
         <span
           aria-hidden
           className={cx(
-            "bg-nacre size-[18px] rounded-full shadow-[0_1px_2px_color-mix(in_oklab,var(--color-prune)_30%,transparent)] transition-transform duration-150 ease-expo",
+            "bg-nacre size-[18px] rounded-full shadow-[0_1px_2px_color-mix(in_oklab,var(--color-prune)_30%,transparent)] transition-transform duration-160 ease-expo",
             checked ? "translate-x-[22px] rtl:-translate-x-[22px]" : "translate-x-[2px] rtl:-translate-x-[2px]",
           )}
         />
@@ -269,7 +269,7 @@ export const tabBarClass =
   "flex snap-x snap-proximity gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain shadow-[inset_0_-1px_0_var(--color-trait)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 export const tabClass = (active: boolean) =>
   cx(
-    "inline-flex h-11 shrink-0 snap-center items-center gap-1.5 border-b-2 px-3 text-sm whitespace-nowrap transition-colors duration-150 ease-expo focus-visible:outline-offset-[-4px]",
+    "inline-flex h-11 shrink-0 snap-center items-center gap-1.5 border-b-2 px-3 text-sm whitespace-nowrap transition-colors duration-160 ease-expo focus-visible:outline-offset-[-4px]",
     active ? "border-accent text-encre font-semibold" : "text-encre-2 hover:text-encre hover:border-trait-fort border-transparent",
   );
 

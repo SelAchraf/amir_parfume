@@ -112,7 +112,7 @@ export function ImageDropzone({ multiple, accept = IMAGE_ACCEPT, onFiles, busy, 
         onClick={() => { if (!inactive) inputRef.current?.click(); }}
         {...handlers}
         className={cx(
-          "border-trait-fort grid w-full justify-items-center gap-2 rounded-xs border border-dashed px-6 py-10 text-center transition-colors duration-150 ease-expo motion-reduce:transition-none",
+          "border-trait-fort grid w-full justify-items-center gap-2 rounded-xs border border-dashed px-6 py-10 text-center transition-colors duration-160 ease-expo motion-reduce:transition-none",
           !inactive && "hover:border-encre-2 hover:bg-nacre cursor-pointer",
           over && "border-accent bg-accent-fond border-solid hover:border-accent hover:bg-accent-fond",
           busy && "cursor-progress",
@@ -148,7 +148,7 @@ export function ImageDropTarget({ accept = IMAGE_ACCEPT, onFiles, busy, disabled
     <div
       {...handlers}
       aria-busy={busy || undefined}
-      className={cx("-m-2 rounded-xs border border-transparent p-2 transition-colors duration-150 ease-expo motion-reduce:transition-none", over && "border-accent bg-accent-fond", className)}
+      className={cx("-m-2 rounded-xs border border-transparent p-2 transition-colors duration-160 ease-expo motion-reduce:transition-none", over && "border-accent bg-accent-fond", className)}
     >
       {children(pick)}
       <HiddenPicker inputRef={setInput} accept={accept} onFiles={onFiles} />

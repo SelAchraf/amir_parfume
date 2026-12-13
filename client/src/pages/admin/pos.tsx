@@ -128,6 +128,8 @@ export default function Pos() {
     }
   };
 
+  // The line a scan or Enter just added or raised: tinted for a moment (`pos-hit`), its count ticks when it grew.
+  const [hit, setHit] = useState<{ id: string; n: number } | null>(null);
   const add = useCallback((item: PosItem) => {
     hideResults();
     const c = cartRef.current;
@@ -139,6 +141,7 @@ export default function Pos() {
     const next = current ? c.map((l) => (l.item.variantId === item.variantId ? { item, qty: l.qty + 1 } : l)) : [...c, { item, qty: 1 }];
     cartRef.current = next;
     setCart(next);
+    setHit((h) => ({ id: item.variantId, n: (h?.n ?? 0) + 1 }));
     setFlash({ tone: "ok", text: t("pos.flash.added", { name: `${item.name} ${item.label}`, price: fmt.money(item.priceDa) }) });
   }, [t, fmt, hideResults]);
 
@@ -412,7 +415,8 @@ export default function Pos() {
                   {cart.map((l) => (
                     // Laid out by the cart's own width, not the window's: beside the menu and the total (1024 × 768 counter
                     // tablet) the cart is narrow, so the name gets its own row and the stepper and line total go under it.
-                    <li key={l.item.variantId} className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3 @xl:grid-cols-[2.75rem_minmax(0,1fr)_auto_6.5rem]">
+                    <li key={l.item.variantId} className="relative isolate grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3 @xl:grid-cols-[2.75rem_minmax(0,1fr)_auto_6.5rem]">
+                      {hit?.id === l.item.variantId && <span key={hit.n} aria-hidden className="pos-hit" />}
                       <span className="bg-poudre size-11 overflow-hidden rounded-xs">
                         {l.item.image && <img src={l.item.image} alt="" width={44} height={44} className="size-full object-cover" />}
                       </span>
@@ -426,7 +430,7 @@ export default function Pos() {
                       <div className="col-span-2 flex items-center justify-between gap-3 @xl:contents">
                         <span className="flex items-center gap-1">
                           <Button variant="secondary" className="h-11 w-11 px-0 text-lg" aria-label={t("pos.minus", { name: l.item.name })} onClick={() => setQty(l.item.variantId, l.qty - 1)}>−</Button>
-                          <span className="num w-8 text-center text-base font-bold" aria-label={t("pos.qty")}>{l.qty}</span>
+                          <span key={hit?.id === l.item.variantId ? hit.n : 0} className={cx("num w-8 text-center text-base font-bold", hit?.id === l.item.variantId && l.qty > 1 && "pos-tick")} aria-label={t("pos.qty")}>{l.qty}</span>
                           <Button variant="secondary" className="h-11 w-11 px-0 text-lg" aria-label={t("pos.plus", { name: l.item.name })} disabled={l.qty >= l.item.available} onClick={() => setQty(l.item.variantId, l.qty + 1)}>+</Button>
                         </span>
                         <span className="text-end font-semibold whitespace-nowrap"><Num>{fmt.money(l.item.priceDa * l.qty)}</Num></span>
@@ -479,7 +483,7 @@ export default function Pos() {
                                 aria-pressed={disc.type === u}
                                 onClick={() => setDisc({ ...disc, type: u })}
                                 className={cx(
-                                  "num min-h-11 min-w-12 border px-3 text-sm font-semibold transition-colors duration-150 ease-expo first:rounded-s-xs last:rounded-e-xs",
+                                  "num min-h-11 min-w-12 border px-3 text-sm font-semibold transition-colors duration-160 ease-expo first:rounded-s-xs last:rounded-e-xs",
                                   disc.type === u ? "border-accent bg-accent text-on-accent" : "border-trait-fort bg-nacre text-encre-2 hover:bg-poudre hover:text-encre",
                                 )}
                               >

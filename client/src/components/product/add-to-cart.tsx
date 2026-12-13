@@ -40,9 +40,10 @@ export function AddToCart({ product, initial, onSelect }: { product: Product; in
     onSelect?.(id);
   };
   const add = (e: React.MouseEvent<HTMLButtonElement>) => {
-    void addToCart(e.currentTarget, v.id, qty, {
+    const started = addToCart(e.currentTarget, v.id, qty, {
       slug: product.slug, nameFr: product.nameFr, nameAr: product.nameAr, brand: product.brand.name, label, image: product.images[0]?.url ?? null, priceDa: v.priceDa,
     });
+    if (!started) return; // a double tap while the bottle flies
     setAdded(true);
     setTimeout(() => setAdded(false), 1800);
   };

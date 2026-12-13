@@ -9,7 +9,7 @@ import { CartDrawer } from "~/features/cart/cart-drawer";
 import { AnnouncementBar, Header } from "~/components/store/header";
 import { Footer } from "~/components/store/footer";
 import type { Nav, Settings } from "~/types/store";
-import { pageEnter } from "~/components/motion/motion";
+import { replay } from "~/components/motion/replay";
 
 /** Shop chrome data (settings + navigation), loaded on the server with the page. */
 export async function loader() {
@@ -45,7 +45,7 @@ export function LocaleShell({ loaderData, dict }: { loaderData: ShellData; dict:
   useEffect(() => {
     if (shown.current === pathname) return;
     shown.current = pathname;
-    if (mainRef.current) pageEnter(mainRef.current);
+    replay(mainRef.current, "page-in");
   }, [pathname]);
   return (
     <I18nextProvider i18n={i18n}>

@@ -339,7 +339,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
               </div>
             </aside>
 
-            <div className={`transition-opacity ${loading ? "opacity-50" : ""}`}>
+            <div aria-busy={loading || undefined} className="busy">
               {listing.items.length === 0 ? (
                 <div className="border-ligne grid justify-items-start gap-3 border px-6 py-12">
                   <p className="font-display opsz-24 text-2xl wrap-anywhere">
@@ -643,7 +643,7 @@ function FilterSheet({
       ref={ref}
       onClose={onClose}
       aria-label={t("listing.filters")}
-      className="bg-creme text-prune m-0 h-dvh max-h-none w-full max-w-none p-0 safe-x backdrop:bg-prune/45 lg:hidden"
+      className="bg-creme text-prune sheet sheet-rise m-0 h-dvh max-h-none w-full max-w-none p-0 safe-x backdrop:bg-prune/45 lg:hidden"
     >
       <div className="flex h-full flex-col">
         <header className="border-ligne flex items-center justify-between border-b px-4 py-3">

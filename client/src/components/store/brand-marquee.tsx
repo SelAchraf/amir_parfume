@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 
 import { Link } from "react-router";
 import type { Brand } from "~/types/store";
 import { useLocale } from "~/lib/use-locale";
-import { prefersReducedMotion } from "~/components/motion/motion";
+import { prefersReducedMotion } from "~/components/motion/replay";
 import { BrandLogo } from "./brand-logo";
 import { Icon } from "./icons";
 import { wrapOffset } from "./marquee-offset";
@@ -26,6 +26,10 @@ export function BrandMarquee({ brands }: { brands: Brand[] }) {
   const s = useRef({ x: 0, v: 0, row: 0, paused: false, hover: false, focus: false, press: null as null | { id: number; x: number; t: number; moved: boolean }, dragged: false });
   const wake = useRef(() => {});
 
+  /** A compositor layer only while the strip moves (drift, throw or drag), not for the whole visit. */
+  const layer = (on: boolean) => {
+    if (track.current) track.current.style.willChange = on ? "transform" : "";
+  };
   const place = (x: number) => {
     s.current.x = wrapOffset(x, s.current.row, rtl);
     if (track.current) track.current.style.transform = `translateX(${s.current.x}px)`;
@@ -51,7 +55,9 @@ export function BrandMarquee({ brands }: { brands: Brand[] }) {
         if (!target && Math.abs(st.v) < 2) st.v = 0;
         if (st.v) place(st.x + (st.v * dt) / 1000);
       }
-      if (st.press || (!target && !st.v)) last = 0;
+      const resting = !target && !st.v;
+      layer(Boolean(st.press) || (seen && !resting));
+      if (st.press || resting) last = 0;
       else run();
     };
     const run = () => {
@@ -68,6 +74,7 @@ export function BrandMarquee({ brands }: { brands: Brand[] }) {
     size.observe(row);
     const view = new IntersectionObserver(([e]) => {
       seen = Boolean(e?.isIntersecting);
+      if (!seen) layer(false); // off screen the loop stops: so does the layer
       last = 0;
       run();
     });
@@ -80,7 +87,7 @@ export function BrandMarquee({ brands }: { brands: Brand[] }) {
       view.disconnect();
       motion.removeEventListener("change", run);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `place` only reads refs and `rtl`
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `place` and `layer` only read refs and `rtl`
   }, [rtl]);
 
   const set = (change: Partial<typeof s.current>) => {
@@ -91,6 +98,7 @@ export function BrandMarquee({ brands }: { brands: Brand[] }) {
   const down = (e: PointerEvent) => {
     if (e.button !== 0 || !e.isPrimary) return;
     set({ press: { id: e.pointerId, x: e.clientX, t: e.timeStamp, moved: false }, dragged: false, v: 0 });
+    layer(true);
   };
   const move = (e: PointerEvent<HTMLElement>) => {
     const p = s.current.press;
@@ -158,7 +166,7 @@ export function BrandMarquee({ brands }: { brands: Brand[] }) {
         onBlur={() => set({ focus: false })}
         className={`min-w-0 flex-1 touch-pan-y overflow-clip mix-blend-multiply select-none mask-[linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)] ${dragging ? "cursor-grabbing [&_a]:cursor-grabbing" : "cursor-grab [&_a]:cursor-grab"}`}
       >
-        <div ref={track} className="flex w-max py-6 will-change-transform">
+        <div ref={track} className="flex w-max py-6">
           {Array.from({ length: copies }, (_, copy) => (
             // Copies only fill the loop: hidden from keyboard and screen readers.
             <ul key={copy} aria-hidden={copy > 0 || undefined} className="flex shrink-0 items-center gap-8 pe-8 sm:gap-14 sm:pe-14">
