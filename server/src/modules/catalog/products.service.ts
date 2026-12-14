@@ -1,9 +1,9 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { audit, diffOf } from "../../lib/audit.js";
-import { badRequest, coded, notFound } from "../../lib/errors.js";
+import { badRequest, coded, fieldError, notFound } from "../../lib/errors.js";
 import { paged, skipTake } from "../../lib/pagination.js";
 import { prisma } from "../../lib/prisma.js";
-import { availableOf } from "../../lib/decant.js";
+import { availabilitySelect, availableOf } from "../../lib/decant.js";
 import { convertToDecant } from "../../lib/stock.js";
 import { slugify } from "../../lib/slug.js";
 import type { AuthUser } from "../../middleware/auth.js";
@@ -14,7 +14,7 @@ import { claimSlug, uniqueSlug } from "./slugs.js";
 
 type Tx = Prisma.TransactionClient;
 
-export const productDetailInclude = {
+const productDetailInclude = {
   category: { select: { id: true, nameFr: true, slug: true } },
   brand: { select: { id: true, name: true, slug: true } },
   inspiredBy: { select: { id: true, nameFr: true, slug: true } },
@@ -24,9 +24,22 @@ export const productDetailInclude = {
   attributes: { include: { attributeValue: { include: { attribute: { select: { slug: true, nameFr: true } } } } } },
 } satisfies Prisma.ProductInclude;
 
+/**
+ * « Stock bas »: products with an active size at or under its alert threshold, the décant pool counted for
+ * décants (D-082). Two columns compared, so it is worked out on the small catalogue (D-033) before paging.
+ */
+async function lowStockProductIds() {
+  const rows = await prisma.variant.findMany({
+    where: { isActive: true, product: { deletedAt: null } },
+    select: { productId: true, lowStockThreshold: true, ...availabilitySelect },
+  });
+  return [...new Set(rows.filter((v) => availableOf(v) <= v.lowStockThreshold).map((v) => v.productId))];
+}
+
 export async function list(q: z.infer<typeof productListQuery>) {
   const where: Prisma.ProductWhereInput = {
     deletedAt: null,
+    ...(q.lowStock === "true" ? { id: { in: await lowStockProductIds() } } : {}),
     status: q.status,
     categoryId: q.categoryId,
     brandId: q.brandId,
@@ -61,11 +74,10 @@ export async function list(q: z.infer<typeof productListQuery>) {
     prisma.product.count({ where }),
   ]);
   // `available`: stock − reserved for a bottle, its opened bottle's share for a décant (D-082).
-  let items = rows.map((p) => ({
+  const items = rows.map((p) => ({
     ...p,
-    variants: p.variants.map(({ decantSource: _p, ...v }) => ({ ...v, size: Number(v.size), decant: Boolean(v.decantSourceId), available: availableOf({ ...v, decantSource: _p }) })),
+    variants: p.variants.map(({ decantSource, ...v }) => ({ ...v, size: Number(v.size), decant: Boolean(v.decantSourceId), available: availableOf({ ...v, decantSource }) })),
   }));
-  if (q.lowStock === "true") items = items.filter((p) => p.variants.some((v) => v.isActive && v.available <= v.lowStockThreshold));
   return paged(items, total, q);
 }
 
@@ -83,10 +95,9 @@ export const INSPIRED_BY_NOT_ALLOWED = "« Inspiré de » n’est disponible que
  * so the rule is checked on the values the product will have after the save.
  */
 async function assertRefs(tx: Tx, input: ProductInput, selfId?: string, current?: { inspiredByName: string | null }) {
-  const [cat, brand] = await Promise.all([
-    tx.category.findUnique({ where: { id: input.categoryId }, select: { allowsInspiredBy: true } }),
-    tx.brand.count({ where: { id: input.brandId } }),
-  ]);
+  // One query at a time: a transaction is one connection (pg 9 refuses overlapping queries, server audit B11).
+  const cat = await tx.category.findUnique({ where: { id: input.categoryId }, select: { allowsInspiredBy: true } });
+  const brand = await tx.brand.count({ where: { id: input.brandId } });
   if (!cat) throw badRequest("Catégorie inconnue");
   if (!brand) throw badRequest("Marque inconnue");
   const inspiredByName = input.inspiredByName === undefined ? (current?.inspiredByName ?? null) : input.inspiredByName;
@@ -146,7 +157,7 @@ async function syncRelations(tx: Tx, productId: string, input: ProductInput) {
 
 const HOLDING_STATUSES = ["NOUVELLE", "CONFIRMEE", "PREPAREE"] as const;
 const variantIssue = (i: number, message: string, code: string, params?: Record<string, string | number>) =>
-  badRequest(message, [{ path: `variants.${i}.decantSourceId`, code, message, ...(params ? { params } : {}) }]);
+  fieldError(400, code, `body.variants.${i}.decantSourceId`, message, params);
 
 /**
  * D-082 rules that need the database: a size becomes a décant only with no units held by open

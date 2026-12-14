@@ -12,16 +12,21 @@ export async function cached<T>(key: string, ttlMs: number, load: () => Promise<
   // Concurrent misses share one load.
   const pending = inflight.get(key);
   if (pending) return pending as Promise<T>;
-  const p = load()
+  const p: Promise<T> = load()
     .then((value) => {
-      store.set(key, { value, expires: Date.now() + ttlMs });
+      // Cleared while loading (server audit B7): the caller gets its answer, but old data is never kept.
+      if (inflight.get(key) === p) store.set(key, { value, expires: Date.now() + ttlMs });
       return value;
     })
-    .finally(() => inflight.delete(key));
+    .finally(() => {
+      if (inflight.get(key) === p) inflight.delete(key);
+    });
   inflight.set(key, p);
   return p;
 }
 
 export function invalidateCache() {
   store.clear();
+  // A load in flight now holds old data: the next reader starts a fresh one.
+  inflight.clear();
 }

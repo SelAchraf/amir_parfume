@@ -66,6 +66,13 @@ describe("the error handler", () => {
   boom.get("/stale", () => {
     throw coded(409, "ORDER_STALE", "La commande a été modifiée entre-temps.");
   });
+  const brands = express.Router();
+  brands.get("/:id/:file", () => {
+    throw new Error("boom");
+  });
+  const v1 = express.Router();
+  v1.use("/brands", brands);
+  boom.use("/api/v1", v1);
   boom.use(errorHandler);
 
   let log: ReturnType<typeof vi.spyOn>;
@@ -86,8 +93,14 @@ describe("the error handler", () => {
     const res = await request(boom).get("/x/0661234567").expect(500);
     expect(log).toHaveBeenCalledTimes(1);
     const [ctx] = log.mock.calls[0] as [Record<string, unknown>];
-    expect(ctx).toMatchObject({ requestId: res.body.error.requestId, method: "GET", route: "/x/:phone", status: 500, code: "INTERNAL", userId: null });
+    expect(ctx).toMatchObject({ requestId: res.body.error.requestId, method: "GET", route: "/x/:x", status: 500, code: "INTERNAL", userId: null });
     expect(JSON.stringify({ ...ctx, err: undefined })).not.toContain("0661234567");
+  });
+
+  it("logs the whole path of a route in a nested router, values masked (server audit B9)", async () => {
+    await request(boom).get("/api/v1/brands/cmj2abc123def456/logo.png").expect(500);
+    const [ctx] = log.mock.calls[0] as [Record<string, unknown>];
+    expect(ctx.route).toBe("/api/v1/brands/:x/logo.png");
   });
 
   it("does not log refusals (4xx)", async () => {

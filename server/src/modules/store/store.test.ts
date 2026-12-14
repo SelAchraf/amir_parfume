@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { createApp } from "../../app.js";
 import { invalidateCache } from "../../lib/cache.js";
@@ -6,6 +6,8 @@ import { prisma } from "../../lib/prisma.js";
 import { resetDb } from "../../test/db.js";
 import { seedStore } from "../../test/catalog-fixture.js";
 import { loginAs } from "../../test/admin-session.js";
+import { toCard, type IndexedProduct } from "./catalog.service.js";
+import { nextNumber } from "./checkout.service.js";
 
 const app = createApp();
 let fx: Awaited<ReturnType<typeof seedStore>>;
@@ -400,5 +402,27 @@ describe("tracking", () => {
     await track("AP-2026-999999", "0661234567").expect(404);
     // The phone never travels in a URL (access logs): the old GET form is gone.
     await get(`/orders/track?number=${body.number}&phone=0661234567`).expect(404);
+  });
+});
+
+describe("server audit 2026-12", () => {
+  it("B12: an order placed just after midnight on 1 January in Algiers takes the new year, whatever the host's zone", async () => {
+    const tz = process.env.TZ;
+    process.env.TZ = "UTC";
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-31T23:30:00Z")); // 00:30 on 1 January in Algiers
+    try {
+      expect(await prisma.$transaction((tx) => nextNumber(tx, "AP"))).toBe("AP-2027-000001");
+    } finally {
+      vi.useRealTimers();
+      if (tz === undefined) delete process.env.TZ;
+      else process.env.TZ = tz;
+    }
+  });
+
+  it("B13: a discount under 1 % is a promotion on the card, as in the filter", () => {
+    const v = { id: "v", concentration: null, size: 100, sizeUnit: "ML" as const, priceDa: 999, compareAtDa: 1000, available: 1, decant: false };
+    const p = { id: "p", slug: "p", nameFr: "P", nameAr: null, gender: "MIXTE", category: { slug: "c", nameFr: "C", nameAr: "C" }, brand: { slug: "b", name: "B" }, inspiredByName: null, isNew: false, isBestSeller: false, isFeatured: false, createdAt: "2026-12-01T00:00:00.000Z", images: [], variants: [v], attrs: {}, notes: [], search: "p" } as unknown as IndexedProduct;
+    expect(toCard(p).hasPromo).toBe(true);
   });
 });

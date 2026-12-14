@@ -49,9 +49,10 @@ authRouter.patch("/profile", requireSession, validate({ body: profileSchema }), 
   res.json(await users.updateProfile(actor(req), req.auth?.sessionId ?? "", req.body, req.ip));
 });
 
-authRouter.post("/password", requireSession, validate({ body: changePasswordSchema }), async (req, res) => {
+// Checks the current password, so it shares the login limiter like the 2FA routes below (server audit B6).
+authRouter.post("/password", requireSession, loginLimiter, validate({ body: changePasswordSchema }), async (req, res) => {
   const { currentPassword, newPassword } = req.body as { currentPassword: string; newPassword: string };
-  await auth.changePassword(actor(req).id, currentPassword, newPassword, req.auth?.sessionId ?? "");
+  await auth.changePassword(actor(req).id, currentPassword, newPassword, req.auth?.sessionId ?? "", req.ip);
   res.status(204).end();
 });
 

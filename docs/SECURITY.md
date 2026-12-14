@@ -18,11 +18,11 @@ Built in from Phase 2. Every phase's definition of done includes "no unguarded r
 ## 2. Checklist (enforced in code review and the phase DoD)
 
 **Auth & sessions**
-- [x] argon2id (memory ≥ 19 MiB, t = 2) · lockout after 5 failures for 15 min · login rate limit 10 per 15 min per IP
+- [x] argon2id (memory ≥ 19 MiB, t = 2) · lockout after 5 failures for 15 min, counted atomically so attempts sent at the same time all count (server audit B3) · login rate limit 10 per 15 min per IP, shared by every route that checks a password (login, password change, 2FA setup and disable)
 - [x] Opaque token; DB stores only its HMAC-SHA256 hash · 12 h idle / 7 d absolute expiry · hourly sweep · rotate on login; sessions revoked on privilege change (D-028)
 - [x] CSRF double-submit token on POST/PUT/PATCH/DELETE + Origin allow-list. A mismatch answers 403 `CSRF` (not `FORBIDDEN`); the admin client retries it once, reading the cookie again (D-092)
 - [x] Session lost during an admin write: the client opens a sign-in dialog for **the same username** (never another account) and sends the write again once signed in. The normal login route, rate limit, lockout and TOTP apply (D-092)
-- [x] Owner-recovery CLI (`pnpm --filter server user:recover`) works only from the server shell; it also resets 2FA
+- [x] Owner-recovery CLI (`pnpm --filter server user:recover`) works only from the server shell; it also turns 2FA fully off, so it can be enrolled again (server audit B4)
 - [x] Optional TOTP 2FA for every staff account (D-049): RFC 6238, key AES-256-GCM sealed at rest, ±1 step, a code is never accepted twice, wrong codes count toward the lockout, turning it off needs password + code, a manager can reset it (audited)
 
 **Authorization**

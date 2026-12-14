@@ -10,7 +10,7 @@ const TTL = 60_000;
 
 // ───────────── Catalog index (all ACTIVE products, cached) ─────────────
 
-export type CardVariant = {
+type CardVariant = {
   id: string; concentration: Concentration | null; size: number; sizeUnit: SizeUnit;
   priceDa: number; compareAtDa: number | null; available: number;
   /** D-085: a décant whose bottle is on sale (filter « Disponible en décant », size-picker group). */
@@ -21,6 +21,8 @@ export type IndexedProduct = {
   category: { slug: string; nameFr: string; nameAr: string };
   brand: { slug: string; name: string };
   inspiredByName: string | null; isNew: boolean; isBestSeller: boolean; isFeatured: boolean; createdAt: string;
+  /** Last change, in ms: the sitemap's dates; never sent on a card. */
+  updatedAt: number;
   images: { url: string; width: number; height: number; altFr: string | null; altAr: string | null }[];
   variants: CardVariant[];
   attrs: Record<string, string[]>; // attribute slug → value slugs
@@ -41,7 +43,7 @@ async function loadIndex(): Promise<IndexedProduct[]> {
     orderBy: { createdAt: "desc" },
     select: {
       id: true, slug: true, nameFr: true, nameAr: true, gender: true, inspiredByName: true,
-      isNew: true, isBestSeller: true, isFeatured: true, createdAt: true,
+      isNew: true, isBestSeller: true, isFeatured: true, createdAt: true, updatedAt: true,
       category: { select: { slug: true, nameFr: true, nameAr: true, allowsInspiredBy: true } },
       brand: { select: { slug: true, name: true, nameAr: true } },
       images: { orderBy: { sort: "asc" }, take: 2, select: { url: true, width: true, height: true, altFr: true, altAr: true } },
@@ -69,7 +71,7 @@ async function loadIndex(): Promise<IndexedProduct[]> {
       return {
         id: p.id, slug: p.slug, nameFr: p.nameFr, nameAr: p.nameAr, gender: p.gender, category, brand,
         inspiredByName, isNew: p.isNew, isBestSeller: p.isBestSeller, isFeatured: p.isFeatured,
-        createdAt: p.createdAt.toISOString(), images: p.images,
+        createdAt: p.createdAt.toISOString(), updatedAt: p.updatedAt.getTime(), images: p.images,
         variants: p.variants.map((v) => ({
           id: v.id, concentration: v.concentration, size: Number(v.size), sizeUnit: v.sizeUnit,
           priceDa: v.priceDa, compareAtDa: v.compareAtDa, available: availableOf(v),
@@ -87,14 +89,14 @@ async function loadIndex(): Promise<IndexedProduct[]> {
     });
 }
 
-export const catalogIndex = () => cached("catalog-index", TTL, loadIndex);
+const catalogIndex = () => cached("catalog-index", TTL, loadIndex);
 
 /** The full bottle (largest size) represents the perfume; décants are extra sizes. */
-export const mainVariant = <V extends { size: number }>(variants: V[]): V =>
+const mainVariant = <V extends { size: number }>(variants: V[]): V =>
   variants.reduce((a, b) => (b.size > a.size ? b : a));
 
 /** D-086: the décant a décant card shows, the smallest one that can be filled now, else the smallest. */
-export function decantVariant(p: IndexedProduct): CardVariant | undefined {
+function decantVariant(p: IndexedProduct): CardVariant | undefined {
   const all = p.variants.filter((v) => v.decant).sort((a, b) => a.size - b.size);
   return all.find((v) => v.available > 0) ?? all[0];
 }
@@ -107,7 +109,7 @@ export function decantVariant(p: IndexedProduct): CardVariant | undefined {
 export function toCard(p: IndexedProduct, decant = false) {
   const shown = (decant && decantVariant(p)) || undefined;
   const main = shown ?? mainVariant(p.variants);
-  const promo = p.variants.find((v) => discountPercent(v.priceDa, v.compareAtDa));
+  const promo = p.variants.find((v) => discountPercent(v.priceDa, v.compareAtDa) != null);
   return {
     id: p.id, slug: p.slug, nameFr: p.nameFr, nameAr: p.nameAr, gender: p.gender, brand: p.brand, category: p.category,
     inspiredByName: p.inspiredByName, isNew: p.isNew, isBestSeller: p.isBestSeller, images: p.images,
@@ -127,7 +129,7 @@ const cardPrice = (p: IndexedProduct, decant?: boolean) => ((decant && decantVar
 
 // ───────────── Listing with facets ─────────────
 
-export type ListingQuery = {
+type ListingQuery = {
   q?: string; gender?: Gender; category?: string; brand?: string[]; concentration?: string[]; size?: string[];
   priceMin?: number; priceMax?: number; inStock?: boolean; promo?: boolean; decant?: boolean; attrs: Record<string, string[]>;
   sort: "new" | "price-asc" | "price-desc" | "popular"; page: number; pageSize: number;
@@ -432,7 +434,7 @@ export async function home() {
  * those that can be filled now first, newest first within each, and the lowest décant price. The price counts only
  * fillable décants while there is one, so « dès 700 DA » is never a size that cannot be ordered.
  */
-export function homeDecants(index: IndexedProduct[], n = 4) {
+function homeDecants(index: IndexedProduct[], n = 4) {
   const withDecant = index.filter((p) => hasDecant(p, false));
   const fillable = (p: IndexedProduct) => hasDecant(p, true);
   const products = [...withDecant.filter(fillable), ...withDecant.filter((p) => !fillable(p))].slice(0, n);
@@ -485,17 +487,13 @@ export const communes = (wilayaCode: number) =>
 /** Everything indexable, with its last change. Rayons and marques with no product online are left out (thin pages). */
 export const sitemapEntries = () =>
   cached("sitemap", TTL, async () => {
-    const [index, products, categories, brands, pages] = await Promise.all([
+    const [index, categories, brands, pages] = await Promise.all([
       catalogIndex(),
-      prisma.product.findMany({
-        where: { status: "ACTIVE", deletedAt: null, category: { isActive: true }, brand: { isActive: true } },
-        select: { id: true, updatedAt: true },
-      }),
       prisma.category.findMany({ where: { isActive: true }, orderBy: { sort: "asc" }, select: { slug: true, updatedAt: true } }),
       prisma.brand.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { slug: true, updatedAt: true } }),
       prisma.page.findMany({ where: { isPublished: true }, orderBy: { slug: "asc" }, select: { slug: true, updatedAt: true } }),
     ]);
-    const changed = new Map(products.map((p) => [p.id, p.updatedAt.getTime()]));
+    const changed = new Map(index.map((p) => [p.id, p.updatedAt]));
     // A listing changes when the rayon/marque itself or any product on it changes.
     const listed = (own: { slug: string; updatedAt: Date }, onIt: (p: IndexedProduct) => boolean) => {
       const times = index.filter(onIt).map((p) => changed.get(p.id) ?? 0);

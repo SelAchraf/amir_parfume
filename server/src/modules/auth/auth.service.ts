@@ -7,8 +7,8 @@ import { hashToken, newToken } from "../../lib/tokens.js";
 import { base32Encode, newTotpKey, openKey, otpauthUri, sealKey, verifyTotp } from "../../lib/totp.js";
 import { ABSOLUTE_MS } from "../../middleware/auth.js";
 
-export const MAX_FAILED = 5;
-export const LOCK_MS = 15 * 60_000;
+const MAX_FAILED = 5;
+const LOCK_MS = 15 * 60_000;
 
 /** Same message for unknown username, wrong password, disabled or locked account: no user enumeration. */
 const invalid = () => new AppError(401, "INVALID_CREDENTIALS", "Identifiant ou mot de passe incorrect");
@@ -46,14 +46,18 @@ export async function login(
   }
 
   const fail = async (error: AppError) => {
-    // A lock that has expired starts a fresh count. Wrong 2FA codes count like wrong passwords.
-    const failures = (user.lockedUntil ? 0 : user.failedLogins) + 1;
-    const lock = failures >= MAX_FAILED;
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { failedLogins: lock ? 0 : failures, lockedUntil: lock ? new Date(now + LOCK_MS) : null },
-    });
-    if (lock) await audit(prisma, { userId: user.id, action: "auth.locked", entity: "User", entityId: user.id, ip: meta.ip });
+    // One atomic count per failure, so attempts sent at the same time all count (server audit B3). A lock that
+    // has expired starts a fresh count: the reset is guarded on the lock read, so only one request makes it.
+    // Wrong 2FA codes count like wrong passwords.
+    if (user.lockedUntil) await prisma.user.updateMany({ where: { id: user.id, lockedUntil: user.lockedUntil }, data: { failedLogins: 0, lockedUntil: null } });
+    const row = await prisma.user.update({ where: { id: user.id }, data: { failedLogins: { increment: 1 } }, select: { failedLogins: true } });
+    if (row.failedLogins >= MAX_FAILED) {
+      const locked = await prisma.user.updateMany({
+        where: { id: user.id, failedLogins: { gte: MAX_FAILED } },
+        data: { failedLogins: 0, lockedUntil: new Date(now + LOCK_MS) },
+      });
+      if (locked.count) await audit(prisma, { userId: user.id, action: "auth.locked", entity: "User", entityId: user.id, ip: meta.ip });
+    }
     return error;
   };
 
@@ -105,15 +109,16 @@ export async function logoutEverywhere(userId: string) {
   return count;
 }
 
-export async function changePassword(userId: string, current: string, next: string, keepSessionId: string) {
+export async function changePassword(userId: string, current: string, next: string, keepSessionId: string, ip?: string) {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
   if (!(await verifyPassword(user.passwordHash, current))) throw new AppError(400, "BAD_PASSWORD", "Mot de passe actuel incorrect");
-  await prisma.$transaction([
-    prisma.user.update({ where: { id: userId }, data: { passwordHash: await hashPassword(next) } }),
+  const passwordHash = await hashPassword(next);
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({ where: { id: userId }, data: { passwordHash } });
     // Other devices are signed out after a password change.
-    prisma.session.deleteMany({ where: { userId, id: { not: keepSessionId } } }),
-    prisma.auditLog.create({ data: { userId, action: "auth.password_changed", entity: "User", entityId: userId } }),
-  ]);
+    await tx.session.deleteMany({ where: { userId, id: { not: keepSessionId } } });
+    await audit(tx, { userId, action: "auth.password_changed", entity: "User", entityId: userId, ip });
+  });
 }
 
 // ───────── Optional TOTP 2FA (D-049): self-service from « Mon compte » ─────────

@@ -5,12 +5,12 @@
  * Every picture of the site goes under the folder: admin uploads in `<folder>/<kind>/…`,
  * seed pictures in `<folder>/seed/<kind>/…`.
  */
-export type CloudinarySettings = { cloudName: string; apiKey: string; apiSecret: string; folder: string };
+type CloudinarySettings = { cloudName: string; apiKey: string; apiSecret: string; folder: string };
 type Source = Partial<
   Record<"CLOUDINARY_CLOUD_NAME" | "CLOUDINARY_API_KEY" | "CLOUDINARY_API_SECRET" | "CLOUDINARY_FOLDER" | "CLOUDINARY_URL", string | undefined>
 >;
 
-export const DEFAULT_CLOUDINARY_FOLDER = "amir_parfume";
+const DEFAULT_CLOUDINARY_FOLDER = "amir_parfume";
 /** Folder names: letters, digits, `_` and `-`, optionally nested with `/`. */
 export const CLOUDINARY_FOLDER_PATTERN = /^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/;
 const PARTS = ["CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"] as const;
@@ -21,7 +21,7 @@ export function missingCloudinaryParts(source: Source): string[] {
   return set.length === 0 || set.length === PARTS.length ? [] : PARTS.filter((k) => !source[k]?.trim());
 }
 
-export function cloudinaryFolder(source: Source): string {
+function cloudinaryFolder(source: Source): string {
   const folder = source.CLOUDINARY_FOLDER?.trim().replace(/^\/+|\/+$/g, "");
   return folder || DEFAULT_CLOUDINARY_FOLDER;
 }

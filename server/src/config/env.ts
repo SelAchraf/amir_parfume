@@ -11,7 +11,7 @@ const csv = z
   )
   .pipe(z.array(z.url()).min(1));
 
-export const envSchema = z.object({
+const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   /** Listen address; production sets 127.0.0.1 so only nginx reaches the api. Unset: all interfaces. */
@@ -51,7 +51,7 @@ export const envSchema = z.object({
     ctx.addIssue({ code: "custom", path: [key], message: "missing: CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET go together" });
 });
 
-export type Env = z.infer<typeof envSchema>;
+type Env = z.infer<typeof envSchema>;
 
 /** Parses an environment object; throws one readable error listing every invalid variable. */
 export function parseEnv(source: NodeJS.ProcessEnv): Env {

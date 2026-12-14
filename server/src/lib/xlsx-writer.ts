@@ -27,10 +27,10 @@ export type XStyle = {
   borderColor?: string;
 };
 
-export type XValue = string | number | Date | null | undefined | { formula: string; cached?: number };
+type XValue = string | number | Date | null | undefined | { formula: string; cached?: number };
 export type XCell = { v: XValue; s?: number };
 export type XRow = { cells: (XCell | null)[]; height?: number };
-export type XSheet = {
+type XSheet = {
   name: string;
   /** Column widths in characters, from column A. */
   widths: number[];

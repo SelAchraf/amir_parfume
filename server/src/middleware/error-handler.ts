@@ -7,8 +7,17 @@ import { logger } from "../lib/logger.js";
 export const notFoundHandler: RequestHandler = (_req, _res, next) =>
   next(notFound("Route introuvable"));
 
-/** The route pattern (`/api/v1/admin/blacklist/:phone`), never the raw path, which can hold a phone number. */
-const routeOf = (req: Request) => `${req.baseUrl}${typeof req.route?.path === "string" ? req.route.path : ""}` || "(unmatched)";
+/**
+ * The endpoint, never a value: Express has already unwound the mount prefixes by the time this handler runs
+ * (`req.route` alone gives `/:id`), so the path is logged with every segment that is not a plain word masked
+ * (`/api/v1/admin/blacklist/:x`). An id, a phone number or a slug with digits never reaches the log (server audit B9).
+ */
+const WORD = /^(v\d+|[a-z][a-z-]*(\.[a-z]+)?)$/;
+const routeOf = (req: Request) =>
+  (req.originalUrl.split("?")[0] ?? "")
+    .split("/")
+    .map((seg) => (seg === "" || WORD.test(seg) ? seg : ":x"))
+    .join("/") || "(unmatched)";
 
 /** While the database is down every request fails the same way: one line per 10 s, with how many were left out. */
 const OUTAGE_WINDOW_MS = 10_000;

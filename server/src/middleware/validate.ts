@@ -42,8 +42,9 @@ export function issueCode(issue: Issue): string {
 
 /** Figures the message needs: the bound of a size check, or what a refinement passed besides its code. */
 const paramsOf = (issue: Issue): FieldIssue["params"] => {
-  if (issue.code === "too_small") return { min: Number(issue.minimum) };
-  if (issue.code === "too_big") return { max: Number(issue.maximum) };
+  const exclusive: Record<string, number> = "inclusive" in issue && issue.inclusive === false ? { exclusive: 1 } : {};
+  if (issue.code === "too_small") return { min: Number(issue.minimum), ...exclusive };
+  if (issue.code === "too_big") return { max: Number(issue.maximum), ...exclusive };
   if (issue.code === "custom" && issue.params) {
     const rest = Object.entries(issue.params).filter(([k, v]) => k !== "code" && (typeof v === "string" || typeof v === "number"));
     return rest.length ? (Object.fromEntries(rest) as Record<string, string | number>) : undefined;
@@ -56,8 +57,9 @@ const FRENCH: Record<string, (p: FieldIssue["params"]) => string> = {
   REQUIRED: () => "Champ obligatoire",
   TOO_SHORT: (p) => `Au moins ${p?.min} caractères`,
   TOO_LONG: (p) => `Au plus ${p?.max} caractères`,
-  TOO_SMALL: (p) => `Au moins ${p?.min}`,
-  TOO_BIG: (p) => `Au plus ${p?.max}`,
+  // `exclusive`: the bound itself is refused (`positive()`, `lt()`), so « Plus de 0 », never « Au moins 0 » (server audit B8).
+  TOO_SMALL: (p) => `${p?.exclusive ? "Plus de" : "Au moins"} ${p?.min}`,
+  TOO_BIG: (p) => `${p?.exclusive ? "Moins de" : "Au plus"} ${p?.max}`,
   TOO_FEW: (p) => `Au moins ${p?.min} élément(s)`,
   TOO_MANY: (p) => `Au plus ${p?.max} élément(s)`,
   EMAIL_INVALID: () => "Adresse email invalide",

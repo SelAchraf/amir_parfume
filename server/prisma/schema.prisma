@@ -552,6 +552,8 @@ model Order {
   @@index([wilayaCode])
   @@index([source, createdAt])
   @@index([sellerId, createdAt])
+  /// The dashboard's « Encaissé »: delivered orders by delivery date (server audit P2).
+  @@index([status, deliveredAt])
   @@map("orders")
 }
 
@@ -640,6 +642,8 @@ model StockMovement {
 
   @@index([variantId, createdAt])
   @@index([orderId])
+  /// The movements list without a size filter, newest first (server audit P2).
+  @@index([createdAt])
   @@map("stock_movements")
 }
 

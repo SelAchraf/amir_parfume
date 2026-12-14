@@ -9,14 +9,14 @@ import { hashToken, safeEqual } from "../lib/tokens.js";
 const SECURE = env.NODE_ENV === "production";
 /** __Host- prefix requires Secure, so it is only used in production (HTTPS). */
 export const SESSION_COOKIE = SECURE ? "__Host-amir_sid" : "amir_sid";
-export const CSRF_COOKIE = SECURE ? "__Host-amir_csrf" : "amir_csrf";
-export const CSRF_HEADER = "x-csrf-token";
+const CSRF_COOKIE = SECURE ? "__Host-amir_csrf" : "amir_csrf";
+const CSRF_HEADER = "x-csrf-token";
 
-export const IDLE_MS = 12 * 60 * 60_000;
+const IDLE_MS = 12 * 60 * 60_000;
 export const ABSOLUTE_MS = 7 * 24 * 60 * 60_000;
 
 export type AuthUser = { id: string; username: string; name: string; role: Role };
-export type AuthContext = { user: AuthUser; sessionId: string; csrfToken: string };
+type AuthContext = { user: AuthUser; sessionId: string; csrfToken: string };
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace

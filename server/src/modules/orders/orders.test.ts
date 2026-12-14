@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { createApp } from "../../app.js";
 import { invalidateCache } from "../../lib/cache.js";
@@ -210,5 +210,33 @@ describe("list, export, blacklist", () => {
 
     await admin.get(`${B}?pageSize=101`).expect(400);
     await vendeur.get(B).expect(403);
+  });
+});
+
+describe("a status change racing a line edit (server audit B1)", () => {
+  it("refuses the move with ORDER_STALE instead of releasing the old quantities", async () => {
+    const id = await place([{ variantId: kh100, qty: 2 }]);
+    // The line edit commits after the cancel has read the order, before its transaction runs.
+    const original = prisma.$transaction.bind(prisma);
+    let edited = false;
+    const spy = vi.spyOn(prisma, "$transaction").mockImplementation((async (...args: Parameters<typeof prisma.$transaction>) => {
+      if (!edited) {
+        edited = true;
+        await admin.put(`${A}/${id}/items`, { items: [{ variantId: kh100, qty: 3 }] }).expect(200);
+      }
+      return (original as (...a: unknown[]) => unknown)(...args);
+    }) as typeof prisma.$transaction);
+    try {
+      const res = await admin.post(`${A}/${id}/status`, { status: "ANNULEE", cancelReason: "Client injoignable" });
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe("ORDER_STALE");
+    } finally {
+      spy.mockRestore();
+    }
+    // The 3 units the order now holds are still reserved; nothing leaked.
+    expect(await variant(kh100)).toEqual({ stock: 5, reserved: 3 });
+    const retry = await admin.post(`${A}/${id}/status`, { status: "ANNULEE", cancelReason: "Client injoignable" }).expect(200);
+    expect(retry.body.status).toBe("ANNULEE");
+    expect(await variant(kh100)).toEqual({ stock: 5, reserved: 0 });
   });
 });

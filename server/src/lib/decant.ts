@@ -3,7 +3,7 @@
  * Pure helpers, shared by the store, the POS, the stock page and the admin product form.
  */
 
-export type Pool = { openMl: number; reservedMl: number };
+type Pool = { openMl: number; reservedMl: number };
 
 /** Prisma select for what a variant needs to know how many can be sold. */
 export const availabilitySelect = {

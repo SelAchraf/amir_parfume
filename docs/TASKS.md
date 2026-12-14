@@ -480,3 +480,14 @@
 - [ ] **Owner:** on the server, `sudo nginx -t` after installing the new `amir.conf` (request id, `always` removed); not testable here
 - [ ] After the next deploy: remove the `details` alias next to `fields` in the error body (D-094)
 
+
+## Server audit (owner brief, 2026-12-13) — steps 1–4 done (awaiting owner review)
+- [x] Step 1: `docs/audits/server-2026-12.md` (B1–B13, R1–R4, S1–S10, P1–P3, missing tests)
+- [x] Owner go-ahead for step 2; §5 answered with the recommendations (Q1 remove the delivery routes, Q2 masked log path, Q3 indexes now)
+- [x] Step 2: fixes and `/simplify` (status per finding: audit §7), D-095; migration `20261214090000_audit_indexes`
+- [x] Step 3: five proposals in audit §8 (none built)
+- [x] Step 4: tests 491 → 505, seed idempotent with and without demo, dev walk (audit §9)
+- [ ] **Owner:** pick any of the audit §8 proposals (1 reconciliation check, 2 slow-query log, 3 order moves on a row lock, 4 shared low-stock and 2FA-off helpers, 5 admin wording for an excluded bound)
+- [ ] **Owner:** run `pnpm --filter server db:deploy` on staging and production to add the two indexes (additive)
+- [ ] **Owner:** the dev database holds the walk's test order AP-2026-000003 (confirmed, holds stock), sale AP-2026-000004 and an opened Khamrah bottle: cancel the order or keep them
+- [ ] Watch: the pg « client.query() while already executing » deprecation comes from Prisma 7.10's adapter; update Prisma before any move to pg 9

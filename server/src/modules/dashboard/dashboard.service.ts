@@ -6,6 +6,9 @@ import { can } from "../../lib/roles.js";
 import type { AuthUser } from "../../middleware/auth.js";
 import type { StatsQuery } from "./dashboard.schema.js";
 
+/** What the shop actually took for the articles: subtotal less the till discount (D-058). */
+const net = (o: { subtotalDa: number; discountDa: number }) => o.subtotalDa - o.discountDa;
+
 /**
  * Sales statistics (D-044).
  * - "Encaissé" = orders delivered in the period (a counter sale is delivered when it is rung up),
@@ -16,9 +19,6 @@ import type { StatsQuery } from "./dashboard.schema.js";
  * - The web funnel follows orders *received* in the period, whatever their status today.
  * - A vendeur only ever sees their own counter sales (D-015).
  */
-/** What the shop actually took for the articles: subtotal less the till discount (D-058). */
-const net = (o: { subtotalDa: number; discountDa: number }) => o.subtotalDa - o.discountDa;
-
 export async function stats(by: AuthUser, q: StatsQuery) {
   const to = q.to ?? algiersDay();
   const from = q.from ?? addDays(to, -29);

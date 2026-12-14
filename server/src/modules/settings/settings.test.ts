@@ -20,22 +20,9 @@ beforeEach(async () => {
 });
 
 describe("delivery fees", () => {
-  it("edits one wilaya, applies bulk changes and refuses inverted delays", async () => {
-    await vendeur.get("/api/v1/admin/delivery").expect(403);
-    const list = await admin.get("/api/v1/admin/delivery").expect(200);
-    expect(list.body.items).toHaveLength(2);
-    await admin.patch("/api/v1/admin/delivery/16", { homeFeeDa: 450 }).expect(200);
-    await admin.patch("/api/v1/admin/delivery/16", { delayMinDays: 5 }).expect(400);
-    await admin.post("/api/v1/admin/delivery/bulk", { codes: [16, 11], set: { deskEnabled: false }, adjust: { homeDa: 50 } }).expect(200);
-    const rows = await prisma.wilaya.findMany({ orderBy: { code: "asc" } });
-    expect(rows.map((w) => [w.code, w.homeFeeDa, w.deskEnabled])).toEqual([[11, 1550, false], [16, 500, false]]);
-    // The storefront sees the new fee immediately (cache cleared by the write).
-    const pub = await request(app).get("/api/v1/store/delivery").expect(200);
-    expect(pub.body.items.find((w: { code: number }) => w.code === 16).homeFeeDa).toBe(500);
-    // An added amount cannot carry a fee past the cap (D-093).
-    const over = await admin.post("/api/v1/admin/delivery/bulk", { codes: [16], adjust: { homeDa: 99_600 } }).expect(400);
-    expect(over.body.error.details[0]).toMatchObject({ code: "TOO_BIG", params: { max: 100_000 } });
-    expect((await prisma.wilaya.findUniqueOrThrow({ where: { code: 16 } })).homeFeeDa).toBe(500);
+  it("no longer has the per-row and bulk routes, which nothing called (server audit R3)", async () => {
+    await admin.patch("/api/v1/admin/delivery/16", { homeFeeDa: 450 }).expect(404);
+    await admin.post("/api/v1/admin/delivery/bulk", { codes: [16], adjust: { homeDa: 50 } }).expect(404);
   });
 });
 
@@ -114,7 +101,7 @@ describe("form rules (D-092)", () => {
     await vendeur.put("/api/v1/admin/delivery", { rows: [{ code: 16, homeFeeDa: 300 }] }).expect(403);
     await admin.put("/api/v1/admin/delivery", { rows: [{ code: 16, homeFeeDa: 300 }, { code: 11, homeFeeDa: 900 }] }).expect(200);
     const bad = await admin.put("/api/v1/admin/delivery", { rows: [{ code: 16, homeFeeDa: 350 }, { code: 11, delayMinDays: 9, delayMaxDays: 2 }] }).expect(400);
-    expect(bad.body.error.details[0]).toMatchObject({ code: "DELAY_ORDER", params: { code: 11 } });
+    expect(bad.body.error.details[0]).toMatchObject({ path: "body.rows.1.delayMinDays", code: "DELAY_ORDER", params: { code: 11 } });
     expect((await prisma.wilaya.findUniqueOrThrow({ where: { code: 16 } })).homeFeeDa).toBe(300); // nothing of the refused save was written
     expect(codes(await admin.put("/api/v1/admin/delivery", { rows: [{ code: 16, homeFeeDa: 100_001 }] }).expect(400))).toEqual(["body.rows.0.homeFeeDa:TOO_BIG"]);
     expect(await prisma.auditLog.count({ where: { action: "delivery.update" } })).toBe(2);

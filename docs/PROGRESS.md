@@ -1513,3 +1513,47 @@
 - **Owner answers (same day):** browse limit unchanged at 300/min (Q2); contact as a build-time constant (Q3).
 - **Owner, same day:** the budget was raised to **172 KB gzip** (AGENTS.md rule 7, D-094). The Arabic product page at 171.8 KB is within it, with 0.2 KB left.
 - **Owner, same day:** audit §7 answered: the browse limit stays at 300/min (Q2) and the error-page contact stays a build-time constant (Q3). D-094 updated; no code change.
+
+## 2026-12-13 — Server audit (owner brief, step 1 only)
+- **Step 1, audit:** `docs/audits/server-2026-12.md`. Every hand-written server file read module by module, plus `/code-review` at high effort (6 findings checked: 1 false positive, 5 kept). No code changed.
+- **Checks:** server lint and typecheck clean; `pnpm audit --prod` clean; tests **491 passed** (26 files).
+- **Top findings:**
+  - **B1:** a status change racing a line edit leaks reserved units or ml (the order is read outside the transaction; the guard checks the status only).
+  - **B2:** the `lowStock` product filter runs after paging, so the « Stock bas » list and the dashboard card are wrong.
+  - **B3:** parallel wrong passwords count as one failure.
+  - **B4:** `user:recover` leaves 2FA marked as on, and it can never be re-enrolled.
+  - **R1:** photo reorder and alt-text edits are not audited.
+  - **R3:** two delivery routes have no caller.
+  - **B11:** concurrent queries on one transaction connection (the pg 9 deprecation warning in the test run).
+- **Holds up:** every stock and ml change goes through guarded single-statement updates; no unguarded admin route; no PII in logs; totals recomputed on the server.
+- **Corrections to the brief:** the budget is 172 KB (D-094); AGENTS rule 7 already says motion/mini; the slop-audit folder is gone; the request id, one error shape and the health check are already built (D-094).
+- **Waiting for the owner:** the go-ahead for step 2 and the three questions in audit §5.
+
+## 2026-12-14 — Server audit, steps 2–4 (owner brief; D-095)
+- **Owner, 2026-12-14:** « go ahead, and do what you recommend » for the audit §5 questions: Q1 remove the two unused delivery routes, Q2 log the masked path, Q3 add the indexes now.
+- **Step 2, bugs first:** every bug got a test that failed before the fix (13 red tests and 1 suite that would not load, then green).
+  - B1: order moves guarded on `updatedAt`.
+  - B2: « Stock bas » decided before paging.
+  - B3: atomic failed-login count.
+  - B4: `user:recover` turns 2FA fully off (`prisma/lib/recover-owner.ts`).
+  - B5: `IMPORT_PARTIAL` names its cause (and a database refusal there is 409, not 500).
+  - B6: the password change is rate-limited.
+  - B7: the cache never keeps data loaded before a clear.
+  - B8–B13: excluded-bound wording, masked 5xx path, exit code during a drain, sequential reads in a transaction, Algiers year, promo edge.
+- **Step 2, rules and slop:**
+  - audit rows for photo reorder and alt text, with the IP on password changes;
+  - two delivery routes removed, with their client wrappers;
+  - S1–S9 through `/simplify` (4 reviewers; applied and skipped items in audit §7);
+  - 41 unused exports dropped.
+- **Step 2, performance:**
+  - the till's search list cached and cleared on every stock change;
+  - one sitemap query less;
+  - migration `20261214090000_audit_indexes` (2 indexes, no drift).
+- **Correction:** the pg « client.query() while already executing » warning in the test run comes from Prisma 7.10's interpreter, not from our `Promise.all` (traced). It is unchanged at 6 and listed in TASKS.
+- **Step 3:** five proposals in audit §8, none built. In short: a stock reconciliation check, Postgres slow-query log, order moves that wait on a row lock, one low-stock rule and one « 2FA off » set, the admin wording for an excluded bound.
+- **Step 4:**
+  - Tests: server 491 → **505**, client 294; `pnpm check` green.
+  - Seed: idempotent, with and without `SEED_DEMO`, on a scratch database with Cloudinary blanked.
+  - Walk in `pnpm dev` (Khamrah, audit §9): storefront order of a bottle and a décant, confirmed in the admin, POS décant sale, « Ouvrir un flacon ». Stock 6 → 5, reserved 0 → 1, open ml 53 → 148, reserved ml 10 → 20; décants 25 / 12 / 4 = floor(128 / size) on Stock and at the till.
+- **Left in the dev database:** order AP-2026-000003 (confirmed, holds 1 bottle and 10 ml), POS sale AP-2026-000004, one opened Khamrah bottle.
+- **Not exercised:** the masked path and the exit code on the real VPS, parallel logins from many IPs through nginx, `user:recover` on the VPS shell, a staging year rollover.

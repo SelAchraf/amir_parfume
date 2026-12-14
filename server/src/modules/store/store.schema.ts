@@ -42,7 +42,7 @@ export const quoteSchema = z.object({
 });
 
 /** Shared rules (shared/rules.js): the client checks the same thing before sending. */
-export const phoneField = z
+const phoneField = z
   .string()
   .max(40)
   .transform((s, ctx) => {
@@ -74,7 +74,6 @@ export const orderSchema = z
     website: z.string().max(200).optional().default(""),
     /** Milliseconds the form was open; bots submit instantly. */
     elapsedMs: z.number().int().min(0).max(86_400_000),
-    locale: z.enum(["fr", "ar"]).default("fr"),
     /** One key per order attempt: a resend with the same key returns the first order (audit E2). */
     idempotencyKey: idempotencyKeyField,
   })

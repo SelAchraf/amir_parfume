@@ -822,3 +822,22 @@ Format: context → decision → consequences. Status: Accepted unless noted.
   - the generic wording of auth and blacklist refusals;
   - no new runtime dependency.
 - **JS budget:** the Arabic product page is at 171.8 KB, against 169.8 KB before this pass. **The owner accepted it and raised the storefront budget from 170 KB to 172 KB gzip (2026-12-13; AGENTS.md rule 7).** That leaves 0.2 KB on the Arabic product page: the next storefront addition must pay for itself.
+
+## D-095 — Server audit: stock moves checked on the version read, one failure counted per attempt, dead routes removed (2026-12-14)
+- **Context:** the owner's server quality and slop brief. Audit: `docs/audits/server-2026-12.md` (B1–B13, R1–R4, S1–S10, P1–P3; step-2 status §7). The owner approved step 2 and asked for the recommended answer wherever a choice was theirs (§5 Q1–Q3).
+- **Order moves are guarded on `updatedAt` as well as the status (B1).** A cancel, a shipment or a call outcome that read the order before a line edit is refused with 409 `ORDER_STALE`, instead of releasing or selling the old quantities. This is the same optimistic check the line and detail edits already used. Waiting on a row lock instead is proposal 3, not built.
+- **The failed-login count is atomic (B3).** Every wrong password sent at the same time counts; the reset of an expired lock happens once. The password change shares the login limiter (B6).
+- **Owner recovery turns 2FA fully off (B4).** It clears the key, `totpEnabledAt` and the last step, like a manager's reset. The logic lives in `prisma/lib/recover-owner.ts`, so it is tested.
+- **« Stock bas » is decided before paging (B2).** The same rule as the stock page (`availableOf`, the décant pool), so the product list, its pages and the dashboard card agree.
+- **The cache never keeps data loaded before a clear (B7).** The POS search list now uses the same cache (P1).
+- **The 5xx log line names the endpoint with its values masked (B9, owner Q2).** The path is logged with every segment that is not a plain word replaced by `:x` (`/api/v1/admin/blacklist/:x`). Express has already lost the route pattern by the time the handler runs.
+- **Removed (owner Q1):** `PATCH /admin/delivery/:code` and `POST /admin/delivery/bulk`, which no page called. The bulk route also clamped a negative fee to 0, against D-093. The fee table saves through `PUT /admin/delivery` only (D-092).
+- **New migration `20261214090000_audit_indexes` (owner Q3):** indexes `orders(status, deliveredAt)` and `stock_movements(createdAt)`.
+- **Smaller API changes:**
+  - `IMPORT_PARTIAL` names its cause (message and `params.reason`), and a database refusal there is 409, not 500.
+  - Field errors carry `params.exclusive` for excluded bounds.
+  - `DISCOUNT_OVER` and the décant refusals use `fieldError` (top-level code = the field code, path `body.…`).
+  - The unused `orderSchema.locale` is gone; Zod strips the field the client still sends.
+- **Not changed:**
+  - the pg « client.query() while already executing » warning, which comes from Prisma 7.10's interpreter (TASKS);
+  - the 14 free-text refusals and the `details` alias (already tracked, D-094).

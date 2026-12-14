@@ -22,12 +22,12 @@ import { idParam } from "./catalog.schema.js";
 
 /** Pending images one account may hold at once (a product form full of photos, plus margin). */
 const MAX_PENDING_PER_USER = 30;
-export const PENDING_TTL_MS = 24 * 60 * 60 * 1000;
+const PENDING_TTL_MS = 24 * 60 * 60 * 1000;
 
 const KINDS = { product: "PRODUCT", category: "CATEGORY", brand: "BRAND", note: "NOTE" } as const satisfies Record<string, UploadKind>;
 const FOLDERS: Record<UploadKind, string> = { PRODUCT: "products/new", CATEGORY: "categories", BRAND: "brands", NOTE: "notes" };
 
-export const stageQuery = z.object({ kind: z.enum(["product", "category", "brand", "note"]) });
+const stageQuery = z.object({ kind: z.enum(["product", "category", "brand", "note"]) });
 
 const write = requirePermission("catalog:write");
 const view = { id: true, kind: true, url: true, width: true, height: true } as const;

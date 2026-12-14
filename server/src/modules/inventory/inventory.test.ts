@@ -343,3 +343,21 @@ describe("import model (xlsx)", () => {
     await xlsx(await downloadTemplate(), true, "modele.pdf").expect(400);
   });
 });
+
+describe("an import that stops partway (server audit B5)", () => {
+  it("says why the line was refused, not only where", async () => {
+    await addBrands("Armaf", "Ard Al Zaafaran");
+    // Stands in for any refusal that appears between the check and the write.
+    await prisma.$executeRawUnsafe(`CREATE OR REPLACE FUNCTION refuse_bakhoor() RETURNS trigger AS $$ BEGIN IF NEW."nameFr" = 'Bakhoor Oud' THEN RAISE EXCEPTION 'refused' USING ERRCODE = 'check_violation'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql`);
+    await prisma.$executeRawUnsafe(`CREATE TRIGGER refuse_bakhoor BEFORE INSERT ON "products" FOR EACH ROW EXECUTE FUNCTION refuse_bakhoor()`);
+    try {
+      const res = await csv(GOOD, false).expect(409);
+      expect(res.body.error.code).toBe("IMPORT_PARTIAL");
+      expect(res.body.error.message).toContain("Opération refusée");
+      expect(res.body.error.fields[0].params).toMatchObject({ line: 5, created: 1, reason: "CONSTRAINT" });
+    } finally {
+      await prisma.$executeRawUnsafe(`DROP TRIGGER refuse_bakhoor ON "products"`);
+      await prisma.$executeRawUnsafe(`DROP FUNCTION refuse_bakhoor()`);
+    }
+  });
+});

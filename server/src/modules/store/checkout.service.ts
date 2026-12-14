@@ -6,10 +6,12 @@ import { lineTotal, sumDa } from "../../lib/money.js";
 import { normalizeAlgerianMobile } from "../../lib/phone.js";
 import { prisma } from "../../lib/prisma.js";
 import { invalidateCache } from "../../lib/cache.js";
+import { algiersDay } from "../../lib/days.js";
 import { availableOf } from "../../lib/decant.js";
 import { reserve } from "../../lib/stock.js";
 import { isKeyClash, orderForKey } from "../../lib/idempotency.js";
 import type { OrderInput } from "./store.schema.js";
+import { LIMITS } from "../../../../shared/rules.js";
 
 type Db = Prisma.TransactionClient | typeof prisma;
 type Line = { variantId: string; qty: number };
@@ -31,7 +33,7 @@ function applyDiscounts(_subtotal: number, _lines: { variantId: string; qty: num
  */
 export async function quote(db: Db, items: Line[], wilayaCode?: number, deliveryMode?: "HOME" | "DESK") {
   const merged = new Map<string, number>();
-  for (const i of items) merged.set(i.variantId, Math.min(10, (merged.get(i.variantId) ?? 0) + i.qty));
+  for (const i of items) merged.set(i.variantId, Math.min(LIMITS.qtyMax, (merged.get(i.variantId) ?? 0) + i.qty));
   const variants = await db.variant.findMany({
     where: { id: { in: [...merged.keys()] } },
     include: {
@@ -77,7 +79,8 @@ export async function quote(db: Db, items: Line[], wilayaCode?: number, delivery
 const ipHash = (ip: string | undefined) => (ip ? createHmac("sha256", env.SESSION_SECRET).update(`ip:${ip}`).digest("hex").slice(0, 32) : null);
 
 export async function nextNumber(tx: Prisma.TransactionClient, prefix: string) {
-  const year = new Date().getFullYear();
+  // The year in Algiers, whatever the host's zone (staging runs in UTC; server audit B12).
+  const year = Number(algiersDay().slice(0, 4));
   const row = await tx.orderCounter.upsert({ where: { year }, create: { year, last: 1 }, update: { last: { increment: 1 } } });
   return `${prefix}-${year}-${String(row.last).padStart(6, "0")}`;
 }
@@ -85,7 +88,7 @@ export async function nextNumber(tx: Prisma.TransactionClient, prefix: string) {
 const refused = (code: string, message: string) => new AppError(422, code, message);
 
 /** The same order sent again within this window (an answer lost on a weak network) gives back the first one (D-092). */
-export const RESEND_WINDOW_MS = 2 * 60_000;
+const RESEND_WINDOW_MS = 2 * 60_000;
 
 /** The order this attempt repeats: same phone, same lines and quantities, same visitor, within RESEND_WINDOW_MS. */
 async function repeatedOrder(input: OrderInput, ipKey: string | null) {
@@ -220,6 +223,3 @@ export async function track(number: string, rawPhone: string) {
   // The picture is today's first photo (no snapshot); null once the product or its photos are gone.
   return { ...rest, items: items.map(({ variant, ...i }) => ({ ...i, decant: Boolean(variant?.decantSourceId), image: variant?.product.images[0]?.url ?? null })) };
 }
-
-/** Public view of a just-placed order (confirmation page): number + phone, like tracking. */
-export const confirmation = track;

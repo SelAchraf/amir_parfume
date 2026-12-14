@@ -302,6 +302,11 @@ describe("images", () => {
     const ids = up.body.items.map((i: { id: string }) => i.id).reverse();
     const ordered = await s.put(`/api/v1/admin/catalog/products/${p.id}/images/order`, { ids }).expect(200);
     expect(ordered.body.items.map((i: { id: string }) => i.id)).toEqual(ids);
+    // R1 (server audit): reordering and alt text are admin writes, so they are audited.
+    expect(await prisma.auditLog.count({ where: { action: "product.images.order", entityId: p.id } })).toBe(1);
+    const alt = await s.patch(`/api/v1/admin/catalog/images/${ids[0]}`, { altFr: "Flacon de face", altAr: null }).expect(200);
+    expect(alt.body.altFr).toBe("Flacon de face");
+    expect(await prisma.auditLog.findFirstOrThrow({ where: { action: "product.images.alt", entityId: p.id } })).toMatchObject({ diff: { altFr: [p.nameFr, "Flacon de face"] } });
 
     // A text file declared as PNG is caught by the magic-byte check.
     await s.agent
@@ -458,5 +463,18 @@ describe("product form rules (D-092)", () => {
     const res = await s.post("/api/v1/admin/catalog/products", product({ nameFr: "", variants: [{ concentration: "EDP", size: 100, priceDa: 6900, compareAtDa: 6000 }] })).expect(400);
     const codes = res.body.error.details.map((d: { path: string; code: string }) => `${d.path}:${d.code}`);
     expect(codes).toEqual(expect.arrayContaining(["body.nameFr:REQUIRED", "body.variants.0.compareAtDa:COMPARE_AT_LOW"]));
+  });
+});
+
+describe("the « Stock bas » product filter (server audit B2)", () => {
+  it("filters before paging, so pages and totals count only the low products", async () => {
+    await s.post("/api/v1/admin/catalog/products", product()).expect(201); // 10 ml at 0: low
+    await s.post("/api/v1/admin/catalog/products", product({ nameFr: "Asad", variants: [{ concentration: "EDP", size: 100, priceDa: 4800, stock: 10, barcodes: [] }] })).expect(201);
+    await s.post("/api/v1/admin/catalog/products", product({ nameFr: "Oud Mood", variants: [{ concentration: "EDP", size: 100, priceDa: 5200, stock: 1, barcodes: [] }] })).expect(201);
+    const page1 = (await s.get("/api/v1/admin/catalog/products?lowStock=true&sort=name&pageSize=1&page=1").expect(200)).body;
+    expect(page1).toMatchObject({ total: 2, pages: 2 });
+    expect(page1.items.map((p: { nameFr: string }) => p.nameFr)).toEqual(["Khamrah"]);
+    const page2 = (await s.get("/api/v1/admin/catalog/products?lowStock=true&sort=name&pageSize=1&page=2").expect(200)).body;
+    expect(page2.items.map((p: { nameFr: string }) => p.nameFr)).toEqual(["Oud Mood"]);
   });
 });

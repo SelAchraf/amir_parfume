@@ -6,6 +6,8 @@ import { resetDb } from "../../test/db.js";
 import { createUser, PASSWORD } from "../../test/users.js";
 import { loginAs } from "../../test/admin-session.js";
 import { base32Decode, hotp, stepAt } from "../../lib/totp.js";
+import { loginLimiter } from "../../middleware/rate-limit.js";
+import { authRouter } from "./auth.routes.js";
 
 const app = createApp();
 beforeEach(resetDb);
@@ -184,5 +186,46 @@ describe("optional TOTP 2FA (D-049)", () => {
     expect(await prisma.auditLog.count({ where: { action: "user.reset_2fa", entityId: again.user.id } })).toBe(1);
     const list = await boss.get("/api/v1/admin/users").expect(200);
     expect(list.body.items.every((u: { totpEnabledAt: unknown }) => u.totpEnabledAt === null)).toBe(true);
+  });
+});
+
+describe("server audit 2026-12", () => {
+  it("B3: counts wrong passwords sent at the same time, one by one", async () => {
+    const u = await createUser("ADMIN");
+    await Promise.all(Array.from({ length: 5 }, () => login(u.username, "wrong-password-123").expect(401)));
+    await login(u.username).expect(401);
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: u.id } });
+    expect(row.lockedUntil?.getTime() ?? 0).toBeGreaterThan(Date.now());
+    expect(await prisma.auditLog.count({ where: { action: "auth.locked" } })).toBe(1);
+  });
+
+  it("B3: a lock that has expired starts a fresh count", async () => {
+    const u = await createUser("ADMIN");
+    await prisma.user.update({ where: { id: u.id }, data: { failedLogins: 0, lockedUntil: new Date(Date.now() - 1000) } });
+    await login(u.username, "wrong-password-123").expect(401);
+    expect(await prisma.user.findUniqueOrThrow({ where: { id: u.id } })).toMatchObject({ failedLogins: 1, lockedUntil: null });
+    await login(u.username).expect(200);
+  });
+
+  it("B6: the password change shares the login rate limit (the limiter itself is off in tests)", () => {
+    const layer = (authRouter.stack as { route?: { path: string; stack: { handle: unknown }[] } }[]).find((l) => l.route?.path === "/password");
+    expect(layer?.route?.stack.map((s) => s.handle)).toContain(loginLimiter);
+  });
+
+  it("expires a session at its absolute limit, even when it is used", async () => {
+    const u = await createUser("ADMIN");
+    const agent = request.agent(app);
+    await agent.post("/api/v1/auth/login").send({ username: u.username, password: PASSWORD }).expect(200);
+    await agent.get("/api/v1/auth/me").expect(200);
+    await prisma.session.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } });
+    await agent.get("/api/v1/auth/me").expect(401);
+    expect(await prisma.session.count()).toBe(0);
+  });
+
+  it("R2: the password change is audited with the IP", async () => {
+    const s = await loginAs(app, "ADMIN");
+    await s.post("/api/v1/auth/password", { currentPassword: PASSWORD, newPassword: "another-horse-43-battery" }).expect(204);
+    const row = await prisma.auditLog.findFirstOrThrow({ where: { action: "auth.password_changed" } });
+    expect(row.ip).toBeTruthy();
   });
 });

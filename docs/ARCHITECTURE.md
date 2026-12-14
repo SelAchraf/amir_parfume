@@ -64,7 +64,7 @@ flowchart LR
 | `OUT_OF_STOCK` {label}, `NO_FREE_BOTTLE`, `LINE_UNAVAILABLE`, `DECANT_STOCK`, `DECANT_HAS_OPEN_ML` | 409 | stock refusals (guarded updates, D-082) |
 | `STATUS_FLOW` {from,to}, `ORDER_NOT_WEB`, `ITEMS_REQUIRED` | 409 / 400 | order rules |
 | `BARCODE_TAKEN` {barcode, sku}, `SKU_TAKEN`, `SYSTEM_PAGE` | 409 | catalogue and pages |
-| `IMAGE_TOO_BIG` {max}, `IMAGE_INVALID`, `IMAGE_LIMIT` {max}, `FILE_TYPE`, `IMPORT_TOO_BIG` {max}, `IMPORT_FILE_TYPE`, `XLSX_UNREADABLE`, `IMPORT_PARTIAL` {line, created} | 400 / 409 | uploads and import |
+| `IMAGE_TOO_BIG` {max}, `IMAGE_INVALID`, `IMAGE_LIMIT` {max}, `FILE_TYPE`, `IMPORT_TOO_BIG` {max}, `IMPORT_FILE_TYPE`, `XLSX_UNREADABLE`, `IMPORT_PARTIAL` {line, created, reason} | 400 / 409 | uploads and import |
 | `TOO_MANY_REQUESTS`, `TOO_MANY_ORDERS` | 429 | rate limits, order flood per phone |
 | `UPLOAD_FAILED` | 502 | Cloudinary failed or timed out (30 s) |
 | `UNAVAILABLE` | 503 | database unreachable, hung or out of connections |
@@ -216,4 +216,4 @@ Admin upload → multer (memory, 5 MB, images only, magic-byte check) → Cloudi
 
 ## 7. Caching
 
-In-memory TTL cache (60 s) in the api for catalog facets, settings and wilaya rates. Admin writes invalidate by tag. Public GETs send `Cache-Control: public, max-age=60, stale-while-revalidate=300` plus an ETag. Hashed assets are `immutable, max-age=31536000`.
+In-memory TTL cache (60 s) in the api for catalog facets, settings, wilaya rates and the till's search list. Every successful admin write, a placed order and the hourly auto-release clear it; a load still running when it is cleared answers its caller but is not kept (server audit B7). Public GETs send `Cache-Control: public, max-age=60, stale-while-revalidate=300` plus an ETag. Hashed assets are `immutable, max-age=31536000`.

@@ -82,7 +82,6 @@ describe("role matrix (D-015)", () => {
     ["import error report (xlsx)", (s) => s.post("/api/v1/admin/stock/import/report"), { SUPER_ADMIN: 400, ADMIN: 400, VENDEUR: 403 }],
     ["download the import model (xlsx)", (s) => s.get("/api/v1/admin/stock/import/template"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],
     ["read delivery fees", (s) => s.get("/api/v1/admin/delivery"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],
-    ["bulk-edit delivery fees", (s) => s.post("/api/v1/admin/delivery/bulk", { codes: [99] }), { SUPER_ADMIN: 400, ADMIN: 400, VENDEUR: 403 }],
     ["save the delivery fee table", (s) => s.put("/api/v1/admin/delivery", { rows: [] }), { SUPER_ADMIN: 400, ADMIN: 400, VENDEUR: 403 }],
     ["read settings", (s) => s.get("/api/v1/admin/settings"), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],
     ["write settings", (s) => s.put("/api/v1/admin/settings/pos", { receiptWidthMm: 58 }), { SUPER_ADMIN: 200, ADMIN: 200, VENDEUR: 403 }],

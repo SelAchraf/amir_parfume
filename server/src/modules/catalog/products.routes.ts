@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { audit } from "../../lib/audit.js";
+import type { z } from "zod";
+import { audit, diffOf } from "../../lib/audit.js";
 import { badRequest, coded, notFound } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
 import { deleteImage, storeImage } from "../../lib/cloudinary.js";
@@ -69,14 +70,27 @@ productsRouter.put("/:id/images/order", write, validate({ params: idParam, body:
   const { ids } = req.body as { ids: string[] };
   const own = await prisma.productImage.findMany({ where: { productId }, select: { id: true } });
   if (own.length !== ids.length || !own.every((i) => ids.includes(i.id))) throw badRequest("Liste d’images incomplète");
-  await prisma.$transaction(ids.map((id, sort) => prisma.productImage.update({ where: { id }, data: { sort } })));
+  await prisma.$transaction(async (tx) => {
+    for (const [sort, id] of ids.entries()) await tx.productImage.update({ where: { id }, data: { sort } });
+    await audit(tx, { userId: actor(req).id, action: "product.images.order", entity: "Product", entityId: productId, diff: { count: ids.length }, ip: req.ip });
+  });
   res.json({ items: await prisma.productImage.findMany({ where: { productId }, orderBy: { sort: "asc" } }) });
 });
 
 export const productImagesRouter = Router();
 
 productImagesRouter.patch("/:id", write, validate({ params: idParam, body: imageAltSchema }), async (req, res) => {
-  res.json(await prisma.productImage.update({ where: { id: String(req.params.id) }, data: req.body as object }));
+  const id = String(req.params.id);
+  const body = req.body as z.infer<typeof imageAltSchema>;
+  const before = await prisma.productImage.findUnique({ where: { id }, select: { productId: true, altFr: true, altAr: true } });
+  if (!before) throw notFound();
+  res.json(
+    await prisma.$transaction(async (tx) => {
+      const img = await tx.productImage.update({ where: { id }, data: body });
+      await audit(tx, { userId: actor(req).id, action: "product.images.alt", entity: "Product", entityId: before.productId, diff: diffOf(before, body), ip: req.ip });
+      return img;
+    }),
+  );
 });
 
 productImagesRouter.delete("/:id", write, validate({ params: idParam }), async (req, res) => {

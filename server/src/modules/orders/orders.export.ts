@@ -21,7 +21,7 @@ export const EXPORT_LIMIT = 5000;
 export const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const TZ = "Africa/Algiers";
 
-export const STATUS_FR: Record<Status, string> = {
+const STATUS_FR: Record<Status, string> = {
   NOUVELLE: "Nouvelle", CONFIRMEE: "Confirmée", PREPAREE: "Préparée", EXPEDIEE: "Expédiée", LIVREE: "Livrée", RETOURNEE: "Retournée", ANNULEE: "Annulée",
 };
 const MODE_FR = { HOME: "Domicile", DESK: "Stop-desk", PICKUP: "Boutique" } as const;
@@ -118,7 +118,7 @@ const isoDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ, yea
 const dayFr = (day: string) => day.split("-").reverse().join("/");
 
 /** The filters as a sentence: « Statut : Confirmée, Préparée · Wilaya : 16 Alger · Du 01/12/2026 au 06/12/2026 ». */
-export async function describeFilters(f: OrderFilters): Promise<string> {
+async function describeFilters(f: OrderFilters): Promise<string> {
   const parts: string[] = [];
   if (f.status?.length) parts.push(`Statut : ${f.status.map((s) => STATUS_FR[s]).join(", ")}`);
   if (f.source) parts.push(`Source : ${SOURCE_FR[f.source]}`);
@@ -251,7 +251,7 @@ function workbookOf(d: ExportData, filters: string, by: AuthUser, now: Date): Bu
 
 // ───────────── Entry point ─────────────
 
-export type ExportFormat = "xlsx" | "csv";
+type ExportFormat = "xlsx" | "csv";
 export type ExportResult = { body: Buffer | string; contentType: string; filename: string; truncated: boolean; count: number };
 
 export async function exportOrders(format: ExportFormat, f: OrderFilters, opts: { lines?: boolean }, by: AuthUser, ip?: string, now = new Date()): Promise<ExportResult> {

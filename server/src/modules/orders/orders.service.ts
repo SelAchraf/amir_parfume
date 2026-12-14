@@ -5,7 +5,9 @@ import { AppError, coded, fieldError, forbidden, notFound } from "../../lib/erro
 import { logger } from "../../lib/logger.js";
 import { lineTotal, sumDa } from "../../lib/money.js";
 import { paged, skipTake, type PageQuery } from "../../lib/pagination.js";
-import { formatAlgerianMobile, phoneSearch } from "../../lib/phone.js";
+import { formatAlgerianMobile, latinDigits, phoneSearch } from "../../lib/phone.js";
+import { addDays, startOfDay } from "../../lib/days.js";
+import { addressIssue } from "../../../../shared/rules.js";
 import { prisma } from "../../lib/prisma.js";
 import { can } from "../../lib/roles.js";
 import { availableOf } from "../../lib/decant.js";
@@ -44,19 +46,20 @@ function assertRoleMayMove(by: Actor, from: Status, to: Status) {
 }
 
 type Movable = {
-  id: string; number: string; status: Status; source: string; carrierName: string | null; trackingNumber: string | null;
+  id: string; number: string; status: Status; source: string; carrierName: string | null; trackingNumber: string | null; updatedAt: Date;
   items: { variantId: string | null; qty: number }[];
 };
 
 const movableSelect = {
-  id: true, number: true, status: true, source: true, carrierName: true, trackingNumber: true,
+  id: true, number: true, status: true, source: true, carrierName: true, trackingNumber: true, updatedAt: true,
   items: { select: { variantId: true, qty: true } },
 } satisfies Prisma.OrderSelect;
 
 /**
  * Moves an order to `to` inside `tx`: checks the flow and the role, applies the stock effect
  * (cancel → release, ship → sale, return → restock), stamps dates and writes the history row.
- * The UPDATE is guarded by the previous status, so two people acting at once cannot both win.
+ * The UPDATE is guarded by the status and `updatedAt` the order was read with: two people acting at once
+ * cannot both win, and a line edit in between cannot leave the stock moved for the old quantities.
  */
 async function transition(
   tx: Tx,
@@ -84,7 +87,7 @@ async function transition(
     data.shippedAt = now;
     Object.assign(data, await deliveryProvider().ship(order, { carrierName: opts.carrierName, trackingNumber: opts.trackingNumber }));
   }
-  const { count } = await tx.order.updateMany({ where: { id: order.id, status: from as OrderStatus }, data });
+  const { count } = await tx.order.updateMany({ where: { id: order.id, status: from as OrderStatus, updatedAt: order.updatedAt }, data });
   if (count !== 1) throw coded(409, "ORDER_STALE", "La commande a été modifiée entre-temps. Rechargez la page.");
   await tx.orderStatusEvent.create({
     data: { orderId: order.id, fromStatus: from as OrderStatus, toStatus: to as OrderStatus, userId: by?.id ?? null, note: opts.note ?? (to === "ANNULEE" ? opts.cancelReason : null) ?? null },
@@ -143,9 +146,6 @@ export async function logCall(
 
 // ───────────── Reads ─────────────
 
-/** Algiers is UTC+1 all year (no DST). */
-const dayStart = (d: string) => new Date(`${d}T00:00:00+01:00`);
-
 export function whereOf(f: OrderFilters): Prisma.OrderWhereInput {
   const where: Prisma.OrderWhereInput = {
     status: f.status?.length ? { in: f.status as OrderStatus[] } : undefined,
@@ -155,16 +155,17 @@ export function whereOf(f: OrderFilters): Prisma.OrderWhereInput {
   };
   if (f.from || f.to) {
     where.createdAt = {
-      ...(f.from ? { gte: dayStart(f.from) } : {}),
-      ...(f.to ? { lt: new Date(dayStart(f.to).getTime() + 86_400_000) } : {}),
+      ...(f.from ? { gte: startOfDay(f.from) } : {}),
+      ...(f.to ? { lt: startOfDay(addDays(f.to, 1)) } : {}),
     };
   }
   if (f.q) {
-    const digits = f.q.replace(/\D/g, "").replace(/^(213|0)/, "");
+    // The phone rule the blacklist uses (lib/phone.ts), from 4 digits so a lone « 0 » does not match every number.
+    const phone = latinDigits(f.q).replace(/\D/g, "").length >= 4 ? phoneSearch(f.q) : null;
     where.OR = [
       { number: { contains: f.q.toUpperCase() } },
       { customerName: { contains: f.q, mode: "insensitive" } },
-      ...(digits.length >= 4 ? [{ phoneNormalized: { contains: digits } }] : []),
+      ...(phone ? [{ phoneNormalized: phone }] : []),
       { trackingNumber: { contains: f.q, mode: "insensitive" } },
     ];
   }
@@ -312,7 +313,7 @@ export async function updateDetails(
     if (!commune || commune.wilayaCode !== wilayaCode) throw fieldError(400, "COMMUNE_MISMATCH", "body.communeId", "Commune inconnue pour cette wilaya");
     const mode = body.deliveryMode ?? (o.deliveryMode as "HOME" | "DESK");
     const address = body.address !== undefined ? body.address : o.address;
-    if (mode === "HOME" && (address?.length ?? 0) < 5) throw fieldError(400, "ADDRESS_REQUIRED", "body.address", "Adresse requise pour la livraison à domicile");
+    if (mode === "HOME" && addressIssue(address ?? "")) throw fieldError(400, "ADDRESS_REQUIRED", "body.address", "Adresse requise pour la livraison à domicile");
     const modeChanged = body.deliveryMode !== undefined && body.deliveryMode !== o.deliveryMode;
     const fee = body.deliveryFeeDa ?? (wilayaChanged || modeChanged ? (mode === "HOME" ? commune.wilaya.homeFeeDa : commune.wilaya.deskFeeDa) : o.deliveryFeeDa);
     Object.assign(data, {

@@ -30,7 +30,7 @@ export function colName(index: number): string {
 }
 
 /** "A" → 0, "AA" → 26. */
-export function colIndex(letters: string): number {
+function colIndex(letters: string): number {
   let n = 0;
   for (const ch of letters.toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64);
   return n - 1;
@@ -111,7 +111,7 @@ function resolveTarget(target: string): string {
   return out.join("/");
 }
 
-export type ReadOptions = {
+type ReadOptions = {
   /** Sheet to read by name (case- and accent-insensitive); else the first visible sheet. */
   sheet?: string;
   /** Rows kept at their position (row N at index N − 1). A non-empty row further down is kept once, at index `maxRows`, so the caller can report the limit. */

@@ -7,7 +7,7 @@ import { env } from "../config/env.js";
 import { cloudinaryOptions, cloudinarySettings } from "./cloudinary-config.js";
 import { AppError } from "./errors.js";
 
-export type StoredImage = { url: string; publicId: string | null; width: number; height: number };
+type StoredImage = { url: string; publicId: string | null; width: number; height: number };
 
 /** Dev-only fallback: files land in the web app's public folder, never served by the API (SECURITY.md). */
 const DEV_UPLOAD_DIR =
@@ -16,7 +16,7 @@ const DEV_UPLOAD_DIR =
 const settings = cloudinarySettings(env);
 if (settings) cloudinary.config(cloudinaryOptions(settings));
 
-export const cloudinaryEnabled = () => settings !== null;
+const cloudinaryEnabled = () => settings !== null;
 
 /** One picture of at most 5 MB: 30 s is generous on the VPS link, and short enough not to hold a request forever. */
 const UPLOAD_TIMEOUT_MS = 30_000;

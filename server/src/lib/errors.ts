@@ -18,7 +18,6 @@ export const forbidden = () => new AppError(403, "FORBIDDEN", "Accès refusé");
 export const notFound = (message = "Ressource introuvable") =>
   new AppError(404, "NOT_FOUND", message);
 export const gone = () => new AppError(410, "GONE", "Cette ressource n'existe plus");
-export const conflict = (message: string) => new AppError(409, "CONFLICT", message);
 export const tooMany = () =>
   new AppError(429, "TOO_MANY_REQUESTS", "Trop de tentatives, réessayez plus tard");
 

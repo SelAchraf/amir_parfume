@@ -24,7 +24,7 @@ const seo = {
 const sort9999 = z.number().int().min(0).max(9999);
 const sort999 = z.number().int().min(0).max(999);
 
-export const categorySchema = z.object({
+const categorySchema = z.object({
   slug: slugSchema.optional(),
   nameFr: text(80).min(1),
   nameAr: text(80).min(1),
@@ -37,7 +37,7 @@ export const categorySchema = z.object({
   ...seo,
 });
 
-export const brandSchema = z.object({
+const brandSchema = z.object({
   slug: slugSchema.optional(),
   name: text(80).min(1),
   nameAr: optText(80),
@@ -91,7 +91,7 @@ export const searchQuery = z.object({ q: text(80).optional() });
 export const taxonomyListQuery = searchQuery.extend(optionalPageQuery.shape);
 export type TaxonomyListQuery = z.infer<typeof taxonomyListQuery>;
 
-export const barcodeSchema = z.string().trim().regex(/^[0-9A-Za-z-]{4,32}$/, "Code-barres invalide");
+const barcodeSchema = z.string().trim().regex(/^[0-9A-Za-z-]{4,32}$/, "Code-barres invalide");
 
 export const variantSchema = z
   .object({
@@ -159,7 +159,7 @@ export function decantSourceOf(variants: DecantLine[], i: number): number | null
 
 /** D-082 rules a décant line must meet within the form: same product, ml, smaller, same concentration. */
 type LineIssue = { path: (string | number)[]; message: string; params: Record<string, string | number> & { code: string } };
-export function decantIssues(variants: DecantLine[]): LineIssue[] {
+function decantIssues(variants: DecantLine[]): LineIssue[] {
   const out: LineIssue[] = [];
   variants.forEach((v, i) => {
     const j = decantSourceOf(variants, i);

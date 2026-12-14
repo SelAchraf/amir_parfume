@@ -11,7 +11,7 @@ import { slugSchema } from "../catalog/catalog.schema.js";
 import { claimSlug, uniqueSlug } from "../catalog/slugs.js";
 
 /** Linked from the storefront footer and checkout: their address is fixed and they cannot be deleted. */
-export const SYSTEM_PAGES = new Set(["livraison-retours", "faq", "a-propos", "cgv", "confidentialite", "contact"]);
+const SYSTEM_PAGES = new Set(["livraison-retours", "faq", "a-propos", "cgv", "confidentialite", "contact"]);
 
 const text = (max: number) => z.string().trim().max(max);
 const optText = (max: number) => text(max).transform((s) => (s === "" ? null : s)).nullable().optional();

@@ -1,5 +1,6 @@
 import { audit } from "../../lib/audit.js";
-import { AppError, coded } from "../../lib/errors.js";
+import { coded } from "../../lib/errors.js";
+import { toAppError } from "../../lib/error-map.js";
 import { prisma } from "../../lib/prisma.js";
 import { slugify } from "../../lib/slug.js";
 import { fold } from "../../lib/text.js";
@@ -254,9 +255,12 @@ export async function importProducts(by: AuthUser, table: string[][], dryRun: bo
       // let the same file be dropped again (created products are skipped by brand + name). Audit E12.
       const line = g.lines[0] ?? 0;
       await audit(prisma, { userId: by.id, action: "product.import", entity: "Product", diff: { created: report.created, stoppedAtLine: line }, ip }).catch(() => undefined);
-      const status = err instanceof AppError ? err.status : 500;
+      // The refusal is mapped like any other (a database refusal is a 409, not a 500) and named in the message,
+      // so the owner knows what to fix on that line (server audit B5).
+      const why = toAppError(err);
+      const reason = why.status < 500 ? ` (${why.message})` : "";
       throw Object.assign(
-        coded(status, "IMPORT_PARTIAL", `Import interrompu à la ligne ${line} : ${report.created} produit(s) déjà créé(s). Corrigez cette ligne et déposez de nouveau le même fichier : les produits créés seront ignorés.`, { created: report.created, line }),
+        coded(why.status, "IMPORT_PARTIAL", `Import interrompu à la ligne ${line}${reason} : ${report.created} produit(s) déjà créé(s). Corrigez cette ligne et déposez de nouveau le même fichier : les produits créés seront ignorés.`, { created: report.created, line, reason: why.code }),
         { cause: err },
       );
     }

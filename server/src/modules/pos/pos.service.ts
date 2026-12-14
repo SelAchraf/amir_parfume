@@ -1,6 +1,6 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { audit } from "../../lib/audit.js";
-import { badRequest, coded, forbidden, notFound } from "../../lib/errors.js";
+import { coded, fieldError, forbidden, notFound } from "../../lib/errors.js";
 import { isKeyClash, orderForKey } from "../../lib/idempotency.js";
 import { lineTotal, sumDa } from "../../lib/money.js";
 import { prisma } from "../../lib/prisma.js";
@@ -8,7 +8,7 @@ import { can } from "../../lib/roles.js";
 import { sellDirect } from "../../lib/stock.js";
 import { fold } from "../../lib/text.js";
 import { availableOf } from "../../lib/decant.js";
-import { invalidateCache } from "../../lib/cache.js";
+import { cached, invalidateCache } from "../../lib/cache.js";
 import { algiersDay, dayRange } from "../../lib/days.js";
 import type { AuthUser } from "../../middleware/auth.js";
 import { nextNumber, variantLabel } from "../store/checkout.service.js";
@@ -49,21 +49,31 @@ export async function lookup(code: string) {
   return toItem(v as Row);
 }
 
+/**
+ * Every sellable size with its folded search text, kept 60 s (server audit P1): the seller types several
+ * searches in a row. Any stock change clears it (admin writes, checkout, auto-release: `invalidateCache`),
+ * so the availability shown is never older than the last sale.
+ */
+const searchable = () =>
+  cached("pos-search", 60_000, async () => {
+    const rows = await prisma.variant.findMany({ where: sellableWhere, select: itemSelect, orderBy: [{ product: { nameFr: "asc" } }, { sort: "asc" }] });
+    return rows.map((v) => ({ text: fold(`${v.product.brand.name} ${v.product.nameFr} ${v.sku}`), item: toItem(v) }));
+  });
+
 /** Typed search for items without a label: brand, name, SKU (accent-insensitive). */
 export async function search(q: string) {
   const needle = fold(q);
-  const rows = await prisma.variant.findMany({ where: sellableWhere, select: itemSelect, orderBy: [{ product: { nameFr: "asc" } }, { sort: "asc" }] });
-  return rows.filter((v) => fold(`${v.product.brand.name} ${v.product.nameFr} ${v.sku}`).includes(needle)).slice(0, 20).map(toItem);
+  return (await searchable()).filter((r) => r.text.includes(needle)).slice(0, 20).map((r) => r.item);
 }
 
 /**
  * The till discount in DA (D-058): a percentage is taken on the server's subtotal and rounded down
  * to the dinar; an amount larger than the subtotal is refused rather than silently cut.
  */
-export function discountOf(subtotalDa: number, d: SaleInput["discount"]): number {
+function discountOf(subtotalDa: number, d: SaleInput["discount"]): number {
   if (!d || d.value === 0) return 0;
   const amount = d.type === "PERCENT" ? Math.floor((subtotalDa * d.value) / 100) : d.value;
-  if (amount > subtotalDa) throw badRequest(`La remise (${amount} DA) dépasse le sous-total (${subtotalDa} DA).`, [{ path: "body.discount.value", code: "DISCOUNT_OVER", message: "La remise dépasse le sous-total", params: { max: subtotalDa } }]);
+  if (amount > subtotalDa) throw fieldError(400, "DISCOUNT_OVER", "body.discount.value", `La remise (${amount} DA) dépasse le sous-total (${subtotalDa} DA).`, { max: subtotalDa });
   return amount;
 }
 

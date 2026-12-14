@@ -209,13 +209,9 @@ export const stock = {
 
 export const delivery = {
   list: () => data<{ items: Wilaya[]; ratesNeedReview: boolean }>(adminApi.get("/admin/delivery")),
-  update: (code: number, body: Partial<Pick<Wilaya, "homeFeeDa" | "deskFeeDa" | "homeEnabled" | "deskEnabled" | "delayMinDays" | "delayMaxDays">>) =>
-    data<Wilaya>(adminApi.patch(`/admin/delivery/${code}`, body)),
   /** The whole table in one request: every row is saved, or none (D-092). */
   save: (rows: (Partial<Pick<Wilaya, "homeFeeDa" | "deskFeeDa" | "homeEnabled" | "deskEnabled" | "delayMinDays" | "delayMaxDays">> & { code: number })[]) =>
     data<{ updated: number }>(adminApi.put("/admin/delivery", { rows })),
-  bulk: (body: { codes: number[]; set?: Record<string, number | boolean>; adjust?: { homeDa?: number; deskDa?: number } }) =>
-    data<{ updated: number }>(adminApi.post("/admin/delivery/bulk", body)),
   /** Public endpoints, shared with checkout (readable by every role). */
   rates: () => data<{ items: Omit<Wilaya, "_count">[] }>(adminApi.get("/store/delivery")).then((r) => r.items),
   communes: (code: number) => data<{ items: Commune[] }>(adminApi.get(`/store/delivery/${code}/communes`)).then((r) => r.items),

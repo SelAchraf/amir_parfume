@@ -48,25 +48,28 @@ sweep.unref();
 /** systemd sends SIGKILL after 15 s (TimeoutStopSec): finish well before, whatever is still open. */
 const SHUTDOWN_GRACE_MS = 10_000;
 let stopping = false;
+/** The highest code asked for: a crash during a drain still exits 1, never 0 (server audit B10). */
+let exitCode = 0;
 
 /**
  * Deploy or restart (error-handling audit E14): stop taking requests, let the ones in flight and a running
  * hourly job finish (each order is one transaction, so nothing is left half done), then close the pool.
  */
 function shutdown(signal: string, code = 0) {
+  exitCode = Math.max(exitCode, code);
   if (stopping) return;
   stopping = true;
   logger.info({ signal }, "shutting down");
   clearInterval(sweep);
   setTimeout(() => {
     logger.error({ signal }, "shutdown grace period over, exiting");
-    process.exit(code || 1);
+    process.exit(exitCode || 1);
   }, SHUTDOWN_GRACE_MS).unref();
   server.close(() => {
     void Promise.resolve(running)
       .catch(() => undefined)
       .then(() => prisma.$disconnect())
-      .finally(() => process.exit(code));
+      .finally(() => process.exit(exitCode));
   });
   server.closeIdleConnections();
 }
