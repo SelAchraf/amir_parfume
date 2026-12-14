@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { env } from "../../config/env.js";
-import { AppError, fieldError, notFound } from "../../lib/errors.js";
+import { AppError, fieldError, notFound, tooMany } from "../../lib/errors.js";
 import { lineTotal, sumDa } from "../../lib/money.js";
 import { normalizeAlgerianMobile } from "../../lib/phone.js";
 import { prisma } from "../../lib/prisma.js";
@@ -87,6 +87,9 @@ export async function nextNumber(tx: Prisma.TransactionClient, prefix: string) {
 
 const refused = (code: string, message: string) => new AppError(422, code, message);
 
+/** Unconfirmed web orders one visitor IP may hold at a time (owner, security audit S2). */
+const OPEN_ORDERS_PER_IP = 5;
+
 /** The same order sent again within this window (an answer lost on a weak network) gives back the first one (D-092). */
 const RESEND_WINDOW_MS = 2 * 60_000;
 
@@ -121,6 +124,10 @@ export async function placeOrder(input: OrderInput, ip?: string) {
   const ipKey = ipHash(ip);
   const again = await repeatedOrder(input, ipKey);
   if (again) return again;
+
+  // Unconfirmed web orders hold stock until staff call (D-009). One connection may hold only a few at a time, so
+  // invented phone numbers cannot empty a bottle or a décant pool for days (security audit S2).
+  if (ipKey && (await prisma.order.count({ where: { ipHash: ipKey, source: "WEB", status: "NOUVELLE" } })) >= OPEN_ORDERS_PER_IP) throw tooMany();
 
   const hourAgo = new Date(Date.now() - 3_600_000);
   if ((await prisma.order.count({ where: { phoneNormalized: phone, source: "WEB", createdAt: { gte: hourAgo } } })) >= 3) {
@@ -197,15 +204,17 @@ export async function placeOrder(input: OrderInput, ip?: string) {
   return order;
 }
 
-const sameDigits = (a: string, b: string) => a.replace(/\D/g, "").slice(-9) === b.replace(/\D/g, "").slice(-9);
-
-/** Tracking requires the order number AND the phone; any mismatch is a plain 404 (no oracle). */
+/**
+ * Tracking requires the order number AND the phone; any mismatch is a plain 404 (no oracle).
+ * Both go into one lookup, so a wrong phone loads nothing and answers as fast as a wrong number (security audit S7).
+ */
 export async function track(number: string, rawPhone: string) {
   const phone = normalizeAlgerianMobile(rawPhone);
-  const order = await prisma.order.findUnique({
-    where: { number },
+  if (!phone) throw notFound("Aucune commande ne correspond à ce numéro et ce téléphone");
+  const order = await prisma.order.findFirst({
+    where: { number, phoneNormalized: phone },
     select: {
-      number: true, status: true, phoneNormalized: true, createdAt: true, deliveryMode: true, carrierName: true, trackingNumber: true,
+      number: true, status: true, createdAt: true, deliveryMode: true, carrierName: true, trackingNumber: true,
       subtotalDa: true, deliveryFeeDa: true, discountDa: true, totalDa: true,
       wilaya: { select: { nameFr: true, nameAr: true, delayMinDays: true, delayMaxDays: true } },
       commune: { select: { nameFr: true, nameAr: true } },
@@ -218,8 +227,8 @@ export async function track(number: string, rawPhone: string) {
       statusEvents: { orderBy: { createdAt: "asc" }, select: { toStatus: true, createdAt: true } },
     },
   });
-  if (!order || !phone || !sameDigits(order.phoneNormalized, phone)) throw notFound("Aucune commande ne correspond à ce numéro et ce téléphone");
-  const { phoneNormalized: _p, items, ...rest } = order;
+  if (!order) throw notFound("Aucune commande ne correspond à ce numéro et ce téléphone");
+  const { items, ...rest } = order;
   // The picture is today's first photo (no snapshot); null once the product or its photos are gone.
   return { ...rest, items: items.map(({ variant, ...i }) => ({ ...i, decant: Boolean(variant?.decantSourceId), image: variant?.product.images[0]?.url ?? null })) };
 }

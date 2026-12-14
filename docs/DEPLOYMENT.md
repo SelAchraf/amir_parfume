@@ -33,7 +33,7 @@ It installs the packages, sets the timezone to Africa/Algiers and turns on autom
 /srv/amir/shared/.env.backup
 /srv/amir/backups/         encrypted dumps
 ```
-**`.env.api`**: `DATABASE_URL`, `SESSION_SECRET` (`openssl rand -base64 48`), `INTERNAL_API_KEY` (`openssl rand -hex 32`, **same value** in `.env.web`), `CORS_ORIGINS=https://<domain>`, `PUBLIC_SITE_URL=https://<domain>`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER=amir_parfume` (D-070), `SUPERADMIN_USERNAME`, `SUPERADMIN_NAME`, `SUPERADMIN_PASSWORD` (first seed only, then remove it), `SEED_DEMO=false`. `TRUST_PROXY` stays at its default of 1 (nginx). systemd sets `HOST=127.0.0.1` and `NODE_ENV=production`.
+**`.env.api`**: `DATABASE_URL`, `SESSION_SECRET` (`openssl rand -base64 48`), `INTERNAL_API_KEY` (`openssl rand -hex 32`, **same value** in `.env.web`), `CORS_ORIGINS=https://<domain>`, `PUBLIC_SITE_URL=https://<domain>`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER=amir_parfume` (D-070), `SUPERADMIN_USERNAME`, `SUPERADMIN_NAME`, `SUPERADMIN_PASSWORD` (first seed only, then remove it), `SEED_DEMO=false`. `TRUST_PROXY` stays at its default of 1 (nginx). systemd sets `HOST=127.0.0.1` and `NODE_ENV=production`. With `NODE_ENV=production` the api refuses to start without `HOST` and `INTERNAL_API_KEY` (security audit S5).
 
 **`.env.web`**: `API_INTERNAL_URL=http://127.0.0.1:4000`, `VITE_PUBLIC_SITE_URL=https://<domain>` (baked into the build: canonical URLs, hreflang, sitemap and whether HSTS is sent), `INTERNAL_API_KEY`. Never set `SITE_NOINDEX` in production.
 
@@ -83,7 +83,13 @@ AGE_RECIPIENT=age1…            # public key only
 RCLONE_REMOTE=<remote>:amir-backups   # off-server copy (Backblaze B2, Google Drive, …)
 RCLONE_CONFIG=/srv/amir/shared/rclone.conf
 ```
-Make the key pair **on your own computer**: `age-keygen -o amir-backup.key`. Keep `amir-backup.key` in two safe places (password manager + USB). Only the public line `age1…` goes on the server. Then: `sudo systemctl start amir-backup` once and check `journalctl -u amir-backup`. The timer runs every night at 03:30. Retention: 14 daily copies and 8 weekly (Sunday) copies, here and on the remote. A dump is never written to disk unencrypted.
+Make the key pair **on your own computer**: `age-keygen -o amir-backup.key`. Keep `amir-backup.key` in two safe places (password manager + USB). Only the public line `age1…` goes on the server. Then: `sudo systemctl start amir-backup` once and check `journalctl -u amir-backup`. The timer runs every night at 03:30. Retention: 14 daily copies and 8 weekly (Sunday) copies on the server. A dump is never written to disk unencrypted.
+
+**Off-server copies cannot be deleted from the server (security audit S3).** The script uses `rclone copy --immutable`, never `sync`: it only adds new files. On Backblaze B2:
+1. Create a private bucket `amir-backups` and give it a **lifecycle rule** that keeps files 120 days (14 daily and 8 weekly copies fit well inside it).
+2. Create an **application key restricted to that bucket** with `listBuckets, listFiles, readFiles, writeFiles` only (no `deleteFiles`). That key goes in `rclone.conf` on the server. Keep the master key off the server.
+3. Optional: turn on B2 Object Lock for the bucket, so not even the master key can delete a copy before its date.
+If the server is ever taken over, the attacker can read the encrypted dumps (useless without the `age` key) but cannot remove or replace them.
 
 **Monthly restore test** (on your computer or the server, with the identity file brought in temporarily):
 ```

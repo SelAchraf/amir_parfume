@@ -20,7 +20,7 @@ import { ShopContact } from "~/components/store/shop-contact";
 import { Select } from "~/components/store/select";
 import { LineSkeleton } from "~/components/ui/skeleton";
 import type { Commune } from "~/types/store";
-import { LAST_ORDER_KEY } from "~/features/cart/last-order";
+import { saveLastOrder } from "~/features/cart/last-order";
 import { storage } from "~/features/storage";
 import { WILAYA_KEY } from "~/lib/wilaya-memory";
 
@@ -240,11 +240,7 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
         return send();
       });
       forgetKey(safeStorage("session"), ATTEMPT_KEY);
-      try {
-        sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify({ number: order.number, phone, name: name.trim(), address: mode === "HOME" ? address.trim() : "" }));
-      } catch {
-        // sessionStorage unavailable: the confirmation page falls back to the number only
-      }
+      saveLastOrder({ number: order.number, phone, name: name.trim(), address: mode === "HOME" ? address.trim() : "" });
       writeDraft(null);
       // Kept tidy (« 0661 23 45 67 »), whatever digits were typed: validate() made sure it is a mobile.
       if (remember) storage.set(SHOPPER_KEY, { name: name.trim(), phone: formatAlgerianMobile(normalizeAlgerianMobile(phone) ?? phone), wilayaCode: Number(wilayaCode), communeId } satisfies Shopper);

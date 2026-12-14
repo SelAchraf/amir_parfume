@@ -48,6 +48,8 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
     }
   }
   if (e.status === 503) res.setHeader("Retry-After", "5");
+  // Rate limiters set their own; a refusal decided in a service (open orders, orders per phone) waits 10 min.
+  if (e.status === 429 && !res.getHeader("Retry-After")) res.setHeader("Retry-After", "600");
   const fields = Array.isArray(e.details) && e.details.length ? e.details : undefined;
   res.status(e.status).json({ error: { code: e.code, message: e.message, ...(fields ? { fields, details: fields } : {}), requestId } });
 };

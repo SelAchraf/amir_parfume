@@ -47,6 +47,11 @@ const envSchema = z.object({
   SUPERADMIN_PASSWORD: z.string().min(12).optional(),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 }).superRefine((e, ctx) => {
+  // Security audit S5: production names its listen address (127.0.0.1 behind nginx, 0.0.0.0 on a PaaS) and the SSR key.
+  if (e.NODE_ENV === "production") {
+    if (!e.HOST) ctx.addIssue({ code: "custom", path: ["HOST"], message: "required in production: 127.0.0.1 behind nginx, 0.0.0.0 on a hosted platform" });
+    if (!e.INTERNAL_API_KEY) ctx.addIssue({ code: "custom", path: ["INTERNAL_API_KEY"], message: "required in production: the same value as the web process" });
+  }
   for (const key of missingCloudinaryParts(e))
     ctx.addIssue({ code: "custom", path: [key], message: "missing: CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET go together" });
 });

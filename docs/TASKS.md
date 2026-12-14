@@ -491,3 +491,24 @@
 - [ ] **Owner:** run `pnpm --filter server db:deploy` on staging and production to add the two indexes (additive)
 - [ ] **Owner:** the dev database holds the walk's test order AP-2026-000003 (confirmed, holds stock), sale AP-2026-000004 and an opened Khamrah bottle: cancel the order or keep them
 - [ ] Watch: the pg « client.query() while already executing » deprecation comes from Prisma 7.10's adapter; update Prisma before any move to pg 9
+
+## Security audit (owner brief, 2026-12-14) — steps 1–4 done (awaiting owner review)
+- [x] Step 1: `docs/audits/security-2026-12.md` (drift table, S1–S17, step-2 plan)
+- [x] **Owner, now:** rotate the Cloudinary API secret (it is in `server/.env.example` and in git history on GitHub, S1); check the account's media and usage since 2026-12-07; never reuse the dev passwords — done 2026-12-14: new key `amir-api-staging` (Master admin: the « Media library user » role gets 403 on API uploads), checked with a test upload and delete
+- [x] **Owner:** go-ahead for step 2 and answers to audit §7 (recorded at the end of the audit; repo public, so S1 is critical)
+- [x] Step 2: fixes S1–S8, S11, S13, S14, each with a failing test first (audit §9, D-096)
+- [x] **Owner:** after rotating, put the new Cloudinary key in your own `server/.env` and in Render and Vercel (staging), then disable the old key — done 2026-12-14, old key deleted
+- [x] **Owner, staging:** add `HOST=0.0.0.0` to the Render api (and check `INTERNAL_API_KEY` is set on both Render and Vercel): since S5 the api refuses to start in production without them
+- [ ] **Owner:** set « libération automatique » to 2 days in Réglages on any database seeded before D-096 (the seed only changes new ones)
+- [ ] **Owner, backups:** create the B2 application key without `deleteFiles`, and a lifecycle rule on the bucket (DEPLOYMENT §8)
+- [x] **Owner:** review step 2 and say go for step 3
+- [x] Step 3: five proposals (audit §10, P1–P5)
+- [x] **Owner:** picks: P4 only (P3 not now)
+- [x] P4: secret scan of every tracked file in `pnpm check` (audit §10)
+- [ ] **Owner, GitHub:** Settings → Code security: turn on secret scanning and push protection (free on public repos)
+- [ ] **Owner:** never reuse the local database, super-admin or demo passwords that were in the old `.env.example` (public in the history)
+- [x] Step 4: probes re-run on a scratch production build (audit §11), SECURITY.md drift, §3 row and §4 updated
+- [ ] **Owner, VPS:** after installing nginx, check what could not be tested here: `limit_req` on login and orders, the 6 MB body cap with a 4 MB photo, fail2ban banning after repeated refusals, and that `X-Visitor-IP` / `X-Internal-Key` sent from outside are stripped
+- [ ] **Owner, at go-live:** the external TLS and header scan (SSL Labs, securityheaders.com) is the go-live item in Phase 9 above; expect A or better and the headers in SECURITY.md §2
+- [ ] **Owner:** a real restore test: take last night's B2 copy, decrypt it with the offline `age` key on another machine, restore it into a scratch database (DEPLOYMENT §8) and open a few orders; repeat every 3 months
+- [ ] **Owner, production secrets:** generate new values on the server (`openssl rand -base64 48` for `SESSION_SECRET`, `openssl rand -hex 32` for `INTERNAL_API_KEY`), unique to production (never the staging or dev ones), a strong unique super-admin password removed from `.env.api` after the first seed, and a separate Cloudinary key for production

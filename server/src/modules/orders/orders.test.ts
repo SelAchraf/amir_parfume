@@ -240,3 +240,41 @@ describe("a status change racing a line edit (server audit B1)", () => {
     expect(await variant(kh100)).toEqual({ stock: 5, reserved: 0 });
   });
 });
+
+describe("a vendeur sees only their own till sales (security audit S4)", () => {
+  it("lists and opens web orders and their own sales, never another seller's", async () => {
+    const other = await loginAs(app, "VENDEUR");
+    const sale = async (s: Session, phone: string) =>
+      (await s.post("/api/v1/admin/pos/sales", { items: [{ variantId: asad, qty: 1 }], customerName: "Client boutique", phone }).expect(201)).body.id as string;
+    const mine = await sale(vendeur, "0550111111");
+    const theirs = await sale(other, "0550222222");
+    const web = await place();
+
+    const list = await vendeur.get(`${A}?pageSize=100`).expect(200);
+    const ids = list.body.items.map((o: { id: string }) => o.id);
+    expect(ids).toEqual(expect.arrayContaining([mine, web]));
+    expect(ids).not.toContain(theirs);
+    expect(list.body.total).toBe(2);
+    expect((await vendeur.get(`${A}?source=BOUTIQUE`).expect(200)).body.total).toBe(1);
+
+    await vendeur.get(`${A}/${mine}`).expect(200);
+    await vendeur.get(`${A}/${web}`).expect(200);
+    await vendeur.get(`${A}/${theirs}`).expect(404);
+    // The status moves and the call log on another seller's sale answer the same 404.
+    await vendeur.post(`${A}/${theirs}/calls`, { outcome: "PAS_DE_REPONSE" }).expect(404);
+
+    // Admins still see every sale.
+    expect((await admin.get(`${A}?source=BOUTIQUE`).expect(200)).body.total).toBe(2);
+    await admin.get(`${A}/${theirs}`).expect(200);
+  });
+
+  it("the phone history on an order never counts another seller's sales for a vendeur", async () => {
+    const other = await loginAs(app, "VENDEUR");
+    await other.post("/api/v1/admin/pos/sales", { items: [{ variantId: asad, qty: 1 }], customerName: "X", phone: "0661234599" }).expect(201);
+    const web = await place(undefined, "0661234599");
+    const seen = await vendeur.get(`${A}/${web}`).expect(200);
+    expect(seen.body.otherOrders).toEqual([]);
+    expect(seen.body.phoneHistory.total).toBe(0);
+    expect((await admin.get(`${A}/${web}`).expect(200)).body.phoneHistory.total).toBe(1);
+  });
+});

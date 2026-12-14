@@ -594,7 +594,8 @@
         "locked": "compte bloqué après 5 essais",
         "password_changed": "a changé son mot de passe",
         "totp_enabled": "a activé la validation en deux étapes",
-        "totp_disabled": "a désactivé la validation en deux étapes"
+        "totp_disabled": "a désactivé la validation en deux étapes",
+        "logout_all": "s’est déconnecté de tous les appareils"
       },
       "owner": {
         "recover": "récupération propriétaire (serveur)"
@@ -1545,6 +1546,7 @@
     "emailHint": "Optionnel, pour information.",
     "totpBody": "À faire si son téléphone est perdu ; la personne pourra la réactiver dans « Mon compte ».",
     "usernameSuperOnly": "Seul le super-admin peut changer l’identifiant de connexion.",
+    "credentialsSuperOnly": "Seul le super-admin peut réinitialiser le mot de passe ou la 2FA d’un administrateur.",
     "roleHint": "Changer le rôle déconnecte la personne.",
     "newPasswordHint": "Laissez vide pour garder l’actuel. 12 caractères minimum, lettres et chiffres. La personne est déconnectée et son compte débloqué.",
     "activeLabel": "Compte actif",
@@ -1671,6 +1673,7 @@
     "SELF_CHANGE": "Vous ne pouvez pas modifier votre propre rôle ni vous désactiver.",
     "LAST_SUPER_ADMIN": "Il doit rester au moins un super-admin actif.",
     "USERNAME_SUPER_ADMIN": "Seul le super-admin peut changer un identifiant de connexion.",
+    "CREDENTIALS_SUPER_ADMIN": "Seul le super-admin peut réinitialiser le mot de passe ou la 2FA d’un administrateur.",
     "STOCK_STATE": "La réservation de stock ne correspond plus. Rechargez la commande.",
     "STOCK_BELOW_RESERVED": "Le stock ne peut pas descendre sous les unités réservées par des commandes en cours.",
     "POOL_BELOW_RESERVED": "Le flacon ouvert ne peut pas descendre sous les ml réservés par des commandes en cours.",

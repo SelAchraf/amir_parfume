@@ -4,6 +4,7 @@ import type { ProductImage, StagedImage } from "~/types/admin";
 import { Button, Input, cx, useConfirm, useToast } from "./ui";
 import { useAdminI18n } from "./i18n";
 import { ImageDropzone } from "./image-dropzone";
+import { uploadEach } from "./upload-each";
 import { errorMessage } from "~/components/admin/form-errors";
 
 export const MAX_PRODUCT_IMAGES = 12;
@@ -27,20 +28,27 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
 
   const upload = async (files: File[]) => {
     if (!files.length) return;
-    if (!productId && images.length + files.length > MAX_PRODUCT_IMAGES) {
+    if (images.length + files.length > MAX_PRODUCT_IMAGES) {
       toast("error", t("images.tooMany", { max: MAX_PRODUCT_IMAGES }));
       return;
     }
     setBusy(true);
-    try {
-      if (productId) onChange((await catalog.uploadImages(productId, files)).items);
-      else onChange([...images, ...(await catalog.stageImages("product", files)).map((img, i) => pendingImage(img, images.length + i))]);
-      toast("success", t("images.added", { count: files.length }));
-    } catch (err) {
-      toast("error", errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
+    // One request per photo (security audit S14): each appears as soon as it is stored.
+    let list = images;
+    const { sent, error } = await uploadEach(
+      files,
+      async (file) =>
+        productId
+          ? (await catalog.uploadImages(productId, [file])).items
+          : [...list, ...(await catalog.stageImages("product", [file])).map((img, i) => pendingImage(img, list.length + i))],
+      (next) => {
+        list = next;
+        onChange(next);
+      },
+    );
+    if (sent) toast("success", t("images.added", { count: sent }));
+    if (error) toast("error", errorMessage(error));
+    setBusy(false);
   };
 
   const reorder = async (ids: string[]) => {

@@ -1557,3 +1557,106 @@
   - Walk in `pnpm dev` (Khamrah, audit §9): storefront order of a bottle and a décant, confirmed in the admin, POS décant sale, « Ouvrir un flacon ». Stock 6 → 5, reserved 0 → 1, open ml 53 → 148, reserved ml 10 → 20; décants 25 / 12 / 4 = floor(128 / size) on Stock and at the till.
 - **Left in the dev database:** order AP-2026-000003 (confirmed, holds 1 bottle and 10 ml), POS sale AP-2026-000004, one opened Khamrah bottle.
 - **Not exercised:** the masked path and the exit code on the real VPS, parallel logins from many IPs through nginx, `user:recover` on the VPS shell, a staging year rollover.
+
+## 2026-12-14 — Security audit (owner brief, step 1 only)
+- **Step 1, audit:** `docs/audits/security-2026-12.md`. It holds the drift table for SECURITY.md §1, §2 and §4, what was tested, findings S1–S17, the step-2 plan and seven questions. No code changed.
+- **Method:**
+  - production builds of the api (:4500, `NODE_ENV=production`, Cloudinary blanked) and the web (:3500), behind a node proxy on :8080 that copies nginx's header rules;
+  - scratch DB `amir_security_check` (demo seed);
+  - node attack scripts, plus headless Chrome for XSS, CSP and the PDF;
+  - no traffic to any third party;
+  - the scratch servers were stopped and the DB dropped.
+- **Top findings:**
+  - **S1 (high; critical if the repo is public):** the real Cloudinary API key and secret are in `server/.env.example`, committed on 2026-12-07 (871368c) and pushed to `origin/main`. The owner must rotate the secret.
+  - **S2 (medium):** unconfirmed web orders from one IP with invented phones held a whole décant pool (9 → 0) for the auto-release window.
+  - **S3 (medium):** `backup.sh` uses `rclone sync` with credentials kept on the server, so a server compromise also deletes the off-server backups.
+  - **S4 (medium):** a vendeur lists and opens other sellers' till sales through `/admin/orders`, while the receipt route refuses them.
+  - Low: production env check, listing 400 → 500, tracking timing, last order kept in sessionStorage, a dev-only advisory, plus owner-choice items.
+- **Holds up:**
+  - 76 admin routes × roles and CSRF: no anomaly;
+  - no stored or reflected XSS on 72 pages (FR and AR, print views, ticket, PDF), and 0 CSP violations;
+  - prices, totals and seller always recomputed on the server;
+  - lockout (B3) and password-change limit (B6) still fixed;
+  - sessions, TOTP replay, uploads, the import (zip bomb, entities, row cap), the blacklist with every phone spelling;
+  - no PII in the logs; no SSRF.
+- **Corrections to the brief:**
+  - the budget is 172 KB (D-094);
+  - AGENTS rule 7 already says motion/mini;
+  - the slop-audit folder is gone;
+  - `/security-review` needs a branch diff, so this review was done by hand;
+  - the D-080 sessionStorage entry also holds the name and address.
+- **Waiting for the owner:**
+  - rotate the Cloudinary secret now;
+  - the go-ahead for step 2;
+  - the seven questions in audit §7.
+
+## 2026-12-14 — Security audit, step 2 (fixes; D-096)
+- **Scope:** the plan in audit §6 as approved, S14 included; the owner's answers Q1–Q7. Status table: `docs/audits/security-2026-12.md` §9.
+- **Before → after:**
+  - **S1 (critical):** the real Cloudinary key sat in the committed `.env.example` → empty values, plus a test that fails if a secret comes back. The key still works until the owner rotates it.
+  - **S4 (high):** a vendeur could read other sellers' till sales (list and detail) → web orders and their own sales only; another seller's sale is 404.
+  - **S2 (high):** one IP could drain a décant pool (9 → 0 in 9 orders) → at most 5 open web orders per connection, then 429 with `Retry-After`. Seed auto-release 3 → 2 days.
+  - **S3 (medium):** `rclone sync` with a key that could delete the off-server copies → `rclone copy --immutable` and a B2 key without delete.
+  - **S11 (medium):** an admin could reset another admin's password or 2FA and take the account over → super-admin only, server and UI.
+  - **S5:** production without `HOST` or `INTERNAL_API_KEY` started silently → refuses to start.
+  - **S6:** `/parfums?page=0` gave 500 → the listing without the refused filters.
+  - **S7:** a wrong phone on tracking cost 1.7 ms more than a wrong number → the same single lookup.
+  - **S8:** the last order's name, phone and address stayed in sessionStorage for the tab's life → 1 hour.
+  - **S13:** « Déconnecter partout » left no trace → `auth.logout_all` row.
+  - **S14:** dropping two 4 MB photos would have hit nginx's 6 MB cap → one request per photo.
+- **Tests:** each new test ran red first for the right reason. Server 505 → 521, client 294 → 300. `pnpm check` green (lint, typecheck, tests, `pnpm audit --prod`: no known vulnerabilities).
+- **JS budget:** measured against a HEAD build with the same script (gzip 6, KB = 1000). Arabic product 171.9 KB, unchanged. Checkout, confirmation and tracking add 0.1 KB (168.2, 164.7, 166.4). Arabic listing 168.2. All pages are under 172 KB.
+- **UI:** one admin change. The user sheet locks « Nouveau mot de passe » and hides « Retirer la 2FA » when an admin edits another admin, with an FR + AR hint. It reuses the username-lock pattern; no new tokens or layout. Not walked in a browser this pass.
+- **Not exercised:**
+  - `backup.sh` beyond `bash -n` (no rclone, age or B2 here);
+  - the B2 key and lifecycle rule (the owner's console);
+  - the Render boot with the new `HOST` rule;
+  - the photo upload loop against real Cloudinary (rules of engagement; unit-tested only);
+  - a browser walk of the user sheet and the listing fallback.
+- **Owner items** (TASKS):
+  - rotate the Cloudinary key, update `.env` and Render/Vercel, then disable the old key;
+  - set `HOST=0.0.0.0` on Render;
+  - set auto-release to 2 days in Réglages;
+  - create the B2 key and lifecycle rule;
+  - say go for step 3.
+
+## 2026-12-14 — Security audit, step 3 (proposals)
+- Five proposals, none built: `docs/audits/security-2026-12.md` §10.
+  - **P1:** a log event and a Réglages field for the S2 cap (the CGNAT risk, D-092).
+  - **P2:** 2FA required for admins.
+  - **P3:** active sessions in « Mon compte ».
+  - **P4:** a repo-wide secret scan in `pnpm check`, plus GitHub push protection.
+  - **P5:** CSP violation reports to the same origin.
+- None needs a migration, a new dependency, a new CSP origin or storefront JS.
+- Waiting for the owner's picks; step 4 follows.
+- **Owner picks:** P4 only. Built: `server/src/test/secret-scan.ts`, run on every tracked file in `pnpm check`. Its unit tests were red before the module existed.
+- **Proof:** it flags the S1 file as committed in 871368c. It also flagged that file's local database, super-admin and demo passwords; they are public in the history and must not be reused (TASKS).
+- `pnpm check` green: server 521 → 524, client 300; prod audit clean.
+- **Owner:** turn on GitHub secret scanning and push protection.
+
+## 2026-12-14 — Security audit, step 4 (re-run and docs)
+- **Re-run** on a scratch production build with demo data (audit §11). S4, S11, S2, S7, S13 and S5 hold live:
+  - S2: 429 with `Retry-After: 600` on the 6th order;
+  - S7: 3.59 vs 3.52 ms, was 4.1 vs 2.4.
+- **Role and CSRF matrix:** 76 routes, 0 anomalies.
+- **S6 was not fully fixed:** `/parfums?gender=x` and `?pageSize=500` still gave 500. The loader now separates the route's own scope from filters typed in the address, and never reads `pageSize` from it. Its test ran red first.
+- **After the S6 fix:** 12 bad-filter URLs on every listing kind (FR + AR) answer 200, with 0 `render failed` lines.
+- **Cleanup:** the scratch stack is stopped and its database dropped. The owner's dev servers were untouched.
+- **SECURITY.md:**
+  - §1 and §2 drift corrected: DOMPurify, « 5 orders per hour » → 20, the api's X-Frame-Options, « re-encoded », TOTP « for super-admin », « tested restore »;
+  - D-096 controls added;
+  - a §3 review row; §4 updated.
+- **TASKS owner items:** nginx checks on the VPS, the external TLS and header scan (pointing to the existing go-live item), a real restore test, strong unique production secrets.
+- **Not re-run live:**
+  - S8 and S14 (unit tests only);
+  - S3 (`bash -n` only).
+
+
+## 2026-12-14 — Cloudinary key rotated (S1, owner)
+- **Done by the owner:** the leaked key is deleted, and a new key `amir-api-staging` is in `server/.env`, Render and Vercel. Render also got `HOST=0.0.0.0`.
+- **Role:** « Media library user » gets 403 on signed API uploads (checked with a one-pixel upload), so the key is **Master admin**, the only role in the list that can upload. Viewer and Reports are read-only.
+- **Check:** with the new key, a test upload and delete both succeeded. Nothing is left in Cloudinary.
+- **Still open (TASKS):**
+  - GitHub secret scanning and push protection;
+  - a separate production key on the VPS;
+  - never reuse the old local passwords.

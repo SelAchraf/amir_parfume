@@ -137,3 +137,26 @@ describe("users", () => {
     expect(log.body.items[0]).toMatchObject({ action: "user.update", diff: { name: ["VENDEUR", "Karim"] } });
   });
 });
+
+describe("only the super-admin resets an admin's credentials (security audit S11)", () => {
+  it("refuses an admin resetting another admin's password or 2FA", async () => {
+    const s = await loginAs(app, "ADMIN");
+    const other = await createUser("ADMIN");
+    const res = await s.patch(`/api/v1/admin/users/${other.id}`, { password: "another-long-password-77" }).expect(403);
+    expect(res.body.error.code).toBe("CREDENTIALS_SUPER_ADMIN");
+    await s.post(`/api/v1/admin/users/${other.id}/reset-2fa`, {}).expect(403);
+    // Other edits of a fellow admin stay allowed.
+    await s.patch(`/api/v1/admin/users/${other.id}`, { name: "Renamed" }).expect(200);
+  });
+
+  it("still lets an admin reset a vendeur, and the super-admin reset an admin", async () => {
+    const admin = await loginAs(app, "ADMIN");
+    const vendeur = await createUser("VENDEUR");
+    await admin.patch(`/api/v1/admin/users/${vendeur.id}`, { password: "another-long-password-77" }).expect(200);
+    await admin.post(`/api/v1/admin/users/${vendeur.id}/reset-2fa`, {}).expect(204);
+    const sup = await loginAs(app, "SUPER_ADMIN");
+    const other = await createUser("ADMIN");
+    await sup.patch(`/api/v1/admin/users/${other.id}`, { password: "another-long-password-77" }).expect(200);
+    await sup.post(`/api/v1/admin/users/${other.id}/reset-2fa`, {}).expect(204);
+  });
+});

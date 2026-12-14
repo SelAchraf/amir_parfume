@@ -400,6 +400,12 @@ describe("tracking", () => {
     expect(ok.body).not.toHaveProperty("address");
     await track(body.number, "0770000000").expect(404);
     await track("AP-2026-999999", "0661234567").expect(404);
+    // Security audit S7: the lookup is keyed on number AND phone, so a wrong phone loads nothing (same work, same timing as a wrong number).
+    const loaded = vi.spyOn(prisma.order, "findFirst");
+    await track(body.number, "0770000000").expect(404);
+    expect(loaded).toHaveBeenCalledWith(expect.objectContaining({ where: { number: body.number, phoneNormalized: "+213770000000" } }));
+    await expect(loaded.mock.results[0]?.value).resolves.toBeNull();
+    loaded.mockRestore();
     // The phone never travels in a URL (access logs): the old GET form is gone.
     await get(`/orders/track?number=${body.number}&phone=0661234567`).expect(404);
   });
@@ -424,5 +430,22 @@ describe("server audit 2026-12", () => {
     const v = { id: "v", concentration: null, size: 100, sizeUnit: "ML" as const, priceDa: 999, compareAtDa: 1000, available: 1, decant: false };
     const p = { id: "p", slug: "p", nameFr: "P", nameAr: null, gender: "MIXTE", category: { slug: "c", nameFr: "C", nameAr: "C" }, brand: { slug: "b", name: "B" }, inspiredByName: null, isNew: false, isBestSeller: false, isFeatured: false, createdAt: "2026-12-01T00:00:00.000Z", images: [], variants: [v], attrs: {}, notes: [], search: "p" } as unknown as IndexedProduct;
     expect(toCard(p).hasPromo).toBe(true);
+  });
+});
+
+describe("open orders per connection (security audit S2)", () => {
+  it("holds at most 5 unconfirmed web orders per visitor IP; a confirmed or cancelled one frees a slot", async () => {
+    const asad = fx.asad.variants[0]!.id;
+    await prisma.variant.update({ where: { id: asad }, data: { stock: 20 } });
+    const place = (i: number) => order({ items: [{ variantId: asad, qty: 1 }], phone: `06612300${String(i).padStart(2, "0")}` });
+    for (let i = 0; i < 5; i++) await place(i).expect(201);
+    const sixth = await place(5).expect(429);
+    expect(sixth.body.error.code).toBe("TOO_MANY_REQUESTS");
+    expect(sixth.headers["retry-after"]).toBeDefined();
+    // Staff confirm one: it no longer counts.
+    const first = await prisma.order.findFirstOrThrow({ where: { phoneNormalized: "+213661230000" } });
+    await prisma.order.update({ where: { id: first.id }, data: { status: "CONFIRMEE" } });
+    await place(6).expect(201);
+    await place(7).expect(429);
   });
 });

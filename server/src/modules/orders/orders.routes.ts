@@ -11,7 +11,7 @@ import * as orders from "./orders.service.js";
 export const ordersRouter = Router();
 
 ordersRouter.get("/", requirePermission("orders:read"), validate({ query: orderListQuery }), async (req, res) => {
-  res.set("Cache-Control", "no-store").json(await orders.list(req.query as never));
+  res.set("Cache-Control", "no-store").json(await orders.list(req.query as never, actor(req)));
 });
 
 ordersRouter.get("/pulse", requirePermission("orders:read"), async (_req, res) => {
@@ -39,7 +39,7 @@ ordersRouter.get("/export.csv", requirePermission("orders:write"), validate({ qu
 });
 
 ordersRouter.get("/:id", requirePermission("orders:read"), validate({ params: idParam }), async (req, res) => {
-  res.set("Cache-Control", "no-store").json(await orders.detail(String(req.params.id)));
+  res.set("Cache-Control", "no-store").json(await orders.detail(String(req.params.id), actor(req)));
 });
 
 // Vendeurs may confirm or cancel (D-015); the service refuses any other move for them.

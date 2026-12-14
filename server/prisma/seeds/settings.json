@@ -59,7 +59,7 @@
     "ar": "الدفع عند الاستلام · التوصيل إلى 69 ولاية"
   },
   "orders": {
-    "autoReleaseUnconfirmedDays": 3,
+    "autoReleaseUnconfirmedDays": 2,
     "duplicateWindowMinutes": 30,
     "numberPrefix": "AP"
   },

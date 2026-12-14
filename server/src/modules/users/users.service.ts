@@ -46,6 +46,13 @@ function assertMayRename(by: AuthUser, current: string, next: string | undefined
   }
 }
 
+/** An admin's password and 2FA are reset only by the super-admin, so one admin cannot take over another (security audit S11). */
+function assertMayResetCredentials(by: AuthUser, targetRole: Role) {
+  if (targetRole !== "VENDEUR" && by.role !== "SUPER_ADMIN") {
+    throw new AppError(403, "CREDENTIALS_SUPER_ADMIN", "Seul le super-admin peut réinitialiser le mot de passe ou la 2FA d'un administrateur");
+  }
+}
+
 async function loadManageable(by: AuthUser, id: string) {
   const target = await prisma.user.findUnique({ where: { id } });
   if (!target) throw notFound("Utilisateur introuvable");
@@ -68,6 +75,7 @@ export async function update(by: AuthUser, id: string, { password, ...input }: U
   if (id === by.id && password !== undefined) {
     throw new AppError(400, "SELF_CHANGE", "Changez votre propre mot de passe depuis « Mon compte »");
   }
+  if (password !== undefined) assertMayResetCredentials(by, target.role);
   // Never leave the shop without an active super-admin.
   const losesSuper = target.role === "SUPER_ADMIN" && ((input.role && input.role !== "SUPER_ADMIN") || input.isActive === false);
   if (losesSuper && (await prisma.user.count({ where: { role: "SUPER_ADMIN", isActive: true, id: { not: id } } })) === 0) {
@@ -88,7 +96,8 @@ export async function update(by: AuthUser, id: string, { password, ...input }: U
 
 /** A lost phone: a manager turns the user's 2FA off; they can enrol again from « Mon compte ». */
 export async function resetTotp(by: AuthUser, id: string, ip?: string) {
-  await loadManageable(by, id);
+  const target = await loadManageable(by, id);
+  assertMayResetCredentials(by, target.role);
   await prisma.$transaction(async (tx) => {
     await tx.user.update({ where: { id }, data: { totpSecret: null, totpEnabledAt: null, totpLastStep: null } });
     await audit(tx, { userId: by.id, action: "user.reset_2fa", entity: "User", entityId: id, ip });

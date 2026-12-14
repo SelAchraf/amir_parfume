@@ -4,6 +4,7 @@ import { EmptyState } from "~/components/store/empty-state";
 import { frenchSpaces } from "~/lib/format";
 import { Link, data, useLocation, useNavigation, useSearchParams } from "react-router";
 import type { Route } from "./+types/listing";
+import { apiError } from "~/services/api";
 import { followMoves, store } from "~/services/store";
 import { localeFromPath, type Locale } from "~/lib/i18n";
 import { pluralKey, translator } from "~/lib/i18n/translate";
@@ -36,17 +37,20 @@ export async function loader({ url, params }: Route.LoaderArgs) {
   const path = unlocalizePath(url.pathname);
   const query: Record<string, string | number | undefined> = { pageSize: 24 };
   for (const [k, v] of url.searchParams)
-    if (v && /^[a-zA-Z0-9-]{1,40}$/.test(k) && k !== "q") query[k] = v.slice(0, 300);
+    if (v && /^[a-zA-Z0-9-]{1,40}$/.test(k) && k !== "q" && k !== "pageSize") query[k] = v.slice(0, 300);
   // Every listing searches within itself (D-087); the server folds accents and refuses more than SEARCH_MAX.
   const q = (url.searchParams.get("q") ?? "").trim().slice(0, SEARCH_MAX).trim();
   if (q) query.q = q;
 
   let ctx: Ctx = { kind: "all" };
+  // The keys this route sets itself (not typed in the address): never dropped when the api refuses a filter.
+  const scope = ["pageSize"];
   if (params.gender !== undefined) {
     const gender = GENDERS[params.gender];
     if (!gender) throw data(null, { status: 404 });
     ctx = { kind: "gender", gender };
     query.gender = gender;
+    scope.push("gender");
   } else if (path.startsWith("/rayon/") && params.slug) {
     const category = await followMoves(
       () => store.category(params.slug as string),
@@ -55,6 +59,7 @@ export async function loader({ url, params }: Route.LoaderArgs) {
     );
     ctx = { kind: "category", category };
     query.category = category.slug;
+    scope.push("category");
   } else if (path.startsWith("/marques/") && params.slug) {
     const brand = await followMoves(
       () => store.brand(params.slug as string),
@@ -63,15 +68,33 @@ export async function loader({ url, params }: Route.LoaderArgs) {
     );
     ctx = { kind: "brand", brand };
     query.brand = brand.slug;
+    scope.push("brand");
   } else if (path === "/decants") {
     ctx = { kind: "decants" };
     query.decant = "1";
+    scope.push("decant");
   } else if (path === "/recherche") {
     ctx = { kind: "search", q };
   }
-  const listing: Listing | null = ctx.kind === "search" && !q ? null : await store.products(query);
+  const listing: Listing | null = ctx.kind === "search" && !q ? null : await productsOrRefused(query, scope);
   // Any query string but the page number, `q` included: `noindex,follow`, canonical on the bare listing.
   return { ctx, q, listing, filtered: [...url.searchParams.keys()].some((k) => k !== "page") };
+}
+
+/**
+ * A hand-edited query string (?sort=evil, ?page=-1) is refused by the api with a 400 naming each bad filter.
+ * Ask once more without them, or with only the page's scope if none is named, instead of a 500 (security audit S6).
+ */
+async function productsOrRefused(query: Record<string, string | number | undefined>, scope: string[]) {
+  try {
+    return await store.products(query);
+  } catch (err) {
+    const failure = apiError(err);
+    if (failure.status !== 400) throw err;
+    const refused = (failure.fields ?? []).map((f) => f.path.replace(/^query\./, "")).filter((k) => k in query && !scope.includes(k));
+    const keep = (k: string) => (refused.length ? !refused.includes(k) : scope.includes(k));
+    return store.products(Object.fromEntries(Object.entries(query).filter(([k]) => keep(k))));
+  }
 }
 
 function titleOf(ctx: Ctx, locale: Locale, t: (k: string, o?: Record<string, unknown>) => string) {

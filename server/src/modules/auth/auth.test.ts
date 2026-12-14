@@ -229,3 +229,12 @@ describe("server audit 2026-12", () => {
     expect(row.ip).toBeTruthy();
   });
 });
+
+describe("logout everywhere is audited (security audit S13)", () => {
+  it("writes an auth.logout_all row with the number of sessions ended", async () => {
+    const s = await loginAs(app, "ADMIN");
+    const res = await s.post("/api/v1/auth/logout-all").expect(200);
+    const row = await prisma.auditLog.findFirst({ where: { action: "auth.logout_all", userId: s.userId } });
+    expect(row).toMatchObject({ entity: "User", entityId: s.userId, diff: { revoked: res.body.revoked } });
+  });
+});

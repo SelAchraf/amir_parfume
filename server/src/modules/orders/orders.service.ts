@@ -98,8 +98,16 @@ async function transition(
   });
 }
 
-async function loadMovable(id: string): Promise<Movable> {
-  const o = await prisma.order.findUnique({ where: { id }, select: movableSelect });
+/**
+ * Orders an actor may see. A vendeur (no `orders:write`) works web orders but sees only their own
+ * till sales (D-043, security audit S4); everyone else sees all. Another seller's sale answers 404.
+ */
+export function visibleTo(by: Actor): Prisma.OrderWhereInput {
+  return !by || can(by.role, "orders:write") ? {} : { OR: [{ source: "WEB" }, { sellerId: by.id }] };
+}
+
+async function loadMovable(id: string, by: Actor = null): Promise<Movable> {
+  const o = await prisma.order.findFirst({ where: { id, ...visibleTo(by) }, select: movableSelect });
   if (!o) throw notFound("Commande introuvable");
   return o as Movable;
 }
@@ -110,10 +118,10 @@ export async function changeStatus(
   body: { status: Status; note?: string | null; cancelReason?: string | null; carrierName?: string | null; trackingNumber?: string | null },
   ip?: string,
 ) {
-  const order = await loadMovable(id);
+  const order = await loadMovable(id, by);
   if (order.status === body.status) throw coded(409, "ORDER_SAME_STATUS", "La commande a déjà ce statut");
   await prisma.$transaction((tx) => transition(tx, order, body.status, by, { ...body, ip }));
-  return detail(id);
+  return detail(id, by);
 }
 
 // ───────────── Call log ─────────────
@@ -126,7 +134,7 @@ export async function logCall(
   body: { outcome: "PAS_DE_REPONSE" | "RAPPELER" | "CONFIRMEE" | "ANNULEE" | "FAUX_NUMERO"; note?: string | null; callbackAt?: string; cancelReason?: string | null },
   ip?: string,
 ) {
-  const order = await loadMovable(id);
+  const order = await loadMovable(id, by);
   if (!CALLABLE.includes(order.status)) throw coded(409, "ORDER_CLOSED", "Cette commande est clôturée");
   await prisma.$transaction(async (tx) => {
     await tx.callAttempt.create({
@@ -141,7 +149,7 @@ export async function logCall(
       await transition(tx, order, "ANNULEE", by, { cancelReason: reason, ip });
     }
   });
-  return detail(id);
+  return detail(id, by);
 }
 
 // ───────────── Reads ─────────────
@@ -182,12 +190,13 @@ const rowSelect = {
   callAttempts: { orderBy: { createdAt: "desc" }, take: 1, select: { outcome: true, callbackAt: true } },
 } satisfies Prisma.OrderSelect;
 
-export async function list(q: OrderFilters & PageQuery) {
-  const where = whereOf(q);
+export async function list(q: OrderFilters & PageQuery, by: Actor = null) {
+  const scope = visibleTo(by);
+  const where: Prisma.OrderWhereInput = { AND: [whereOf(q), scope] };
   const [rows, total, counts] = await Promise.all([
     prisma.order.findMany({ where, orderBy: { createdAt: "desc" }, ...skipTake(q), select: rowSelect }),
     prisma.order.count({ where }),
-    prisma.order.groupBy({ by: ["status"], _count: { _all: true } }),
+    prisma.order.groupBy({ by: ["status"], where: scope, _count: { _all: true } }),
   ]);
   const items = rows.map(({ items, _count, callAttempts, ...o }) => ({
     ...o, itemCount: items.reduce((s, i) => s + i.qty, 0), calls: _count.callAttempts,
@@ -208,12 +217,12 @@ export async function pulse() {
 
 type History = { total: number; delivered: number; returned: number; cancelled: number };
 
-async function phoneHistory(phones: string[], excludeIds: string[]): Promise<Map<string, History>> {
+async function phoneHistory(phones: string[], excludeIds: string[], scope: Prisma.OrderWhereInput = {}): Promise<Map<string, History>> {
   const out = new Map<string, History>();
   if (!phones.length) return out;
   const rows = await prisma.order.groupBy({
     by: ["phoneNormalized", "status"],
-    where: { phoneNormalized: { in: phones }, id: { notIn: excludeIds } },
+    where: { AND: [{ phoneNormalized: { in: phones }, id: { notIn: excludeIds } }, scope] },
     _count: { _all: true },
   });
   for (const r of rows) {
@@ -227,9 +236,10 @@ async function phoneHistory(phones: string[], excludeIds: string[]): Promise<Map
   return out;
 }
 
-export async function detail(id: string) {
-  const o = await prisma.order.findUnique({
-    where: { id },
+export async function detail(id: string, by: Actor = null) {
+  const scope = visibleTo(by);
+  const o = await prisma.order.findFirst({
+    where: { id, ...scope },
     include: {
       wilaya: { select: { code: true, nameFr: true, nameAr: true, homeFeeDa: true, deskFeeDa: true } },
       commune: { select: { id: true, nameFr: true, nameAr: true, postCode: true } },
@@ -256,13 +266,13 @@ export async function detail(id: string) {
   const hasPhone = o.phoneNormalized !== "";
   const [others, blocked, history] = await Promise.all([
     !hasPhone ? [] : prisma.order.findMany({
-      where: { phoneNormalized: o.phoneNormalized, id: { not: o.id } },
+      where: { AND: [{ phoneNormalized: o.phoneNormalized, id: { not: o.id } }, scope] },
       orderBy: { createdAt: "desc" },
       take: 10,
       select: { id: true, number: true, status: true, createdAt: true, totalDa: true },
     }),
     !hasPhone ? null : prisma.phoneBlacklist.findUnique({ where: { phoneNormalized: o.phoneNormalized }, select: { reason: true, createdAt: true } }),
-    !hasPhone ? new Map<string, History>() : phoneHistory([o.phoneNormalized], [o.id]),
+    !hasPhone ? new Map<string, History>() : phoneHistory([o.phoneNormalized], [o.id], scope),
   ]);
   // « À rappeler » (D-009): the latest call asked to call back, and the order still waits for its confirmation.
   const last = o.callAttempts[0];
@@ -342,7 +352,7 @@ export async function updateDetails(
     if (personal.length) changed.personal = personal;
     await audit(tx, { userId: by.id, action: "order.update", entity: "Order", entityId: id, diff: changed as Prisma.InputJsonValue, ip });
   });
-  return detail(id);
+  return detail(id, by);
 }
 
 /**
@@ -401,7 +411,7 @@ export async function updateItems(by: AuthUser, id: string, items: { variantId: 
     await audit(tx, { userId: by.id, action: "order.items", entity: "Order", entityId: id, diff: { number: o.number, qty: changes, subtotalDa: [o.subtotalDa, subtotalDa] }, ip });
   });
   invalidateCache(); // availability changed
-  return detail(id);
+  return detail(id, by);
 }
 
 // Export: see orders.export.ts (D-066).

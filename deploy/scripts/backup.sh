@@ -3,10 +3,12 @@
 # Environment (/srv/amir/shared/.env.backup, mode 600):
 #   BACKUP_DATABASE_URL  postgresql://… of the app database (read access is enough)
 #   AGE_RECIPIENT        public key from `age-keygen` (the private key is kept OFF the server)
-#   RCLONE_REMOTE        optional off-server copy target, e.g. b2:amir-backups
+#   RCLONE_REMOTE        optional off-server copy target, e.g. b2:amir-backups. Its key must be unable to
+#                        delete (Backblaze B2 application key without deleteFiles): retention there is the
+#                        bucket's lifecycle rule, so a compromised server cannot wipe the copies (security audit S3).
 #   RCLONE_CONFIG        optional, e.g. /srv/amir/shared/rclone.conf
 #   BACKUP_DIR           default /srv/amir/backups
-# Keeps 14 daily and 8 weekly (Sunday) copies, here and on the remote.
+# Keeps 14 daily and 8 weekly (Sunday) copies here. The remote only ever receives new files.
 set -Eeuo pipefail
 umask 077
 
@@ -46,8 +48,9 @@ prune "$DIR/daily" "$DAILY_KEEP"
 prune "$DIR/weekly" "$WEEKLY_KEEP"
 
 if [[ -n "${RCLONE_REMOTE:-}" ]]; then
-  rclone sync "$DIR" "$RCLONE_REMOTE" --include 'daily/amir-*.dump.age' --include 'weekly/amir-*.dump.age'
-  log "synced to $RCLONE_REMOTE"
+  # copy, never sync: nothing is deleted on the remote. --immutable refuses to replace a file already there.
+  rclone copy "$DIR" "$RCLONE_REMOTE" --immutable --include 'daily/amir-*.dump.age' --include 'weekly/amir-*.dump.age'
+  log "copied to $RCLONE_REMOTE"
 else
   log "WARNING: RCLONE_REMOTE not set, the backup exists only on this server"
 fi

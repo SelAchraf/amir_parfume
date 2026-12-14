@@ -188,7 +188,7 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 
 ## D-039 — "Automatic release" means automatic cancellation
 - **Context:** D-009 says unconfirmed orders release their stock after N days. Releasing the reservation while leaving the order « Nouvelle » would let it be confirmed later with no stock behind it.
-- **Decision:** an hourly job cancels web orders still « Nouvelle » after `settings.orders.autoReleaseUnconfirmedDays` (default 3, 0 = off) **with no call logged in that time**. The reason is recorded and the history line shows "Automatique".
+- **Decision:** an hourly job cancels web orders still « Nouvelle » after `settings.orders.autoReleaseUnconfirmedDays` (default 3, 2 for new databases since D-096; 0 = off) **with no call logged in that time**. The reason is recorded and the history line shows "Automatique".
 
 ## D-040 — Order edits and customer data in the audit log
 - Edited lines keep the price the customer saw, and added lines take today's catalogue price. Lines can be changed only before shipping. Changing the wilaya or mode recomputes the fee from the rates unless a fee is typed, which is a manual override.
@@ -841,3 +841,25 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - **Not changed:**
   - the pg « client.query() while already executing » warning, which comes from Prisma 7.10's interpreter (TASKS);
   - the 14 free-text refusals and the `details` alias (already tracked, D-094).
+
+## D-096 — Security audit: rotated Cloudinary secret, vendeur order scope, open orders per connection, append-only backups (2026-12-14)
+- **Context:** the owner's security brief. Audit: `docs/audits/security-2026-12.md` (S1–S17, owner answers Q1–Q7). The owner approved step 2 as planned in §6, S14 included.
+- **S1 (critical, the repo is public):** the real Cloudinary key and secret had been in `server/.env.example` since 871368c. The file now holds empty values, and `env.test.ts` fails if a secret or a credentialed `cloudinary://` line comes back, comments included. **The owner rotates the key** (TASKS). The git history is not rewritten (owner Q1): the old key is dead once rotated.
+- **S4:** a vendeur sees web orders and **their own** till sales only. This applies to the list, its status counts, the detail, the other orders and phone history in it, and every move. Another seller's till sale is a 404. Vendeurs keep all web orders (owner Q7).
+- **S2:** at most **5 open (« Nouvelle ») web orders per connection** (the HMAC'd IP), on top of 3 per phone per hour. The 6th is 429 `TOO_MANY_REQUESTS`. Every 429 now carries `Retry-After` (600 s when the limiter set none). Confirming or cancelling an order frees a place. The seed default for auto-release is now **2 days** (owner Q2); existing databases keep their value until changed in Réglages.
+- **S3:** `backup.sh` uses `rclone copy --immutable`, never `sync`. The B2 key on the server cannot delete (owner Q3, Backblaze B2). Retention is a bucket lifecycle rule (DEPLOYMENT §8).
+- **S11:** only the super-admin resets an **admin's** password or 2FA (403 `CREDENTIALS_SUPER_ADMIN`; owner Q6). Admins still reset vendeurs. The user sheet locks the field and hides the button for them.
+- **S5:** with `NODE_ENV=production`, the api refuses to start without `HOST` and `INTERNAL_API_KEY`. Staging on Render sets `HOST=0.0.0.0` (TEST_DEPLOYMENT).
+- **S6:** a listing whose query string the api refuses (`?sort=x`, `?page=0`) is shown without the refused filters (or with its bare scope), never as a 500.
+- **S7:** tracking looks the order up by number **and** phone in one query, so a wrong phone costs the same as a wrong number.
+- **S8:** the last order in sessionStorage (name, phone, address for the PDF) carries `savedAt` and is forgotten after 1 hour.
+- **S13:** « Déconnecter partout » writes an `auth.logout_all` row with the number of sessions ended. Call attempts are unchanged: they keep who and when in their own table.
+- **S14:** the admin uploads product photos one request each, so the 6 MB nginx cap holds. A refused photo no longer takes the others with it. nginx stays at 6 MB.
+- **Not changed:**
+  - S9, the dev-only `effect` advisory through the Prisma CLI: waits for Prisma (owner Q4);
+  - S10, `TOTP_REQUIRED` stays as it is (owner Q5);
+  - the CSP, with no new origin and no `unsafe-inline`;
+  - no new dependency, no schema change.
+- **Step 3 (owner pick P4):** a secret scan of every tracked file runs in `pnpm check` (`server/src/test/secret-scan.ts`). P1, P2, P3 and P5 stay proposals (audit §10).
+- **Step 4:** the re-run found `?gender=x` and `?pageSize=500` on `/parfums` still answering 500. The listing loader now keeps only what the route itself sets (`pageSize`, and the gender, category, brand or décant scope from the path) when the api refuses a filter. `pageSize` is never read from the address. SECURITY.md §1, §2 and §4 are corrected (DOMPurify, 20 orders per hour, the api's X-Frame-Options, re-encoding on delivery, TOTP for every account) and have a §3 row.
+

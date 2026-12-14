@@ -55,6 +55,8 @@ export default function Users({ loaderData }: Route.ComponentProps) {
   const roles = ROLE_KEYS.filter((r) => manageable(me.role, r));
   // Only the super-admin changes a login name (server-enforced); an admin sees it locked.
   const canRename = me.role === "SUPER_ADMIN";
+  // Only the super-admin resets an admin's password or 2FA (security audit S11); the server refuses it too.
+  const canResetCredentials = (target: Role) => me.role === "SUPER_ADMIN" || target === "VENDEUR";
   const editedUser = loaderData.items.find((u) => u.id === details?.id);
 
   const explain = (err: unknown) => {
@@ -229,17 +231,17 @@ export default function Users({ loaderData }: Route.ComponentProps) {
             <Field name="role" label={t("users.col.role")} required hint={t("users.roleHint")}>
               {(id, d) => <Select id={id} aria-describedby={d} value={details.role} onChange={(e) => setDetails({ ...details, role: e.target.value as Role })}>{roles.map((r) => <option key={r} value={r}>{labels.role(r)}</option>)}</Select>}
             </Field>
-            <Field name="password" label={t("users.newPassword")} hint={t("users.newPasswordHint")}>
-              {(id, d) => <Input id={id} aria-describedby={d} type="text" autoComplete="new-password" autoCapitalize="none" spellCheck={false} className="num" dir="ltr" value={details.password} onChange={(e) => setDetails({ ...details, password: e.target.value })} />}
+            <Field name="password" label={t("users.newPassword")} hint={t(editedUser && !canResetCredentials(editedUser.role) ? "users.credentialsSuperOnly" : "users.newPasswordHint")}>
+              {(id, d) => <Input id={id} aria-describedby={d} type="text" autoComplete="new-password" autoCapitalize="none" spellCheck={false} className="num" dir="ltr" disabled={!!editedUser && !canResetCredentials(editedUser.role)} value={details.password} onChange={(e) => setDetails({ ...details, password: e.target.value })} />}
             </Field>
             <Switch checked={details.isActive} onChange={(isActive) => setDetails({ ...details, isActive })} label={t("users.activeLabel")} hint={t("users.activeHint")} />
             {editedUser?.totpEnabledAt && (
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <p className="text-sm font-semibold">{t("users.twoStepLabel")}</p>
-                  <p className="text-encre-2 mt-0.5 text-xs">{t("users.totpBody")}</p>
+                  <p className="text-encre-2 mt-0.5 text-xs">{t(canResetCredentials(editedUser.role) ? "users.totpBody" : "users.credentialsSuperOnly")}</p>
                 </div>
-                <Button size="sm" variant="danger" className="shrink-0" disabled={busy} onClick={() => resetTotp(editedUser)}>{t("users.remove2fa")}</Button>
+                {canResetCredentials(editedUser.role) && <Button size="sm" variant="danger" className="shrink-0" disabled={busy} onClick={() => resetTotp(editedUser)}>{t("users.remove2fa")}</Button>}
               </div>
             )}
           </div>

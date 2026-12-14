@@ -104,9 +104,13 @@ export async function logout(sessionId: string) {
   await prisma.session.deleteMany({ where: { id: sessionId } });
 }
 
-export async function logoutEverywhere(userId: string) {
-  const { count } = await prisma.session.deleteMany({ where: { userId } });
-  return count;
+/** « Déconnecter partout » leaves a trace in the activity log (security audit S13). */
+export async function logoutEverywhere(userId: string, ip?: string) {
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.session.deleteMany({ where: { userId } });
+    await audit(tx, { userId, action: "auth.logout_all", entity: "User", entityId: userId, diff: { revoked: count }, ip });
+    return count;
+  });
 }
 
 export async function changePassword(userId: string, current: string, next: string, keepSessionId: string, ip?: string) {

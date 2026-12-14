@@ -36,7 +36,7 @@ authRouter.post("/logout", requireSession, async (req, res) => {
 });
 
 authRouter.post("/logout-all", requireSession, async (req, res) => {
-  const count = await auth.logoutEverywhere(actor(req).id);
+  const count = await auth.logoutEverywhere(actor(req).id, req.ip);
   clearAuthCookies(res);
   res.json({ revoked: count });
 });

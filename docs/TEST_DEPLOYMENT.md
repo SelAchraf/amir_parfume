@@ -10,7 +10,7 @@
 | Images | **Cloudinary** | separate `amir-staging` folder; signed uploads |
 
 ## Env per service (names only; values never committed)
-- api: `NODE_ENV=production`, `DATABASE_URL`, `DIRECT_URL`, `SESSION_SECRET`, `INTERNAL_API_KEY` (same as web), `CORS_ORIGINS` (the Vercel URL), `PUBLIC_SITE_URL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER`, `TRUST_PROXY` (see below), `SUPERADMIN_USERNAME`, `SUPERADMIN_NAME`, `SUPERADMIN_PASSWORD` (seed only), `SEED_DEMO=true`
+- api: `NODE_ENV=production`, `HOST=0.0.0.0` (required in production since security audit S5; Render reaches the api on every interface), `DATABASE_URL`, `DIRECT_URL`, `SESSION_SECRET`, `INTERNAL_API_KEY` (same as web; required in production, the api refuses to start without it), `CORS_ORIGINS` (the Vercel URL), `PUBLIC_SITE_URL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER`, `TRUST_PROXY` (see below), `SUPERADMIN_USERNAME`, `SUPERADMIN_NAME`, `SUPERADMIN_PASSWORD` (seed only), `SEED_DEMO=true`
 - web: `API_INTERNAL_URL` (the Render URL, for SSR loaders), `INTERNAL_API_KEY`, `VITE_PUBLIC_SITE_URL` (**build time**: canonical, hreflang and sitemap URLs), `SITE_NOINDEX=1`
 
 ## Visitor IP on staging (D-050)
