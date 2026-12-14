@@ -45,6 +45,13 @@ const product = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("categories & brands", () => {
+  it("saves a brand's own SEO title and description and sends them back to the form (SEO audit G16)", async () => {
+    const id = (await s.post("/api/v1/admin/catalog/brands", { name: "Afnan" }).expect(201)).body.id;
+    const seo = { seoTitleFr: "Afnan, parfums des Émirats | Amir Parfume", seoDescFr: "Les parfums Afnan.", seoTitleAr: "عطور أفنان | امير للعطور", seoDescAr: "عطور أفنان." };
+    await s.patch(`/api/v1/admin/catalog/brands/${id}`, seo).expect(200);
+    const listed = (await s.get("/api/v1/admin/catalog/brands").expect(200)).body.items.find((b: { id: string }) => b.id === id);
+    expect(listed).toMatchObject(seo);
+  });
   it("generates slugs, de-duplicates them and records a redirect when a slug changes", async () => {
     const dup = await s.post("/api/v1/admin/catalog/categories", { nameFr: "Orientaux", nameAr: "شرقي" }).expect(201);
     expect(dup.body.slug).toBe("orientaux-2");
@@ -309,7 +316,7 @@ describe("images", () => {
     expect(await prisma.auditLog.count({ where: { action: "product.images.order", entityId: p.id } })).toBe(1);
     const alt = await s.patch(`/api/v1/admin/catalog/images/${ids[0]}`, { altFr: "Flacon de face", altAr: null }).expect(200);
     expect(alt.body.altFr).toBe("Flacon de face");
-    expect(await prisma.auditLog.findFirstOrThrow({ where: { action: "product.images.alt", entityId: p.id } })).toMatchObject({ diff: { altFr: [p.nameFr, "Flacon de face"] } });
+    expect(await prisma.auditLog.findFirstOrThrow({ where: { action: "product.images.alt", entityId: p.id } })).toMatchObject({ diff: { altFr: [`Lattafa ${p.nameFr}`, "Flacon de face"] } });
 
     // A text file declared as PNG is caught by the magic-byte check.
     await s.agent

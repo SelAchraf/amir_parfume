@@ -127,6 +127,7 @@
       "FEMME": "Parfums Femme",
       "MIXTE": "Parfums Mixte"
     },
+    "titleFamily": "Famille olfactive : {{family}}",
     "count_one": "{{count}} parfum",
     "count_other": "{{count}} parfums",
     "filters": "Filtres",
@@ -189,6 +190,9 @@
     "unavailable": "Indisponible",
     "related": "Dans le même rayon",
     "alsoLike": "Vous aimerez aussi",
+    "sameBrand": "Autres parfums {{brand}}",
+    "sameBrandAll": "Tous les parfums {{brand}}",
+    "inspiring": "Parfums inspirés de {{name}}",
     "zoom": "Agrandir l’image",
     "photo": "Photo {{n}}",
     "photos": "Photos du parfum",

@@ -3,15 +3,18 @@ import { localizePath } from "./paths";
 /** What /api/v1/store/sitemap returns. */
 export type SitemapData = {
   catalogUpdatedAt: string | null;
-  products: { slug: string; updatedAt: string; image: string | null }[];
+  /** Every photo of the product, in order (SEO P4). */
+  products: { slug: string; updatedAt: string; images: string[] }[];
   categories: { slug: string; updatedAt: string }[];
   brands: { slug: string; updatedAt: string }[];
   pages: { slug: string; updatedAt: string }[];
+  /** Scent families with enough products to be indexed (SEO P1); absent on an older api. */
+  families?: { slug: string; updatedAt: string }[];
   /** D-086: last change on a perfume sold as a décant; null (or absent) when there is none, and /decants is left out. */
   decants?: string | null;
 };
 
-type Entry = { path: string; lastmod: string | null; image?: string | null };
+type Entry = { path: string; lastmod: string | null; images?: string[] };
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 
@@ -26,12 +29,13 @@ export function sitemapEntries(d: SitemapData): Entry[] {
     { path: "/marques", lastmod: listing },
     ...d.categories.map((c) => ({ path: `/rayon/${c.slug}`, lastmod: c.updatedAt })),
     ...d.brands.map((b) => ({ path: `/marques/${b.slug}`, lastmod: b.updatedAt })),
-    ...d.products.map((p) => ({ path: `/parfum/${p.slug}`, lastmod: p.updatedAt, image: p.image })),
+    ...(d.families ?? []).map((f) => ({ path: `/parfums/famille/${f.slug}`, lastmod: f.updatedAt })),
+    ...d.products.map((p) => ({ path: `/parfum/${p.slug}`, lastmod: p.updatedAt, images: p.images })),
     ...d.pages.map((p) => ({ path: `/page/${p.slug}`, lastmod: p.updatedAt })),
   ];
 }
 
-/** sitemap.xml with hreflang alternates (fr-DZ, ar-DZ, x-default) on every URL, and the main product photo. */
+/** sitemap.xml with hreflang alternates (fr-DZ, ar-DZ, x-default) on every URL, and every product photo (SEO P4). */
 export function buildSitemap(d: SitemapData, siteUrl: string): string {
   const abs = (p: string) => esc(new URL(p, siteUrl).toString());
   const urls = sitemapEntries(d).flatMap((e) => {
@@ -43,7 +47,7 @@ export function buildSitemap(d: SitemapData, siteUrl: string): string {
       `<xhtml:link rel="alternate" hreflang="x-default" href="${abs(fr)}"/>`,
     ].join("");
     const lastmod = e.lastmod ? `<lastmod>${esc(e.lastmod)}</lastmod>` : "";
-    const image = e.image ? `<image:image><image:loc>${abs(e.image)}</image:loc></image:image>` : "";
+    const image = (e.images ?? []).map((src) => `<image:image><image:loc>${abs(src)}</image:loc></image:image>`).join("");
     return [fr, ar].map((loc) => `<url><loc>${abs(loc)}</loc>${lastmod}${alternates}${image}</url>`);
   });
   return [

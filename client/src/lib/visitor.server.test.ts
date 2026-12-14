@@ -43,4 +43,16 @@ describe("visitor IP for SSR api calls (D-050)", () => {
     expect(sent.map((h) => h["X-Visitor-IP"]).sort()).toEqual(["105.100.2.9", "41.200.1.7"]);
     expect(sent.every((h) => h["X-Internal-Key"] === KEY)).toBe(true);
   });
+
+  it("answers 301 to the canonical path before rendering, keeping the query (SEO audit G1, G2)", async () => {
+    const next = vi.fn(async () => new Response("page"));
+    const call = (path: string, method = "GET") =>
+      requestMiddleware({ request: new Request(`http://web${path}`, { method }), params: {}, context: {} as never, url: new URL(`http://web${path}`), pattern: "/" } as never, next);
+    const res = (await call("/Parfum/Lattafa-Khamrah/?v=1")) as Response;
+    expect([res.status, res.headers.get("location")]).toEqual([301, "/parfum/lattafa-khamrah?v=1"]);
+    expect(next).not.toHaveBeenCalled();
+    expect(((await call("/parfums")) as Response).status).toBe(200);
+    // A form post is never redirected.
+    expect(((await call("/Parfums", "POST")) as Response).status).toBe(200);
+  });
 });

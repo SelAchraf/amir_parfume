@@ -15,7 +15,7 @@ export type Card = {
 };
 
 export type Category = { slug: string; nameFr: string; nameAr: string; descriptionFr: string | null; descriptionAr: string | null; imageUrl: string | null; count: number; seoTitleFr: string | null; seoTitleAr: string | null; seoDescFr: string | null; seoDescAr: string | null };
-export type Brand = { slug: string; name: string; country: string | null; descriptionFr: string | null; descriptionAr: string | null; logoUrl: string | null; count: number; seoTitleFr: string | null; seoTitleAr: string | null; seoDescFr: string | null; seoDescAr: string | null };
+export type Brand = { slug: string; name: string; nameAr?: string | null; country: string | null; descriptionFr: string | null; descriptionAr: string | null; logoUrl: string | null; count: number; seoTitleFr: string | null; seoTitleAr: string | null; seoDescFr: string | null; seoDescAr: string | null };
 export type Attribute = { slug: string; nameFr: string; nameAr: string; type: "SINGLE" | "MULTI"; isFilterable: boolean; values: { slug: string; labelFr: string; labelAr: string }[] };
 
 export type Listing = {
@@ -28,16 +28,22 @@ export type Listing = {
   corrected?: string | null;
 };
 
-export type ProductVariant = { id: string; concentration: Concentration | null; size: number; sizeUnit: SizeUnit; priceDa: number; compareAtDa: number | null; discountPercent: number | null; available: number; decant: boolean };
+export type ProductVariant = {
+  id: string; concentration: Concentration | null; size: number; sizeUnit: SizeUnit; priceDa: number; compareAtDa: number | null; discountPercent: number | null; available: number; decant: boolean;
+  /** JSON-LD only (one Offer per size, D-099): the SKU and the first real EAN-13 barcode. */
+  sku?: string; gtin?: string | null;
+};
 export type NoteRef = { slug: string; nameFr: string; nameAr: string; imageUrl: string | null };
 export type Product = {
   id: string; slug: string; nameFr: string; nameAr: string | null; gender: Gender; descriptionFr: string | null; descriptionAr: string | null;
   seoTitleFr: string | null; seoTitleAr: string | null; seoDescFr: string | null; seoDescAr: string | null; isNew: boolean; isBestSeller: boolean;
-  category: { slug: string; nameFr: string; nameAr: string }; brand: { slug: string; name: string; country: string | null; logoUrl: string | null };
+  category: { slug: string; nameFr: string; nameAr: string }; brand: { slug: string; name: string; nameAr?: string | null; country: string | null; logoUrl: string | null };
   inspiredBy: { name: string; slug: string | null } | null; images: Img[]; variants: ProductVariant[];
   notes: Record<"TOP" | "HEART" | "BASE", NoteRef[]>;
   attributes: { slug: string; nameFr: string; nameAr: string; values: { slug: string; labelFr: string; labelAr: string }[] }[];
   related: Card[]; alsoLike: Card[];
+  /** SEO audit P3: the house's other perfumes, and those « inspiré de » this one (absent on an older api). */
+  sameBrand?: Card[]; inspiring?: Card[];
 };
 
 export type Hours = { day: number; open?: string; close?: string; allDay?: boolean; closed?: boolean }[];

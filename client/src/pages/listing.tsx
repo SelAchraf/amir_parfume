@@ -2,14 +2,13 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { Breadcrumbs } from "~/components/store/breadcrumbs";
 import { EmptyState } from "~/components/store/empty-state";
 import { frenchSpaces } from "~/lib/format";
-import { Link, data, useLocation, useNavigation, useSearchParams } from "react-router";
+import { Link, data, redirect, useLocation, useNavigation, useSearchParams } from "react-router";
 import type { Route } from "./+types/listing";
 import { apiError } from "~/services/api";
 import { followMoves, store } from "~/services/store";
 import { localeFromPath, type Locale } from "~/lib/i18n";
-import { pluralKey, translator } from "~/lib/i18n/translate";
 import { localizePath, unlocalizePath } from "~/lib/paths";
-import { brandJsonLd, breadcrumbJsonLd, buildMeta, itemListJsonLd, jsonLd, pageTitle } from "~/lib/seo";
+import { listingMeta, serverT } from "~/lib/seo.server";
 import { useLocale } from "~/lib/use-locale";
 import { SEARCH_MAX, useLatestParams } from "~/lib/use-live-search";
 import { useShell } from "~/app/locale-boundary";
@@ -27,6 +26,7 @@ type Ctx =
   | { kind: "all" }
   | { kind: "decants" }
   | { kind: "gender"; gender: Gender }
+  | { kind: "family"; family: { slug: string; labelFr: string; labelAr: string } }
   | { kind: "category"; category: Category }
   | { kind: "brand"; brand: Brand }
   | { kind: "search"; q: string };
@@ -35,6 +35,12 @@ type Ctx =
 export async function loader({ url, params }: Route.LoaderArgs) {
   const locale = localeFromPath(url.pathname);
   const path = unlocalizePath(url.pathname);
+  // The décants are their own page (D-086): /parfums?decant=1 is the same set, so it moves there (SEO audit G14).
+  if (path === "/parfums" && url.searchParams.get("decant") === "1") {
+    const rest = new URLSearchParams(url.searchParams);
+    rest.delete("decant");
+    throw redirect(`${localizePath("/decants", locale)}${rest.size ? `?${rest}` : ""}`, 301);
+  }
   const query: Record<string, string | number | undefined> = { pageSize: 24 };
   for (const [k, v] of url.searchParams)
     if (v && /^[a-zA-Z0-9-]{1,40}$/.test(k) && k !== "q" && k !== "pageSize") query[k] = v.slice(0, 300);
@@ -45,7 +51,13 @@ export async function loader({ url, params }: Route.LoaderArgs) {
   let ctx: Ctx = { kind: "all" };
   // The keys this route sets itself (not typed in the address): never dropped when the api refuses a filter.
   const scope = ["pageSize"];
-  if (params.gender !== undefined) {
+  if (params.family !== undefined) {
+    const family = (await store.nav()).attributes.find((a) => a.slug === "famille")?.values.find((v) => v.slug === params.family);
+    if (!family) throw data(null, { status: 404 });
+    ctx = { kind: "family", family };
+    query.famille = family.slug;
+    scope.push("famille");
+  } else if (params.gender !== undefined) {
     const gender = GENDERS[params.gender];
     if (!gender) throw data(null, { status: 404 });
     ctx = { kind: "gender", gender };
@@ -78,7 +90,9 @@ export async function loader({ url, params }: Route.LoaderArgs) {
   }
   const listing: Listing | null = ctx.kind === "search" && !q ? null : await productsOrRefused(query, scope);
   // Any query string but the page number, `q` included: `noindex,follow`, canonical on the bare listing.
-  return { ctx, q, listing, filtered: [...url.searchParams.keys()].some((k) => k !== "page") };
+  const filtered = [...url.searchParams.keys()].some((k) => k !== "page");
+  const meta = listingMeta({ ctx, heading: titleOf(ctx, locale, serverT(locale)), listing, filtered, pathname: url.pathname, page: listing?.page ?? 1, locale });
+  return { ctx, q, listing, filtered, meta };
 }
 
 /**
@@ -102,6 +116,8 @@ function titleOf(ctx: Ctx, locale: Locale, t: (k: string, o?: Record<string, unk
   switch (ctx.kind) {
     case "gender":
       return t(`listing.titleGender.${ctx.gender}`);
+    case "family":
+      return t("listing.titleFamily", { family: pick(ctx.family.labelFr, ctx.family.labelAr) });
     case "category":
       return pick(ctx.category.nameFr, ctx.category.nameAr);
     case "brand":
@@ -115,55 +131,8 @@ function titleOf(ctx: Ctx, locale: Locale, t: (k: string, o?: Record<string, unk
   }
 }
 
-export function meta({ loaderData: d, location, matches }: Route.MetaArgs) {
-  if (!d) return [{ title: "404" }];
-  const locale = localeFromPath(location.pathname);
-  const t = translator(matches);
-  const title = titleOf(d.ctx, locale, t);
-  const c = d.ctx;
-  const seoTitle =
-    c.kind === "category"
-      ? locale === "ar"
-        ? c.category.seoTitleAr
-        : c.category.seoTitleFr
-      : c.kind === "brand"
-        ? locale === "ar"
-          ? c.brand.seoTitleAr
-          : c.brand.seoTitleFr
-        : null;
-  const seoDesc =
-    c.kind === "category"
-      ? locale === "ar"
-        ? (c.category.seoDescAr ?? c.category.descriptionAr)
-        : (c.category.seoDescFr ?? c.category.descriptionFr)
-      : c.kind === "brand"
-        ? locale === "ar"
-          ? (c.brand.seoDescAr ?? c.brand.descriptionAr)
-          : (c.brand.seoDescFr ?? c.brand.descriptionFr)
-        : null;
-  const count = d.listing?.total ?? 0;
-  const products = t(pluralKey("listing.count", count, locale), { count });
-  const description =
-    seoDesc ??
-    (c.kind === "decants" ? t("decants.intro") : null) ??
-    `${title}${locale === "ar" ? "" : " "}: ${products}. ${t("meta.cod")}`;
-  const crumbs = [
-    { name: t("nav.home"), path: localizePath("/", locale) },
-    { name: title, path: location.pathname },
-  ];
-  return [
-    ...buildMeta({
-      title: seoTitle ?? pageTitle(title, locale),
-      description,
-      pathname: location.pathname, // canonical = the unfiltered listing
-      locale,
-      noindex: d.filtered || c.kind === "search",
-      image: (c.kind === "category" && c.category.imageUrl) || undefined,
-    }),
-    jsonLd(breadcrumbJsonLd(crumbs)),
-    ...(c.kind === "brand" ? [jsonLd(brandJsonLd(c.brand, location.pathname))] : []),
-    ...(d.listing?.items.length && !d.filtered && c.kind !== "search" ? [jsonLd(itemListJsonLd(title, d.listing, locale))] : []),
-  ];
+export function meta({ loaderData: d }: Route.MetaArgs) {
+  return d?.meta ?? [{ title: "404" }];
 }
 
 /** What the field searches in, for its placeholder and the empty state; null on the whole catalogue. */
@@ -395,7 +364,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
                   <ul className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 xl:grid-cols-3">
                     {listing.items.map((c, i) => (
                       <li key={c.id}>
-                        <ProductCard card={c} priority={i === 0} />
+                        <ProductCard card={c} priority={i === 0 || (i === 1 && "eager")} />
                       </li>
                     ))}
                   </ul>
@@ -520,7 +489,8 @@ function Filters({ ctx, listing, attributes, brands, params, toggleIn, update }:
           brands.map((b) => ({ value: b.slug, label: b.name, count: f.brand[b.slug] ?? 0 })),
         )}
       {attributes
-        .filter((a) => a.isFilterable)
+        // On a family's own page its family is the page, not a filter.
+        .filter((a) => a.isFilterable && !(ctx.kind === "family" && a.slug === "famille"))
         .map((a) =>
           group(
             a.slug,

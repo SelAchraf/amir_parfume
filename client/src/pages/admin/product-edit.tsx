@@ -5,7 +5,7 @@ import type { Route } from "./+types/product-edit";
 import { catalog, toApiError, type ApiError } from "~/services/admin";
 import type { Attribute, Note, NoteLayer, ProductDetail, ProductImage, ProductInput, Variant, VariantInput } from "~/types/admin";
 import { discountPercent } from "~/lib/format";
-import { Badge, Button, buttonClass, Check, Counter, ErrorNote, Field, Input, isBadNumber, Num, NumberInput, PageHeader, Panel, SaveBar, Select, Sheet, SheetCancel, Switch, Textarea, cx, sectionPanelProps, SectionTabs, useConfirm, useLeaveGuard, useToast, type NumberValue, type SectionTab } from "~/components/admin/ui";
+import { Badge, Button, buttonClass, Check, Counter, ErrorNote, Field, Input, isBadNumber, Num, NumberInput, PageHeader, Panel, SaveBar, Select, Sheet, SheetCancel, Switch, Textarea, cx, sectionPanelProps, SectionTabs, useConfirm, useLeaveGuard, useToast, type NumberValue, type SectionTab, SEO_DESC_MAX, SEO_TITLE_MAX } from "~/components/admin/ui";
 import { LIMITS } from "@shared/rules.js";
 import { errorMessage, fieldKey, useErrorText } from "~/components/admin/form-errors";
 import { CONCENTRATION_KEYS, GENDER_KEYS, LAYER_KEYS, PRODUCT_STATUS_KEYS, useAdminI18n, useLabels } from "~/components/admin/i18n";
@@ -575,7 +575,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
 
           <div {...panel("photos")}>
           <Panel title={t("productEdit.photos")}>
-            <ImageManager productId={product?.id} images={images} onChange={setImages} disabled={readOnly} />
+            <ImageManager productId={product?.id} images={images} onChange={setImages} disabled={readOnly} fallbackAlt={`${brandName} ${form.nameFr}`.trim()} />
           </Panel>
           </div>
         </div>
@@ -601,16 +601,16 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
 
           <Panel title={t("common.seo")} description={t("productEdit.seoHint")}>
             <fieldset disabled={readOnly} className="grid min-w-0 gap-4">
-              <Field label={t("common.seoTitleFr")} hint={<span className="flex min-w-0 justify-between gap-2"><span className="min-w-0 truncate" dir="ltr">{seoTitleFallback}</span><Counter value={form.seoTitleFr} max={70} /></span>}>
+              <Field label={t("common.seoTitleFr")} hint={<span className="flex min-w-0 justify-between gap-2"><span className="min-w-0 truncate" dir="ltr">{seoTitleFallback}</span><Counter value={form.seoTitleFr} max={SEO_TITLE_MAX} /></span>}>
                 {(id, d) => <Input id={id} aria-describedby={d} dir="ltr" lang="fr" value={form.seoTitleFr ?? ""} placeholder={seoTitleFallback} onChange={(e) => set("seoTitleFr", str(e.target.value))} />}
               </Field>
-              <Field label={t("common.seoDescFr")} hint={<Counter value={form.seoDescFr} max={160} />}>
+              <Field label={t("common.seoDescFr")} hint={<Counter value={form.seoDescFr} max={SEO_DESC_MAX} />}>
                 {(id, d) => <Textarea id={id} aria-describedby={d} dir="ltr" lang="fr" rows={3} value={form.seoDescFr ?? ""} onChange={(e) => set("seoDescFr", str(e.target.value))} />}
               </Field>
-              <Field label={t("common.seoTitleAr")} hint={<Counter value={form.seoTitleAr} max={70} />}>
+              <Field label={t("common.seoTitleAr")} hint={<Counter value={form.seoTitleAr} max={SEO_TITLE_MAX} />}>
                 {(id, d) => <Input id={id} aria-describedby={d} dir="rtl" lang="ar" value={form.seoTitleAr ?? ""} onChange={(e) => set("seoTitleAr", str(e.target.value))} />}
               </Field>
-              <Field label={t("common.seoDescAr")} hint={<Counter value={form.seoDescAr} max={160} />}>
+              <Field label={t("common.seoDescAr")} hint={<Counter value={form.seoDescAr} max={SEO_DESC_MAX} />}>
                 {(id, d) => <Textarea id={id} aria-describedby={d} dir="rtl" lang="ar" rows={3} value={form.seoDescAr ?? ""} onChange={(e) => set("seoDescAr", str(e.target.value))} />}
               </Field>
             </fieldset>

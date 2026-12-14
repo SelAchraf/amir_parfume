@@ -6,7 +6,7 @@ import { Icon } from "~/components/store/icons";
 import { Picture } from "~/components/ui/picture";
 
 /** The name is the one link; its hit area covers the whole card (one tab stop), the heart sits above it. */
-export function ProductCard({ card, priority, large }: { card: Card; priority?: boolean; large?: boolean }) {
+export function ProductCard({ card, priority, large }: { card: Card; priority?: boolean | "eager"; large?: boolean }) {
   const { t, pick, path, price, size } = useLocale();
   const wish = useWishlist();
   const name = pick(card.nameFr, card.nameAr);

@@ -293,6 +293,10 @@ export function Switch({ checked, onChange, label, hint }: { checked: boolean; o
   );
 }
 
+/** Recommended lengths of a page title and meta description (SEO audit G16, D-099). */
+export const SEO_TITLE_MAX = 60;
+export const SEO_DESC_MAX = 155;
+
 /** Counter for SEO fields: turns red past the recommended length. */
 export function Counter({ value, max }: { value: string | null | undefined; max: number }) {
   const n = value?.length ?? 0;

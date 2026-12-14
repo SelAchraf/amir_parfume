@@ -9,6 +9,8 @@ const pages = (suffix = "") => [
   index("pages/home.tsx", { id: `home${suffix}` }),
   route("parfums", "pages/listing.tsx", { id: `listing-all${suffix}` }),
   route("parfums/:gender", "pages/listing.tsx", { id: `listing-gender${suffix}` }),
+  // A scent family, indexable from 3 products (SEO audit P1, D-100): the listing with `famille` forced.
+  route("parfums/famille/:family", "pages/listing.tsx", { id: `listing-family${suffix}` }),
   // The listing with `decant=1` forced, indexable with its own title (D-086).
   route("decants", "pages/listing.tsx", { id: `listing-decants${suffix}` }),
   route("rayon/:slug", "pages/listing.tsx", { id: `listing-category${suffix}` }),

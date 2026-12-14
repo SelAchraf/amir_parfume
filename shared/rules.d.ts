@@ -13,6 +13,9 @@ export declare const LIMITS: Readonly<{
   stockMax: 100_000;
 }>;
 
+export declare const INDEX_MIN_PRODUCTS: number;
+export declare function isEan13(code: string): boolean;
+export declare function isGlobalGtin13(code: string): boolean;
 export declare function latinDigits(input: string): string;
 export declare function normalizeAlgerianMobile(input: string): string | null;
 export declare function isAlgerianMobile(input: string): boolean;

@@ -1,4 +1,5 @@
 import type { Concentration, Gender, SizeUnit } from "../../generated/prisma/client.js";
+import { INDEX_MIN_PRODUCTS, isGlobalGtin13 } from "../../../../shared/rules.js";
 import { cached } from "../../lib/cache.js";
 import { availableOf } from "../../lib/decant.js";
 import { gone, notFound } from "../../lib/errors.js";
@@ -21,6 +22,8 @@ export type IndexedProduct = {
   category: { slug: string; nameFr: string; nameAr: string };
   brand: { slug: string; name: string };
   inspiredByName: string | null; isNew: boolean; isBestSeller: boolean; isFeatured: boolean; createdAt: string;
+  /** The catalogue product it is « inspiré de », when linked: its page lists the perfumes inspired by it (SEO P3). */
+  inspiredById: string | null;
   /** Last change, in ms: the sitemap's dates; never sent on a card. */
   updatedAt: number;
   images: { url: string; width: number; height: number; altFr: string | null; altAr: string | null }[];
@@ -42,7 +45,7 @@ async function loadIndex(): Promise<IndexedProduct[]> {
     where: { status: "ACTIVE", deletedAt: null, category: { isActive: true }, brand: { isActive: true } },
     orderBy: { createdAt: "desc" },
     select: {
-      id: true, slug: true, nameFr: true, nameAr: true, gender: true, inspiredByName: true,
+      id: true, slug: true, nameFr: true, nameAr: true, gender: true, inspiredByName: true, inspiredByProductId: true,
       isNew: true, isBestSeller: true, isFeatured: true, createdAt: true, updatedAt: true,
       category: { select: { slug: true, nameFr: true, nameAr: true, allowsInspiredBy: true } },
       brand: { select: { slug: true, name: true, nameAr: true } },
@@ -70,7 +73,7 @@ async function loadIndex(): Promise<IndexedProduct[]> {
       const { nameAr: brandAr, ...brand } = p.brand;
       return {
         id: p.id, slug: p.slug, nameFr: p.nameFr, nameAr: p.nameAr, gender: p.gender, category, brand,
-        inspiredByName, isNew: p.isNew, isBestSeller: p.isBestSeller, isFeatured: p.isFeatured,
+        inspiredByName, inspiredById: allowsInspiredBy ? p.inspiredByProductId : null, isNew: p.isNew, isBestSeller: p.isBestSeller, isFeatured: p.isFeatured,
         createdAt: p.createdAt.toISOString(), updatedAt: p.updatedAt.getTime(), images: p.images,
         variants: p.variants.map((v) => ({
           id: v.id, concentration: v.concentration, size: Number(v.size), sizeUnit: v.sizeUnit,
@@ -274,7 +277,7 @@ export const publicBrands = () =>
       prisma.brand.findMany({
         where: { isActive: true },
         orderBy: [{ sort: "asc" }, { name: "asc" }],
-        select: { slug: true, name: true, country: true, descriptionFr: true, descriptionAr: true, logoUrl: true, seoTitleFr: true, seoTitleAr: true, seoDescFr: true, seoDescAr: true },
+        select: { slug: true, name: true, nameAr: true, country: true, descriptionFr: true, descriptionAr: true, logoUrl: true, seoTitleFr: true, seoTitleAr: true, seoDescFr: true, seoDescAr: true },
       }),
       catalogIndex(),
     ]);
@@ -322,10 +325,10 @@ export async function product(slug: string) {
     where: { slug },
     include: {
       category: { select: { slug: true, nameFr: true, nameAr: true, isActive: true, allowsInspiredBy: true } },
-      brand: { select: { slug: true, name: true, country: true, logoUrl: true, isActive: true } },
+      brand: { select: { slug: true, name: true, nameAr: true, country: true, logoUrl: true, isActive: true } },
       inspiredBy: { select: { slug: true, nameFr: true, nameAr: true, status: true, deletedAt: true } },
       images: { orderBy: { sort: "asc" }, select: { url: true, width: true, height: true, altFr: true, altAr: true } },
-      variants: { where: { isActive: true }, orderBy: { sort: "asc" }, include: { decantSource: { select: { openMl: true, reservedMl: true } } } },
+      variants: { where: { isActive: true }, orderBy: { sort: "asc" }, include: { decantSource: { select: { openMl: true, reservedMl: true } }, barcodes: { orderBy: { createdAt: "asc" }, select: { code: true } } } },
       notes: { orderBy: [{ layer: "asc" }, { sort: "asc" }], select: { layer: true, note: { select: { slug: true, nameFr: true, nameAr: true, imageUrl: true } } } },
       attributes: { select: { attributeValue: { select: { slug: true, labelFr: true, labelAr: true, sort: true, attribute: { select: { slug: true, nameFr: true, nameAr: true, sort: true } } } } } },
     },
@@ -355,6 +358,9 @@ export async function product(slug: string) {
   const alsoLike = others
     .filter((x) => !related.includes(x) && (x.attrs.famille ?? []).some((f) => families.has(f)))
     .slice(0, 8);
+  // SEO audit P3: the house's other perfumes (not already in « Dans le même rayon »), and those inspired by this one.
+  const sameBrand = others.filter((x) => x.brand.slug === p.brand.slug && !related.slice(0, 4).includes(x)).slice(0, 4);
+  const inspiring = others.filter((x) => x.inspiredById === p.id).slice(0, 4);
 
   return {
     id: p.id, slug: p.slug, nameFr: p.nameFr, nameAr: p.nameAr, gender: p.gender,
@@ -362,7 +368,7 @@ export async function product(slug: string) {
     seoTitleFr: p.seoTitleFr, seoTitleAr: p.seoTitleAr, seoDescFr: p.seoDescFr, seoDescAr: p.seoDescAr,
     isNew: p.isNew, isBestSeller: p.isBestSeller,
     category: { slug: p.category.slug, nameFr: p.category.nameFr, nameAr: p.category.nameAr },
-    brand: { slug: p.brand.slug, name: p.brand.name, country: p.brand.country, logoUrl: p.brand.logoUrl },
+    brand: { slug: p.brand.slug, name: p.brand.name, nameAr: p.brand.nameAr, country: p.brand.country, logoUrl: p.brand.logoUrl },
     // D-061: no « Inspiré de » block (nor its notice) outside the categories that allow it.
     inspiredBy: p.inspiredByName && p.category.allowsInspiredBy
       ? { name: p.inspiredByName, slug: p.inspiredBy && !p.inspiredBy.deletedAt && p.inspiredBy.status === "ACTIVE" ? p.inspiredBy.slug : null }
@@ -373,11 +379,16 @@ export async function product(slug: string) {
       discountPercent: discountPercent(v.priceDa, v.compareAtDa), available: availableOf(v),
       // D-085: the size picker groups whole bottles and décants (D-082).
       decant: Boolean(v.decantSourceId),
+      // Product JSON-LD, one Offer per size (SEO audit G10): the SKU, and the first barcode that is a global EAN-13.
+      sku: v.sku,
+      gtin: v.barcodes.find((b) => isGlobalGtin13(b.code))?.code ?? null,
     })),
     notes: groupNotes(p.notes),
     attributes: [...attrs.values()].sort((a, b) => a.sort - b.sort).map(({ sort: _s, ...a }) => a),
     related: related.map((c) => toCard(c)),
     alsoLike: alsoLike.map((c) => toCard(c)),
+    sameBrand: sameBrand.map((c) => toCard(c)),
+    inspiring: inspiring.map((c) => toCard(c)),
   };
 }
 
@@ -487,26 +498,34 @@ export const communes = (wilayaCode: number) =>
 /** Everything indexable, with its last change. Rayons and marques with no product online are left out (thin pages). */
 export const sitemapEntries = () =>
   cached("sitemap", TTL, async () => {
-    const [index, categories, brands, pages] = await Promise.all([
+    const [index, categories, brands, pages, families, photos] = await Promise.all([
       catalogIndex(),
       prisma.category.findMany({ where: { isActive: true }, orderBy: { sort: "asc" }, select: { slug: true, updatedAt: true } }),
       prisma.brand.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { slug: true, updatedAt: true } }),
       prisma.page.findMany({ where: { isPublished: true }, orderBy: { slug: "asc" }, select: { slug: true, updatedAt: true } }),
+      // SEO P1: the scent families, each a page of its own (/parfums/famille/<slug>).
+      prisma.attributeValue.findMany({ where: { attribute: { slug: "famille" } }, orderBy: { sort: "asc" }, select: { slug: true } }),
+      // SEO P4: every photo of each product, not just the first.
+      prisma.productImage.findMany({ where: { product: { status: "ACTIVE", deletedAt: null } }, orderBy: [{ productId: "asc" }, { sort: "asc" }], select: { productId: true, url: true } }),
     ]);
+    const photosOf = new Map<string, string[]>();
+    for (const ph of photos) photosOf.set(ph.productId, [...(photosOf.get(ph.productId) ?? []), ph.url]);
     const changed = new Map(index.map((p) => [p.id, p.updatedAt]));
     // A listing changes when the rayon/marque itself or any product on it changes.
-    const listed = (own: { slug: string; updatedAt: Date }, onIt: (p: IndexedProduct) => boolean) => {
+    // A rayon or brand with fewer than INDEX_MIN_PRODUCTS products is noindex, so it stays out (D-099); /decants needs one.
+    const listed = (own: { slug: string; updatedAt: Date }, onIt: (p: IndexedProduct) => boolean, min = INDEX_MIN_PRODUCTS) => {
       const times = index.filter(onIt).map((p) => changed.get(p.id) ?? 0);
-      return times.length ? [{ slug: own.slug, updatedAt: new Date(Math.max(own.updatedAt.getTime(), ...times)).toISOString() }] : [];
+      return times.length >= min ? [{ slug: own.slug, updatedAt: new Date(Math.max(own.updatedAt.getTime(), ...times)).toISOString() }] : [];
     };
     const newest = Math.max(0, ...changed.values());
     return {
       catalogUpdatedAt: newest ? new Date(newest).toISOString() : null,
-      products: index.map((p) => ({ slug: p.slug, updatedAt: new Date(changed.get(p.id) ?? Date.now()).toISOString(), image: p.images[0]?.url ?? null })),
+      products: index.map((p) => ({ slug: p.slug, updatedAt: new Date(changed.get(p.id) ?? Date.now()).toISOString(), images: photosOf.get(p.id) ?? [] })),
       categories: categories.flatMap((c) => listed(c, (p) => p.category.slug === c.slug)),
       brands: brands.flatMap((b) => listed(b, (p) => p.brand.slug === b.slug)),
+      families: families.flatMap((f) => listed({ slug: f.slug, updatedAt: new Date(0) }, (p) => (p.attrs.famille ?? []).includes(f.slug))),
       pages: pages.map((p) => ({ slug: p.slug, updatedAt: p.updatedAt.toISOString() })),
       // D-086: /decants is listed while a perfume is sold as a décant, dated by the last change on one of them.
-      decants: listed({ slug: "decants", updatedAt: new Date(0) }, (p) => hasDecant(p, false))[0]?.updatedAt ?? null,
+      decants: listed({ slug: "decants", updatedAt: new Date(0) }, (p) => hasDecant(p, false), 1)[0]?.updatedAt ?? null,
     };
   });

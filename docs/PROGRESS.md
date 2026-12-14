@@ -1772,3 +1772,99 @@
 - **Scratch stack:** stopped and its database dropped; the owner's dev servers and DB were untouched.
 - **Docs:** AGENTS (command row, rule 5), DECISIONS D-098, GLOSSARY, TASKS.
 - **Not exercised:** the walk on an Android phone (it emulates widths in desktop Chrome only); the native read of the new strings.
+
+## 2026-12-14 — SEO audit (owner brief, step 1 only)
+- **Step 1, audit:** `docs/audits/seo-2026-12.md`. No code or content changed.
+- **Method:**
+  - production client build on a scratch stack (DB `amir_seo_check`, demo seed, a per-request `X-Real-IP` like nginx);
+  - raw SSR crawl of 143 URLs (108 sitemap URLs FR + AR plus 37 edge cases);
+  - Lighthouse 13 mobile on 8 pages through `npx`, with the system Chrome (`/opt/pw-browsers` does not exist here).
+
+  Stack stopped and DB dropped afterwards.
+- **Top findings:**
+  - **G1 (high):** an uppercase letter in any slug gives 500 (api 400 → page crash);
+  - **G2:** trailing-slash and uppercase variants answer 200 with their own canonical;
+  - **G3 / G4:** product descriptions 29–99 characters without price or COD, titles up to 77;
+  - **G5:** CMS descriptions cut mid-word;
+  - **G7:** the default share image is a PNG on 70 pages;
+  - **G10:** one `AggregateOffer` instead of one Offer per size (no sku, gtin, itemCondition or seller);
+  - **G12:** Store address partly hard-coded, no street;
+  - **G13:** 26 thin listing pages (≤ 2 products);
+  - **G16:** no SEO fields in the brand form.
+- **Holds up:**
+  - everything is in the SSR HTML;
+  - one H1, self canonical and hreflang both ways on all 106 sitemap pages;
+  - 301 in one hop, 410, 404 with noindex, noindex on filtered and private pages;
+  - sitemap URLs all 200 after its 60 s cache, real `lastmod`;
+  - robots per D-045;
+  - no AggregateRating;
+  - Lighthouse SEO 100 on 8 runs, CLS 0, TBT ≤ 150 ms;
+  - LCP 0.9–3.9 s, with page weight inflated because Cloudinary was off;
+  - consistent NAP; no orphan products.
+- **Incident:** with the scratch env file gone, `prisma migrate deploy` applied the two pending migrations (`audit_indexes`, `commune_arabic_names`) to the owner's **dev** database. Both were owner TASKS items; nothing else ran. TASKS updated.
+- **Corrections to the brief:** no `/opt/pw-browsers`; budget 172 KB; AGENTS rule 7 already says motion/mini; no slop-audit folder; robots also has `/favoris`.
+- **Waiting for the owner:** Q1–Q5 (audit §5), then the go-ahead for step 2.
+
+## 2026-12-14 — SEO, step 2 (fixes; D-099)
+- **Scope:** findings G1–G17 and G19 with the owner's answers (audit §5); G18 closed (slogan kept). Status table: `docs/audits/seo-2026-12.md` §7.
+- **Before → after:**
+  - capitals in any slug: 500 → 301 to lowercase; trailing slash: duplicate 200 → 301, one hop;
+  - invalid slug: 500 → 404;
+  - `/parfums?decant=1` → 301 `/decants`; `?page=N` self canonical;
+  - product titles 43–77 → ≤ 60; product descriptions 29–99 characters with no price → ≤ 155 ending « Dès {prix} · Paiement à la livraison… »;
+  - CMS descriptions cut mid-word → paragraphs only, cut at a word;
+  - default share image PNG → JPEG; `og:image:width/height/alt` and `og:locale:alternate` added; one `og:type` (was two);
+  - one AggregateOffer → one Offer per size with sku, global gtin13 and its own availability;
+  - /marques: no JSON-LD → BreadcrumbList + ItemList;
+  - Store: hard-coded town → from settings, plus `priceRange`, also on Contact;
+  - thin rayons and brands (< 3 products): indexed → `noindex,follow` and out of the sitemap (104 → 78 URLs on demo data);
+  - brand sheet: no SEO fields → four fields; counters 70/160 → 60/155;
+  - Arabic brand titles use the Arabic name;
+  - listing grids: the second card is eager.
+- **How:** meta and JSON-LD moved into the loaders (`lib/seo.server.ts`, server only). The Arabic product page went 171.984 → 170.327 KB.
+- **Content:** the §4.1 rayon texts are in `categories.json` (FR + AR, length-tested); §4.3 is in the server module; §4.2 is for the owner (TASKS).
+- **Tests:** client 315 → 332, server 532 → 537. `pnpm check` green (lint, typecheck, tests, prod audit).
+- **Live check:** scratch stack with the demo seed (DB named explicitly this time), dropped afterwards. Every listed redirect, 404, noindex, title and Offer was checked in the raw HTML (audit §7).
+- **Found and fixed during the live check:**
+  - the commune list's `postCode` is the ONS code (« 16029 »), not a postcode, so the postcode now comes from the address;
+  - the demo barcodes (2…) are in-store codes that Google refuses as GTIN, so only global EAN-13s are sent.
+- **Not exercised:** Lighthouse (step 4); the Rich Results Test and Search Console (production domain).
+
+## 2026-12-14 — SEO, steps 3 and 4 (proposals, re-run; D-099)
+- **Step 3:** five proposals, none built (audit §8). None needs a dependency or storefront JS.
+  - **P1:** scent-family pages (≥ 3 products) instead of noindex `?famille=` links;
+  - **P2:** a 1200×630 padded share card per product photo (Cloudinary transform);
+  - **P3:** « Autres parfums {marque} » on product pages;
+  - **P4:** image SEO (descriptive Cloudinary names, every photo in the sitemap, prefilled alts);
+  - **P5:** Organization + WebSite JSON-LD with a PNG logo.
+- **Step 4, re-run** on a fresh scratch stack (DB named explicitly, dropped afterwards). Details: audit §9.
+  - 143 URLs: one 500 → none; the 8 status changes are the intended one-hop 301s;
+  - sitemap: 104 → 78 URLs, all 200;
+  - per-page issues: non-JPEG share images 70 → 20 (raw seed photos without Cloudinary only); missing image alt / locale alternate 106 → 0; titles out of range 63 → 7 and descriptions 67 → 5 (owner content, and four complete Arabic templates);
+  - Lighthouse mobile: SEO 100 on all 8 runs; home FR LCP 3.9 → 2.9 s; /parfums AR 2.5 → 2.0 s; products 3.8 s unchanged (full-size seed photos without Cloudinary, to re-measure on staging); CLS 0.
+- **Findings:** H 1 → 0, M 12 → 0 (G21 to re-measure on staging), L closed. /decants' LCP is a text paragraph, so the « fetchpriority » check does not apply there.
+- **Docs:** SEO.md §2–§5 rules (one address per page, formulas, thin pages, one Offer per size, JPEG previews, Store from settings, robots with `/favoris`) and the status section; TASKS go-live items (Search Console, Rich Results Test, Google Business Profile, Lighthouse with Cloudinary).
+- **Checks:** `pnpm check` green (client 332, server 537, prod audit clean); no code changed after it.
+- **Not exercised:** the Rich Results Test, Search Console and the Google Business Profile (production domain); Lighthouse with Cloudinary.
+
+## 2026-12-14 — SEO, step 3 built (P1–P5; D-100)
+- **Owner's picks:** all five proposals.
+- **P1:** `/parfums/famille/<slug>` (+ `/ar`), H1 « Famille olfactive : {label} », indexed and in the sitemap from 3 products, 404 for an unknown family; home tiles and product chips link there.
+- **P2:** a product's Cloudinary photo shared as a 1200×630 JPEG card on the page ground.
+- **P3:** « Autres parfums {marque} » with a link to the brand page, and « Parfums inspirés de {nom} ».
+- **P4:** uploads named after the product, new photos with « {Marque} {Nom} » alts (Arabic too when there is a name), the fallback alt as admin placeholder, every photo in the sitemap.
+- **P5:** Organization (PNG logo) and WebSite JSON-LD on the home page.
+- **Tests:** client 332 → 336, server 537 → 541. `pnpm check` green; the prod audit failed once on DNS and passed on retry.
+- **JS budget:** Arabic product page 170.327 → 170.492 KB.
+- **Live check** (scratch stack, DB named explicitly, dropped afterwards):
+  - 7 families in the sitemap;
+  - noindex on an empty family, 404 on an unknown one;
+  - family links on home and product pages;
+  - « Autres parfums Lattafa » with its link on Khamrah;
+  - 46 photo entries in the sitemap;
+  - Store + Organization + WebSite on home.
+- **Fixed during the live check:** the family description had two colons; it now reads « Famille olfactive : Ambré, 6 parfums. … ».
+- **Not exercised:**
+  - the share card (needs Cloudinary);
+  - the « inspirés de » rail on real data (the demo links no original by id; server test only);
+  - the native Arabic read.

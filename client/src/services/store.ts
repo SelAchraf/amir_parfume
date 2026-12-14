@@ -20,6 +20,8 @@ async function get<T>(url: string, params?: Record<string, string | number | und
     // Loaders run on the server: the browser bundle (components calling `store` with their own catch) drops this.
     if (import.meta.env.SSR && err instanceof HttpError) {
       if (err.status === 404 || err.status === 410) throw data(null, { status: err.status });
+      // A slug the api refuses (« Lattafa_Khamrah », an accent) names no page: 404, never a 500 (SEO audit G1).
+      if (err.status === 400 && /^\/(products|categories|brands|pages)\/[^/]+$/.test(url)) throw data(null, { status: 404 });
       if (err.status === 301) throw new MovedTo((err.body as { movedTo: string }).movedTo);
       const f = apiError(err);
       if (err.status === 429 || isUnavailable(f)) {

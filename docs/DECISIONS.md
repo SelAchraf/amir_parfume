@@ -898,3 +898,32 @@ Format: context → decision → consequences. Status: Accepted unless noted.
   - **Where it shows:** a filter (`?arabic=missing`), a badge, and a dashboard line for online products. Admin only; no storefront JS, no migration.
 - **P4:** `pnpm --filter client i18n:walk` repeats the audit's step-4 checks against a running stack. It is run by hand, not in `pnpm check`, because it needs a stack with data.
 - **P5:** search folding covers Persian and Maghreb letters and Arabic-Indic digits. Customer names and addresses are stored without tatweel or presentation forms (`plainArabic`, shared with the client).
+
+## D-099 — SEO: meta built on the server, one address per page, one Offer per size, thin pages out of the index (2026-12-14)
+- **Context:** the owner's SEO brief. Audit: `docs/audits/seo-2026-12.md` (G1–G21; answers Q1–Q5 in §5; step-2 status in §7).
+- **Meta in the loaders:** titles, descriptions, Open Graph, hreflang and JSON-LD of the public pages (home, listings, /decants, /marques, products, CMS) are built in each route's loader by `lib/seo.server.ts`, which runs on the server only. `meta` returns `loaderData.meta`. Pages without data (cart, checkout, tracking, favourites, errors) keep their small `pageTitle` + `noindex`. The SEO-only wording (audit §4.3) lives in that module, not in the shared dictionaries. Effect: the Arabic product page is 1.66 KB lighter (170.327 KB).
+- **One address per page:** a path with uppercase letters or a trailing slash answers 301 to the lowercase path without the slash, in one hop with the query kept (request middleware, `lib/canonical-path.ts`). A slug the api refuses (400) is a 404. `/parfums?decant=1` → 301 `/decants`. `?page=N` alone is its own canonical.
+- **Products:** title ≤ 60 (concentration dropped when the name holds it, then size, then brand). Description: the text cut at a word, then « Dès {prix} · Paiement à la livraison, livraison dans les 69 wilayas. » (and the Arabic). One `Offer` per size with `sku`, `gtin13` (a global EAN-13 only; in-store 2… codes and other restricted ranges are never sent), availability from `available` (the décant pool, D-082), condition and seller. Still no AggregateRating or Review (D-012).
+- **Thin pages:** rayon and brand pages with fewer than `INDEX_MIN_PRODUCTS` (3) products online are `noindex,follow` and out of the sitemap (owner Q4); they come back on their own.
+- **Previews:** the default share picture is `og-image.jpg`; `og:image:width/height/alt` and `og:locale:alternate` on every page; one `og:type`.
+- **Local SEO:** Store JSON-LD reads locality and region from the commune and wilaya in Réglages and the postcode from the address (the commune list's `postCode` is the ONS number), adds `priceRange`, and is also on /page/contact. No street address (owner Q1).
+- **Arabic brand names (extends D-088, owner Q2):** the Arabic name appears in the Arabic `<title>` and description of the brand page and in /ar/marques's title, never on the page itself.
+- **Admin:** SEO title / description in the brand sheet; all SEO counters at 60 / 155.
+- **Home H1:** the slogan stays (owner Q3).
+
+## D-100 — SEO follow-ups: scent-family pages, product share cards, house and inspiration rails, image names, Organization (2026-12-14)
+- **Context:** step 3 of the SEO brief. The owner picked all five proposals (audit §8). Details and proof: audit §10.
+- **Scent families (P1):**
+  - `/parfums/famille/<slug>` (+ `/ar`) is the listing scoped to one family. Its H1 is « Famille olfactive : {label} » / « العائلة العطرية: {label} ». Like rayons and brands, it is indexed and in the sitemap from 3 products (`INDEX_MIN_PRODUCTS`, D-099).
+  - Home tiles and product chips link there. Filtered `?famille=` URLs stay noindex filters.
+- **Share card (P2):** a product's Cloudinary photo is shared as a 1200×630 JPEG card with the bottle padded on the page ground (#f8f2ee).
+- **Rails (P3):**
+  - « Autres parfums {marque} » with a link to the brand page;
+  - « Parfums inspirés de {nom} » when catalogue products name this one as their original.
+- **Images (P4):**
+  - product uploads are named after the slug;
+  - new photos get a « {Marque} {Nom} » alt, plus the Arabic one when the product has an Arabic name;
+  - the admin shows the shop's fallback alt as placeholder;
+  - the sitemap lists every product photo.
+- **Identity (P5):** home JSON-LD adds `Organization` (PNG logo `/icon-512.png`, profiles, contact) and `WebSite` (with the Arabic name).
+- **Not changed:** no new dependency; no migration. Storefront JS +0.17 KB (Arabic product page 170.492 KB).

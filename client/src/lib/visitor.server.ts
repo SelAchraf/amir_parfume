@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import { isIP } from "node:net";
 import type { MiddlewareFunction } from "react-router";
+import { canonicalPath } from "./canonical-path";
 
 /**
  * Who the web server is rendering for (D-050). SSR loaders call the api from this process's
@@ -39,6 +40,12 @@ export function visitorHeaders(key: string | undefined = KEY): Record<string, st
 }
 
 export const requestMiddleware: MiddlewareFunction<Response> = async ({ request }, next) => {
+  // One address per page: uppercase or a trailing slash answers 301 to the canonical path (SEO audit G1, G2).
+  const url = new URL(request.url);
+  const canonical = canonicalPath(url.pathname);
+  if (canonical && (request.method === "GET" || request.method === "HEAD")) {
+    return new Response(null, { status: 301, headers: { Location: `${canonical}${url.search}`, "Cache-Control": "public, max-age=3600" } });
+  }
   const requestId = requestIdFrom(request.headers);
   const res = await visitor.run({ ip: visitorIpFrom(request.headers), requestId }, next);
   res.headers.set("X-Request-Id", requestId);

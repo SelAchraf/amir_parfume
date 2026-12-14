@@ -9,8 +9,11 @@ type Props = {
   alt: string;
   /** Only when shown at another size than the preset's default. */
   sizes?: string;
-  /** The one LCP picture of the page: eager, high priority. Everything else is lazy. */
-  priority?: boolean;
+  /**
+   * `true`: the one LCP picture of the page, eager and high priority. `"eager"`: also in the first screen
+   * (the second card of a two-column phone row, SEO audit G19), eager without the priority. Everything else is lazy.
+   */
+  priority?: boolean | "eager";
   /** Fill the (sized, positioned) parent instead of reserving the preset's own shape. */
   fill?: boolean;
   /** Shown when there is no picture or it fails to load. Default: a plain tile. */
@@ -59,7 +62,7 @@ function PictureBox({ preset, src, source, alt, sizes, priority, fill, fallback,
           height={img.height}
           alt={alt}
           loading={priority ? "eager" : "lazy"}
-          fetchPriority={priority ? "high" : undefined}
+          fetchPriority={priority === true ? "high" : undefined}
           decoding="async"
           onLoad={() => setState("loaded")}
           onError={() => setState("failed")}

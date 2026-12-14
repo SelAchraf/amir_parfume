@@ -4,9 +4,8 @@ import type { Route } from "./+types/product";
 import { followMoves, store } from "~/services/store";
 import { localeFromPath } from "~/lib/i18n";
 import { deliveryDays, translator } from "~/lib/i18n/translate";
-import { localizePath } from "~/lib/paths";
-import { absUrl, breadcrumbJsonLd, buildMeta, jsonLd, pageTitle } from "~/lib/seo";
-import { formatSize } from "~/lib/format";
+import { pageTitle } from "~/lib/seo";
+import { productMeta } from "~/lib/seo.server";
 import { useLocale } from "~/lib/use-locale";
 import { useAddToCart } from "~/features/cart/fly";
 import { Select } from "~/components/store/select";
@@ -22,52 +21,15 @@ import { WILAYA_KEY } from "~/lib/wilaya-memory";
 import { Contain } from "~/app/failure";
 
 export async function loader({ params, request }: Route.LoaderArgs) {
-  const locale = localeFromPath(new URL(request.url).pathname);
+  const { pathname } = new URL(request.url);
+  const locale = localeFromPath(pathname);
   const product = await followMoves(() => store.product(params.slug), (s) => `/parfum/${s}`, locale);
-  return { product };
+  // Title, description, previews and JSON-LD are built on the server (lib/seo.server.ts, D-099).
+  return { product, meta: productMeta(product, pathname, locale) };
 }
 
 export function meta({ loaderData: d, location, matches }: Route.MetaArgs) {
-  const locale = localeFromPath(location.pathname);
-  const t = translator(matches);
-  if (!d) return [{ title: pageTitle(t("notFound.title"), locale) }, { name: "robots", content: "noindex" }];
-  const p = d.product;
-  const name = locale === "ar" && p.nameAr ? p.nameAr : p.nameFr;
-  const main = defaultVariant(p);
-  const conc = main?.concentration ? t(`concentration.${main.concentration}`) : "";
-  const size = main ? formatSize(main.size, main.sizeUnit, locale) : "";
-  const desc = (locale === "ar" ? p.seoDescAr ?? p.descriptionAr : p.seoDescFr ?? p.descriptionFr) ?? "";
-  const description =
-    desc.slice(0, 155) || `${p.brand.name} ${name} ${conc} ${size}. ${t("meta.cod")}`;
-  const title = (locale === "ar" ? p.seoTitleAr : p.seoTitleFr) ?? pageTitle(`${name} ${conc} ${size} – ${p.brand.name}`.replace(/\s+/g, " "), locale);
-  const url = absUrl(location.pathname);
-  const prices = p.variants.map((v) => v.priceDa);
-  const availability = (n: number) => (n > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock");
-  const productLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: `${p.brand.name} ${name}`,
-    image: p.images.map((i) => absUrl(i.url)),
-    description: (locale === "ar" ? p.descriptionAr : p.descriptionFr) ?? description,
-    brand: { "@type": "Brand", name: p.brand.name, ...(p.brand.logoUrl ? { logo: absUrl(p.brand.logoUrl), image: absUrl(p.brand.logoUrl) } : {}) },
-    category: locale === "ar" ? p.category.nameAr : p.category.nameFr,
-    offers:
-      p.variants.length > 1
-        ? { "@type": "AggregateOffer", priceCurrency: "DZD", lowPrice: Math.min(...prices), highPrice: Math.max(...prices), offerCount: p.variants.length, availability: availability(Math.max(...p.variants.map((v) => v.available))), url }
-        : { "@type": "Offer", priceCurrency: "DZD", price: prices[0], availability: availability(main?.available ?? 0), itemCondition: "https://schema.org/NewCondition", url, seller: { "@type": "Organization", name: "Amir Parfume" } },
-  };
-  return [
-    ...buildMeta({ title, description, pathname: location.pathname, locale, image: p.images[0]?.url }),
-    { property: "og:type", content: "product" },
-    jsonLd(productLd),
-    jsonLd(
-      breadcrumbJsonLd([
-        { name: t("nav.home"), path: localizePath("/", locale) },
-        { name: locale === "ar" ? p.category.nameAr : p.category.nameFr, path: localizePath(`/rayon/${p.category.slug}`, locale) },
-        { name, path: location.pathname },
-      ]),
-    ),
-  ];
+  return d?.meta ?? [{ title: pageTitle(translator(matches)("notFound.title"), localeFromPath(location.pathname)) }, { name: "robots", content: "noindex" }];
 }
 
 export default function ProductPage({ loaderData }: Route.ComponentProps) {
@@ -153,6 +115,9 @@ function ProductView({ product: p }: { product: Product }) {
       {hasNotes && <Pyramid product={p} />}
 
       <Rail title={t("product.related")} cards={p.related} />
+      {/* SEO audit P3: links to the house's page and between an original and the perfumes inspired by it. */}
+      <Rail title={t("product.sameBrand", { brand: p.brand.name })} cards={p.sameBrand ?? []} more={{ to: path(`/marques/${p.brand.slug}`), label: t("product.sameBrandAll", { brand: p.brand.name }) }} />
+      <Rail title={t("product.inspiring", { name })} cards={p.inspiring ?? []} />
       <Rail title={t("product.alsoLike")} cards={p.alsoLike} />
 
       {/* Sticky buy bar on phones once the main buy block scrolls away */}
@@ -202,7 +167,7 @@ function Indicators({ product: p }: { product: Product }) {
               ) : (
                 <span className="flex flex-wrap gap-x-4">
                   {a.values.map((x) => (
-                    <Link key={x.slug} to={`${path("/parfums")}?${a.slug}=${x.slug}`} className="text-link text-sm underline pointer-coarse:-my-3 pointer-coarse:min-w-11 pointer-coarse:py-3">
+                    <Link key={x.slug} to={a.slug === "famille" ? path(`/parfums/famille/${x.slug}`) : `${path("/parfums")}?${a.slug}=${x.slug}`} className="text-link text-sm underline pointer-coarse:-my-3 pointer-coarse:min-w-11 pointer-coarse:py-3">
                       {pick(x.labelFr, x.labelAr)}
                     </Link>
                   ))}
@@ -309,11 +274,14 @@ function DeliveryEstimate() {
   );
 }
 
-function Rail({ title, cards }: { title: string; cards: Card[] }) {
+function Rail({ title, cards, more }: { title: string; cards: Card[]; more?: { to: string; label: string } }) {
   if (!cards.length) return null;
   return (
     <section className="border-ligne mt-16 border-t pt-12" aria-label={title}>
-      <h2 className="font-display opsz-40 text-3xl">{title}</h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <h2 className="font-display opsz-40 text-3xl">{title}</h2>
+        {more && <Link to={more.to} className="text-link text-sm underline">{more.label}</Link>}
+      </div>
       <ul className="mt-8 no-scrollbar -mx-4 grid snap-x auto-cols-[62%] scroll-px-4 grid-flow-col gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:scroll-px-0 sm:px-0 sm:auto-cols-[38%] lg:auto-cols-auto lg:grid-flow-row lg:grid-cols-4">
         {cards.slice(0, 4).map((c) => <li key={c.id} className="snap-start"><ProductCard card={c} /></li>)}
       </ul>

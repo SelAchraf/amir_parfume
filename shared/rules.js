@@ -21,6 +21,26 @@ export const LIMITS = Object.freeze({
   stockMax: 100_000,
 });
 
+/**
+ * A rayon or brand page is indexed, and listed in the sitemap, from this many products online; below it
+ * the page stays on the site with noindex,follow (SEO audit G13, D-099).
+ */
+export const INDEX_MIN_PRODUCTS = 3;
+
+/** A valid EAN-13 (check digit included). */
+export function isEan13(code) {
+  if (!/^\d{13}$/.test(code)) return false;
+  const sum = [...code.slice(0, 12)].reduce((s, c, i) => s + Number(c) * (i % 2 ? 3 : 1), 0);
+  return (10 - (sum % 10)) % 10 === Number(code[12]);
+}
+
+/**
+ * An EAN-13 that names the product worldwide, so it can be given to search engines as `gtin13`. Restricted
+ * circulation numbers are left out: in-store codes (020–029, 200–299, like the shop's own « 2000000000107 »),
+ * 040–049, and coupons or receipts (980–999). Google refuses them as a GTIN.
+ */
+export const isGlobalGtin13 = (code) => isEan13(code) && !/^(0[24]|2|9[89])/.test(code);
+
 /** Arabic-Indic (٠-٩) and Persian (۰-۹) digits as Latin digits; other characters unchanged. */
 export function latinDigits(input) {
   return String(input).replace(/[٠-٩۰-۹]/g, (d) => String((d.charCodeAt(0) & 0xf) % 10));

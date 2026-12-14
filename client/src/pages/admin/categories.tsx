@@ -5,7 +5,7 @@ import { catalog, toApiError } from "~/services/admin";
 import { NoArabicBadge, noArabic } from "~/components/admin/no-arabic";
 import type { Category } from "~/types/admin";
 import { imageUrl } from "~/lib/image";
-import { Badge, Button, Check, Counter, EmptyState, ListPanel, ErrorNote, Field, Input, NumberInput, PageHeader, Sheet, Textarea, cx, useToast, useConfirm, SheetCancel, FieldErrors, useFieldErrors } from "~/components/admin/ui";
+import { Badge, Button, Check, Counter, EmptyState, ListPanel, ErrorNote, Field, Input, NumberInput, PageHeader, Sheet, Textarea, cx, useToast, useConfirm, SheetCancel, FieldErrors, useFieldErrors, SEO_DESC_MAX, SEO_TITLE_MAX } from "~/components/admin/ui";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
 import { usePendingImage } from "~/components/admin/use-pending-image";
@@ -200,10 +200,10 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
             <details className="border-trait rounded-xs border px-4 py-3">
               <summary className="cursor-pointer text-sm font-semibold">{t("common.seo")}</summary>
               <div className="mt-3 grid gap-3">
-                <Field name="seoTitleFr" label={t("common.seoTitleFr")} hint={<Counter value={editing.seoTitleFr} max={70} />}>{(id) => <Input id={id} dir="ltr" lang="fr" value={editing.seoTitleFr ?? ""} onChange={(e) => set({ seoTitleFr: n(e.target.value) })} />}</Field>
-                <Field name="seoDescFr" label={t("common.seoDescFr")} hint={<Counter value={editing.seoDescFr} max={160} />}>{(id) => <Textarea id={id} rows={2} dir="ltr" lang="fr" value={editing.seoDescFr ?? ""} onChange={(e) => set({ seoDescFr: n(e.target.value) })} />}</Field>
-                <Field name="seoTitleAr" label={t("common.seoTitleAr")} hint={<Counter value={editing.seoTitleAr} max={70} />}>{(id) => <Input id={id} dir="rtl" lang="ar" value={editing.seoTitleAr ?? ""} onChange={(e) => set({ seoTitleAr: n(e.target.value) })} />}</Field>
-                <Field name="seoDescAr" label={t("common.seoDescAr")} hint={<Counter value={editing.seoDescAr} max={160} />}>{(id) => <Textarea id={id} rows={2} dir="rtl" lang="ar" value={editing.seoDescAr ?? ""} onChange={(e) => set({ seoDescAr: n(e.target.value) })} />}</Field>
+                <Field name="seoTitleFr" label={t("common.seoTitleFr")} hint={<Counter value={editing.seoTitleFr} max={SEO_TITLE_MAX} />}>{(id) => <Input id={id} dir="ltr" lang="fr" value={editing.seoTitleFr ?? ""} onChange={(e) => set({ seoTitleFr: n(e.target.value) })} />}</Field>
+                <Field name="seoDescFr" label={t("common.seoDescFr")} hint={<Counter value={editing.seoDescFr} max={SEO_DESC_MAX} />}>{(id) => <Textarea id={id} rows={2} dir="ltr" lang="fr" value={editing.seoDescFr ?? ""} onChange={(e) => set({ seoDescFr: n(e.target.value) })} />}</Field>
+                <Field name="seoTitleAr" label={t("common.seoTitleAr")} hint={<Counter value={editing.seoTitleAr} max={SEO_TITLE_MAX} />}>{(id) => <Input id={id} dir="rtl" lang="ar" value={editing.seoTitleAr ?? ""} onChange={(e) => set({ seoTitleAr: n(e.target.value) })} />}</Field>
+                <Field name="seoDescAr" label={t("common.seoDescAr")} hint={<Counter value={editing.seoDescAr} max={SEO_DESC_MAX} />}>{(id) => <Textarea id={id} rows={2} dir="rtl" lang="ar" value={editing.seoDescAr ?? ""} onChange={(e) => set({ seoDescAr: n(e.target.value) })} />}</Field>
               </div>
             </details>
           </fieldset>

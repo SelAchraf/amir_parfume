@@ -51,6 +51,11 @@ type CategorySeed = {
   image: string;
   /** D-061: Inspirés and Orientaux. Absent = false. */
   allowsInspiredBy?: boolean;
+  /** The rayon page's title and description (SEO audit §4.1, D-099); set on new databases only. */
+  seoTitleFr?: string;
+  seoTitleAr?: string;
+  seoDescFr?: string;
+  seoDescAr?: string;
 };
 /** `logo` / `image`: path under client/public, filled by `images:fetch` (D-068). */
 type BrandSeed = { slug: string; name: string; nameAr?: string; country: string; sort: number; logo?: string };

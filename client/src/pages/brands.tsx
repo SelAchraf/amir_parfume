@@ -2,19 +2,19 @@ import { Link } from "react-router";
 import type { Route } from "./+types/brands";
 import { store } from "~/services/store";
 import { localeFromPath } from "~/lib/i18n";
-import { translator } from "~/lib/i18n/translate";
-import { buildMeta, pageTitle } from "~/lib/seo";
+import { brandsMeta } from "~/lib/seo.server";
 import { useLocale } from "~/lib/use-locale";
 import { BrandLogo } from "~/components/store/brand-logo";
 
-export async function loader() {
-  return { brands: (await store.brands()).items };
+export async function loader({ request }: Route.LoaderArgs) {
+  const { pathname } = new URL(request.url);
+  const brands = (await store.brands()).items;
+  // Title, description and JSON-LD are built on the server (lib/seo.server.ts, D-099).
+  return { brands, meta: brandsMeta(brands, pathname, localeFromPath(pathname)) };
 }
 
-export function meta({ location, matches }: Route.MetaArgs) {
-  const locale = localeFromPath(location.pathname);
-  const t = translator(matches);
-  return buildMeta({ title: pageTitle(t("brands.title"), locale), description: t("brands.lede"), pathname: location.pathname, locale });
+export function meta({ loaderData: d }: Route.MetaArgs) {
+  return d?.meta ?? [];
 }
 
 export default function Brands({ loaderData }: Route.ComponentProps) {

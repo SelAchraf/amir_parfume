@@ -22,14 +22,26 @@ const cloudinaryEnabled = () => settings !== null;
 const UPLOAD_TIMEOUT_MS = 30_000;
 
 /**
+ * Upload options. With a `name` (a product's slug), the file is named after it, plus Cloudinary's random suffix
+ * (« lattafa-khamrah_x7k2qa »): search engines read image file names (SEO P4). Without one, a random name.
+ */
+export function uploadOptions(root: string | undefined, folder: string, name?: string) {
+  const fileName = name?.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+  return {
+    folder: `${root}/${folder}`, asset_folder: `${root}/${folder}`, resource_type: "image" as const, overwrite: false, unique_filename: true, timeout: UPLOAD_TIMEOUT_MS,
+    ...(fileName ? { use_filename: true, filename_override: fileName } : {}),
+  };
+}
+
+/**
  * Signed upload (API secret server-side). Cloudinary re-encodes the image; we keep publicId + size.
  * `dims` is required for the dev fallback, which cannot measure images itself.
  */
-export async function storeImage(buffer: Buffer, folder: string, ext: string, dims: { width: number; height: number }): Promise<StoredImage> {
+export async function storeImage(buffer: Buffer, folder: string, ext: string, dims: { width: number; height: number }, name?: string): Promise<StoredImage> {
   if (cloudinaryEnabled()) {
     const res = await new Promise<UploadApiResponse>((ok, fail) => {
       cloudinary.uploader
-        .upload_stream({ folder: `${settings?.folder}/${folder}`, asset_folder: `${settings?.folder}/${folder}`, resource_type: "image", overwrite: false, unique_filename: true, timeout: UPLOAD_TIMEOUT_MS }, (err, out) =>
+        .upload_stream(uploadOptions(settings?.folder, folder, name), (err, out) =>
           // Cloudinary down, slow or refusing: a retryable 502 with a code, the cause kept for the log (audit E5).
           err || !out ? fail(Object.assign(new AppError(502, "UPLOAD_FAILED", "Envoi de l’image impossible pour le moment, réessayez"), { cause: err })) : ok(out),
         )
@@ -40,9 +52,9 @@ export async function storeImage(buffer: Buffer, folder: string, ext: string, di
   if (env.NODE_ENV === "production") throw new AppError(503, "UPLOAD_UNAVAILABLE", "Stockage d’images non configuré");
   const dir = resolve(DEV_UPLOAD_DIR, folder);
   await mkdir(dir, { recursive: true });
-  const name = `${randomUUID()}.${ext}`;
-  await writeFile(resolve(dir, name), buffer);
-  return { url: `/uploads/${folder}/${name}`, publicId: null, width: dims.width, height: dims.height };
+  const file = `${randomUUID()}.${ext}`;
+  await writeFile(resolve(dir, file), buffer);
+  return { url: `/uploads/${folder}/${file}`, publicId: null, width: dims.width, height: dims.height };
 }
 
 export async function deleteImage(img: { url: string; publicId: string | null }) {

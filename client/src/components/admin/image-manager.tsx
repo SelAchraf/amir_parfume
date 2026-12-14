@@ -19,7 +19,10 @@ const pendingImage = (img: StagedImage, sort: number): ProductImage => ({ ...img
  * actions only change the list the form holds: files are uploaded as pending images, and the
  * form's first save attaches them, in this order and with this alt text.
  */
-export function ImageManager({ productId, images, onChange, disabled }: { productId?: string; images: ProductImage[]; onChange: (imgs: ProductImage[]) => void; disabled?: boolean }) {
+/**
+ * `fallbackAlt`: what the shop shows for a photo with no alt (« Lattafa Khamrah »), as the field's placeholder (SEO P4).
+ */
+export function ImageManager({ productId, images, onChange, disabled, fallbackAlt }: { productId?: string; images: ProductImage[]; onChange: (imgs: ProductImage[]) => void; disabled?: boolean; fallbackAlt?: string }) {
   const toast = useToast();
   const confirm = useConfirm();
   const { t } = useAdminI18n();
@@ -122,7 +125,7 @@ export function ImageManager({ productId, images, onChange, disabled }: { produc
                 <img src={img.url} alt={img.altFr ?? ""} className="size-full object-contain" loading="lazy" />
                 {i === 0 && <span className="bg-nacre text-encre border-trait absolute inset-s-1.5 top-1.5 border rounded-xs px-1.5 py-0.5 text-micro font-semibold">{t("images.cover")}</span>}
               </div>
-              <Input defaultValue={img.altFr ?? ""} onBlur={(e) => saveAlt(img, e.target.value.trim())} placeholder={t("images.alt")} aria-label={t("images.altOf", { n: i + 1 })} className="h-8 text-xs pointer-coarse:h-10" disabled={disabled} />
+              <Input defaultValue={img.altFr ?? ""} onBlur={(e) => saveAlt(img, e.target.value.trim())} placeholder={fallbackAlt || t("images.alt")} aria-label={t("images.altOf", { n: i + 1 })} className="h-8 text-xs pointer-coarse:h-10" disabled={disabled} />
               {!disabled && (
                 <div className="flex items-center justify-between">
                   <div className="flex gap-1">

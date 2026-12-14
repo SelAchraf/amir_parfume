@@ -7,7 +7,11 @@
     "descriptionFr": "Ouds, ambres et musc des maisons du Golfe : Lattafa, Ard Al Zaafaran, Afnan…",
     "descriptionAr": "عود وعنبر ومسك من دور الخليج: لطافة، أرض الزعفران، أفنان…",
     "sort": 1,
-    "image": "catalog/categories/orientaux.jpg"
+    "image": "catalog/categories/orientaux.jpg",
+    "seoTitleFr": "Parfums orientaux et ouds — Lattafa, Afnan | Amir Parfume",
+    "seoDescFr": "Ouds, ambres et muscs de Lattafa, Ard Al Zaafaran et Afnan. Boutique à Mohammadia, livraison dans les 69 wilayas, paiement à la livraison.",
+    "seoTitleAr": "عطور شرقية وعود — لطافة وأفنان | امير للعطور",
+    "seoDescAr": "عود وعنبر ومسك من لطافة وأرض الزعفران وأفنان. محل في المحمدية، التوصيل إلى 69 ولاية والدفع عند الاستلام."
   },
   {
     "slug": "inspires",
@@ -17,7 +21,11 @@
     "descriptionFr": "Des créations d'autres maisons inspirées du profil olfactif d'un grand parfum, avec le nom de l'original.",
     "descriptionAr": "إبداعات لدور أخرى مستوحاة من رائحة عطر شهير، مع ذكر اسم الأصل.",
     "sort": 2,
-    "image": "catalog/categories/inspires.jpg"
+    "image": "catalog/categories/inspires.jpg",
+    "seoTitleFr": "Parfums inspirés de grands parfums | Amir Parfume",
+    "seoDescFr": "Créations d’autres maisons inspirées d’un parfum connu, avec le nom de l’original. Paiement à la livraison dans les 69 wilayas.",
+    "seoTitleAr": "عطور مستوحاة من عطور شهيرة | امير للعطور",
+    "seoDescAr": "إبداعات لدور أخرى مستوحاة من عطر معروف، مع ذكر اسم الأصل. الدفع عند الاستلام في 69 ولاية."
   },
   {
     "slug": "designer",
@@ -26,7 +34,11 @@
     "descriptionFr": "Dior, Yves Saint Laurent, Jean Paul Gaultier…",
     "descriptionAr": "ديور، إيف سان لوران، جان بول غوتييه…",
     "sort": 3,
-    "image": "catalog/categories/designer.jpg"
+    "image": "catalog/categories/designer.jpg",
+    "seoTitleFr": "Parfums de créateurs — Dior, YSL, Gaultier | Amir Parfume",
+    "seoDescFr": "Dior, Yves Saint Laurent, Jean Paul Gaultier en flacon ou en décant. Boutique à Mohammadia, Alger ; paiement à la livraison.",
+    "seoTitleAr": "عطور المصممين — ديور وإيف سان لوران | امير للعطور",
+    "seoDescAr": "ديور وإيف سان لوران وجان بول غوتييه بالقارورة أو كعينة. محل في المحمدية بالجزائر، والدفع عند الاستلام."
   },
   {
     "slug": "niche",
@@ -35,7 +47,11 @@
     "descriptionFr": "Maisons de parfum indépendantes, comme Creed.",
     "descriptionAr": "دور عطور مستقلة، مثل كريد.",
     "sort": 4,
-    "image": "catalog/categories/niche.jpg"
+    "image": "catalog/categories/niche.jpg",
+    "seoTitleFr": "Parfums de niche — Creed | Amir Parfume",
+    "seoDescFr": "Maisons de parfum indépendantes comme Creed, en flacon ou en décant pour essayer. Livraison dans les 69 wilayas, paiement à la livraison.",
+    "seoTitleAr": "عطور النيش — كريد | امير للعطور",
+    "seoDescAr": "دور عطور مستقلة مثل كريد، بالقارورة أو كعينة للتجربة. التوصيل إلى 69 ولاية والدفع عند الاستلام."
   },
   {
     "slug": "bakhoor",
@@ -44,7 +60,11 @@
     "descriptionFr": "Encens à brûler pour la maison et les vêtements.",
     "descriptionAr": "بخور للبيت والملابس.",
     "sort": 5,
-    "image": "catalog/categories/bakhoor.jpg"
+    "image": "catalog/categories/bakhoor.jpg",
+    "seoTitleFr": "Bakhoor et encens à brûler | Amir Parfume",
+    "seoDescFr": "Bakhoor d’Ard Al Zaafaran à brûler sur charbon, pour parfumer la maison et les vêtements. Paiement à la livraison dans les 69 wilayas.",
+    "seoTitleAr": "بخور للبيت والملابس | امير للعطور",
+    "seoDescAr": "بخور أرض الزعفران يُحرق على الفحم لتعطير البيت والملابس. الدفع عند الاستلام في 69 ولاية."
   },
   {
     "slug": "coffrets",
@@ -53,7 +73,11 @@
     "descriptionFr": "Coffrets prêts à offrir.",
     "descriptionAr": "علب جاهزة للإهداء.",
     "sort": 6,
-    "image": "catalog/categories/coffrets.jpg"
+    "image": "catalog/categories/coffrets.jpg",
+    "seoTitleFr": "Coffrets parfum prêts à offrir | Amir Parfume",
+    "seoDescFr": "Coffrets de parfum dans leur étui, prêts à offrir. Boutique à Mohammadia, livraison dans les 69 wilayas, paiement à la livraison.",
+    "seoTitleAr": "علب عطور جاهزة للإهداء | امير للعطور",
+    "seoDescAr": "علب عطور في غلافها، جاهزة للإهداء. محل في المحمدية، التوصيل إلى 69 ولاية والدفع عند الاستلام."
   },
   {
     "slug": "brumes-et-huiles",
@@ -62,6 +86,10 @@
     "descriptionFr": "Brumes pour le corps et les cheveux, huiles parfumées.",
     "descriptionAr": "رذاذ للجسم والشعر وزيوت عطرية.",
     "sort": 7,
-    "image": "catalog/categories/brumes-et-huiles.jpg"
+    "image": "catalog/categories/brumes-et-huiles.jpg",
+    "seoTitleFr": "Brumes parfumées et huiles parfumées | Amir Parfume",
+    "seoDescFr": "Brumes pour le corps et les cheveux, huiles parfumées sans alcool. Paiement à la livraison dans les 69 wilayas.",
+    "seoTitleAr": "رذاذ معطّر وزيوت عطرية | امير للعطور",
+    "seoDescAr": "رذاذ للجسم والشعر وزيوت عطرية بدون كحول. الدفع عند الاستلام في 69 ولاية."
   }
 ]

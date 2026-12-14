@@ -517,7 +517,7 @@
 - [x] Step 1: `docs/audits/i18n-rtl-2026-12.md` (findings I1–I16, Arabic rewrites R1–R33, French F1–F3, glossary, step-2 plan); before screenshots in `docs/design/i18n-rtl/before/`
 - [x] **Owner:** approve or edit the wording (audit §4) and answer Q1–Q5 (audit §7), then say go for step 2 — all approved 2026-12-14
 - [x] Step 2: fixes I1–I8, I10–I12, R1–R33, F1–F3, glossary applied (audit §8, D-097); I9 not done (budget, admin has its own boundary)
-- [ ] **Owner, database:** apply migration `20261214180000_commune_arabic_names` (`pnpm --filter server db:deploy` on dev, staging and production): 40 Arabic commune names
+- [ ] **Owner, database:** apply migration `20261214180000_commune_arabic_names` (`pnpm --filter server db:deploy` on staging and production): 40 Arabic commune names — **dev already done** (applied by mistake on 2026-12-14 during the SEO audit setup, together with `20261214090000_audit_indexes`)
 - [ ] **Owner, by hand in Catégories** (seeds don't overwrite existing rows): Arabic names « Designer » → « عطور المصممين », « Niche » → « عطور النيش », « Inspirés » → « عطور مستوحاة », « Brumes & huiles » → « رذاذ وزيوت عطرية », and that category's Arabic description → « رذاذ للجسم والشعر وزيوت عطرية. »
 - [ ] **Owner:** run `pnpm --filter server db:seed` once so the note « Fleur d’oranger » gets its typographic apostrophe (notes are updated by the seed)
 - [ ] **Owner, content:** give an Arabic name to products whose name has French words (« Coffret… », « … brume corps & cheveux », « … huile parfumée », « … Femme »), see audit I13
@@ -531,3 +531,25 @@
 - [ ] **Owner:** in the admin, open Produits → « Texte arabe » → « Sans arabe » and give those products an Arabic name or description (the dashboard line counts the online ones)
 - [ ] **Owner:** a native Arabic speaker also reads the « Sans arabe » strings (audit §11) and « إلى 69 ولاية، إلى المنزل… » (Aide, livraison)
 - [ ] **Owner, before each release touching text or layout:** run `pnpm --filter client i18n:walk` against a stack with data (AGENTS commands)
+
+## SEO audit (owner brief, 2026-12-14) — step 1 done (awaiting owner review)
+- [x] Step 1: `docs/audits/seo-2026-12.md` (G1–G21, proposed content §4, questions §5, step-2 plan §6)
+- [x] **Owner:** answers Q1–Q5 (2026-12-14, audit §5: no street; Arabic brand name in AR title + description; slogan H1 kept; thin pages below 3 products; all of §4 approved)
+- [x] **Owner:** go for step 2 (2026-12-14)
+- [x] Step 2: G1–G17, G19 (audit §7, D-099); G18 closed (slogan kept)
+- [ ] **Owner, existing databases** (seeds don't overwrite rayons): in Admin → Catégories, enter the §4.1 SEO titles and descriptions (FR + AR) of the 7 rayons, or ask for a one-off data migration
+- [ ] **Owner:** in Admin → Pages → Référencement, enter the §4.2 descriptions of the six « Aide » pages
+- [ ] **Owner, optional:** SEO titles for the « Aide » pages and French brand pages (today « Contact | Amir Parfume », « Dior | Amir Parfume »)
+- [ ] **Owner:** a native Arabic reader checks the new Arabic SEO texts (audit §4, D-099)
+- [x] **Owner:** go for steps 3 and 4 (2026-12-14)
+- [x] Step 3: five proposals in audit §8 (P1 scent-family pages, P2 1200×630 share card per product, P3 « Autres parfums {marque} » on product pages, P4 image SEO, P5 Organization + WebSite JSON-LD)
+- [x] Step 4: re-run on a scratch stack (audit §9), SEO.md rules and status updated
+- [x] **Owner:** pick among P1–P5 — all five (2026-12-14)
+- [x] P1–P5 built (audit §10, D-100)
+- [ ] **Owner:** in the product editor, link « Inspiré de » to the catalogue product when the original is sold here, so its page shows « Parfums inspirés de … » (demo data links none)
+- [ ] **Owner:** a native Arabic reader also checks the D-100 strings (« العائلة العطرية: … », « عطور أخرى من … », « كل عطور … », « عطور مستوحاة من … »)
+- [ ] **Owner, at go-live:** share one product link on WhatsApp to check the 1200×630 card (Cloudinary only)
+- [ ] **Owner, at go-live (production domain):** Search Console: add the Domain property (DNS TXT), submit `https://<domain>/sitemap.xml`, check robots.txt has no `Disallow: /`, ask for indexing of `/` and `/ar` (DEPLOYMENT §10)
+- [ ] **Owner, at go-live:** Rich Results Test on one product URL (Product with one Offer per size + BreadcrumbList), `/page/faq` (FAQPage) and `/page/contact` (Store); fix anything it reports before asking for indexing
+- [ ] **Owner, at go-live:** Google Business Profile: the name, address (« Mohammadia 16131, Alger », Q1), phone 0540 56 76 53, hours and website must match Réglages exactly; add the site URL and the Instagram and TikTok links there
+- [ ] **Owner, at go-live:** re-run Lighthouse on staging or production with Cloudinary on (the demo stack served full-size photos, audit G21)

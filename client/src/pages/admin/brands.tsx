@@ -5,7 +5,7 @@ import { catalog, toApiError } from "~/services/admin";
 import { NoArabicBadge, noArabic } from "~/components/admin/no-arabic";
 import type { Brand } from "~/types/admin";
 import { imageUrl } from "~/lib/image";
-import { Badge, Button, Check, EmptyState, ListPanel, ErrorNote, Field, Input, NumberInput, ListSearch, ListStatus, PageHeader, Pager, Sheet, Textarea, cx, useListParams, useToast, useConfirm, SheetCancel, FieldErrors, useFieldErrors } from "~/components/admin/ui";
+import { Badge, Button, Check, Counter, EmptyState, ListPanel, ErrorNote, Field, Input, NumberInput, ListSearch, ListStatus, PageHeader, Pager, SEO_DESC_MAX, SEO_TITLE_MAX, Sheet, Textarea, cx, useListParams, useToast, useConfirm, SheetCancel, FieldErrors, useFieldErrors } from "~/components/admin/ui";
 import { listQuery, pastLastPage } from "~/components/admin/list-page";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
 import { useDirty } from "~/components/admin/use-dirty";
@@ -181,6 +181,16 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
             </div>
             <Field name="descriptionFr" label={t("brands.descriptionFr")}>{(id) => <Textarea id={id} rows={3} dir="ltr" lang="fr" value={editing.descriptionFr ?? ""} onChange={(e) => set({ descriptionFr: n(e.target.value) })} />}</Field>
             <Field name="descriptionAr" label={t("brands.descriptionAr")}>{(id) => <Textarea id={id} rows={3} dir="rtl" lang="ar" value={editing.descriptionAr ?? ""} onChange={(e) => set({ descriptionAr: n(e.target.value) })} />}</Field>
+            {/* The brand page's own title and description (SEO audit G16); empty uses the generated ones. */}
+            <details className="border-trait rounded-xs border px-4 py-3">
+              <summary className="cursor-pointer text-sm font-semibold">{t("common.seo")}</summary>
+              <div className="mt-3 grid gap-3">
+                <Field name="seoTitleFr" label={t("common.seoTitleFr")} hint={<Counter value={editing.seoTitleFr} max={SEO_TITLE_MAX} />}>{(id) => <Input id={id} dir="ltr" lang="fr" value={editing.seoTitleFr ?? ""} onChange={(e) => set({ seoTitleFr: n(e.target.value) })} />}</Field>
+                <Field name="seoDescFr" label={t("common.seoDescFr")} hint={<Counter value={editing.seoDescFr} max={SEO_DESC_MAX} />}>{(id) => <Textarea id={id} rows={2} dir="ltr" lang="fr" value={editing.seoDescFr ?? ""} onChange={(e) => set({ seoDescFr: n(e.target.value) })} />}</Field>
+                <Field name="seoTitleAr" label={t("common.seoTitleAr")} hint={<Counter value={editing.seoTitleAr} max={SEO_TITLE_MAX} />}>{(id) => <Input id={id} dir="rtl" lang="ar" value={editing.seoTitleAr ?? ""} onChange={(e) => set({ seoTitleAr: n(e.target.value) })} />}</Field>
+                <Field name="seoDescAr" label={t("common.seoDescAr")} hint={<Counter value={editing.seoDescAr} max={SEO_DESC_MAX} />}>{(id) => <Textarea id={id} rows={2} dir="rtl" lang="ar" value={editing.seoDescAr ?? ""} onChange={(e) => set({ seoDescAr: n(e.target.value) })} />}</Field>
+              </div>
+            </details>
             <div className="grid gap-4 sm:grid-cols-2">
               {editing.id && <Field name="slug" label={t("common.slug")} required hint={t("common.slugHint")}>{(id) => <Input id={id} dir="ltr" className="num" value={editing.slug ?? ""} onChange={(e) => set({ slug: e.target.value.toLowerCase() })} />}</Field>}
               <Field name="sort" label={t("common.displayOrder")}>{(id) => <NumberInput id={id} max={9999} className="w-28" value={editing.sort ?? 0} onValue={(n) => set({ sort: n ?? 0 })} />}</Field>

@@ -131,6 +131,7 @@
       "FEMME": "عطور نسائية",
       "MIXTE": "عطور للجنسين"
     },
+    "titleFamily": "العائلة العطرية: {{family}}",
     "count_zero": "لا توجد عطور",
     "count_one": "عطر واحد",
     "count_two": "عطران",
@@ -201,6 +202,9 @@
     "unavailable": "غير متوفر",
     "related": "من نفس القسم",
     "alsoLike": "قد يعجبك أيضاً",
+    "sameBrand": "عطور أخرى من {{brand}}",
+    "sameBrandAll": "كل عطور {{brand}}",
+    "inspiring": "عطور مستوحاة من {{name}}",
     "zoom": "تكبير الصورة",
     "photo": "صورة {{n}}",
     "photos": "صور العطر",

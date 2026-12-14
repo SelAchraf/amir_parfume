@@ -3,8 +3,8 @@ import type { Route } from "./+types/cms";
 import { followMoves, store } from "~/services/store";
 import { localeFromPath } from "~/lib/i18n";
 import { translator } from "~/lib/i18n/translate";
-import { breadcrumbJsonLd, buildMeta, jsonLd, pageTitle } from "~/lib/seo";
-import { localizePath } from "~/lib/paths";
+import { pageTitle } from "~/lib/seo";
+import { cmsMeta, excerpt, storeJsonLdFromApi } from "~/lib/seo.server";
 import { frenchSpaces } from "~/lib/format";
 import { plainText, splitCms } from "~/lib/cms-sections";
 import { useLocale } from "~/lib/use-locale";
@@ -38,27 +38,21 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   return {
     page: info,
     content: splitCms(html, clean),
-    excerpt: plainText(html).slice(0, 155),
+    meta: cmsMeta({
+      page: info,
+      excerpt: excerpt(html),
+      faq: params.slug === "faq" ? splitCms(html, clean).sections.map((f) => ({ title: f.title, text: plainText(f.html) })) : [],
+      store: params.slug === "contact" ? await storeJsonLdFromApi().catch(() => null) : null,
+      pathname: new URL(request.url).pathname,
+      locale,
+    }),
     wilayas,
     today: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(weekday),
   };
 }
 
 export function meta({ loaderData: d, location, matches }: Route.MetaArgs) {
-  const locale = localeFromPath(location.pathname);
-  const t = translator(matches);
-  if (!d) return [{ title: pageTitle(t("notFound.title"), locale) }, { name: "robots", content: "noindex" }];
-  const title = locale === "ar" ? d.page.titleAr : d.page.titleFr;
-  const description = (locale === "ar" ? d.page.seoDescAr : d.page.seoDescFr) ?? d.excerpt;
-  const faq = d.page.slug === "faq" ? d.content.sections : [];
-  return [
-    ...buildMeta({ title: (locale === "ar" ? d.page.seoTitleAr : d.page.seoTitleFr) ?? pageTitle(title, locale), description, pathname: location.pathname, locale }),
-    // « Aide » has no page of its own, and a crumb without a URL is invalid: it is shown but left out here.
-    jsonLd(breadcrumbJsonLd([{ name: t("nav.home"), path: localizePath("/", locale) }, { name: title, path: location.pathname }])),
-    ...(faq.length
-      ? [jsonLd({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map((f) => ({ "@type": "Question", name: f.title, acceptedAnswer: { "@type": "Answer", text: plainText(f.html) } })) })]
-      : []),
-  ];
+  return d?.meta ?? [{ title: pageTitle(translator(matches)("notFound.title"), localeFromPath(location.pathname)) }, { name: "robots", content: "noindex" }];
 }
 
 export default function Cms({ loaderData }: Route.ComponentProps) {

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useBlocker, useNavigate, useRevalidator } from "react-router";
 import type { Route } from "./+types/page-edit";
 import { pages, toApiError } from "~/services/admin";
-import { Button, buttonClass, Check, Counter, ErrorNote, Field, Input, Panel, SaveBar, Textarea, useConfirm, useLeaveGuard, useToast, FieldErrors, useFieldErrors } from "~/components/admin/ui";
+import { Button, buttonClass, Check, Counter, ErrorNote, Field, Input, Panel, SaveBar, Textarea, useConfirm, useLeaveGuard, useToast, FieldErrors, useFieldErrors, SEO_DESC_MAX, SEO_TITLE_MAX } from "~/components/admin/ui";
 import { RichText } from "~/components/admin/rich-text";
 import type { CmsPage } from "~/types/admin";
 import { useDirty } from "~/components/admin/use-dirty";
@@ -132,10 +132,10 @@ function PageEditor({ page }: { page: Route.ComponentProps["loaderData"]["page"]
           </Panel>
           <Panel title={t("pageEdit.seo")} description={t("pageEdit.seoHint")}>
             <div className="grid gap-4">
-              {seo("seoTitleFr", t("pageEdit.seoTitleFr"), 70)}
-              {seo("seoDescFr", t("pageEdit.seoDescFr"), 160)}
-              {seo("seoTitleAr", t("pageEdit.seoTitleAr"), 70, true)}
-              {seo("seoDescAr", t("pageEdit.seoDescAr"), 160, true)}
+              {seo("seoTitleFr", t("pageEdit.seoTitleFr"), SEO_TITLE_MAX)}
+              {seo("seoDescFr", t("pageEdit.seoDescFr"), SEO_DESC_MAX)}
+              {seo("seoTitleAr", t("pageEdit.seoTitleAr"), SEO_TITLE_MAX, true)}
+              {seo("seoDescAr", t("pageEdit.seoDescAr"), SEO_DESC_MAX, true)}
             </div>
           </Panel>
         </div>

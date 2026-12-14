@@ -24,6 +24,8 @@ export type Category = Seo & {
 export type Brand = Seo & {
   id: string; slug: string; name: string; nameAr: string | null; country: string | null; descriptionFr: string | null; descriptionAr: string | null;
   logoUrl: string | null; sort: number; isActive: boolean; _count?: { products: number };
+  /** The brand page's own title and description (SEO audit G16); empty uses the generated ones. */
+  seoTitleFr?: string | null; seoTitleAr?: string | null; seoDescFr?: string | null; seoDescAr?: string | null;
 };
 export type AttributeValue = { id: string; attributeId: string; slug: string; labelFr: string; labelAr: string; sort: number; _count?: { products: number } };
 export type Attribute = { id: string; slug: string; nameFr: string; nameAr: string; type: "SINGLE" | "MULTI"; isFilterable: boolean; sort: number; values: AttributeValue[]; /** Distinct products using any of its values (admin list). */ productCount?: number };

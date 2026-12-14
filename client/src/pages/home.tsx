@@ -3,8 +3,7 @@ import { Link } from "react-router";
 import type { Route } from "./+types/home";
 import { store } from "~/services/store";
 import { localeFromPath, type Locale } from "~/lib/i18n";
-import { translator } from "~/lib/i18n/translate";
-import { buildMeta, jsonLd, storeJsonLd } from "~/lib/seo";
+import { homeMeta, shopJsonLdFromApi } from "~/lib/seo.server";
 import { formatAlgerianMobile, whatsappLink } from "~/lib/phone";
 import { useLocale } from "~/lib/use-locale";
 import { useShell } from "~/app/locale-boundary";
@@ -18,25 +17,19 @@ import { replay } from "~/components/motion/replay";
 import type { Card, ScentFamily } from "~/types/store";
 import { Contain } from "~/app/failure";
 
-export async function loader() {
-  return { home: await store.home() };
+export async function loader({ request }: Route.LoaderArgs) {
+  const { pathname } = new URL(request.url);
+  const [home, shop] = await Promise.all([store.home(), shopJsonLdFromApi({ identity: true }).catch(() => [])]);
+  // Title, description, previews and the Store JSON-LD are built on the server (lib/seo.server.ts, D-099).
+  return { home, meta: homeMeta(shop, pathname, localeFromPath(pathname)) };
 }
 
-export function meta({ location, matches }: Route.MetaArgs) {
+export function meta({ loaderData: d, location }: Route.MetaArgs) {
   const locale = localeFromPath(location.pathname);
-  const t = translator(matches);
-  const shell = matches.find((m) => m?.id === "locale-fr" || m?.id === "locale-ar")?.loaderData as { settings: Parameters<typeof storeJsonLd>[0] } | undefined;
-  const ld = shell ? storeJsonLd(shell.settings) : null;
   return [
-    ...buildMeta({
-      title: t("meta.homeTitle"),
-      description: t("meta.defaultDescription"),
-      pathname: location.pathname,
-      locale,
-    }),
+    ...(d?.meta ?? []),
     // Here, not in `links`: only `meta` knows the language, and each language has its own picture.
     ...Object.values(heroImages(locale)).map((p) => ({ tagName: "link" as const, rel: "preload", as: "image", type: "image/webp", media: p.media, imageSrcSet: p.srcSet, imageSizes: p.sizes, fetchPriority: "high" })),
-    ...(ld ? [jsonLd(ld)] : []),
   ];
 }
 
@@ -216,7 +209,7 @@ function Families({ families }: { families: ScentFamily[] }) {
           {families.map((f) => (
             <li key={f.slug} className="bg-poudre min-w-0 grow basis-[calc(50%-1px)] lg:basis-[calc(25%-1px)]">
               <Link
-                to={`${path("/parfums")}?famille=${f.slug}`}
+                to={path(`/parfums/famille/${f.slug}`)}
                 className="group before:bg-accent before:ease-expo relative isolate flex h-full min-h-40 no-underline before:absolute before:inset-0 before:-z-10 before:origin-bottom before:scale-y-0 before:transition-[scale] before:duration-320 hover:before:scale-y-100 focus-visible:-outline-offset-4 sm:min-h-48 lg:min-h-60"
               >
                 <div className="flex min-w-0 flex-1 flex-col justify-between gap-6 p-4 lg:p-6">

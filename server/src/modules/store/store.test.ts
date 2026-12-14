@@ -78,7 +78,7 @@ describe("catalog", () => {
   });
 
   it("gives the product page its brand's logo, without brand internals", async () => {
-    expect((await get("/products/lattafa-asad").expect(200)).body.brand).toEqual({ slug: "lattafa", name: "Lattafa", country: null, logoUrl: null });
+    expect((await get("/products/lattafa-asad").expect(200)).body.brand).toEqual({ slug: "lattafa", name: "Lattafa", nameAr: null, country: null, logoUrl: null });
     await prisma.brand.update({ where: { slug: "lattafa" }, data: { logoUrl: "https://img.test/lattafa.png" } });
     expect((await get("/products/lattafa-asad").expect(200)).body.brand.logoUrl).toBe("https://img.test/lattafa.png");
   });
@@ -142,6 +142,61 @@ describe("catalog", () => {
     const admin = await loginAs(app, "ADMIN");
     await admin.post("/api/v1/admin/catalog/products/bulk", { ids: [fx.asad.id], action: "draft" }).expect(200);
     expect((await get("/products").expect(200)).body.total).toBe(2);
+  });
+});
+
+describe("SEO data (SEO audit 2026-12, D-099)", () => {
+  it("gives a product its house's other perfumes and the perfumes inspired by it (SEO P3)", async () => {
+    // Asad moves to Niche, so it is no longer « Dans le même rayon » as Khamrah: it shows as the house's other perfume.
+    const niche = await prisma.category.findUniqueOrThrow({ where: { slug: "niche" } });
+    await prisma.product.update({ where: { id: fx.asad.id }, data: { categoryId: niche.id } });
+    await prisma.category.update({ where: { id: niche.id }, data: { allowsInspiredBy: true } });
+    await prisma.product.update({ where: { id: fx.asad.id }, data: { inspiredByProductId: fx.aventus.id } });
+    invalidateCache();
+    const kh = (await get("/products/lattafa-khamrah").expect(200)).body;
+    expect(kh.sameBrand.map((c: { slug: string }) => c.slug)).toEqual(["lattafa-asad"]);
+    const av = (await get("/products/creed-aventus").expect(200)).body;
+    expect(av.inspiring.map((c: { slug: string }) => c.slug)).toEqual(["lattafa-asad"]);
+    expect(av.sameBrand).toEqual([]);
+  });
+
+  it("lists scent families from 3 products and every photo of a product in the sitemap (SEO P1, P4)", async () => {
+    const ambre = await prisma.attributeValue.findFirstOrThrow({ where: { slug: "ambre" } });
+    await prisma.productAttributeValue.createMany({ data: [fx.asad.id, fx.aventus.id].map((productId) => ({ productId, attributeValueId: ambre.id })) });
+    await prisma.productImage.createMany({ data: [1, 0].map((sort) => ({ productId: fx.khamrah.id, url: `https://img.test/kh-${sort}.jpg`, width: 800, height: 1000, sort })) });
+    invalidateCache();
+    const sm = (await get("/sitemap").expect(200)).body as { families: { slug: string }[]; products: { slug: string; images: string[] }[] };
+    // Ambré has 3 products, Frais only 1.
+    expect(sm.families.map((f) => f.slug)).toEqual(["ambre"]);
+    expect(sm.products.find((p) => p.slug === "lattafa-khamrah")?.images).toEqual(["https://img.test/kh-0.jpg", "https://img.test/kh-1.jpg"]);
+  });
+
+  it("gives each size its SKU and, when it has one, a global EAN-13 as gtin (SEO audit G10)", async () => {
+    const [kh100, kh10] = fx.khamrah.variants;
+    // KH-100: too short, an in-store code (2…, valid check digit), then the brand's EAN-13. KH-10: a wrong check digit.
+    await prisma.barcode.createMany({ data: [{ variantId: kh100!.id, code: "1234" }, { variantId: kh100!.id, code: "2000000000107" }, { variantId: kh100!.id, code: "6291108735411" }, { variantId: kh10!.id, code: "6291108735412" }] });
+    const sizes = (await get("/products/lattafa-khamrah").expect(200)).body.variants as { sku: string; gtin: string | null }[];
+    // The first barcode that is a global EAN-13: neither a wrong check digit nor the shop's own in-store code.
+    expect(sizes.map((v) => [v.sku, v.gtin])).toEqual([["KH-100", "6291108735411"], ["KH-10", null]]);
+  });
+
+  it("gives the brand's Arabic name to the brand page and the product page (SEO audit G17)", async () => {
+    await prisma.brand.update({ where: { slug: "lattafa" }, data: { nameAr: "لطافة" } });
+    invalidateCache();
+    expect((await get("/brands/lattafa").expect(200)).body.nameAr).toBe("لطافة");
+    expect((await get("/products/lattafa-khamrah").expect(200)).body.brand.nameAr).toBe("لطافة");
+  });
+
+  it("lists a rayon or a brand in the sitemap from 3 products online, /decants from one (SEO audit G13, D-099)", async () => {
+    const slugsOf = async () => {
+      const b = (await get("/sitemap").expect(200)).body as { categories: { slug: string }[]; brands: { slug: string }[] };
+      return { categories: b.categories.map((c) => c.slug), brands: b.brands.map((x) => x.slug) };
+    };
+    // Fixture: Orientaux and Lattafa hold 2 products each, Niche and Creed 1.
+    expect(await slugsOf()).toEqual({ categories: [], brands: [] });
+    await prisma.product.update({ where: { id: fx.aventus.id }, data: { categoryId: fx.khamrah.categoryId, brandId: fx.khamrah.brandId } });
+    invalidateCache();
+    expect(await slugsOf()).toEqual({ categories: ["orientaux"], brands: ["lattafa"] });
   });
 });
 

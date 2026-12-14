@@ -44,17 +44,22 @@ productsRouter.delete("/:id", write, validate({ params: idParam }), async (req, 
 
 productsRouter.post("/:id/images", write, validate({ params: idParam }), imageUpload, async (req, res) => {
   const productId = String(req.params.id);
-  const product = await prisma.product.findFirst({ where: { id: productId, deletedAt: null }, select: { nameFr: true, _count: { select: { images: true } } } });
+  const product = await prisma.product.findFirst({ where: { id: productId, deletedAt: null }, select: { slug: true, nameFr: true, nameAr: true, brand: { select: { name: true } }, _count: { select: { images: true } } } });
   if (!product) throw notFound("Produit introuvable");
   const files = res.locals.images as CheckedImage[];
   if (product._count.images + files.length > MAX_PRODUCT_IMAGES) throw coded(400, "IMAGE_LIMIT", `${MAX_PRODUCT_IMAGES} images maximum par produit`, { max: MAX_PRODUCT_IMAGES });
   const stored: Awaited<ReturnType<typeof storeImage>>[] = [];
   // All or nothing (audit E12): a failed upload or write removes the pictures this request already stored.
   try {
-    for (const f of files) stored.push(await storeImage(f.buffer, `products/${productId}`, f.ext, f));
+    // Named after the product (SEO P4): « lattafa-khamrah_x7k2qa ».
+    for (const f of files) stored.push(await storeImage(f.buffer, `products/${productId}`, f.ext, f, product.slug));
     await prisma.$transaction(async (tx) => {
       await tx.productImage.createMany({
-        data: stored.map((img, i) => ({ productId, ...img, sort: product._count.images + i, altFr: product.nameFr })),
+        // A first alt the owner can edit: « Lattafa Khamrah », and in Arabic when the product has an Arabic name (SEO P4).
+        data: stored.map((img, i) => ({
+          productId, ...img, sort: product._count.images + i,
+          altFr: `${product.brand.name} ${product.nameFr}`, altAr: product.nameAr ? `${product.brand.name} ${product.nameAr}` : null,
+        })),
       });
       await audit(tx, { userId: actor(req).id, action: "product.images.add", entity: "Product", entityId: productId, diff: { count: stored.length }, ip: req.ip });
     });

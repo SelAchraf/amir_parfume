@@ -161,14 +161,16 @@ describe("activity log filters", () => {
 });
 
 describe("sitemap data", () => {
-  it("lists what is online, with rayons and marques that have products, and published pages", async () => {
+  it("lists what is online, with rayons and marques from 3 products (D-099), and published pages", async () => {
     await prisma.page.create({ data: { slug: "faq", titleFr: "FAQ", titleAr: "أسئلة", bodyFr: "x", bodyAr: "x", isPublished: true } });
     await prisma.page.create({ data: { slug: "brouillon", titleFr: "B", titleAr: "ب", bodyFr: "x", bodyAr: "x", isPublished: false } });
     await prisma.category.create({ data: { slug: "vide", nameFr: "Vide", nameAr: "فارغ" } });
+    // Aventus joins Orientaux and Lattafa, which then hold 3 products; Niche and Creed are left with none.
+    await prisma.product.update({ where: { id: fx.aventus.id }, data: { categoryId: fx.khamrah.categoryId, brandId: fx.khamrah.brandId } });
     const r = (await request(app).get("/api/v1/store/sitemap").expect(200)).body;
     expect(r.products.map((p: { slug: string }) => p.slug).sort()).toEqual(["creed-aventus", "lattafa-asad", "lattafa-khamrah"]);
-    expect(r.categories.map((c: { slug: string }) => c.slug)).toEqual(["orientaux", "niche"]);
-    expect(r.brands.map((b: { slug: string }) => b.slug).sort()).toEqual(["creed", "lattafa"]);
+    expect(r.categories.map((c: { slug: string }) => c.slug)).toEqual(["orientaux"]);
+    expect(r.brands.map((b: { slug: string }) => b.slug)).toEqual(["lattafa"]);
     expect(r.pages).toEqual([{ slug: "faq", updatedAt: expect.any(String) }]);
     expect(Date.parse(r.catalogUpdatedAt)).toBeGreaterThan(0);
     // A rayon's lastmod moves when one of its products changes.
@@ -176,6 +178,6 @@ describe("sitemap data", () => {
     const later = new Date(Date.now() + 60_000);
     await prisma.product.update({ where: { id: fx.aventus.id }, data: { updatedAt: later } });
     const again = (await request(app).get("/api/v1/store/sitemap").expect(200)).body;
-    expect(again.categories.find((c: { slug: string }) => c.slug === "niche").updatedAt).toBe(later.toISOString());
+    expect(again.categories.find((c: { slug: string }) => c.slug === "orientaux").updatedAt).toBe(later.toISOString());
   });
 });

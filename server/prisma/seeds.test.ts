@@ -104,6 +104,22 @@ describe("delivery seed", () => {
   });
 });
 
+describe("categories seed: SEO texts (SEO audit §4.1, D-099)", () => {
+  const rows = read<{ slug: string; seoTitleFr?: string; seoTitleAr?: string; seoDescFr?: string; seoDescAr?: string }[]>("categories.json");
+  it("gives every rayon a title of at most 60 characters and a description of at most 155, in French and Arabic", () => {
+    for (const r of rows) {
+      for (const t of [r.seoTitleFr, r.seoTitleAr]) {
+        expect([...(t ?? "")].length, `${r.slug} title`).toBeGreaterThan(10);
+        expect([...(t ?? "")].length, `${r.slug} title`).toBeLessThanOrEqual(60);
+      }
+      for (const d of [r.seoDescFr, r.seoDescAr]) {
+        expect([...(d ?? "")].length, `${r.slug} description`).toBeGreaterThan(40);
+        expect([...(d ?? "")].length, `${r.slug} description`).toBeLessThanOrEqual(155);
+      }
+    }
+  });
+});
+
 describe("categories seed (D-061)", () => {
   const rows = read<{ slug: string; allowsInspiredBy?: boolean }[]>("categories.json");
   it("allows « Inspiré de » for Inspirés and Orientaux only", () => {
