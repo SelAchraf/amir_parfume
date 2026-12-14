@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useRevalidator } from "react-router";
 import type { Route } from "./+types/notes";
 import { catalog, toApiError } from "~/services/admin";
+import { NoArabicBadge, noArabic } from "~/components/admin/no-arabic";
 import type { Note } from "~/types/admin";
 import { imageUrl } from "~/lib/image";
 import { Button, EmptyState, ListPanel, ErrorNote, Field, Input, ListSearch, ListStatus, PageHeader, Pager, Sheet, cx, useListParams, useToast, useConfirm, SheetCancel, FieldErrors, useFieldErrors } from "~/components/admin/ui";
@@ -159,6 +160,7 @@ export default function Notes({ loaderData }: Route.ComponentProps) {
                     <td className="px-3 py-2"><Thumb src={n.imageUrl} name={name} /></td>
                     <td className="px-3 py-2">
                       <span className="font-semibold">{name}</span>
+                      {noArabic(n.nameFr, n.nameAr) && <span className="ms-2"><NoArabicBadge /></span>}
                     </td>
                     <td className={cx(TD_NUM, "px-3 py-2")}>{used}</td>
                     <td className="px-3 py-2 text-end">

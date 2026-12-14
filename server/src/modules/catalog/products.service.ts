@@ -4,6 +4,7 @@ import { badRequest, coded, fieldError, notFound } from "../../lib/errors.js";
 import { paged, skipTake } from "../../lib/pagination.js";
 import { prisma } from "../../lib/prisma.js";
 import { availabilitySelect, availableOf } from "../../lib/decant.js";
+import { productArabicGaps } from "../../lib/arabic-gaps.js";
 import { convertToDecant } from "../../lib/stock.js";
 import { slugify } from "../../lib/slug.js";
 import type { AuthUser } from "../../middleware/auth.js";
@@ -36,10 +37,20 @@ async function lowStockProductIds() {
   return [...new Set(rows.filter((v) => availableOf(v) <= v.lowStockThreshold).map((v) => v.productId))];
 }
 
+/** « Sans arabe » (i18n audit P3): the gaps are text rules, so they are worked out on the small catalogue (D-033). */
+async function arabicGapProductIds() {
+  const rows = await prisma.product.findMany({ where: { deletedAt: null }, select: { id: true, nameFr: true, nameAr: true, descriptionFr: true, descriptionAr: true } });
+  return rows.filter((p) => productArabicGaps(p).length).map((p) => p.id);
+}
+
 export async function list(q: z.infer<typeof productListQuery>) {
+  const ids = [
+    ...(q.lowStock === "true" ? [await lowStockProductIds()] : []),
+    ...(q.arabic === "missing" ? [await arabicGapProductIds()] : []),
+  ];
   const where: Prisma.ProductWhereInput = {
     deletedAt: null,
-    ...(q.lowStock === "true" ? { id: { in: await lowStockProductIds() } } : {}),
+    ...(ids.length ? { AND: ids.map((in_) => ({ id: { in: in_ } })) } : {}),
     status: q.status,
     categoryId: q.categoryId,
     brandId: q.brandId,
@@ -64,7 +75,7 @@ export async function list(q: z.infer<typeof productListQuery>) {
       orderBy,
       ...skipTake(q),
       select: {
-        id: true, slug: true, nameFr: true, nameAr: true, gender: true, status: true, isNew: true, isBestSeller: true, isFeatured: true, updatedAt: true,
+        id: true, slug: true, nameFr: true, nameAr: true, descriptionFr: true, descriptionAr: true, gender: true, status: true, isNew: true, isBestSeller: true, isFeatured: true, updatedAt: true,
         brand: { select: { name: true } },
         category: { select: { nameFr: true, nameAr: true } },
         images: { take: 1, orderBy: { sort: "asc" }, select: { url: true } },
@@ -74,8 +85,9 @@ export async function list(q: z.infer<typeof productListQuery>) {
     prisma.product.count({ where }),
   ]);
   // `available`: stock − reserved for a bottle, its opened bottle's share for a décant (D-082).
-  const items = rows.map((p) => ({
+  const items = rows.map(({ descriptionFr, descriptionAr, ...p }) => ({
     ...p,
+    arabicGaps: productArabicGaps({ ...p, descriptionFr, descriptionAr }),
     variants: p.variants.map(({ decantSource, ...v }) => ({ ...v, size: Number(v.size), decant: Boolean(v.decantSourceId), available: availableOf({ ...v, decantSource }) })),
   }));
   return paged(items, total, q);
@@ -101,9 +113,9 @@ async function assertRefs(tx: Tx, input: ProductInput, selfId?: string, current?
   if (!cat) throw badRequest("Catégorie inconnue");
   if (!brand) throw badRequest("Marque inconnue");
   const inspiredByName = input.inspiredByName === undefined ? (current?.inspiredByName ?? null) : input.inspiredByName;
-  if (!cat.allowsInspiredBy && (inspiredByName || input.inspiredByProductId)) throw badRequest(INSPIRED_BY_NOT_ALLOWED);
+  if (!cat.allowsInspiredBy && (inspiredByName || input.inspiredByProductId)) throw coded(400, "INSPIRED_BY_NOT_ALLOWED", INSPIRED_BY_NOT_ALLOWED);
   if (input.inspiredByProductId) {
-    if (input.inspiredByProductId === selfId) throw badRequest("Un produit ne peut pas s’inspirer de lui-même");
+    if (input.inspiredByProductId === selfId) throw coded(400, "INSPIRED_BY_SELF", "Un produit ne peut pas s’inspirer de lui-même");
     if (!(await tx.product.count({ where: { id: input.inspiredByProductId } }))) throw badRequest("Produit d’origine inconnu");
   }
   const noteIds = [...new Set([...input.notes.TOP, ...input.notes.HEART, ...input.notes.BASE])];
@@ -113,7 +125,10 @@ async function assertRefs(tx: Tx, input: ProductInput, selfId?: string, current?
     if (values.length !== new Set(input.attributeValueIds).size) throw badRequest("Valeur d’attribut inconnue");
     const singles = new Map<string, number>();
     for (const v of values) if (v.attribute.type === "SINGLE") singles.set(v.attributeId, (singles.get(v.attributeId) ?? 0) + 1);
-    for (const [attrId, n] of singles) if (n > 1) throw badRequest(`Une seule valeur permise pour « ${values.find((v) => v.attributeId === attrId)?.attribute.nameFr} »`);
+    for (const [attrId, n] of singles) if (n > 1) {
+      const name = values.find((v) => v.attributeId === attrId)?.attribute.nameFr ?? "";
+      throw coded(400, "ATTRIBUTE_SINGLE", `Une seule valeur permise pour « ${name} »`, { name });
+    }
   }
   // Barcodes must be unique across the whole catalogue (POS scan → exactly one variant).
   const codes = input.variants.flatMap((v) => v.barcodes);

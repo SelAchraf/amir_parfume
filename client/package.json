@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "typecheck": "react-router typegen && tsc",
     "test": "vitest run",
-    "sweep:overflow": "node scripts/overflow-sweep.mjs"
+    "sweep:overflow": "node scripts/overflow-sweep.mjs",
+    "i18n:walk": "node scripts/i18n-walk.mjs"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "1.1.1",

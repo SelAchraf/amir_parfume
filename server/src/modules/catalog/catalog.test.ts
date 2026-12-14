@@ -173,7 +173,9 @@ describe("products", () => {
     const attr = (await s.post("/api/v1/admin/catalog/attributes", { nameFr: "Sillage", nameAr: "الفوحان", type: "SINGLE" }).expect(201)).body.id;
     const a = (await s.post(`/api/v1/admin/catalog/attributes/${attr}/values`, { labelFr: "Fort", labelAr: "قوي" })).body.id;
     const b = (await s.post(`/api/v1/admin/catalog/attributes/${attr}/values`, { labelFr: "Intime", labelAr: "قريب" })).body.id;
-    await s.post("/api/v1/admin/catalog/products", product({ attributeValueIds: [a, b] })).expect(400);
+    const res = await s.post("/api/v1/admin/catalog/products", product({ attributeValueIds: [a, b] })).expect(400);
+    // A stable code with the attribute's name, so the Arabic admin can say it in Arabic (i18n audit I8).
+    expect(res.body.error).toMatchObject({ code: "ATTRIBUTE_SINGLE", details: [{ path: "", code: "ATTRIBUTE_SINGLE", params: { name: "Sillage" } }] });
   });
 
   it("updates: keeps variant ids, removes unsold variants, audits price changes and redirects the old slug", async () => {
@@ -257,6 +259,7 @@ describe("« Inspiré de » only where the category allows it (D-061)", () => {
       const cat = (await s.post(C, { nameFr, nameAr: nameFr }).expect(201)).body.id;
       const byName = await s.post(P, dupe({ categoryId: cat, inspiredByProductId: null })).expect(400);
       expect(byName.body.error.message).toMatch(NOT_ALLOWED);
+      expect(byName.body.error.code).toBe("INSPIRED_BY_NOT_ALLOWED");
       await s.post(P, dupe({ categoryId: cat, inspiredByName: null })).expect(400);
     }
     expect(await prisma.product.count({ where: { nameFr: "Asad" } })).toBe(0);
@@ -476,5 +479,22 @@ describe("the « Stock bas » product filter (server audit B2)", () => {
     expect(page1.items.map((p: { nameFr: string }) => p.nameFr)).toEqual(["Khamrah"]);
     const page2 = (await s.get("/api/v1/admin/catalog/products?lowStock=true&sort=name&pageSize=1&page=2").expect(200)).body;
     expect(page2.items.map((p: { nameFr: string }) => p.nameFr)).toEqual(["Oud Mood"]);
+  });
+});
+
+describe("the « Sans arabe » product filter (i18n audit P3)", () => {
+  it("lists only what an Arabic shopper would read in French, before paging, and says what is missing", async () => {
+    const P = "/api/v1/admin/catalog/products";
+    await s.post(P, product({ descriptionAr: "قرفة وتمر." })).expect(201); // complete
+    await s.post(P, product({ nameFr: "Coffret Khamrah", nameAr: null, descriptionAr: "علبة.", variants: [{ concentration: "EDP", size: 100, priceDa: 9000, barcodes: [] }] })).expect(201);
+    await s.post(P, product({ nameFr: "Asad", nameAr: null, variants: [{ concentration: "EDP", size: 100, priceDa: 4800, barcodes: [] }] })).expect(201); // French description only
+    const res = (await s.get(`${P}?arabic=missing&sort=name&pageSize=1`).expect(200)).body;
+    expect(res).toMatchObject({ total: 2, pages: 2 });
+    expect(res.items.map((p: { nameFr: string; arabicGaps: string[] }) => [p.nameFr, p.arabicGaps])).toEqual([["Asad", ["description"]]]);
+    const all = (await s.get(`${P}?sort=name`).expect(200)).body.items as { nameFr: string; arabicGaps: string[]; descriptionFr?: string }[];
+    expect(all.map((p) => [p.nameFr, p.arabicGaps])).toEqual([["Asad", ["description"]], ["Coffret Khamrah", ["name"]], ["Khamrah", []]]);
+    // The list stays light: the descriptions are read for the rule, not sent.
+    expect(all[0]?.descriptionFr).toBeUndefined();
+    await s.get(`${P}?arabic=other`).expect(400);
   });
 });

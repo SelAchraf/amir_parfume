@@ -65,7 +65,7 @@ export function Button({
 }
 
 export function Spinner({ className }: { className?: string }) {
-  return <span aria-hidden className={cx("inline-block size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent", className)} />;
+  return <span aria-hidden className={cx("inline-block size-3.5 animate-spin rounded-full border-2 border-current border-e-transparent", className)} />;
 }
 
 // ─────────── Form fields ───────────

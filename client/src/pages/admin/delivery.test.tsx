@@ -3,10 +3,14 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { AdminI18nProvider, adminInstance, loadAdminI18n } from "~/components/admin/i18n";
 import { ConfirmProvider, ToastProvider } from "~/components/admin/ui";
-import fr from "~/components/admin/i18n/fr.json";
+import rawFr from "~/components/admin/i18n/fr.json";
+import { frenchDict } from "~/lib/i18n/french";
 import { delivery } from "~/services/admin";
 import type { Wilaya } from "~/types/admin";
 import Delivery from "./delivery";
+
+// The admin loads French through frenchDict (no-break spaces before « : ; ! ? »).
+const fr = frenchDict(rawFr);
 
 // Bulk fees (D-093): the change lands in the table as unsaved edits, then the usual one-request save.
 const w = (code: number, nameFr: string, homeFeeDa: number, deskFeeDa: number): Wilaya => ({

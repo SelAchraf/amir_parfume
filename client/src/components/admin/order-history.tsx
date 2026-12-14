@@ -44,7 +44,9 @@ const Quote = ({ children }: { children: string }) => (
 function CallSummary({ order: o }: { order: OrderDetail }) {
   const { t, fmt, pick } = useAdminI18n();
   const labels = useLabels();
-  const place = [o.commune && pick(o.commune.nameFr, o.commune.nameAr), o.wilaya && `${o.wilaya.code} ${pick(o.wilaya.nameFr, o.wilaya.nameAr)}`].filter(Boolean).join(t("common.listSep"));
+  const commune = o.commune && pick(o.commune.nameFr, o.commune.nameAr);
+  // The wilaya number is its own LTR run: in a plain string it slid next to the customer's Latin address (i18n audit, step 4).
+  const wilaya = o.wilaya && <><Num>{o.wilaya.code}</Num> {pick(o.wilaya.nameFr, o.wilaya.nameAr)}</>;
   return (
     <div className="border-trait grid gap-2 border-b pb-4 text-sm">
       <ul className="grid gap-1">
@@ -56,7 +58,9 @@ function CallSummary({ order: o }: { order: OrderDetail }) {
         ))}
       </ul>
       <p className="text-encre-2">
-        {labels.deliveryMode(o.deliveryMode)}{place && <> · {place}</>}
+        {labels.deliveryMode(o.deliveryMode)}
+        {commune && <> · {commune}</>}
+        {wilaya && <>{commune ? t("common.listSep") : " · "}{wilaya}</>}
         {o.deliveryMode === "HOME" && o.address && <> · <bdi>{o.address}</bdi></>}
       </p>
       <p>

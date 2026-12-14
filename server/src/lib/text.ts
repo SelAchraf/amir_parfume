@@ -1,11 +1,21 @@
-/** Accent-, case- and Arabic-diacritic-insensitive form for search ("Éte" ~ "ete", "عُود" ~ "عود"). */
+import { latinDigits } from "../../../shared/rules.js";
+
+/**
+ * Accent-, case- and Arabic-diacritic-insensitive form for search ("Éte" ~ "ete", "عُود" ~ "عود").
+ * NFKD turns Arabic presentation forms into plain letters; tatweel goes with the diacritics. Persian
+ * keyboards' ک / ی and the Maghreb letters ڨ (g) / ڤ (v) count as ك / ي / ق / ف, and Arabic-Indic
+ * digits as Latin ones (« رڨان » ~ « رقان », « ٩ PM » ~ « 9 PM »; i18n audit P5).
+ */
 export function fold(s: string): string {
-  return s
+  return latinDigits(s)
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/[ً-ْـ]/g, "")
     .replace(/[أإآ]/g, "ا")
-    .replace(/ى/g, "ي")
+    .replace(/[ىی]/g, "ي")
+    .replace(/ک/g, "ك")
+    .replace(/ڨ/g, "ق")
+    .replace(/ڤ/g, "ف")
     .replace(/ة/g, "ه")
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")

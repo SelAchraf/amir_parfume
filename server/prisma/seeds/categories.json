@@ -13,7 +13,7 @@
     "slug": "inspires",
     "allowsInspiredBy": true,
     "nameFr": "Inspirés",
-    "nameAr": "مستوحاة",
+    "nameAr": "عطور مستوحاة",
     "descriptionFr": "Des créations d'autres maisons inspirées du profil olfactif d'un grand parfum, avec le nom de l'original.",
     "descriptionAr": "إبداعات لدور أخرى مستوحاة من رائحة عطر شهير، مع ذكر اسم الأصل.",
     "sort": 2,
@@ -22,7 +22,7 @@
   {
     "slug": "designer",
     "nameFr": "Designer",
-    "nameAr": "مصممون",
+    "nameAr": "عطور المصممين",
     "descriptionFr": "Dior, Yves Saint Laurent, Jean Paul Gaultier…",
     "descriptionAr": "ديور، إيف سان لوران، جان بول غوتييه…",
     "sort": 3,
@@ -31,7 +31,7 @@
   {
     "slug": "niche",
     "nameFr": "Niche",
-    "nameAr": "نيش",
+    "nameAr": "عطور النيش",
     "descriptionFr": "Maisons de parfum indépendantes, comme Creed.",
     "descriptionAr": "دور عطور مستقلة، مثل كريد.",
     "sort": 4,
@@ -58,9 +58,9 @@
   {
     "slug": "brumes-et-huiles",
     "nameFr": "Brumes & huiles",
-    "nameAr": "بخاخ وزيوت",
+    "nameAr": "رذاذ وزيوت عطرية",
     "descriptionFr": "Brumes pour le corps et les cheveux, huiles parfumées.",
-    "descriptionAr": "بخاخ للجسم والشعر وزيوت عطرية.",
+    "descriptionAr": "رذاذ للجسم والشعر وزيوت عطرية.",
     "sort": 7,
     "image": "catalog/categories/brumes-et-huiles.jpg"
   }

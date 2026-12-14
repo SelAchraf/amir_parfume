@@ -1,9 +1,7 @@
 {
   "meta": {
-    "siteName": "Amir Parfume",
     "defaultDescription": "Ouds orientaux, grands parfums et inspirations. Paiement à la livraison dans les 69 wilayas. Boutique à Mohammadia, Alger.",
     "homeTitle": "Amir Parfume — Parfumerie à Mohammadia, Alger",
-    "titleSuffix": "Amir Parfume",
     "cod": "Paiement à la livraison, livraison dans les 69 wilayas."
   },
   "nav": {
@@ -16,7 +14,6 @@
     "all": "Tous les parfums",
     "brands": "Marques",
     "wishlist": "Favoris",
-    "cart": "Panier",
     "cartCount_one": "Panier, {{count}} article",
     "cartCount_other": "Panier, {{count}} articles",
     "menu": "Menu",
@@ -39,7 +36,11 @@
     "inScope": "Chercher dans {{scope}}",
     "inGender": "Chercher un parfum {{gender}}",
     "inDecants": "Chercher un décant",
-    "scopeGender": "les parfums {{gender}}",
+    "scopeGender": {
+      "HOMME": "les parfums homme",
+      "FEMME": "les parfums femme",
+      "MIXTE": "les parfums mixtes"
+    },
     "scopeDecants": "les décants",
     "none": "Aucun résultat pour « {{q}} ».",
     "noneIn": "Aucun résultat pour « {{q}} » dans {{scope}}.",
@@ -112,21 +113,20 @@
     "BRUME": "Brume",
     "NONE": "Sans concentration"
   },
-  "unit": {
-    "ML": "ml",
-    "G": "g"
-  },
   "card": {
     "new": "Nouveau",
     "best": "Best-seller",
     "soldOut": "Épuisé",
     "addWish": "Ajouter « {{name}} » aux favoris",
-    "removeWish": "Retirer « {{name}} » des favoris",
-    "placeholder": "Visuel provisoire"
+    "removeWish": "Retirer « {{name}} » des favoris"
   },
   "listing": {
     "titleAll": "Tous les parfums",
-    "titleGender": "Parfums {{gender}}",
+    "titleGender": {
+      "HOMME": "Parfums Homme",
+      "FEMME": "Parfums Femme",
+      "MIXTE": "Parfums Mixte"
+    },
     "count_one": "{{count}} parfum",
     "count_other": "{{count}} parfums",
     "filters": "Filtres",
@@ -186,7 +186,6 @@
     "chooseWilaya": "Choisir votre wilaya",
     "home": "À domicile",
     "desk": "Stop-desk",
-    "days": "{{min}} à {{max}} jours",
     "unavailable": "Indisponible",
     "related": "Dans le même rayon",
     "alsoLike": "Vous aimerez aussi",
@@ -244,7 +243,7 @@
     "summary": "Récapitulatif",
     "place": "Confirmer la commande",
     "placing": "Envoi…",
-    "delay": "Livraison estimée : {{min}} à {{max}} jours",
+    "delay": "Livraison estimée : {{days}}",
     "errName": "Indiquez votre nom et prénom.",
     "errPhone": "Mobile algérien : 05, 06 ou 07 puis 8 chiffres.",
     "errWilaya": "Choisissez votre wilaya.",
@@ -288,7 +287,7 @@
     "copied": "Numéro copié",
     "nextTitle": "La suite",
     "step1": "Nous vous appelons au {{phone}} pour confirmer la commande. L’appel peut venir d’un numéro que vous ne connaissez pas : pensez à répondre.",
-    "step2": "Nous préparons votre colis et l’expédions vers {{place}}. Comptez {{min}} à {{max}} jours.",
+    "step2": "Nous préparons votre colis et l’expédions vers {{place}}. Comptez {{days}}.",
     "step2Short": "Nous préparons votre colis.",
     "step3": "Vous payez {{total}} en espèces à la réception du colis.",
     "pdf": "Télécharger le récapitulatif (PDF)",
@@ -305,7 +304,6 @@
     "phone": "Téléphone",
     "submit": "Voir ma commande",
     "notFound": "Aucune commande ne correspond à ce numéro et ce téléphone.",
-    "placed": "Passée le {{date}}",
     "status": "Suivi",
     "carrier": "Transporteur",
     "trackingNumber": "N° de suivi",
@@ -340,7 +338,6 @@
     },
     "date": "Date de commande",
     "delay": "Livraison estimée",
-    "days": "{{min}} à {{max}} jours",
     "errTooMany": "Trop de recherches en peu de temps. Réessayez un peu plus tard, ou contactez la boutique.",
     "errUnavailable": "La boutique ne répond pas pour le moment. Réessayez dans un instant.",
     "errOffline": "Vous êtes hors ligne. Reconnectez-vous, puis réessayez."
@@ -393,7 +390,6 @@
     "busyBody": "Patientez une minute, puis réessayez. Votre panier reste sur cet appareil.",
     "ref": "Référence {{id}}"
   },
-  "currency": "DA",
   "cms": {
     "updated": "Mis à jour le {{date}}",
     "map": "Carte de la boutique"
@@ -440,5 +436,12 @@
     },
     "place": "{{commune}}, {{wilaya}}",
     "due": "À payer à la livraison"
+  },
+  "delay": {
+    "exact_zero": "le jour même",
+    "exact_one": "{{count}} jour",
+    "exact_other": "{{count}} jours",
+    "range_one": "{{count}} à {{max}}",
+    "range_other": "{{count}} à {{max}}"
   }
 }

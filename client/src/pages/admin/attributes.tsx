@@ -2,6 +2,7 @@ import { Fragment, useState } from "react";
 import { useRevalidator } from "react-router";
 import type { Route } from "./+types/attributes";
 import { catalog, toApiError } from "~/services/admin";
+import { NoArabicBadge, noArabic } from "~/components/admin/no-arabic";
 import type { Attribute, AttributeValue } from "~/types/admin";
 import { Badge, Button, Check, EmptyState, ListPanel, ErrorNote, Field, Input, NumberInput, PageHeader, Select, Sheet, cx, useToast, useConfirm, SheetCancel, FieldErrors, useFieldErrors } from "~/components/admin/ui";
 import { ROW, RowActions, TABLE, TD_NUM, TH, TH_NUM } from "~/components/admin/catalog-table";
@@ -126,6 +127,7 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
                 const chip = (v: AttributeValue) => (
                   <span key={v.id} className="border-trait inline-flex h-7 items-center gap-1.5 rounded-xs border px-2.5 text-[13px]">
                     {pick(v.labelFr, v.labelAr)}
+                    {noArabic(v.labelFr, v.labelAr) && <NoArabicBadge />}
                     {open && (v._count?.products ?? 0) > 0 && <Badge>{v._count?.products}</Badge>}
                   </span>
                 );
@@ -134,6 +136,7 @@ export default function Attributes({ loaderData }: Route.ComponentProps) {
                     <tr className={ROW}>
                       <td className="px-3 py-2.5">
                         <span className="font-semibold">{name}</span>
+                        {noArabic(a.nameFr, a.nameAr) && <span className="ms-2"><NoArabicBadge /></span>}
                         {a.isFilterable && <span className="text-encre-2 block text-xs">{t("attributes.filterableShort")}</span>}
                       </td>
                       <td className="px-3 py-2.5">

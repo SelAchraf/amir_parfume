@@ -512,3 +512,22 @@
 - [ ] **Owner, at go-live:** the external TLS and header scan (SSL Labs, securityheaders.com) is the go-live item in Phase 9 above; expect A or better and the headers in SECURITY.md §2
 - [ ] **Owner:** a real restore test: take last night's B2 copy, decrypt it with the offline `age` key on another machine, restore it into a scratch database (DEPLOYMENT §8) and open a few orders; repeat every 3 months
 - [ ] **Owner, production secrets:** generate new values on the server (`openssl rand -base64 48` for `SESSION_SECRET`, `openssl rand -hex 32` for `INTERNAL_API_KEY`), unique to production (never the staging or dev ones), a strong unique super-admin password removed from `.env.api` after the first seed, and a separate Cloudinary key for production
+
+## i18n and RTL audit (owner brief, 2026-12-14) — step 1 done (awaiting owner review)
+- [x] Step 1: `docs/audits/i18n-rtl-2026-12.md` (findings I1–I16, Arabic rewrites R1–R33, French F1–F3, glossary, step-2 plan); before screenshots in `docs/design/i18n-rtl/before/`
+- [x] **Owner:** approve or edit the wording (audit §4) and answer Q1–Q5 (audit §7), then say go for step 2 — all approved 2026-12-14
+- [x] Step 2: fixes I1–I8, I10–I12, R1–R33, F1–F3, glossary applied (audit §8, D-097); I9 not done (budget, admin has its own boundary)
+- [ ] **Owner, database:** apply migration `20261214180000_commune_arabic_names` (`pnpm --filter server db:deploy` on dev, staging and production): 40 Arabic commune names
+- [ ] **Owner, by hand in Catégories** (seeds don't overwrite existing rows): Arabic names « Designer » → « عطور المصممين », « Niche » → « عطور النيش », « Inspirés » → « عطور مستوحاة », « Brumes & huiles » → « رذاذ وزيوت عطرية », and that category's Arabic description → « رذاذ للجسم والشعر وزيوت عطرية. »
+- [ ] **Owner:** run `pnpm --filter server db:seed` once so the note « Fleur d’oranger » gets its typographic apostrophe (notes are updated by the seed)
+- [ ] **Owner, content:** give an Arabic name to products whose name has French words (« Coffret… », « … brume corps & cheveux », « … huile parfumée », « … Femme »), see audit I13
+- [ ] **Owner:** a native Arabic speaker reads the new texts (audit §4 and D-097, especially the delays « من يومين إلى 4 أيام » and the admin counts)
+- [ ] **Owner:** check the shop on an Android phone set to Arabic
+- [x] **Owner:** review step 2 and say go for steps 3 and 4 (2026-12-14)
+- [x] Step 3: five proposals in audit §9 (P1 lint ban on physical direction, P2 glossary + test, P3 « Sans arabe » in the admin, P4 FR/AR walk script, P5 Arabic folding in search)
+- [x] Step 4: re-run on a scratch stack (audit §10): Arabic admin 17 pages × 2 widths clean, Arabic PDF checked, one bidi slip fixed (call tab), DESIGN §3 updated, screenshots in `docs/design/i18n-rtl/after/`
+- [x] **Owner:** pick among P1–P5 — all five, playwright-core OK (2026-12-14)
+- [x] P1–P5 built (audit §11, D-098)
+- [ ] **Owner:** in the admin, open Produits → « Texte arabe » → « Sans arabe » and give those products an Arabic name or description (the dashboard line counts the online ones)
+- [ ] **Owner:** a native Arabic speaker also reads the « Sans arabe » strings (audit §11) and « إلى 69 ولاية، إلى المنزل… » (Aide, livraison)
+- [ ] **Owner, before each release touching text or layout:** run `pnpm --filter client i18n:walk` against a stack with data (AGENTS commands)

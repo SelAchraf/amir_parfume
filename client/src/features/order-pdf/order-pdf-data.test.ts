@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import fr from "~/lib/i18n/locales/fr.json";
 import ar from "~/lib/i18n/locales/ar.json";
-import { makeT } from "~/lib/i18n/translate";
+import { createI18n } from "~/lib/i18n";
 import type { Settings, Tracked } from "~/types/store";
 import { buildOrderPdfData, pdfFileName, PDF_STRINGS } from "./order-pdf-data";
+import { unusedKeys } from "~/lib/i18n/key-usage.test-util";
 
 const shop: NonNullable<Settings["store"]> = {
   name: "Amir Parfume", nameAr: "أمير بارفيوم", addressFr: "Cité 200 logements, Mohammadia, Alger", addressAr: "حي 200 مسكن، المحمدية، الجزائر",
@@ -22,9 +23,14 @@ const order = (over: Partial<Tracked> = {}): Tracked => ({
   ...over,
 });
 
+// What the confirmation and tracking pages pass: their i18next translator (plural forms included).
+const pageT = (locale: "fr" | "ar") => {
+  const t = createI18n(locale, locale === "fr" ? fr : ar).t;
+  return (key: string, opts?: Record<string, unknown>) => String(t(key, opts ?? {}));
+};
 const customer = { name: "Amina B.", phone: "0661234567", address: "12 rue des Oliviers" };
 const build = (locale: "fr" | "ar", over: Partial<Parameters<typeof buildOrderPdfData>[0]> = {}) =>
-  buildOrderPdfData({ order: order(), shop, customer, locale, t: makeT(locale === "fr" ? fr : ar), origin: "https://amirparfume.dz", ...over });
+  buildOrderPdfData({ order: order(), shop, customer, locale, t: pageT(locale), origin: "https://amirparfume.dz", ...over });
 
 const flat = (rows: [string, string][]) => Object.fromEntries(rows);
 
@@ -63,7 +69,7 @@ describe("buildOrderPdfData", () => {
     expect(d.title).toBe("ملخص الطلب");
     expect(d.shop.name).toBe("أمير بارفيوم");
     expect(d.shop.lines[0]).toBe("حي 200 مسكن، المحمدية، الجزائر");
-    expect(flat(d.delivery.rows)).toEqual({ الطريقة: "إلى المنزل", الولاية: "الجزائر", البلدية: "بئر مراد رايس", "المدة المتوقعة": "من 1 إلى 2 أيام" });
+    expect(flat(d.delivery.rows)).toEqual({ الطريقة: "إلى المنزل", الولاية: "الجزائر", البلدية: "بئر مراد رايس", "المدة المتوقعة": "من يوم إلى يومين" });
     expect(d.items.rows[0]?.slice(3)).toEqual(["6\u202f900\u00a0دج", "13\u202f800\u00a0دج"]);
     expect(d.totals.payment).toBe("الدفع نقداً عند الاستلام.");
     expect(d.status.rows[1]?.[1]).toContain("https://amirparfume.dz/ar/suivi");
@@ -105,5 +111,9 @@ describe("buildOrderPdfData", () => {
     const keys = (o: object): string[] => Object.entries(o).flatMap(([k, v]) => (typeof v === "object" && v ? keys(v).map((s) => `${k}.${s}`) : [k])).sort();
     expect(keys(PDF_STRINGS.ar)).toEqual(keys(PDF_STRINGS.fr));
     expect(Object.values(PDF_STRINGS.ar.pdf).every((v) => v.trim().length > 0)).toBe(true);
+  });
+
+  it("has no PDF word the code never uses", () => {
+    expect(unusedKeys(PDF_STRINGS.fr)).toEqual([]);
   });
 });

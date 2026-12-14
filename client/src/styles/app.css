@@ -282,6 +282,8 @@
   font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.01em;
+  /* Arabic takes no letter-spacing (DESIGN.md §3): it would pull joined letters apart. */
+  &:lang(ar) { letter-spacing: 0; }
   text-decoration: none;
   transition: background-color 160ms var(--ease-expo), transform 160ms var(--ease-expo);
   &:hover { background: var(--color-accent-vif); }

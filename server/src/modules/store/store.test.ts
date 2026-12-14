@@ -278,6 +278,12 @@ describe("checkout", () => {
     expect((await order({ items: [{ variantId: fx.khamrah.variants.find((v) => v.sku === "KH-100")!.id, qty: 2 }] }).expect(201)).body.number).toMatch(/-000002$/);
   });
 
+  it("stores the name and the address with plain Arabic letters (i18n audit P5)", async () => {
+    const res = await order({ name: "أمـيـنـة بـن عـلـي", address: "حي ﺳﻮق اﻻﺛﻨﻴﻦ، عمارة 3" }).expect(201);
+    const o = await prisma.order.findUniqueOrThrow({ where: { number: res.body.number } });
+    expect([o.customerName, o.address]).toEqual(["أمينة بن علي", "حي سوق الاثنين، عمارة 3"]);
+  });
+
   it("refuses bots, invalid input, blacklisted phones and unavailable delivery", async () => {
     expect((await order({ website: "http://spam" }).expect(422)).body.error.code).toBe("BOT_SUSPECT");
     expect((await order({ elapsedMs: 800 }).expect(422)).body.error.code).toBe("BOT_SUSPECT");

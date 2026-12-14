@@ -21,7 +21,7 @@ export function AnnouncementBar({ settings }: { settings: Settings }) {
 
 export function Header({ categories }: { categories: Category[] }) {
   const { t, locale, path, pick } = useLocale();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const cart = useCart();
   const wish = useWishlist();
   const [menu, setMenu] = useState(false);
@@ -68,7 +68,7 @@ export function Header({ categories }: { categories: Category[] }) {
         </nav>
         <div className="ms-auto -me-2.5 flex items-center">
           {/* Named by the other language in that language, like the admin sidebar's button; icon alone under 360 px. */}
-          <Link to={alternatePath(pathname, other)} lang={other} hrefLang={other === "ar" ? "ar-DZ" : "fr-DZ"} className="text-brume hover:text-prune hover:bg-poudre flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xs px-1.5 text-small no-underline transition-colors duration-160">
+          <Link to={alternatePath(pathname, other) + search} lang={other} hrefLang={other === "ar" ? "ar-DZ" : "fr-DZ"} className="text-brume hover:text-prune hover:bg-poudre flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xs px-1.5 text-small no-underline transition-colors duration-160">
             <Icon name="translate" className="size-5 shrink-0" />
             <span className="@max-[20.4rem]:sr-only">{t("nav.switchLanguage")}</span>
           </Link>

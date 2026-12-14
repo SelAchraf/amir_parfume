@@ -4,7 +4,7 @@ import type { Route } from "./+types/track";
 import { store } from "~/services/store";
 import { apiError, isUnavailable } from "~/services/api";
 import { localeFromPath } from "~/lib/i18n";
-import { translator } from "~/lib/i18n/translate";
+import { deliveryDays, translator } from "~/lib/i18n/translate";
 import { pageTitle } from "~/lib/seo";
 import { useLocale } from "~/lib/use-locale";
 import { isEnded, StatusTimeline, useOrderDates } from "~/components/store/order-status";
@@ -148,7 +148,7 @@ function Found({ order }: { order: Tracked }) {
   const ended = isEnded(order);
   const last = order.statusEvents.at(-1);
   const w = order.wilaya;
-  const delay = w && !ended && order.status !== "LIVREE" ? t("track.days", { min: w.delayMinDays, max: w.delayMaxDays }) : null;
+  const delay = w && !ended && order.status !== "LIVREE" ? deliveryDays(t, w.delayMinDays, w.delayMaxDays) : null;
   // "ltr": codes that read left to right; "num": an amount, isolated like every price on the site.
   type Kind = "ltr" | "num" | null;
   const facts: [string, string, Kind][] = [

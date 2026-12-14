@@ -5,7 +5,7 @@ import { store } from "~/services/store";
 import { apiError, isUnavailable } from "~/services/api";
 import { forgetKey, keyFor, safeStorage } from "~/lib/attempt-key";
 import { localeFromPath } from "~/lib/i18n";
-import { translator } from "~/lib/i18n/translate";
+import { deliveryDays, translator } from "~/lib/i18n/translate";
 import { pageTitle } from "~/lib/seo";
 import { LIMITS, addressIssue, formatAlgerianMobile, nameIssue, normalizeAlgerianMobile } from "@shared/rules.js";
 import { useLocale } from "~/lib/use-locale";
@@ -385,7 +385,7 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
               })}
             </div>
             {errors.mode && <p id="f-mode" tabIndex={-1} className="text-danger text-small outline-none">{errors.mode}</p>}
-            {wilaya && <p className="text-brume text-small">{t("checkout.delay", { min: wilaya.delayMinDays, max: wilaya.delayMaxDays })}</p>}
+            {wilaya && <p className="text-brume text-small">{t("checkout.delay", { days: deliveryDays(t, wilaya.delayMinDays, wilaya.delayMaxDays) })}</p>}
 
             {mode === "HOME" && (
               <Field id="f-address" label={t("checkout.address")} required error={errors.address} hint={t("checkout.addressHint")}>

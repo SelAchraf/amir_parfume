@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import type { Route } from "./+types/confirmation";
 import { store } from "~/services/store";
 import { localeFromPath } from "~/lib/i18n";
-import { translator } from "~/lib/i18n/translate";
+import { deliveryDays, translator } from "~/lib/i18n/translate";
 import { formatAlgerianMobile } from "~/lib/phone";
 import { normalizeAlgerianMobile } from "@shared/rules.js";
 import { pageTitle } from "~/lib/seo";
@@ -119,7 +119,7 @@ function NextSteps({ order, phone }: { order: Tracked; phone: string }) {
   const place = w && (order.commune ? t("order.place", { commune: pick(order.commune.nameFr, order.commune.nameAr), wilaya: pick(w.nameFr, w.nameAr) }) : pick(w.nameFr, w.nameAr));
   const steps: ReactNode[] = [
     rich(t("confirm.step1", { phone: "{phone}" }), { phone: <bdi dir="ltr" className="num whitespace-nowrap">{formatAlgerianMobile(normalizeAlgerianMobile(phone) ?? phone)}</bdi> }),
-    w && place ? t("confirm.step2", { place, min: w.delayMinDays, max: w.delayMaxDays }) : t("confirm.step2Short"),
+    w && place ? t("confirm.step2", { place, days: deliveryDays(t, w.delayMinDays, w.delayMaxDays) }) : t("confirm.step2Short"),
     rich(t("confirm.step3", { total: "{total}" }), { total: <bdi className="num font-semibold whitespace-nowrap">{price(order.totalDa)}</bdi> }),
   ];
   return (

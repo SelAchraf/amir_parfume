@@ -18,6 +18,7 @@ export declare function normalizeAlgerianMobile(input: string): string | null;
 export declare function isAlgerianMobile(input: string): boolean;
 export declare function formatAlgerianMobile(e164: string): string;
 export declare function normalizeOrderNumber(input: string): string | null;
+export declare function plainArabic(s: string): string;
 export declare function tidy(s: string): string;
 export declare function nameIssue(input: string): "NAME_REQUIRED" | "TOO_LONG" | null;
 export declare function addressIssue(input: string): "ADDRESS_REQUIRED" | "TOO_LONG" | null;

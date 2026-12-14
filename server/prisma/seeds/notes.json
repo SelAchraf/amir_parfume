@@ -22,7 +22,7 @@
   { "slug":  "pomme", "nameFr":  "Pomme", "nameAr":  "تفاح", "image":  "catalog/notes/pomme.jpg" },
   { "slug":  "lavande", "nameFr":  "Lavande", "nameAr":  "خزامى", "image":  "catalog/notes/lavande.jpg" },
   { "slug":  "jasmin", "nameFr":  "Jasmin", "nameAr":  "ياسمين", "image":  "catalog/notes/jasmin.jpg" },
-  { "slug":  "fleur-doranger", "nameFr":  "Fleur d'oranger", "nameAr":  "زهر البرتقال", "image":  "catalog/notes/fleur-doranger.jpg" },
+  { "slug":  "fleur-doranger", "nameFr":  "Fleur d’oranger", "nameAr":  "زهر البرتقال", "image":  "catalog/notes/fleur-doranger.jpg" },
   { "slug":  "tubereuse", "nameFr":  "Tubéreuse", "nameAr":  "مسك الروم", "image":  "catalog/notes/tubereuse.jpg" },
   { "slug":  "iris", "nameFr":  "Iris", "nameAr":  "سوسن", "image":  "catalog/notes/iris.jpg" },
   { "slug":  "encens", "nameFr":  "Encens", "nameAr":  "لبان", "image":  "catalog/notes/encens.jpg" },

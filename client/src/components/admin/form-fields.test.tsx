@@ -4,8 +4,13 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { AdminI18nProvider, adminInstance, loadAdminI18n } from "./i18n";
 import { Field, FieldErrors, Input, NumberInput, type NumberValue } from "./ui";
 import { errorMessage, summaryOf, useErrorText } from "./form-errors";
-import fr from "./i18n/fr.json";
+import rawFr from "./i18n/fr.json";
+import { frenchDict } from "~/lib/i18n/french";
 import ar from "./i18n/ar.json";
+
+// The admin loads French through frenchDict (no-break spaces before « : ; ! ? »). Text queries fold
+// no-break spaces back into plain ones, so they match against the raw file.
+const fr = frenchDict(rawFr);
 
 beforeAll(async () => {
   await loadAdminI18n("fr");
@@ -43,12 +48,12 @@ describe("NumberInput (forms audit FM3)", () => {
     fireEvent.change(input, { target: { value: "1.500" } });
     expect(Number.isNaN(seen.at(-1))).toBe(true);
     expect(input.value).toBe("1.500");
-    expect(screen.queryByText(fr.errors.NUMBER_FORMAT)).toBeNull(); // not while typing
+    expect(screen.queryByText(rawFr.errors.NUMBER_FORMAT)).toBeNull(); // not while typing
     fireEvent.blur(input);
     expect(input.getAttribute("aria-invalid")).toBe("true");
-    expect(screen.getByText(fr.errors.NUMBER_FORMAT)).toBeTruthy();
+    expect(screen.getByText(rawFr.errors.NUMBER_FORMAT)).toBeTruthy();
     fireEvent.change(input, { target: { value: "1500" } });
-    expect(screen.queryByText(fr.errors.NUMBER_FORMAT)).toBeNull();
+    expect(screen.queryByText(rawFr.errors.NUMBER_FORMAT)).toBeNull();
     expect(seen.at(-1)).toBe(1500);
   });
 });
@@ -83,7 +88,7 @@ describe("server refusals in the admin language (D-092)", () => {
   it("translates codes by field, with their figures, and switches language", async () => {
     wrap(<Probe />);
     const expected = (d: typeof fr) => `variants.1.size=${d.errors.DUPLICATE_SIZE.replace("{{line}}", "1")}|username=${d.errors.field.username.FORMAT}`;
-    expect(screen.getByText(expected(fr))).toBeTruthy();
+    expect(screen.getByText(expected(rawFr))).toBeTruthy();
     await act(() => loadAdminI18n("ar"));
     expect(screen.getByText(expected(ar))).toBeTruthy();
     await act(() => loadAdminI18n("fr"));

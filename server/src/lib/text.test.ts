@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { allowedEdits, correctWords, editDistance } from "./text.js";
+import { allowedEdits, correctWords, editDistance, fold } from "./text.js";
+import { plainArabic, tidy } from "../../../shared/rules.js";
 
 describe("editDistance", () => {
   it("counts inserts, deletes, replacements and swapped neighbours", () => {
@@ -28,5 +29,22 @@ describe("correctWords", () => {
     expect(allowedEdits(3)).toBe(0);
     expect(correctWords(["odu"], vocab)).toBeNull();
     expect(correctWords(["kamrah", "zzzzzz"], vocab)).toBeNull();
+  });
+});
+
+describe("Arabic as people type it (i18n audit P5)", () => {
+  it("folds tatweel, presentation forms, Persian and Maghreb letters and Arabic-Indic digits", () => {
+    expect(fold("تــيـــت")).toBe(fold("تيت"));
+    expect(fold("\uFEED\uFE8D\uFEAD\uFEF3\uFEAF\uFE8D\uFEE5")).toBe(fold("واريزان"));
+    expect(fold("رڨان")).toBe(fold("رقان"));
+    expect(fold("ڤانيلا")).toBe(fold("فانيلا"));
+    expect(fold("کافور ملکی")).toBe(fold("كافور ملكي"));
+    expect(fold("٩ PM")).toBe("9 pm");
+  });
+  it("stores names and addresses with plain letters, everything else as typed", () => {
+    expect(tidy("  أمـيـنـة   ب. ")).toBe("أمينة ب.");
+    expect(plainArabic("حي ﺳﻮق اﻻﺛﻨﻴﻦ\nعمارة 3")).toBe("حي سوق الاثنين\nعمارة 3");
+    expect(plainArabic("Cité 200 logements, bât. 3")).toBe("Cité 200 logements, bât. 3");
+    expect(plainArabic("لـ")).toBe("ل");
   });
 });

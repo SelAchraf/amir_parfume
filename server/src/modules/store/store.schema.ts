@@ -1,6 +1,6 @@
 import { idempotencyKeyField } from "../../lib/idempotency.js";
 import { z } from "zod";
-import { LIMITS, addressIssue, nameIssue, normalizeOrderNumber, tidy } from "../../../../shared/rules.js";
+import { LIMITS, addressIssue, nameIssue, normalizeOrderNumber, plainArabic, tidy } from "../../../../shared/rules.js";
 import { normalizeAlgerianMobile } from "../../lib/phone.js";
 
 const csv = (max = 20) =>
@@ -68,7 +68,8 @@ export const orderSchema = z
     wilayaCode: z.number().int().min(1).max(69),
     communeId: z.number().int().positive(),
     deliveryMode: z.enum(["HOME", "DESK"]),
-    address: z.string().trim().max(LIMITS.address).optional().default(""),
+    // Plain Arabic letters (no tatweel), so the admin search and the PDF read it (i18n audit P5).
+    address: z.string().trim().max(LIMITS.address).transform(plainArabic).optional().default(""),
     note: z.string().trim().max(LIMITS.note).optional().default(""),
     /** Honeypot: a hidden field humans never fill. */
     website: z.string().max(200).optional().default(""),

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useRevalidator } from "react-router";
 import type { Route } from "./+types/brands";
 import { catalog, toApiError } from "~/services/admin";
+import { NoArabicBadge, noArabic } from "~/components/admin/no-arabic";
 import type { Brand } from "~/types/admin";
 import { imageUrl } from "~/lib/image";
 import { Badge, Button, Check, EmptyState, ListPanel, ErrorNote, Field, Input, NumberInput, ListSearch, ListStatus, PageHeader, Pager, Sheet, Textarea, cx, useListParams, useToast, useConfirm, SheetCancel, FieldErrors, useFieldErrors } from "~/components/admin/ui";
@@ -137,6 +138,7 @@ export default function Brands({ loaderData }: Route.ComponentProps) {
                     <span className="flex items-center gap-3">
                       <Thumb src={b.logoUrl} name={b.name} fit="contain" />
                       <span className="font-semibold">{b.name}</span>
+                      {noArabic(b.descriptionFr, b.descriptionAr) && <NoArabicBadge />}
                     </span>
                   </td>
                   <td className="text-encre-2 px-3 py-2">{b.country ?? "—"}</td>

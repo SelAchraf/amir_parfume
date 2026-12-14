@@ -3,6 +3,7 @@ import { Form, Link, useNavigate, useRevalidator } from "react-router";
 import type { Route } from "./+types/products";
 import { Trans } from "react-i18next";
 import { catalog } from "~/services/admin";
+import { NoArabicBadge } from "~/components/admin/no-arabic";
 import { Badge, Button, EmptyState, ListPanel, Filters, RowCheck, Num, PageHeader, Select, useConfirm, useToast, cx, buttonClass, Pager, ListSearchInput, ListStatus, useListParams, useListSearch } from "~/components/admin/ui";
 import { ADMIN_PAGE_SIZE } from "~/components/admin/list-page";
 import { ROW, RowActions, TD_NUM, TH_NUM } from "~/components/admin/catalog-table";
@@ -14,7 +15,7 @@ import { errorMessage } from "~/components/admin/form-errors";
 
 export const meta: Route.MetaFunction = () => adminTitle("products.title");
 
-const FILTERS = ["q", "status", "categoryId", "brandId", "gender", "lowStock", "sort", "page"] as const;
+const FILTERS = ["q", "status", "categoryId", "brandId", "gender", "lowStock", "arabic", "sort", "page"] as const;
 
 export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   const url = new URL(request.url);
@@ -111,7 +112,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
         <div className="min-w-0 sm:col-span-2">
           <ListSearchInput search={search} placeholder={t("products.searchPlaceholder")} label={t("common.search")} />
         </div>
-        <Filters active={["status", "categoryId", "brandId", "gender"].filter((k) => params.get(k)).length}>
+        <Filters active={["status", "categoryId", "brandId", "gender", "arabic"].filter((k) => params.get(k)).length}>
         <Select aria-label={t("products.status")} value={params.get("status") ?? ""} onChange={(e) => setParam("status", e.target.value)}>
           <option value="">{t("products.allStatuses")}</option>
           {PRODUCT_STATUS_KEYS.map((v) => <option key={v} value={v}>{labels.productStatus(v)}</option>)}
@@ -127,6 +128,10 @@ export default function Products({ loaderData }: Route.ComponentProps) {
         <Select aria-label={t("products.gender")} value={params.get("gender") ?? ""} onChange={(e) => setParam("gender", e.target.value)}>
           <option value="">{t("products.allGenders")}</option>
           {GENDER_KEYS.map((v) => <option key={v} value={v}>{labels.gender(v)}</option>)}
+        </Select>
+        <Select aria-label={t("products.arabic")} value={params.get("arabic") ?? ""} onChange={(e) => setParam("arabic", e.target.value)}>
+          <option value="">{t("products.arabicAll")}</option>
+          <option value="missing">{t("products.arabicMissing")}</option>
         </Select>
         <Select aria-label={t("products.sort")} value={params.get("sort") ?? "updated"} onChange={(e) => setParam("sort", e.target.value)}>
           <option value="updated">{t("products.sortUpdated")}</option>
@@ -201,6 +206,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
                             {p.isNew && <Badge>{t("products.badgeNew")}</Badge>}
                             {p.isBestSeller && <Badge>{t("products.badgeBest")}</Badge>}
                             {p.isFeatured && <Badge tone="info">{t("products.badgeHome")}</Badge>}
+                            {p.arabicGaps.length > 0 && <NoArabicBadge detail={p.arabicGaps.map((g) => t(g === "name" ? "products.gapName" : "products.gapDescription")).join(" · ")} />}
                           </span>
                         </span>
                       </span>

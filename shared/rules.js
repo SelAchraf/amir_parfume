@@ -57,8 +57,18 @@ export function normalizeOrderNumber(input) {
   return /^\d{10}$/.test(digits) ? `AP-${digits.slice(0, 4)}-${digits.slice(4)}` : null;
 }
 
-/** Spaces trimmed and runs of spaces made one (names, addresses). */
-export const tidy = (s) => String(s).replace(/\s+/g, " ").trim();
+/**
+ * Arabic as plain letters: no tatweel (« تــيـــت » → « تيت ») and presentation forms rewritten as the
+ * letters they show (« ﻭﺍﺭﻳﺯﺍﻥ » → « واريزان »). Search and the PDF fonts know only the plain letters
+ * (i18n audit I5, P5). Everything else is left as typed.
+ */
+export const plainArabic = (s) =>
+  String(s)
+    .replace(/\u0640/g, "")
+    .replace(/[\uFB50-\uFDFF\uFE70-\uFEFE]+/g, (m) => m.normalize("NFKC"));
+
+/** Spaces trimmed and runs of spaces made one, Arabic as plain letters (names). */
+export const tidy = (s) => plainArabic(s).replace(/\s+/g, " ").trim();
 
 /** What is wrong with a customer name, or null: 2 to 80 characters with at least one letter. */
 export function nameIssue(input) {

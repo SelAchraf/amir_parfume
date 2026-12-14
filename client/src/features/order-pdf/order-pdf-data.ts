@@ -1,15 +1,16 @@
 import type { Locale } from "~/lib/i18n";
 import { formatDA } from "~/lib/format";
+import { frenchDict } from "~/lib/i18n/french";
 import { localizePath } from "~/lib/paths";
 import { formatAlgerianMobile } from "~/lib/phone";
 import { normalizeAlgerianMobile } from "@shared/rules.js";
 import type { Settings, Tracked } from "~/types/store";
-import { makeT } from "~/lib/i18n/translate";
+import { deliveryDays, makeT } from "~/lib/i18n/translate";
 import fr from "./fr.json";
 import ar from "./ar.json";
 
 /** The PDF's own words travel with the PDF code (loaded on demand), not in every page's dictionary. */
-export const PDF_STRINGS = { fr, ar };
+export const PDF_STRINGS = { fr: frenchDict(fr), ar };
 
 type T = (key: string, opts?: Record<string, unknown>) => string;
 type Row = [label: string, value: string];
@@ -72,7 +73,7 @@ export function buildOrderPdfData({ order, shop, customer, locale, t: pageT, ori
   if (commune) delivery.push([t("pdf.commune"), commune]);
   if (order.deliveryMode === "PICKUP" && shopAddress) delivery.push([t("pdf.address"), shopAddress]);
   if (order.wilaya && order.status !== "LIVREE" && !ended) {
-    delivery.push([t("pdf.delay"), t("pdf.days", { min: order.wilaya.delayMinDays, max: order.wilaya.delayMaxDays })]);
+    delivery.push([t("pdf.delay"), deliveryDays(t, order.wilaya.delayMinDays, order.wilaya.delayMaxDays)]);
   }
 
   let customerBlock: OrderPdfData["customer"] = null;

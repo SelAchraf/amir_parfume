@@ -863,3 +863,38 @@ Format: context → decision → consequences. Status: Accepted unless noted.
 - **Step 3 (owner pick P4):** a secret scan of every tracked file runs in `pnpm check` (`server/src/test/secret-scan.ts`). P1, P2, P3 and P5 stay proposals (audit §10).
 - **Step 4:** the re-run found `?gender=x` and `?pageSize=500` on `/parfums` still answering 500. The listing loader now keeps only what the route itself sets (`pageSize`, and the gender, category, brand or décant scope from the path) when the api refuses a filter. `pageSize` is never read from the address. SECURITY.md §1, §2 and §4 are corrected (DOMPurify, 20 orders per hour, the api's X-Frame-Options, re-encoding on delivery, TOTP for every account) and have a §3 row.
 
+
+## D-097 — i18n and RTL: phrases that agree in Arabic, French no-break spaces at load, clean commune names (2026-12-14)
+- **Context:** the owner's i18n/RTL brief. Audit: `docs/audits/i18n-rtl-2026-12.md` (I1–I16, rewrites R1–R33 and F1–F3). The owner approved every rewrite. Q1–Q4 got no wording proposal, so they stay as they were: « عينة », « امير للعطور », « ماركة » / « علامة », concentrations transliterated in the admin. For Q5, commune 16 is named « تنركوك », like its daira (« زاوية دباغ » is the commune's seat).
+- **Gender listings (I1):** no more « عطور {{gender}} ». `listing.titleGender` and `search.scopeGender` have one phrase per gender (« عطور رجالية », « العطور النسائية », « عطور للجنسين »). « مختلط » became « للجنسين » on the storefront, as in the admin. The field label keeps the interpolated singular (« ابحث عن عطر رجالي »), which agrees.
+- **Delivery delays (I2):** `deliveryDays(t, min, max)` (`lib/i18n/translate.ts`) serves the product page, the Aide table, checkout, confirmation, tracking and the PDF. `delay.exact` agrees with the maximum (« يوم واحد », « يومين », « 3 أيام », « 12 يوماً »). `delay.range` agrees with the minimum (« من يوم إلى يومين », « من يومين إلى 4 أيام », « من 3 إلى 6 أيام »). `_zero` gives the same day in both languages, and min = max shows one figure. Both ends agree, which goes one step past R4's « من {{min}} … » for min = 2. The helper takes i18next's `t`, which picks the forms. Three Arabic range forms are left out because i18next falls back to `_other` and they read exactly as it; the plural test lists that exception by name.
+- **Language switch (I3):** the header link keeps the query (`?q`, filters, page, `?v`). hreflang and canonical stay without it.
+- **French spacing (I4):** `frenchDict()` (`lib/i18n/french.ts`) applies `frenchSpaces` once, when the French storefront tree, the French admin and the French PDF strings load. The JSON files keep ordinary spaces.
+- **Communes (I5):** 40 Arabic names (39 cleanups plus commune 16) lose tatweel, Arabic presentation forms and double spaces; the PDF font subsets don't contain those glyphs. Seeds can't fix existing rows (`createMany … skipDuplicates`), so migration `20261214180000_commune_arabic_names` rewrites each row only if it still holds the seeded value. It is data only, with no schema change. A seeds test now refuses tatweel, presentation forms and stray spaces in any Arabic seed field.
+- **Admin (I6, I8):**
+  - Arabic counts keep D-054's « label: n » pattern (R20–R26). D-054 stands: no i18next plural sets in the admin. A test allows only `_one` / `_zero` beside the general key.
+  - Three server refusals get stable codes, each translated in the admin: `INSPIRED_BY_NOT_ALLOWED`, `INSPIRED_BY_SELF`, and `ATTRIBUTE_SINGLE` with the attribute's name.
+  - `errors.BAD_REQUEST` covers the remaining 400s.
+- **Not done: I9** (the root error page in the Arabic admin). The admin layout already has its own error page in the admin language (`pages/admin/layout.tsx`). The root page only covers login and the French-only print views. Its few bytes on every storefront page did not fit the budget.
+- **Arabic letter-spacing (I11):** `.btn-primary` has none under `:lang(ar)` (DESIGN §3).
+- **Dictionary hygiene (I12):**
+  - 9 dead storefront keys and 28 dead admin keys removed;
+  - the storefront, admin and PDF tests fail on any key the code never names;
+  - the storefront test checks that every French string loads with no-break spaces.
+- **JS budget:** the Arabic product page measures 171.985 KB (HEAD: 171.865), under 172 KB. Most of the 0.12 KB comes from the delay helper, the approved Arabic wording and the switch keeping the query.
+- **Step 4 (re-run):**
+  - the Arabic admin walk (17 pages × 1280 and 360) found one more bidi slip: the call tab's place line glued the wilaya number to the customer's Latin address. It is now a `<Num>` like everywhere else;
+  - Arabic `Intl` dates (« 2026/12/14 12:40. » on screen) are correct and stay as they are;
+  - DESIGN §3 has the D-097 wording rules.
+- **Step 3:** five proposals (audit §9, P1–P5). None is built until the owner picks; P4 needs a dev dependency.
+
+## D-098 — i18n guards: lint and CSS test for physical direction, a tested glossary, « Sans arabe » in the admin, a FR/AR walk, Arabic folding (2026-12-14)
+- **Context:** step 3 of the i18n/RTL brief. The owner picked all five proposals (audit §9) and gave the OK for `playwright-core`, which was already a direct dev dependency of the client. Details and proof: audit §11.
+- **P1:** physical left/right classes are a lint error in `client/src`, and physical CSS properties fail `src/styles/rtl.test.ts`. The spinner uses `border-e-transparent`. AGENTS rule 5 points to both.
+- **P2:** `docs/GLOSSARY.md` is the reference for words. The retired Arabic words are refused by the storefront and admin dictionary tests; the list is in `client/src/lib/i18n/glossary.test-util.ts`, and both change together.
+- **P3:** « Sans arabe » means a customer-facing text the Arabic site would show in French.
+  - **Products** (server rule `lib/arabic-gaps.ts`): a name with French words and no Arabic name, or a French description with no Arabic one. Brand-style names (« Aventus », « Gold Edition ») are not flagged.
+  - **Categories, brands, attributes and notes** (admin, `noArabic`): the Arabic field is empty or copies the French.
+  - **Where it shows:** a filter (`?arabic=missing`), a badge, and a dashboard line for online products. Admin only; no storefront JS, no migration.
+- **P4:** `pnpm --filter client i18n:walk` repeats the audit's step-4 checks against a running stack. It is run by hand, not in `pnpm check`, because it needs a stack with data.
+- **P5:** search folding covers Persian and Maghreb letters and Arabic-Indic digits. Customer names and addresses are stored without tatweel or presentation forms (`plainArabic`, shared with the client).

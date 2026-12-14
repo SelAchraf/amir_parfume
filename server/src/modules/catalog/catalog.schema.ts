@@ -217,6 +217,8 @@ export const productListQuery = pageQuery.extend({
   brandId: z.string().max(40).optional(),
   gender: z.enum(["HOMME", "FEMME", "MIXTE"]).optional(),
   lowStock: z.enum(["true", "false"]).optional(),
+  /** Products an Arabic shopper would read in French (i18n audit P3). */
+  arabic: z.enum(["missing"]).optional(),
   sort: z.enum(["updated", "name", "created"]).default("updated"),
 });
 

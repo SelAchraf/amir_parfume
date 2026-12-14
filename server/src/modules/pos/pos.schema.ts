@@ -1,6 +1,7 @@
 import { idempotencyKeyField } from "../../lib/idempotency.js";
 import { z } from "zod";
 import { normalizeAlgerianMobile } from "../../lib/phone.js";
+import { tidy } from "../../../../shared/rules.js";
 
 export const lookupQuery = z.object({ code: z.string().trim().min(1).max(40) });
 export const searchQuery = z.object({ q: z.string().trim().min(2).max(80) });
@@ -14,7 +15,7 @@ export const saleSchema = z.object({
     .min(1, "Panier vide")
     .max(50)
     .refine((l) => new Set(l.map((i) => i.variantId)).size === l.length, { message: "Article en double", params: { code: "ITEM_DUPLICATE" } }),
-  customerName: z.string().trim().max(80).optional().default(""),
+  customerName: z.string().trim().max(80).transform(tidy).optional().default(""),
   phone: z
     .string()
     .trim()

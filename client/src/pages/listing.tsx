@@ -101,7 +101,7 @@ function titleOf(ctx: Ctx, locale: Locale, t: (k: string, o?: Record<string, unk
   const pick = (fr: string, ar: string | null) => (locale === "ar" && ar ? ar : fr);
   switch (ctx.kind) {
     case "gender":
-      return t("listing.titleGender", { gender: t(`gender.${ctx.gender}`) });
+      return t(`listing.titleGender.${ctx.gender}`);
     case "category":
       return pick(ctx.category.nameFr, ctx.category.nameAr);
     case "brand":
@@ -169,7 +169,6 @@ export function meta({ loaderData: d, location, matches }: Route.MetaArgs) {
 /** What the field searches in, for its placeholder and the empty state; null on the whole catalogue. */
 function scopeOf(
   ctx: Ctx,
-  locale: Locale,
   title: string,
   t: (k: string, o?: Record<string, unknown>) => string,
 ) {
@@ -178,9 +177,7 @@ function scopeOf(
     case "category":
       return title;
     case "gender":
-      return t("search.scopeGender", {
-        gender: t(`gender.${ctx.gender}`).toLocaleLowerCase(locale),
-      });
+      return t(`search.scopeGender.${ctx.gender}`);
     case "decants":
       return t("search.scopeDecants");
     default:
@@ -239,7 +236,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
   // One history entry per search: the first letters push, refining or clearing replaces it.
   const search = (next: string) =>
     update((p) => (next ? p.set("q", next) : p.delete("q")), searchPage || params.has("q"));
-  const scope = scopeOf(ctx, locale, title, t2);
+  const scope = scopeOf(ctx, title, t2);
   // Placeholder and name of the field: the scope where it fits the 272 px column, a short phrase otherwise.
   const fieldLabel =
     ctx.kind === "gender"

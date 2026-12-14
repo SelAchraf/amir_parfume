@@ -23,13 +23,15 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   const du = sp.get("du") ?? "";
   const au = sp.get("au") ?? "";
   const range = DAY_RE.test(du) && DAY_RE.test(au) && du <= au ? { from: du, to: au } : presetRange("30j");
-  const [stats, pulse, drafts, low] = await Promise.all([
+  const [stats, pulse, drafts, low, noArabic] = await Promise.all([
     dashboard.stats(range),
     orders.pulse(),
     catalog.products({ pageSize: 1, status: "DRAFT" }),
     catalog.products({ pageSize: 100, lowStock: "true" }),
+    // Online products the Arabic site shows partly in French (i18n audit P3).
+    catalog.products({ pageSize: 1, status: "ACTIVE", arabic: "missing" }),
   ]);
-  return { stats, toConfirm: pulse.toConfirm, drafts: drafts.total, low: low.items };
+  return { stats, toConfirm: pulse.toConfirm, drafts: drafts.total, low: low.items, noArabic: noArabic.total };
 }
 
 /** "du 3 nov. au 2 déc. 2026" / "le 2 déc. 2026" in the admin language. */
@@ -44,7 +46,7 @@ function useRangeLabel() {
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
   const { t } = useAdminI18n();
   const rangeLabel = useRangeLabel();
-  const { stats, toConfirm, drafts, low } = loaderData;
+  const { stats, toConfirm, drafts, low, noArabic } = loaderData;
   const mine = stats.scope === "me";
   const lowRows = low.flatMap((p) =>
     // `available` follows the opened bottle for a décant (D-082).
@@ -56,6 +58,12 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
       <PageHeader title={t("shell.nav.dashboard")} description={t(mine ? "dashboard.mineIn" : "dashboard.allIn", { range: rangeLabel(stats.period) })} />
 
       <Now toConfirm={toConfirm} pipeline={stats.pipeline} drafts={drafts} lowCount={lowRows.length} mine={mine} />
+      {!mine && noArabic > 0 && (
+        <p className="text-encre-2 -mt-3 text-sm">
+          {t("dashboard.noArabic", { count: noArabic })}{" "}
+          <Link to="/admin/produits?status=ACTIVE&arabic=missing" className="text-accent font-semibold">{t("common.view")}</Link>
+        </p>
+      )}
 
       <PeriodPicker period={stats.period} />
 

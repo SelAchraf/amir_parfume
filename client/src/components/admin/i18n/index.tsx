@@ -2,6 +2,7 @@ import { createInstance, type i18n } from "i18next";
 import { useCallback, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { I18nextProvider, useTranslation } from "react-i18next";
 import { formatDA, formatSize } from "~/lib/format";
+import { frenchDict } from "~/lib/i18n/french";
 import type { CallOutcome, Concentration, DeliveryMode, Gender, NoteLayer, OrderStatus, ProductStatus, Role, StockReason } from "~/types/admin";
 
 /**
@@ -63,7 +64,8 @@ export async function loadAdminI18n(locale: AdminLocale = readAdminLocale()): Pr
     });
   }
   if (!instance.hasResourceBundle(locale, ADMIN_NS)) {
-    const dict = (await DICTS[locale]()).default;
+    const raw = (await DICTS[locale]()).default;
+    const dict = locale === "fr" ? frenchDict(raw) : raw;
     instance.addResourceBundle(locale, ADMIN_NS, dict, true, true);
   }
   if (instance.language !== locale) await instance.changeLanguage(locale);

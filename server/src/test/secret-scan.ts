@@ -2,7 +2,8 @@
  * Credential shapes that must never be committed (security audit P4; the repository is public).
  * Returns `path:line: kind` for each hit, never the value itself.
  */
-const SECRET_KEYS = /\b(CLOUDINARY_API_SECRET|CLOUDINARY_API_KEY|SESSION_SECRET|INTERNAL_API_KEY|SUPERADMIN_PASSWORD|SEED_DEMO_PASSWORD|B2_APPLICATION_KEY|RCLONE_CONFIG_\w+_KEY)=["']?([^\s"'`]*)/g;
+// The value stops at a quote, comma or semicolon: « "CLOUDINARY_API_SECRET=", » in a list is empty.
+const SECRET_KEYS = /\b(CLOUDINARY_API_SECRET|CLOUDINARY_API_KEY|SESSION_SECRET|INTERNAL_API_KEY|SUPERADMIN_PASSWORD|SEED_DEMO_PASSWORD|B2_APPLICATION_KEY|RCLONE_CONFIG_\w+_KEY)=["']?([^\s"'`,;]*)/g;
 const CLOUDINARY = /cloudinary:\/\/[^:\s"'`<]+:([^@\s"'`<]+)@/g;
 const POSTGRES = /postgres(?:ql)?:\/\/[^:/\s"'`<]+:([^@\s"'`]+)@([^:/\s"'`]+)/g;
 const PRIVATE_KEY = /-----BEGIN [A-Z ]*PRIVATE KEY-----/;

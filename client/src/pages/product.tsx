@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/product";
 import { followMoves, store } from "~/services/store";
 import { localeFromPath } from "~/lib/i18n";
-import { translator } from "~/lib/i18n/translate";
+import { deliveryDays, translator } from "~/lib/i18n/translate";
 import { localizePath } from "~/lib/paths";
 import { absUrl, breadcrumbJsonLd, buildMeta, jsonLd, pageTitle } from "~/lib/seo";
 import { formatSize } from "~/lib/format";
@@ -302,7 +302,7 @@ function DeliveryEstimate() {
             <dt className="text-brume text-small">{t("product.desk")}</dt>
             <dd className="num mt-1 font-semibold">{w.deskEnabled ? price(w.deskFeeDa) : t("product.unavailable")}</dd>
           </div>
-          <p className="text-brume col-span-2 text-small">{t("product.days", { min: w.delayMinDays, max: w.delayMaxDays })}</p>
+          <p className="text-brume col-span-2 text-small">{deliveryDays(t, w.delayMinDays, w.delayMaxDays)}</p>
         </dl>
       )}
     </section>

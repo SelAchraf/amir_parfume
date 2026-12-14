@@ -1660,3 +1660,115 @@
   - GitHub secret scanning and push protection;
   - a separate production key on the VPS;
   - never reuse the old local passwords.
+
+## 2026-12-14 — i18n and RTL audit (owner brief, step 1 only)
+- **Step 1, audit:** `docs/audits/i18n-rtl-2026-12.md`. No code or wording changed.
+- **Method:**
+  - a dictionary scan of the storefront (363 keys), admin (1 412) and PDF (31) dictionaries: keys used and unused, plural forms, French spacing;
+  - every Arabic string read beside the French, plus the Arabic seed fields;
+  - grep for physical CSS, hard-coded strings, `Intl`, time zones and the language plumbing;
+  - server error codes compared with the admin `errors.*` keys;
+  - the owner's dev DB read only;
+  - FR/AR screenshots of 7 storefront pages at 360 and 1280 (`docs/design/i18n-rtl/before/`);
+  - Impeccable `detect` on five of them: only `cream-palette`, the approved ground (D-051).
+- **Top findings:**
+  - **I1 (high):** Arabic gender listings read « عطور رجالي / نسائي / مختلط » (no agreement) in the H1, the title and the search scope;
+  - **I2:** « من 1 إلى 2 أيام » for 4 wilayas, Alger among them, in six places and the PDF;
+  - **I3:** the language switch drops `?q`, the filters, the page and `?v`;
+  - **I4:** 221 French strings have a breaking space before `: ; ! ? »`;
+  - **I5:** 36 commune names have tatweel or presentation forms; seeds can't fix existing rows (`skipDuplicates`);
+  - **I15:** the same concept has several Arabic words (brand, notes, unisex, shop, filters, ticket).
+- **Holds up:** SSR `lang`/`dir`; one dictionary per page; hreflang, canonical and `og:locale` agree; no physical CSS; mirrored gallery, marquee, drawer and arrows; Arabic-Indic digits; CSV BOM; Africa/Algiers on the server.
+- **Corrections to the brief:**
+  - the budget is 172 KB (D-094);
+  - D-054 chose no admin plurals, so the six Arabic forms apply to the storefront;
+  - the slop-audit folder no longer exists.
+- **Not exercised:**
+  - the Arabic admin and POS walk (no login on the owner's dev DB);
+  - the live PDF with odd commune names;
+  - the XLSX in Excel;
+  - an Android phone.
+- **Waiting for the owner:** wording approval (audit §4), Q1–Q5 (§7), then the go-ahead for step 2.
+
+## 2026-12-14 — i18n and RTL, step 2 (fixes; D-097)
+- **Scope:** every rewrite approved by the owner (R1–R33, F1–F3) and the code fixes from audit §6. Status table: `docs/audits/i18n-rtl-2026-12.md` §8.
+- **Before → after:**
+  - **I1:** « عطور رجالي / نسائي / مختلط » → « عطور رجالية / نسائية / للجنسين » (title, H1, search scope);
+  - **I2:** « من 1 إلى 2 أيام » → « من يوم إلى يومين »; both ends agree (« من يومين إلى 4 أيام », « 12 يوماً »), in six places and the PDF;
+  - **I3:** switching language on `/parfums/homme?q=oud` lost the search → keeps the query;
+  - **I4:** 221 French strings could start a line with « ? » or « : » → no-break spaces applied at load (storefront, admin, PDF);
+  - **I5:** 40 commune names with tatweel or presentation forms → plain letters (seed, data migration, seeds test);
+  - **I6–I8, I10:** admin Arabic counts, two French fixes, three refusals with codes, hours error naming the real option;
+  - **I11–I12:** no letter-spacing on Arabic buttons; 37 dead keys removed; tests for unused keys (storefront, admin, PDF), admin plural shape and French spacing;
+  - **I9:** not done. The admin already has its own error page in its language, and the root fallback's bytes didn't fit the budget.
+- **Tests:** client 300 → 310, server 524 → 525. `pnpm check` green (lint, typecheck, tests, prod audit clean).
+- **Also fixed:** the secret scan flagged its own test file once it was committed (d764f61). Its value now stops at a comma.
+- **JS budget** (HEAD build vs this one, gzip 6, KB = 1000):
+  - Arabic product page 171.865 → 171.985;
+  - French product page 171.443 → 171.695;
+  - Arabic checkout 168.2 → 168.3.
+
+  To stay under 172: the French spacing helper lives only in the French chunks, the delay helper is imported by the pages that need it, and three Arabic range forms identical to `_other` are left out (i18next falls back to it; the test names that exception).
+- **Migration:** `20261214180000_commune_arabic_names`, data only. Dry run on the dev DB in a rolled-back transaction: 40 × `UPDATE 1`, 0 odd names left. Not applied to the dev DB.
+- **Not exercised:**
+  - a live walk: the owner's dev servers were down at the end of step 2;
+  - the after screenshots, the Arabic admin and POS walk, the PDF with the cleaned communes.
+
+  All planned for step 4.
+- **Owner items** (TASKS):
+  - apply the migration;
+  - rename four categories by hand;
+  - re-seed for the notes;
+  - Arabic product names;
+  - a native read;
+  - an Android check;
+  - go for steps 3 and 4.
+
+## 2026-12-14 — i18n and RTL, steps 3 and 4 (proposals, re-run)
+- **Step 3:** five proposals, none built (audit §9).
+  - **P1:** a lint ban on physical left/right;
+  - **P2:** a glossary file plus a test against the retired words;
+  - **P3:** « Sans arabe » badges and filter in the admin;
+  - **P4:** a FR/AR walk script (needs `playwright-core` as a dev dependency: owner's OK);
+  - **P5:** Arabic folding (tatweel, presentation forms, ک/ی) in search and typed names.
+
+  None needs storefront JS or a migration.
+- **Step 4, method:** scratch stack (DB `amir_i18n_check` with demo seed, api on :4100, production client on :3100, proxy on :8080), playwright-core with Chrome. Stopped and dropped afterwards; the owner's servers and DB were untouched.
+- **Before → after** (audit §10):
+  - gender titles agree;
+  - the Aide table's 69 delays read « من يوم إلى يومين » / « من يومين إلى 3 أيام »…;
+  - the switch keeps `?q=oud`;
+  - French loose spaces 221 → 0;
+  - odd commune names 36 → 0;
+  - dead keys → 0.
+- **Arabic admin walk:** 17 pages × 1280 and 360. All RTL, 0 px overflow, 0 raw keys, 0 French UI words, 0 page errors.
+- **Arabic PDF** (from the tracking page): shaping right, « من يوم إلى يومين », clean commune.
+- **Fixed during the re-run:** the call tab glued the wilaya number to the customer's Latin address (« … bât. 5 باتنة »). It is now an isolated `<Num>`.
+- **Checked, no change:** Arabic `Intl` dates read correctly from the right.
+- **Screenshots:** `docs/design/i18n-rtl/before/` and `after/` (storefront FR/AR pairs; Arabic admin).
+- **Docs:** DESIGN §3 has the D-097 wording rules (agreement, French spacing at load, codes as LTR runs, glossary terms).
+- **Checks:** `pnpm check` green: client 310 tests, server 525, prod audit clean. Arabic product page 171.985 KB (< 172).
+- **Not exercised:** an Android phone in Arabic, a native read, the XLSX in Excel (French by D-054).
+- **Owner:** pick among P1–P5. Earlier items still open: the migration, four category names, the re-seed, Arabic product names.
+
+## 2026-12-14 — i18n and RTL, step 3 built (P1–P5; D-098)
+- **Owner's picks:** all five proposals, plus the OK for `playwright-core`. It was already a direct dev dependency of the client, so nothing was added; audit §9 corrected.
+- **P1:**
+  - lint error on physical left/right classes in `client/src`; CSS test against physical properties;
+  - the spinner moved to `border-e-transparent`;
+  - probe: 5 slips → 5 errors, logical classes → 0.
+- **P2:** `docs/GLOSSARY.md` plus a retired-words test (storefront and admin). It caught « للمنزل » left in `help.introDelivery`, now « إلى المنزل ».
+- **P3:** « Sans arabe »:
+  - **server:** rule (`lib/arabic-gaps.ts`), `?arabic=missing` filtered before paging, `arabicGaps` on each row;
+  - **admin:** filter, badge, a dashboard line, and badges on categories, brands, attributes, values and notes;
+  - **demo data:** 4 online products flagged, after dropping the unaccented « edition » (English names such as « Gold Edition » were false positives).
+- **P4:** `pnpm --filter client i18n:walk` (storefront FR/AR and admin AR at 360 and 1280, switch keeps `?q`, exit 1 on problems; screenshots in the git-ignored `client/.i18n-walk/`). On a scratch stack: no problem. A copy that opened the admin in French reported 105.
+- **P5:**
+  - `fold()` also maps ی ک ڨ ڤ and Arabic-Indic digits;
+  - `plainArabic()` cleans names and addresses (checkout, order edit, till);
+  - live: « ڤانيلا » and « فـانـيـلا » = « فانيلا » (13 products).
+- **Screenshots:** `docs/design/i18n-rtl/` converted to JPEG (62 → 8.7 MB). `after/admin-sans-arabe/` shows P3 in FR and AR.
+- **Checks:** `pnpm check` green: client 310 → 315 tests, server 525 → 532, prod audit clean. Arabic product page 171.984 KB, Arabic checkout 168.388 KB.
+- **Scratch stack:** stopped and its database dropped; the owner's dev servers and DB were untouched.
+- **Docs:** AGENTS (command row, rule 5), DECISIONS D-098, GLOSSARY, TASKS.
+- **Not exercised:** the walk on an Android phone (it emulates widths in desktop Chrome only); the native read of the new strings.

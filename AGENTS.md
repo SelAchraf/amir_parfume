@@ -18,6 +18,7 @@ pnpm workspaces · `client/`: React + Vite + TS, React Router (framework mode, S
 | `SEED_DEMO=true SEED_DEMO_PASSWORD=... pnpm --filter server db:seed` | same, plus demo products, the five `demo.*` staff accounts (that password) and 40 demo orders (D-065); refused when `NODE_ENV=production` |
 | `pnpm --filter server db:generate` | regenerate the Prisma client |
 | `pnpm docs:catalog` | regenerate `docs/catalog/*.md` |
+| `BASE=… ADMIN_USER=… ADMIN_PASSWORD=… pnpm --filter client i18n:walk` | FR/AR walk of a running stack: storefront FR + AR and admin AR at 360 and 1280, checks `dir`/`lang`, overflow, raw keys, French words on Arabic screens, page errors; screenshots in `client/.i18n-walk/` (D-098) |
 | `pnpm --filter server images:fetch` | download the brand and note pictures listed in `seeds/image-sources.json` from Wikimedia Commons, with credits (D-068; `NODE_USE_ENV_PROXY=1` behind a proxy) |
 | `pnpm --filter server user:recover -- --username <u>` | owner recovery (server shell only) |
 | `client/scripts/subset-fonts.sh` | rebuild the WOFF2 font subsets |
@@ -30,7 +31,7 @@ See §3 of the brief, mirrored in `docs/ARCHITECTURE.md`. Server feature code li
 2. **Money** is integer DA. **Never trust client prices, fees or totals.** The server recomputes them.
 3. **Every admin route declares a permission** with `requirePermission()` (deny by default). `permissions.test.ts` fails on any unguarded route. Hiding a button is not security. Add role-matrix cases for each new route. Admin writes go through `audit()`.
 4. **Validate** params, query and body with Zod. Don't log PII (phone, address, name).
-5. **i18n/RTL:** no hard-coded UI strings. Every customer-facing field has FR + AR. Use logical CSS properties (`ms-`, `me-`, `start`, `end`), never left or right. Mirror directional icons. Isolate numbers with units as LTR runs.
+5. **i18n/RTL:** no hard-coded UI strings. One word per concept: `docs/GLOSSARY.md` (tested). Physical left/right classes fail the lint, and physical CSS properties fail a test (D-098). Every customer-facing field has FR + AR. Use logical CSS properties (`ms-`, `me-`, `start`, `end`), never left or right. Mirror directional icons. Isolate numbers with units as LTR runs.
 6. **Design:** follow `docs/DESIGN.md` tokens. Run the **Impeccable** audit on any UI change and log it in `docs/PROGRESS.md`. Never: eyebrow labels above headings, emoji icons, gradient text, invented stats or reviews.
 7. **Performance:** storefront initial JS < 172 KB gzip (raised from 170 KB by the owner on 2026-12-13, D-094). Admin code never imported from storefront routes. Images go through `lib/image.ts` (Cloudinary `f_auto,q_auto`, srcset, explicit size).
 8. **SEO:** new public pages ship with title, description, canonical, hreflang and JSON-LD where relevant (`docs/SEO.md`).

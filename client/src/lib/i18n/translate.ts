@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type { Dictionary, Locale } from "./index";
 
 /** "a.b.c" lookup with {{var}} interpolation; returns the key when it is missing. */
@@ -20,4 +21,18 @@ type MatchLike = { handle?: unknown } | undefined;
 export function translator(matches: readonly MatchLike[]) {
   const dict = matches.map((m) => (m?.handle as { dict?: Dictionary } | undefined)?.dict).find(Boolean);
   return makeT(dict ?? {});
+}
+
+type TFn = (key: string, opts: { count: number; max?: string }) => string;
+
+/**
+ * Delivery delay in words: « 2 à 3 jours » / « من 2 إلى 3 أيام ». Each end agrees with its number: the
+ * maximum through `delay.exact` (« يومين », « أيام », « يوماً », « يوم »), the minimum through the plural of
+ * `delay.range` (« من يوم إلى يومين », « من يومين إلى 4 أيام »). « _zero »: the same day.
+ * Takes i18next's `t` (pages and the PDF), which picks the forms from `count`.
+ */
+export function deliveryDays(translate: TFunction | TFn, min: number, max: number): string {
+  const t = translate as TFn;
+  const exact = t("delay.exact", { count: max });
+  return min < max ? t("delay.range", { count: min, max: exact }) : exact;
 }

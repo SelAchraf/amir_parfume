@@ -1,4 +1,5 @@
-import dict from "~/lib/i18n/locales/fr.json";
+import raw from "~/lib/i18n/locales/fr.json";
+import { frenchDict } from "~/lib/i18n/french";
 import * as boundary from "./locale-boundary";
 import type { ShellData } from "./locale-boundary";
 
@@ -6,6 +7,8 @@ import type { ShellData } from "./locale-boundary";
 export const loader = boundary.loader;
 export const shouldRevalidate = boundary.shouldRevalidate;
 export const headers = boundary.headers;
+// No-break spaces before « : ; ! ? » » once here, so React, meta and the PDF all get them.
+const dict = frenchDict(raw);
 export const handle = { dict };
 
 export default function LocaleFr({ loaderData }: { loaderData: ShellData }) {

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { pageQuery } from "../../lib/pagination.js";
-import { LIMITS, nameIssue, tidy } from "../../../../shared/rules.js";
+import { LIMITS, nameIssue, plainArabic, tidy } from "../../../../shared/rules.js";
 import { normalizeAlgerianMobile } from "../../lib/phone.js";
 
 export const STATUSES = ["NOUVELLE", "CONFIRMEE", "PREPAREE", "EXPEDIEE", "LIVREE", "RETOURNEE", "ANNULEE"] as const;
@@ -77,7 +77,7 @@ export const detailsSchema = z
     phone: phoneSchema.optional(),
     wilayaCode: z.number().int().min(1).max(69).optional(),
     communeId: z.number().int().positive().optional(),
-    address: optText(300),
+    address: optText(300).transform((s) => (s ? plainArabic(s) : s)),
     deliveryMode: z.enum(["HOME", "DESK"]).optional(),
     note: optText(500),
     /** Manual override; when absent, a change of wilaya or mode recomputes the fee from the rates. */

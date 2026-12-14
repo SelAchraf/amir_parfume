@@ -13,6 +13,8 @@ coverage/
 
 # generated
 server/src/generated/
+# i18n walk screenshots (pnpm --filter client i18n:walk)
+client/.i18n-walk/
 
 # impeccable runtime dirs
 .impeccable/questions/

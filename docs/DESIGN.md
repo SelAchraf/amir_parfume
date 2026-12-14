@@ -56,6 +56,18 @@ Scale (fluid):
 
 Arabic: no uppercase, no letter-spacing, line height 1.3 for display, sizes about 10% larger for micro labels. Figures with units (`6 900 DA`, `100 ml`) are isolated as LTR runs inside RTL text. In Arabic the currency label is « دج ».
 
+Wording (D-097):
+- **Agreement:** a number or an adjective is never glued to a noun by interpolation in Arabic. Gender listings have one phrase each (« عطور رجالية »). Delays go through `deliveryDays()`, so both ends agree (« من يوم إلى يومين », « 12 يوماً »).
+- **Arabic buttons:** no letter-spacing (`:lang(ar)`).
+- **French typography:** no-break spaces before `: ; ! ? »` and after `«` are added when the French dictionaries load (`frenchDict`); the JSON keeps plain spaces.
+- **Codes beside place names:** a wilaya code next to its name sits in its own LTR run (`<Num>`), like any figure.
+- **Terms:** one word per concept, from the glossary in `docs/audits/i18n-rtl-2026-12.md` §5:
+  - the physical shop is « المحل »;
+  - delivery is « إلى المنزل » / « مكتب التوصيل »;
+  - notes are « نفحات المقدمة / القلب / القاعدة »;
+  - unisex is « للجنسين »;
+  - in the admin: an order is « طلبية », a receipt « وصل », filters « عوامل التصفية ».
+
 ## 4. Space, shape, layout
 
 - 4 px base: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128. Section padding clamps from 64 to 128 px.

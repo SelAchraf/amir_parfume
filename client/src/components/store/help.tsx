@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { Settings, Wilaya } from "~/types/store";
 import type { CmsSection } from "~/lib/cms-sections";
 import { formatAlgerianMobile, whatsappLink } from "~/lib/phone";
+import { deliveryDays } from "~/lib/i18n/translate";
 import { useLocale } from "~/lib/use-locale";
 import { HELP_PAGES } from "./help-pages";
 import { HoursTable } from "./hours";
@@ -184,7 +185,7 @@ export function DeliveryFees({ wilayas }: { wilayas: Wilaya[] }) {
                 <th scope="row" className="px-3 py-2.5 text-start font-normal sm:px-4">
                   <span className="num text-brume me-2">{String(w.code).padStart(2, "0")}</span>
                   {pick(w.nameFr, w.nameAr)}
-                  <span className="text-brume block text-small">{t("product.days", { min: w.delayMinDays, max: w.delayMaxDays })}</span>
+                  <span className="text-brume block text-small">{deliveryDays(t, w.delayMinDays, w.delayMaxDays)}</span>
                 </th>
                 <td className="px-2 py-2.5 text-end">{fee(w.homeEnabled, w.homeFeeDa)}</td>
                 <td className="px-3 py-2.5 text-end sm:px-4">{fee(w.deskEnabled, w.deskFeeDa)}</td>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useRevalidator } from "react-router";
 import type { Route } from "./+types/categories";
 import { catalog, toApiError } from "~/services/admin";
+import { NoArabicBadge, noArabic } from "~/components/admin/no-arabic";
 import type { Category } from "~/types/admin";
 import { imageUrl } from "~/lib/image";
 import { Badge, Button, Check, Counter, EmptyState, ListPanel, ErrorNote, Field, Input, NumberInput, PageHeader, Sheet, Textarea, cx, useToast, useConfirm, SheetCancel, FieldErrors, useFieldErrors } from "~/components/admin/ui";
@@ -126,6 +127,7 @@ export default function Categories({ loaderData }: Route.ComponentProps) {
                       <span className="flex items-center gap-3">
                         <Thumb src={c.imageUrl} name={name} />
                         <span className="font-semibold">{name}</span>
+                        {(noArabic(c.nameFr, c.nameAr) || noArabic(c.descriptionFr, c.descriptionAr)) && <NoArabicBadge />}
                       </span>
                     </td>
                     <td className={cx(TD_NUM, "px-3 py-2")}>{c._count?.products ?? 0}</td>

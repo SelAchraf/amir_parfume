@@ -51,6 +51,8 @@ export type ProductDetail = Seo & {
 };
 export type ProductRow = {
   id: string; slug: string; nameFr: string; nameAr: string | null; gender: Gender; status: ProductStatus; isNew: boolean; isBestSeller: boolean; isFeatured: boolean; updatedAt: string;
+  /** What the Arabic site shows in French (i18n audit P3). */
+  arabicGaps: ("name" | "description")[];
   brand: { name: string }; category: { nameFr: string; nameAr: string }; images: { url: string }[];
   variants: (Pick<Variant, "id" | "size" | "sizeUnit" | "concentration" | "priceDa" | "compareAtDa" | "stock" | "reserved" | "lowStockThreshold" | "isActive"> & {
     /** Sellable now: stock − reserved, or the opened bottle's share for a décant (D-082). */

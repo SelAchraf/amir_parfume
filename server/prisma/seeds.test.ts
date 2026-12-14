@@ -79,6 +79,23 @@ describe("delivery seed", () => {
     }
     expect(new Set(communes.map((c) => c.wilayaCode)).size).toBe(69);
   });
+  // Tatweel and presentation forms (« تــيـــت », « ﻭﺍﺭﻳﺯﺍﻥ ») defeat search and are missing from the
+  // Arabic font subsets (D-097): every Arabic name in the seeds is plain letters, single-spaced.
+  it("writes every Arabic name with plain letters", () => {
+    const odd = /[\u0640\uFB50-\uFDFF\uFE70-\uFEFF]|\s{2}|^\s|\s$/;
+    const files = ["communes.json", "delivery-rates.json", "categories.json", "brands.json", "notes.json", "attributes.json"];
+    const bad: string[] = [];
+    const walk = (v: unknown, at: string) => {
+      if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${at}[${i}]`));
+      else if (v && typeof v === "object")
+        for (const [k, x] of Object.entries(v)) {
+          if (k.endsWith("Ar") && typeof x === "string" && odd.test(x)) bad.push(`${at}.${k}: ${x}`);
+          walk(x, `${at}.${k}`);
+        }
+    };
+    for (const f of files) walk(read<unknown>(f), f);
+    expect(bad).toEqual([]);
+  });
   it("contains the store's commune (Mohammadia, Alger)", () => {
     expect(communes.find((c) => c.id === 582)).toMatchObject({
       wilayaCode: 16,

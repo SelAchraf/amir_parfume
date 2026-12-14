@@ -21,8 +21,6 @@
     "slug": "Adresse",
     "slugHint": "Changer l’adresse redirige l’ancienne.",
     "products": "Produits",
-    "productsCount": "{{count}} produits",
-    "productsCount_one": "{{count}} produit",
     "state": "État",
     "order": "Ordre",
     "displayOrder": "Ordre d’affichage",
@@ -36,7 +34,6 @@
     "seoDescFr": "Description (FR)",
     "seoTitleAr": "Titre (AR)",
     "seoDescAr": "Description (AR)",
-    "none": "Aucun",
     "replace": "Remplacer",
     "search": "Rechercher",
     "clearSearch": "Effacer la recherche",
@@ -48,16 +45,7 @@
       "d": "il y a {{n}} j"
     },
     "showAll": "Tout afficher",
-    "all": "Tous",
-    "from": "Du",
-    "to": "Au",
-    "optional": "(facultatif)",
-    "yes": "Oui",
-    "no": "Non",
-    "back": "Retour",
-    "print": "Imprimer",
     "add": "Ajouter",
-    "create": "Créer",
     "confirm": "Confirmer",
     "loading": "Chargement…",
     "nothing": "—",
@@ -76,7 +64,9 @@
     "filters": "Filtres",
     "choose": "Choisir…",
     "retry": "Réessayer",
-    "errorRef": "Réf. {{id}}"
+    "errorRef": "Réf. {{id}}",
+    "noArabic": "Sans arabe",
+    "noArabicHint": "Le texte arabe manque ou recopie le français : le site arabe l’affiche en français."
   },
   "enum": {
     "gender": {
@@ -161,7 +151,6 @@
   },
   "shell": {
     "title": "Administration",
-    "loading": "Chargement de l’administration…",
     "skip": "Aller au contenu",
     "navLabel": "Administration",
     "menu": "Menu",
@@ -222,8 +211,6 @@
     "web": "Site",
     "boutique": "Boutique",
     "legend": "Légende",
-    "webValue": "Site : {{amount}}",
-    "boutiqueValue": "Boutique : {{amount}}",
     "sales": "{{count}} ventes",
     "sales_one": "{{count}} vente",
     "showFigures": "Voir les chiffres",
@@ -293,7 +280,9 @@
     "noLow": "Aucune alerte de stock.",
     "available": "<0>{{count}}</0> dispo",
     "seeAllLow": "Voir tous les stocks bas",
-    "chartFailed": "Le graphique n’a pas pu s’afficher. Les montants ci-dessus restent justes."
+    "chartFailed": "Le graphique n’a pas pu s’afficher. Les montants ci-dessus restent justes.",
+    "noArabic": "{{count}} produits en ligne s’affichent en partie en français sur le site arabe.",
+    "noArabic_one": "{{count}} produit en ligne s’affiche en partie en français sur le site arabe."
   },
   "products": {
     "title": "Produits",
@@ -349,7 +338,12 @@
     "available": "Stock dispo",
     "badgeNew": "Nouveau",
     "badgeBest": "Best-seller",
-    "badgeHome": "Accueil"
+    "badgeHome": "Accueil",
+    "arabic": "Texte arabe",
+    "arabicAll": "Arabe : tous les produits",
+    "arabicMissing": "Sans arabe",
+    "gapName": "Nom affiché en français sur le site arabe",
+    "gapDescription": "Description affichée en français sur le site arabe"
   },
   "productEdit": {
     "newTitle": "Nouveau produit",
@@ -375,7 +369,6 @@
     "unit": "Unité",
     "price": "Prix (DA)",
     "compareAt": "Prix barré (DA)",
-    "badge": "Badge −{{pct}} %",
     "optional": "Optionnel",
     "initialStock": "Stock initial",
     "initialStockHint": "Ensuite, le stock se gère dans Stock.",
@@ -458,7 +451,7 @@
       "hintRead": "Les décants de ce produit se remplissent depuis ces flacons."
     },
     "convert": "À l’enregistrement, son stock (<0>{{units}}</0>) passe dans le flacon ouvert : <0>{{ml}}</0> de plus.",
-    "convertHeld": "<0>{{count}}</0> unités sont réservées par des commandes en cours : elle ne devient un décant qu’une fois ces commandes expédiées ou annulées.",
+    "convertHeld": "<0>{{count}}</0> unités sont réservées par des commandes en cours : elles ne deviennent des décants qu’une fois ces commandes expédiées ou annulées.",
     "convertHeld_one": "<0>{{count}}</0> unité est réservée par une commande en cours : elle ne devient un décant qu’une fois cette commande expédiée ou annulée.",
     "groupBottles": "Flacons entiers",
     "groupDecants": "Décants",
@@ -548,7 +541,6 @@
     "typeMulti": "Plusieurs valeurs",
     "typeSingle": "Une seule valeur",
     "asFilter": "Proposer comme filtre dans la boutique",
-    "newValue": "Nouvelle valeur",
     "labelFr": "Libellé (français)",
     "labelAr": "Libellé (arabe)",
     "attribute": "Attribut",
@@ -735,7 +727,6 @@
   "activity": {
     "title": "Journal d’activité",
     "intro": "Qui a fait quoi dans l’administration, du plus récent au plus ancien. Les données des clients n’y figurent pas.",
-    "none": "Aucune activité.",
     "system": "Système",
     "deleted": "Compte supprimé",
     "empty": "Aucune activité pour l’instant",
@@ -826,24 +817,15 @@
     "intro": "Tarifs affichés au client avant la commande et appliqués par le serveur. Les modifications sont visibles immédiatement sur le site.",
     "saveCount": "Enregistrer {{count}} modifications",
     "saveCount_one": "Enregistrer {{count}} modification",
-    "noChange": "Aucune modification",
     "filterPlaceholder": "Wilaya ou code",
     "filter": "Filtrer les wilayas",
     "bulk": "Modification groupée",
-    "field": "Champ",
     "f": {
       "homeFeeDa": "Tarif domicile",
-      "deskFeeDa": "Tarif stop-desk",
-      "homeEnabled": "Domicile disponible",
-      "deskEnabled": "Stop-desk disponible",
-      "delayMinDays": "Délai minimum",
-      "delayMaxDays": "Délai maximum"
+      "deskFeeDa": "Tarif stop-desk"
     },
-    "value": "Valeur",
     "op": "Opération",
     "set": "Fixer à",
-    "adjust": "Ajouter (± DA)",
-    "saveFirst": "Enregistrez d’abord les modifications en cours",
     "selectAll": "Tout sélectionner",
     "col": {
       "home": "Domicile (DA)",
@@ -1249,7 +1231,6 @@
     "customerName": "Nom du client",
     "phone": "Téléphone",
     "phoneHint": "Utile pour un échange ou un retour.",
-    "phoneInvalid": "Mobile algérien : 05, 06 ou 07 + 8 chiffres.",
     "addCustomer": "Ajouter un client (facultatif)",
     "checkout": "Encaisser",
     "sales": {
@@ -1631,7 +1612,7 @@
     "DISCOUNT_OVER": "La remise dépasse le total ({{max}} DA au maximum).",
     "DELAY_ORDER": "Wilaya {{code}} : le délai minimum dépasse le maximum.",
     "HOURS_REQUIRED": "Indiquez l’ouverture et la fermeture.",
-    "HOURS_SAME": "Même heure d’ouverture et de fermeture : choisissez « Ouvert 24 h » ou corrigez.",
+    "HOURS_SAME": "Même heure d’ouverture et de fermeture : choisissez « Ouvert 24 h/24 » ou corrigez.",
     "DAY_DUPLICATE": "Un horaire par jour.",
     "BANNER_TEXT_REQUIRED": "Le bandeau activé a besoin d’un texte en français et en arabe.",
     "CANCEL_REASON_REQUIRED": "Indiquez le motif de l’annulation.",
@@ -1709,7 +1690,11 @@
     "IMAGE_LIMIT": "{{max}} images au maximum par produit.",
     "IMPORT_PARTIAL": "Import interrompu à la ligne {{line}} : {{created}} produit(s) déjà créé(s). Corrigez cette ligne et déposez de nouveau le même fichier : les produits déjà créés seront ignorés.",
     "CONFLICT": "Cet élément existe déjà. Rechargez et réessayez.",
-    "NOT_FOUND": "Élément introuvable : il a peut-être été supprimé. Rechargez la page."
+    "NOT_FOUND": "Élément introuvable : il a peut-être été supprimé. Rechargez la page.",
+    "BAD_REQUEST": "Requête refusée : une donnée envoyée n’existe plus ou ne convient pas. Rechargez la page et réessayez.",
+    "INSPIRED_BY_NOT_ALLOWED": "Cette catégorie n’accepte pas « Inspiré de » : effacez ce champ ou changez de catégorie.",
+    "INSPIRED_BY_SELF": "Un produit ne peut pas s’inspirer de lui-même.",
+    "ATTRIBUTE_SINGLE": "Une seule valeur permise pour « {{name}} »."
   },
   "reauth": {
     "title": "Session expirée",
