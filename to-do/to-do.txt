@@ -1,0 +1,27 @@
+=========================================================================
+
+- Test scan functionality
+
+- Production Deployment
+
+- Make a documentation
+
+=========================================================================
+
+- Upload other brands, products with their images and logos
+
+- Fix that open bottle do not display after i create the first decant contenance for a product
+
+- Add Decants in the Boutique column in the footer
+
+- Use backblaze for object storage
+
+=========================================================================
+
+10- Execute accessibility Prompt
+
+11- Execute performance Prompt
+
+12- Execute tests Prompt
+
+13- Execute documentation Prompt

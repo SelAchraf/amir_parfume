@@ -8,7 +8,7 @@ import { useLineLabel } from "./line-label";
 
 /** Cart lines with qty stepper; prices come from the server quote when available. */
 export function CartLines({ quote, compact }: { quote: Quote | null; compact?: boolean }) {
-  const { t, pick, path, price } = useLocale();
+  const { t, pick, langOf, path, price } = useLocale();
   const label = useLineLabel();
   const cart = useCart();
   return (
@@ -26,7 +26,7 @@ export function CartLines({ quote, compact }: { quote: Quote | null; compact?: b
             </Link>
             <div className="grid min-w-0 flex-1 content-start gap-1">
               <div className="-my-3 flex items-start justify-between gap-2">
-                <Link to={path(`/parfum/${l.display.slug}`)} className="opsz-24 font-display min-w-0 py-3 text-lg leading-tight text-link"><span className="line-clamp-2"><bdi>{name}</bdi></span></Link>
+                <Link to={path(`/parfum/${l.display.slug}`)} className="opsz-24 font-display min-w-0 py-3 text-lg leading-tight text-link"><span className="line-clamp-2"><bdi lang={langOf(l.display.nameAr)}>{name}</bdi></span></Link>
                 {/* -me-3: the icon, not its touch area, lines up with the price below. */}
                 <button type="button" className="text-brume hover:text-danger -me-3 grid size-11 shrink-0 place-items-center rounded-xs transition-colors" onClick={() => cart.remove(l.variantId)} aria-label={`${t("cart.remove")} ${name}`} title={t("cart.remove")}>
                   <Icon name="trash" />

@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type DragEvent, type ReactNode, type Ref } from "react";
+import { useRef, useState, type DragEvent, type ReactNode, type Ref } from "react";
 import { Trans } from "react-i18next";
 import { AdminIcon, type AdminIconName } from "./icons";
 import { Spinner, cx } from "./ui";
@@ -129,8 +129,6 @@ export type ImageDropzoneProps = {
 export function ImageDropzone({ multiple, accept = IMAGE_ACCEPT, onFiles, busy, disabled, hint, title, rules, icon = "image-plus", className }: ImageDropzoneProps) {
   const { t } = useAdminI18n();
   const inputRef = useRef<HTMLInputElement>(null);
-  const titleId = useId();
-  const rulesId = useId();
   const inactive = busy || disabled;
   const { refused, deliver } = useScreen(accept, onFiles, multiple);
   const { over, handlers } = useFileDrop({ multiple, onFiles: deliver, inactive });
@@ -141,8 +139,7 @@ export function ImageDropzone({ multiple, accept = IMAGE_ACCEPT, onFiles, busy, 
         type="button"
         disabled={disabled}
         aria-busy={busy || undefined}
-        aria-labelledby={titleId}
-        aria-describedby={rulesId}
+        // Named by everything it shows, title then rules (WCAG 2.5.3, a11y audit A4).
         onClick={() => { if (!inactive) inputRef.current?.click(); }}
         {...handlers}
         className={cx(
@@ -157,8 +154,8 @@ export function ImageDropzone({ multiple, accept = IMAGE_ACCEPT, onFiles, busy, 
         <span className="grid size-6 place-items-center text-encre">
           {busy ? <Spinner className="size-5 motion-reduce:animate-none" /> : <AdminIcon name={icon} className={cx("size-6", disabled && "text-encre-2")} />}
         </span>
-        <span id={titleId} className="font-semibold text-balance">{title ?? t(multiple ? "images.dropMany" : "images.dropOne")}</span>
-        <span id={rulesId} className="text-encre-2 max-w-prose text-sm">
+        <span className="font-semibold text-balance">{title ?? t(multiple ? "images.dropMany" : "images.dropOne")}</span>
+        <span className="text-encre-2 max-w-prose text-sm">
           {rules ?? <Trans t={t} i18nKey="images.rules" components={[<bdi dir="ltr" className="num" />]} />}
           {hint && <> {hint}</>}
         </span>

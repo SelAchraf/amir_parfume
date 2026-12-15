@@ -553,3 +553,17 @@
 - [ ] **Owner, at go-live:** Rich Results Test on one product URL (Product with one Offer per size + BreadcrumbList), `/page/faq` (FAQPage) and `/page/contact` (Store); fix anything it reports before asking for indexing
 - [ ] **Owner, at go-live:** Google Business Profile: the name, address (« Mohammadia 16131, Alger », Q1), phone 0540 56 76 53, hours and website must match Réglages exactly; add the site URL and the Instagram and TikTok links there
 - [ ] **Owner, at go-live:** re-run Lighthouse on staging or production with Cloudinary on (the demo stack served full-size photos, audit G21)
+
+## Accessibility audit, WCAG 2.2 AA (owner brief, 2026-12-14) — steps 1–3 done (awaiting owner picks)
+- [x] Step 1: `docs/audits/accessibility-2026-12.md` (A1–A17, checklist §4, step-2 plan §6)
+- [x] **Owner:** go for step 2
+- [x] **Owner:** OK the Arabic cart-button wording (A5) and a deeper hero scrim (A11)
+- [x] Step 2: fixes, serious first (A1, A2), then moderate and minor (D-101; audit §7)
+- [x] Step 3: at most five proposals (audit §8: P1 axe in check, P2 « Accessibilité » page, P3 checkout error summary, P4 forced colours, P5 admin shortcut hints)
+- [ ] **Owner:** pick from P1–P5 (P1 needs OK for `axe-core` as a dev dependency; P2 needs the page wording approved)
+- [ ] Build the picked proposals
+- [ ] Step 4: re-run axe and the manual checks, before → after; drop DB `amir_a11y_check`
+- [ ] **Owner:** TalkBack on Android in FR and AR (home → product → cart → checkout → confirmation PDF)
+- [ ] **Owner:** NVDA on the admin PC (orders, product editor with its size sheet, POS)
+- [ ] **Owner:** a phone with large text (Android font size at maximum) on home, product and checkout
+- [ ] **Owner:** a real keyboard on the POS (scan field, F2, F9, Enter, P)

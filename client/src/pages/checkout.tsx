@@ -15,6 +15,7 @@ import { useQuote } from "~/features/cart/use-quote";
 import { Icon } from "~/components/store/icons";
 import { Picture } from "~/components/ui/picture";
 import { Field, FormAlert, fieldClass, fieldOf } from "~/components/store/form";
+import { RequiredNote } from "~/components/ui/required-mark";
 import { EmptyState } from "~/components/store/empty-state";
 import { ShopContact } from "~/components/store/shop-contact";
 import { Select } from "~/components/store/select";
@@ -34,6 +35,8 @@ export function meta({ location, matches }: Route.MetaArgs) {
 }
 
 type Errors = Partial<Record<"name" | "phone" | "wilaya" | "commune" | "mode" | "address" | "form", string>>;
+/** Form order: the error summary lists the fields in the order they are met. */
+const FIELDS = ["name", "phone", "wilaya", "commune", "mode", "address"] as const;
 
 /**
  * What the shopper typed, kept in this tab only until the order leaves (forms audit FM9): a refresh, a call or a
@@ -94,7 +97,7 @@ const MIN_FILL_MS = 3000;
 
 export default function Checkout({ loaderData }: Route.ComponentProps) {
   const { wilayas } = loaderData;
-  const { t, locale, pick, path, price } = useLocale();
+  const { t, locale, pick, langOf, path, price } = useLocale();
   const cart = useCart();
   const label = useLineLabel();
   const navigate = useNavigate();
@@ -208,6 +211,14 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
   };
 
   const focusFirst = (e: Errors) => document.getElementById(`f-${Object.keys(e)[0]}`)?.focus();
+  /** Two or more fields to fix: a summary above the form, with a link to each, takes the focus (P3, WCAG 3.3.1). One: its field does. */
+  const [summary, setSummary] = useState(false);
+  const showErrors = (e: Errors) => {
+    const many = FIELDS.filter((k) => e[k]).length > 1;
+    setSummary(many);
+    if (many) requestAnimationFrame(() => document.getElementById("err-summary")?.focus());
+    else focusFirst(e);
+  };
   /** A field being corrected drops its message, and the last send error with it. */
   const fix = (k: keyof Errors) => setErrors((e) => (e[k] || e.form ? { ...e, [k]: undefined, form: undefined } : e));
 
@@ -216,7 +227,7 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
     if (sending.current) return; // a second tap while the first is on its way
     const e = validate();
     setErrors(e);
-    if (Object.keys(e).length) return focusFirst(e);
+    if (Object.keys(e).length) return showErrors(e);
     if (blocked) return setErrors({ form: t("checkout.errUnavailable") });
     if (cart.lines.length > LIMITS.lines) return setErrors({ form: t("checkout.errLines", { max: LIMITS.lines }) });
     sending.current = true;
@@ -274,7 +285,7 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
         : known ? undefined : t("checkout.errGeneric");
       setErrors({ ...fieldErrs, form });
       setReach(isUnavailable(failure) || status === 422 || status === 429 || form === t("checkout.errGeneric"));
-      if (!form) focusFirst(fieldErrs);
+      if (!form) showErrors(fieldErrs);
     } finally {
       sending.current = false;
       setBusy(false);
@@ -291,6 +302,7 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
   }
 
   const field = fieldClass;
+  const listed = summary ? FIELDS.filter((k) => errors[k]) : [];
   const notMe = () => {
     forgetShopper();
     setKnown(false);
@@ -315,7 +327,22 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
         <span>{t(fee != null ? "cart.total" : "cart.subtotal")} <span className="num ms-1 text-base font-semibold">{price(total)}</span></span>
       </Link>
 
-      <form onSubmit={submit} noValidate className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-12 lg:mt-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <RequiredNote className="text-brume text-small mt-6 lg:mt-8">{t("checkout.requiredNote")}</RequiredNote>
+      {listed.length > 0 && (
+        <div id="err-summary" tabIndex={-1} aria-labelledby="err-summary-title" className="border-danger mt-4 border px-4 py-3 outline-none focus-visible:outline-2">
+          <h2 id="err-summary-title" className="text-danger text-sm font-semibold">{t("checkout.errSummary", { count: listed.length })}</h2>
+          <ul className="mt-1 grid text-sm">
+            {listed.map((k) => (
+              <li key={k}>
+                <a href={`#f-${k}`} onClick={(ev) => { ev.preventDefault(); document.getElementById(`f-${k}`)?.focus(); }} className="text-link flex min-h-11 items-center underline sm:min-h-8">
+                  {errors[k]}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <form onSubmit={submit} noValidate className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-12 lg:mt-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="grid content-start gap-10">
           <fieldset className="grid gap-4">
             <legend className="font-display opsz-24 mb-4 text-2xl">{t("checkout.you")}</legend>
@@ -424,7 +451,7 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
                     <span className="stage block size-16 shrink-0 self-start rounded-xs"><Picture preset="product-thumb" src={(q && !q.unavailable && q.image) || l.display.image} alt="" sizes="64px" /></span>
                     <span className="min-w-0 flex-1 wrap-break-word">
                       <span className="num text-brume">{l.qty} × </span>
-                      {l.display.brand} {pick(l.display.nameFr, l.display.nameAr)}
+                      {l.display.brand} <bdi lang={langOf(l.display.nameAr)}>{pick(l.display.nameFr, l.display.nameAr)}</bdi>
                       <span className="text-brume block text-small">{label(l, q)}</span>
                       {q?.unavailable && <span className="text-danger block text-small">{t("cart.unavailable")}</span>}
                       {q && !q.unavailable && !q.enough && <span className="text-danger block text-small">{t("cart.notEnough", { count: q.available })}</span>}

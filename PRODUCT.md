@@ -46,4 +46,4 @@ See docs/PROJECT.md (scope) and docs/DECISIONS.md (D-001 to D-017). Deferred: pr
 5. The owner runs it alone: admin flows favour speed for one desktop user over configurability.
 
 ## Accessibility & Inclusion
-WCAG 2.1 AA. Every page passes at a 360 px width. prefers-reduced-motion is respected. RTL works throughout.
+WCAG 2.2 AA (D-101). Every page passes at a 360 px width. prefers-reduced-motion is respected. RTL works throughout.

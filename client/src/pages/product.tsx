@@ -38,7 +38,7 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
 }
 
 function ProductView({ product: p }: { product: Product }) {
-  const { t, locale, pick, path, price, size } = useLocale();
+  const { t, locale, pick, langOf, path, price, size } = useLocale();
   const addToCart = useAddToCart();
   const name = pick(p.nameFr, p.nameAr);
   const description = pick(p.descriptionFr ?? "", p.descriptionAr);
@@ -73,7 +73,7 @@ function ProductView({ product: p }: { product: Product }) {
 
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-6">
           <header className="grid min-w-0 gap-2">
-            <h1 className="page-title" data-long={name.length > 40 || undefined}><bdi>{name}</bdi></h1>
+            <h1 className="page-title" data-long={name.length > 40 || undefined}><bdi lang={langOf(p.nameAr)}>{name}</bdi></h1>
             <p className="text-brume flex flex-wrap items-center gap-x-3 text-sm">
               <Link to={path(`/marques/${p.brand.slug}`)} className="text-prune inline-flex min-h-11 min-w-11 items-center text-link text-base font-semibold">
                 {p.brand.name}
@@ -93,7 +93,7 @@ function ProductView({ product: p }: { product: Product }) {
             <AddToCart product={p} initial={selected} onSelect={setSelected} />
           </div>
 
-          {description && <p className="max-w-[60ch] leading-relaxed whitespace-pre-line">{locale === "fr" ? frenchSpaces(description) : description}</p>}
+          {description && <p lang={langOf(p.descriptionAr)} className="max-w-[60ch] leading-relaxed whitespace-pre-line">{locale === "fr" ? frenchSpaces(description) : description}</p>}
 
           {p.inspiredBy && (
             <section className="bg-nacre border-accent/40 grid gap-2 border p-5" aria-label={t("inspired.label")}>

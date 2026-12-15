@@ -7,7 +7,7 @@ import { Picture } from "~/components/ui/picture";
 
 /** The name is the one link; its hit area covers the whole card (one tab stop), the heart sits above it. */
 export function ProductCard({ card, priority, large }: { card: Card; priority?: boolean | "eager"; large?: boolean }) {
-  const { t, pick, path, price, size } = useLocale();
+  const { t, pick, langOf, path, price, size } = useLocale();
   const wish = useWishlist();
   const name = pick(card.nameFr, card.nameAr);
   const saved = wish.has(card.id);
@@ -48,13 +48,13 @@ export function ProductCard({ card, priority, large }: { card: Card; priority?: 
       </button>
       <div className="grid gap-1">
         <h3 className={`opsz-24 leading-tight ${large ? "text-2xl" : "text-lg sm:text-xl"}`}>
-          <Link to={path(`/parfum/${card.slug}`) + (card.decant ? `?v=${card.defaultVariantId}` : "")} prefetch="intent" dir="auto" className="focus-visible:after:outline-accent group-hover:text-accent transition-colors duration-160 outline-none group-hover:underline after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:outline-offset-4">
+          <Link to={path(`/parfum/${card.slug}`) + (card.decant ? `?v=${card.defaultVariantId}` : "")} prefetch="intent" dir="auto" lang={langOf(card.nameAr)} className="focus-visible:after:outline-accent group-hover:text-accent transition-colors duration-160 outline-none group-hover:underline after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:outline-offset-4">
             {name}
           </Link>
         </h3>
         <span className="text-sm">{card.brand.name}</span>
         {/* The original a dupe shopper is looking for, in their own words (D-005, UX audit 2026-12). */}
-        {card.inspiredByName && <span className="text-brume line-clamp-2 text-sm">{t("inspired.label")} <bdi>{card.inspiredByName}</bdi></span>}
+        {card.inspiredByName && <span className="text-brume text-sm">{t("inspired.label")} <bdi>{card.inspiredByName}</bdi></span>}
         <span className="text-brume text-sm">
           {card.concentration ? t(`concentration.${card.concentration}`) : pick(card.category.nameFr, card.category.nameAr)} · <span className="num">{size(card.size, card.sizeUnit)}</span>
         </span>

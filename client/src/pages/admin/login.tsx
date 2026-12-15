@@ -3,6 +3,7 @@ import { redirect, useNavigate, useRevalidator, useSearchParams } from "react-ro
 import type { Route } from "./+types/login";
 import { auth, toApiError } from "~/services/admin";
 import { Button, ErrorNote, Field, Input } from "~/components/admin/ui";
+import { RequiredNote } from "~/components/ui/required-mark";
 import { AdminIcon } from "~/components/admin/icons";
 import { errorTextOf } from "~/components/admin/form-errors";
 import { AdminI18nProvider, adminInstance, adminT, loadAdminI18n, useAdminI18n } from "~/components/admin/i18n";
@@ -46,16 +47,26 @@ function LoginForm() {
   // Second step, only for accounts with 2FA on (D-049): the password stays in memory for the retry.
   const [needsCode, setNeedsCode] = useState(false);
   const [code, setCode] = useState("");
+  // Pressing with a field missing names it (D-092, a11y audit A15) instead of a button that does nothing.
+  const [missing, setMissing] = useState<{ username?: boolean; password?: boolean; code?: boolean }>({});
 
   const restart = () => {
     setNeedsCode(false);
     setCode("");
     setPassword("");
     setError(null);
+    setMissing({});
   };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
+    const gaps = needsCode ? { code: code.replace(/\s/g, "").length !== 6 } : { username: !username.trim(), password: !password };
+    setMissing(gaps);
+    if (Object.values(gaps).some(Boolean)) {
+      requestAnimationFrame(() => document.querySelector<HTMLElement>("form [aria-invalid=true]")?.focus());
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -85,15 +96,16 @@ function LoginForm() {
         className="pointer-events-none absolute inset-0 -z-10"
         style={{ background: "radial-gradient(50% 40% at 50% 18%, var(--color-nacre), transparent 72%)" }}
       />
-      <div className="w-full max-w-sm">
+      <main className="w-full max-w-sm">
         <img src="/brand/logo-horizontal-light.svg" alt="Amir Parfume" width={185} height={68} className="mx-auto mb-8 h-16 w-auto" />
         <form onSubmit={submit} className="admin bg-nacre border-trait grid gap-4 rounded-xs border p-6" noValidate>
           <h1 className="font-display opsz-24 text-2xl">{needsCode ? t("totp.title") : t("shell.title")}</h1>
           {error && <ErrorNote>{error}</ErrorNote>}
+          <RequiredNote className="text-encre-2 -mt-2 text-xs">{t("common.requiredNote")}</RequiredNote>
           {needsCode ? (
             <>
               <p className="text-encre-2 text-sm text-pretty">{t("login.codeIntro")}</p>
-              <Field label={t("login.code")} required>
+              <Field label={t("login.code")} required error={missing.code ? t("login.codeMissing") : undefined}>
                 {(id) => (
                   <Input
                     id={id}
@@ -105,12 +117,12 @@ function LoginForm() {
                     className="num text-center text-lg tracking-[0.3em]"
                     required
                     value={code}
-                    onChange={(e) => setCode(e.target.value.replace(/[^\d ]/g, ""))}
+                    onChange={(e) => { setCode(e.target.value.replace(/[^\d ]/g, "")); setMissing({}); }}
                     autoFocus
                   />
                 )}
               </Field>
-              <Button type="submit" variant="primary" busy={busy} disabled={code.replace(/\s/g, "").length !== 6} className="mt-2 w-full">
+              <Button type="submit" variant="primary" busy={busy} className="mt-2 w-full">
                 {t("login.verify")}
               </Button>
               <button type="button" onClick={restart} className="text-encre-2 hover:text-encre justify-self-start text-sm underline-offset-4 hover:underline">
@@ -120,7 +132,7 @@ function LoginForm() {
             </>
           ) : (
             <>
-              <Field label={t("users.col.username")} required>
+              <Field label={t("users.col.username")} required error={missing.username ? t("errors.REQUIRED") : undefined}>
                 {(id) => (
                   <Input
                     id={id}
@@ -131,15 +143,15 @@ function LoginForm() {
                     dir="ltr"
                     required
                     value={username}
-                    onChange={(e) => setUsername(e.target.value)}
+                    onChange={(e) => { setUsername(e.target.value); setMissing((m) => ({ ...m, username: false })); }}
                     autoFocus
                   />
                 )}
               </Field>
-              <Field label={t("login.password")} required>
-                {(id) => <Input id={id} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />}
+              <Field label={t("login.password")} required error={missing.password ? t("errors.REQUIRED") : undefined}>
+                {(id) => <Input id={id} type="password" autoComplete="current-password" required value={password} onChange={(e) => { setPassword(e.target.value); setMissing((m) => ({ ...m, password: false })); }} />}
               </Field>
-              <Button type="submit" variant="primary" busy={busy} disabled={!username || !password} className="mt-2 w-full">
+              <Button type="submit" variant="primary" busy={busy} className="mt-2 w-full">
                 {t("login.submit")}
               </Button>
               <p className="text-encre-2 text-xs text-pretty">{t("login.forgot")}</p>
@@ -152,13 +164,13 @@ function LoginForm() {
             await setLocale(locale === "ar" ? "fr" : "ar");
             void revalidator.revalidate();
           }}
-          aria-label={t("shell.switchLabel")}
           className="text-encre-2 hover:text-encre mx-auto mt-5 flex min-h-10 items-center gap-2 text-sm"
         >
           <AdminIcon name="translate" className="size-4.5" />
           <span lang={t("shell.switchToLang")}>{t("shell.switchTo")}</span>
+          <span className="sr-only"> — {t("shell.switchLabel")}</span>
         </button>
-      </div>
+      </main>
     </div>
   );
 }

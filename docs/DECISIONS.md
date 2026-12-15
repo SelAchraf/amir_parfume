@@ -927,3 +927,32 @@ Format: context → decision → consequences. Status: Accepted unless noted.
   - the sitemap lists every product photo.
 - **Identity (P5):** home JSON-LD adds `Organization` (PNG logo `/icon-512.png`, profiles, contact) and `WebSite` (with the Arabic name).
 - **Not changed:** no new dependency; no migration. Storefront JS +0.17 KB (Arabic product page 170.492 KB).
+
+## D-101 — Accessibility: WCAG 2.2 AA, names from visible text, one-key shortcuts that can be turned off (2026-12-14)
+- **Context:** step 2 of the accessibility brief (`docs/audits/accessibility-2026-12.md`, A1–A17). The owner approved the Arabic cart wording (A5) and a deeper hero scrim (A11).
+- **Target:** WCAG **2.2 AA** (PRODUCT.md updated from 2.1).
+- **Names come from what is shown (2.5.3).** A control whose text is visible has no `aria-label` that replaces it. The extra words go in an `sr-only` span after the visible text:
+  - the admin language button: « العربية — Afficher l’administration en arabe »;
+  - the attribute « +n » chip;
+  - the image drop zone (named by its own title and rules).
+
+  The Arabic cart name keeps the figure for every count: `nav.cartCount_one` / `_two` read « السلة، عدد المنتجات: {{count}} » (D-054 neutral pattern); a test checks every count.
+- **Keyboard:**
+  - the home « Nos parfums » tabs follow the tabs pattern: one tab stop; ← → mirrored in Arabic, Home and End move and select; the panel is labelled by its tab;
+  - the dashboard wilaya table's scroller is a focusable, labelled region.
+- **One-key shortcuts (2.1.4):** « ? », « / » and the till's « P » can be turned off per device in « Mon compte » → « Clavier » (`amir-admin:single-keys`). They are on by default. F2, F9, Ctrl + Entrée and Ctrl + B keep working.
+- **Language of parts (3.1.2):** when an Arabic page shows a French name or description because the Arabic is empty, that text carries `lang="fr"` (`langOf()` in `useLocale` and `useAdminI18n`). Applies to cards, the product title and description, cart and checkout lines, and the admin product list. Brand and perfume names are proper names and stay unmarked when they have no fallback.
+- **Forms:**
+  - « Les champs marqués * sont obligatoires. » / « الحقول التي تحمل * إجبارية. » (`RequiredNote`) on checkout, tracking, admin login, the product editor and its size sheet;
+  - the admin login no longer disables « Se connecter » or « Vérifier »: a press names the missing field and focuses it (D-092).
+- **Session (2.2.1), no warning built:** every role can read orders, so the admin polls every 30 s while visible and that keeps the session alive. The 12 h idle limit only ends a session hidden or closed for 12 h, and the re-sign-in dialog over the form keeps every input (D-092). A warning would only show in a hidden tab.
+- **PDF:**
+  - the Arabic text layer maps lam-alef ligatures in reading order, so copied and read-aloud text is right (`fixLigatureText`);
+  - viewers show the title (`DisplayDocTitle`);
+  - still untagged (pdf-lib), by choice.
+- **Other:**
+  - a high return rate says « élevé » / « مرتفع » beside the red;
+  - login and print views have a `<main>`;
+  - the card « Inspiré de » line is no longer clamped (1.4.12).
+- **Hero (A11):** the wide scrim is deeper (76 % → 60 % at 40 % → transparent at 70 %, was 72 / 52 / 66). The title's worst pixel is now ≥ 3.16:1 at every measured size (was 2.83).
+- **Not changed:** no new dependency (an axe check in `pnpm check` would need `axe-core` as a dev dependency; not added); no migration. Storefront JS: Arabic product page 170.492 → 170.587 KB (budget 172).

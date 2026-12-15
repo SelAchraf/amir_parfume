@@ -8,6 +8,7 @@ import { frenchDict } from "~/lib/i18n/french";
 import { delivery } from "~/services/admin";
 import type { Wilaya } from "~/types/admin";
 import Delivery from "./delivery";
+import { axeViolations } from "~/lib/test/axe";
 
 // The admin loads French through frenchDict (no-break spaces before « : ; ! ? »).
 const fr = frenchDict(rawFr);
@@ -87,5 +88,10 @@ describe("delivery fees, bulk change", () => {
     fireEvent.click(screen.getByRole("button", { name: fr.common.apply }));
     expect(items.map((x) => fee("deskFee", x.nameFr).value)).toEqual(["350", "350", "350"]);
     expect(items.map((x) => fee("homeFee", x.nameFr).value)).toEqual(["600", "400", "700"]);
+  });
+
+  it("passes axe (P1)", async () => {
+    renderPage();
+    expect(await axeViolations()).toEqual([]);
   });
 });

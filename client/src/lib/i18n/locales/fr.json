@@ -226,6 +226,9 @@
   "checkout": {
     "title": "Commande",
     "lede": "Paiement à la livraison. Nous vous appelons pour confirmer avant l’envoi.",
+    "requiredNote": "Les champs marqués * sont obligatoires.",
+    "errSummary_one": "Un champ à corriger",
+    "errSummary_other": "{{count}} champs à corriger",
     "you": "Vos coordonnées",
     "name": "Nom et prénom",
     "phone": "Téléphone mobile",
@@ -371,6 +374,7 @@
     "terms": "CGV",
     "termsFull": "Conditions générales de vente",
     "privacy": "Confidentialité",
+    "accessibility": "Accessibilité",
     "rights": "© {{year}} Amir Parfume. Tous droits réservés.",
     "developedBy": "Développé par"
   },

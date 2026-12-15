@@ -6,6 +6,7 @@ import { catalog, toApiError, type ApiError } from "~/services/admin";
 import type { Attribute, Note, NoteLayer, ProductDetail, ProductImage, ProductInput, Variant, VariantInput } from "~/types/admin";
 import { discountPercent } from "~/lib/format";
 import { Badge, Button, buttonClass, Check, Counter, ErrorNote, Field, Input, isBadNumber, Num, NumberInput, PageHeader, Panel, SaveBar, Select, Sheet, SheetCancel, Switch, Textarea, cx, sectionPanelProps, SectionTabs, useConfirm, useLeaveGuard, useToast, type NumberValue, type SectionTab, SEO_DESC_MAX, SEO_TITLE_MAX } from "~/components/admin/ui";
+import { RequiredNote } from "~/components/ui/required-mark";
 import { LIMITS } from "@shared/rules.js";
 import { errorMessage, fieldKey, useErrorText } from "~/components/admin/form-errors";
 import { CONCENTRATION_KEYS, GENDER_KEYS, LAYER_KEYS, PRODUCT_STATUS_KEYS, useAdminI18n, useLabels } from "~/components/admin/i18n";
@@ -418,6 +419,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
         }
         actions={product && !readOnly && <Button variant="danger" onClick={remove}>{t("common.delete")}</Button>}
       />
+      {!readOnly && <RequiredNote className="text-encre-2 -mt-3 mb-4 text-xs">{t("common.requiredNote")}</RequiredNote>}
 
       {error && (
         <div className="mb-4">
@@ -650,6 +652,7 @@ function ProductEditor({ data }: { data: Route.ComponentProps["loaderData"] }) {
         <form id={sheetFormId} onSubmit={applySize} noValidate>
           <fieldset disabled={readOnly} className="grid min-w-0 gap-6">
             {!readOnly && <p className="text-encre-2 text-xs">{t("productEdit.sheetNote")}</p>}
+            {!readOnly && <RequiredNote className="text-encre-2 -mt-4 text-xs">{t("common.requiredNote")}</RequiredNote>}
             {editing.index !== null && rowErrors(editing.index).length > 0 && (
               <ErrorNote>
                 <ul className="grid gap-1">{rowErrors(editing.index).map((m) => <li key={m}>{m}</li>)}</ul>

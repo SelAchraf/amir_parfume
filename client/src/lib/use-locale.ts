@@ -15,6 +15,8 @@ export function useLocale() {
     colon: locale === "ar" ? ": " : "\u00a0: ",
     /** Arabic value when present, French otherwise. */
     pick: (fr: string, ar: string | null | undefined) => (locale === "ar" && ar ? ar : fr),
+    /** `lang` for a `pick()` that fell back to French on an Arabic page (WCAG 3.1.2, a11y audit A7). */
+    langOf: (ar: string | null | undefined) => (locale === "ar" && !ar ? "fr" : undefined),
     path: (p: string) => localizePath(p, locale),
     price: (n: number) => formatDA(n, locale),
     size: (s: number, unit: "ML" | "G") => formatSize(s, unit, locale),

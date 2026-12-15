@@ -8,6 +8,7 @@ import fr from "~/lib/i18n/locales/fr.json";
 import type { Card, Home } from "~/types/store";
 import { WishlistProvider } from "~/features/wishlist/wishlist";
 import { DecantsSection } from "./decants-section";
+import { axeViolations } from "~/lib/test/axe";
 
 const i18n = { ar: createI18n("ar", ar), fr: createI18n("fr", fr) };
 
@@ -49,5 +50,10 @@ describe("home « Décants » (D-086)", () => {
   it("renders nothing when no perfume is sold as a décant", () => {
     const { container } = renderSection("fr", { minPrice: null, products: [] });
     expect(container.querySelector("section")).toBeNull();
+  });
+
+  it.each(["fr", "ar"] as const)("passes axe in %s (P1)", async (lang) => {
+    renderSection(lang, { minPrice: 700, products: [card("khamrah", 5, 700), card("sauvage", 5, 2000)] });
+    expect(await axeViolations()).toEqual([]);
   });
 });

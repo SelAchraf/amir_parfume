@@ -52,5 +52,14 @@
   "bodyAr": "<p>سؤال عن عطر أو طلب؟ اتصل بنا، راسلنا على واتساب أو زرنا في المحل.</p>",
   "isPublished": true,
   "needsReview": false
+ },
+ {
+  "slug": "accessibilite",
+  "titleFr": "Accessibilité",
+  "titleAr": "إمكانية الوصول",
+  "bodyFr": "<p>Nous voulons que chacun puisse choisir et commander un parfum sur ce site : au clavier, avec un lecteur d’écran, avec un texte agrandi ou sur un petit téléphone. Notre objectif est le niveau AA des règles internationales WCAG 2.2.</p><h2>Ce que nous avons vérifié</h2><p>En décembre 2026, nous avons contrôlé le site, en français et en arabe, sur téléphone et sur ordinateur :</p><ul><li>des tests automatiques sur chaque page (axe), dont une partie est refaite à chaque modification du site ;</li><li>la navigation complète au clavier, commande comprise ;</li><li>le contraste des textes, le texte agrandi et espacé ;</li><li>le sens de lecture de droite à gauche en arabe.</li></ul><p>Le site respecte aussi le réglage « réduire les animations » de votre téléphone ou de votre ordinateur.</p><h2>Limites connues</h2><ul><li>Le récapitulatif de commande en PDF n’est pas balisé : son texte se lit et se copie, mais un lecteur d’écran n’y trouve ni titres ni tableaux. Les mêmes informations figurent sur la page de confirmation de la commande.</li><li>Le site n’a pas encore été essayé avec tous les lecteurs d’écran (TalkBack, NVDA, VoiceOver). Ces essais sont en cours.</li></ul><h2>Un problème ?</h2><p>Si une page vous bloque, dites-le-nous : <a href=\"/page/contact\">contactez-nous</a> par téléphone, sur WhatsApp ou à la boutique. Nous vous répondons et nous corrigeons le site.</p><p>Dernière mise à jour : décembre 2026.</p>",
+  "bodyAr": "<p>نريد أن يتمكن الجميع من اختيار عطر وطلبه على هذا الموقع: بلوحة المفاتيح، أو بقارئ الشاشة، أو بنص مكبَّر، أو على هاتف صغير. هدفنا هو المستوى AA من القواعد الدولية WCAG 2.2.</p><h2>ما تحققنا منه</h2><p>في ديسمبر 2026 فحصنا الموقع، بالعربية والفرنسية، على الهاتف والحاسوب:</p><ul><li>اختبارات آلية على كل صفحة (axe)، ويُعاد جزء منها عند كل تعديل للموقع؛</li><li>التنقل الكامل بلوحة المفاتيح، بما في ذلك الطلب؛</li><li>تباين النصوص، والنص المكبَّر والمتباعد؛</li><li>اتجاه القراءة من اليمين إلى اليسار بالعربية.</li></ul><p>يحترم الموقع أيضاً إعداد «تقليل الحركة» في هاتفك أو حاسوبك.</p><h2>حدود معروفة</h2><ul><li>ملخص الطلب بصيغة PDF غير مُهيكل: يمكن قراءة نصه ونسخه، لكن قارئ الشاشة لا يجد فيه عناوين ولا جداول. المعلومات نفسها موجودة في صفحة تأكيد الطلب.</li><li>لم نجرّب الموقع بعدُ مع كل قارئات الشاشة (TalkBack وNVDA وVoiceOver). هذه التجارب جارية.</li></ul><h2>هل واجهت مشكلة؟</h2><p>إذا منعتك صفحة من إكمال ما تريد، أخبرنا: <a href=\"/ar/page/contact\">تواصل معنا</a> بالهاتف أو عبر واتساب أو في المتجر. سنرد عليك ونصلح الموقع.</p><p>آخر تحديث: ديسمبر 2026.</p>",
+  "isPublished": true,
+  "needsReview": true
  }
 ]

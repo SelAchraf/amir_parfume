@@ -1868,3 +1868,100 @@
   - the share card (needs Cloudinary);
   - the « inspirés de » rail on real data (the demo links no original by id; server test only);
   - the native Arabic read.
+
+## 2026-12-14 — Accessibility audit, WCAG 2.2 AA (owner brief, step 1 only)
+- **Step 1, audit:** `docs/audits/accessibility-2026-12.md`. No code changed. Evidence screenshots and the Arabic PDF are in `docs/design/accessibility/before/`.
+- **Method:**
+  - production builds on a scratch stack (DB `amir_a11y_check`, demo seed, a per-request `X-Real-IP` like nginx; every prisma command named its DB);
+  - axe-core 4.11 from a scratch folder outside the repo, tags wcag2a/2aa/21a/21aa/22aa: 108 storefront and 124 admin/POS states, FR + AR, 360 + 1280, with menus, sheets, dialogs, the size sheet and error states open;
+  - scripted keyboard walks with focus-ring, sticky-bar and RTL-order checks;
+  - pixel contrast of the hero title and focus ring;
+  - the 1.4.12 text-spacing override;
+  - FR and AR order PDFs checked with `pdfinfo` / `pdftotext`.
+- **Findings:** blocker 0 · serious 2 · moderate 6 · minor 9.
+  - **Serious:**
+    - **A1:** the admin language button is named « Afficher l’administration en arabe » but shows « العربية » (label in name, every admin page);
+    - **A2:** the dashboard wilaya table scrolls in a region the keyboard can't reach at 360.
+  - **Moderate:**
+    - **A3 / A4:** label in name on the « +n » attribute chips and the import drop zone;
+    - **A5:** the Arabic cart button says « منتج واحد » while the badge shows « 1 »;
+    - **A6:** the home tabs have no arrow keys;
+    - **A7:** French fallback text on Arabic pages has no `lang="fr"`;
+    - **A8:** lam-alef words come out reversed in the Arabic PDF's text layer.
+  - **Minor:** A9–A17 (« * » not explained, single-key shortcuts, hero pixels at 2.8:1 under the title, clamp under text spacing, no warning before the 12 h idle timeout, return rate by colour, login button disabled without a reason, no `<main>` on login and print views, untagged PDF and no `DisplayDocTitle`).
+- **Holds up:**
+  - axe finds 0 violations on 104 of 108 storefront states;
+  - one H1 and the right `lang` / `dir` everywhere;
+  - a working skip link;
+  - all seven dialogs and sheets trap focus, close on Escape and return focus;
+  - the header menus' arrow keys;
+  - no focus hidden under sticky bars;
+  - visible rings, and RTL focus order that follows the layout;
+  - live regions for counts, cart, PDF and tracking;
+  - no colour-only cue except A14;
+  - reduced motion and the marquee pause (motion audit);
+  - the PDF has a title, `/Lang` and selectable text.
+- **Corrections to the brief:**
+  - budget 172 KB;
+  - AGENTS rule 7 already says motion/mini;
+  - no slop-audit folder;
+  - PRODUCT.md targets WCAG 2.1 AA (step 2 should move it to 2.2);
+  - the size sheet is in the admin (D-083).
+- **Not exercised:**
+  - real screen readers, iOS, a real POS keyboard, forced colours;
+  - Arabic 1280 drawer and checkout states (my test orders sold out the picked products; the same states ran at AR 360).
+- **Scratch stack:** servers stopped. DB `amir_a11y_check` kept for the step-4 re-run, to drop at the end of the pass.
+- **Waiting for the owner:** the go-ahead for step 2, an OK on the Arabic wording of A5, and on the hero scrim (A11, a colour from D-051 / D-074).
+
+## 2026-12-14 — Accessibility, WCAG 2.2 AA (owner brief, step 2: fixes)
+The owner gave the go-ahead and approved the Arabic cart wording (A5) and the deeper hero scrim (A11). Decision **D-101**. Details: `docs/audits/accessibility-2026-12.md` §7.
+
+**Fixed:**
+- **Serious:** the admin language button is named by its visible text (A1); the dashboard wilaya scroller is a focusable region (A2).
+- **Moderate:**
+  - A3, A4: the attribute chip and the image drop zone are named by their visible text;
+  - A5: the Arabic cart name keeps the figure for every count;
+  - A6: the home tabs follow the tabs pattern, with arrows mirrored in AR;
+  - A7: `lang="fr"` on French fallbacks shown on Arabic pages (`langOf()`);
+  - A8: the Arabic PDF text layer reads lam-alef words in the right order.
+- **Minor:**
+  - A9: `RequiredNote`;
+  - A10: one-key shortcuts can be turned off in « Mon compte » → « Clavier »;
+  - A11: deeper scrim;
+  - A12: the card « Inspiré de » line is no longer clamped;
+  - A14: « élevé » beside the red return rate;
+  - A15: login buttons no longer disabled;
+  - A16: `<main>` on login and print views;
+  - A17: PDF `DisplayDocTitle`;
+  - A13 closed by decision (D-101).
+
+**Before → after:**
+- issues: serious 2 → 0, moderate 6 → 0, minor 9 → 1 (untagged PDF, accepted);
+- axe: admin 58 failing states → 0 of 128; storefront 0 of 110, and the A5 failure is gone;
+- new states, all 0: the size sheet and the confirmation page;
+- hero worst pixel 2.83 → 3.16:1;
+- text-spacing clipping: 0 on 21 pages.
+
+**Tests added:** `login.test.tsx`, `home-tabs.test.tsx`, `labels-a11y.test.ts`. `pnpm check` green: client 358 tests, server 541, no prod vulnerabilities.
+
+**Budget:** Arabic product page 170.492 → 170.587 KB (budget 172).
+
+**Docs:** DESIGN.md (hero contrast, `RequiredNote`, accessible-name rule, « Clavier » switch), PRODUCT.md (WCAG 2.2 AA), DECISIONS D-101.
+
+**Impeccable check of the UI changes:** no new visual pattern. The required note uses the existing small muted text, and « élevé » is a plain word beside the figure. The « Clavier » panel reuses the « Mon compte » switch panel. No eyebrow, emoji or gradient.
+
+**Not exercised:** real screen readers (TalkBack, NVDA, VoiceOver), iOS Safari, real phones, Windows forced colours, paper and thermal printing. The keyboard walk scripts were not re-run (component tests cover the changed widgets): that is for step 4.
+
+**Next:** step 3 (at most five proposals) waits for the owner. Scratch DB `amir_a11y_check` is kept for step 4.
+
+## 2026-12-14 — Accessibility, WCAG 2.2 AA (owner brief, step 3: proposals)
+Five proposals in `docs/audits/accessibility-2026-12.md` §8, nothing built:
+- P1: axe in `pnpm check` (needs `axe-core` as a dev dependency, to be OK'd);
+- P2: « Accessibilité » page under « Aide », wording to be approved;
+- P3: checkout error summary when there are 2 or more errors;
+- P4: Windows forced-colours fixes. Emulated in Chrome: filled buttons lose their edge, the selected size shows only by bold, admin tabs look all alike. Screenshots in `docs/design/accessibility/forced-colors/`;
+- P5: admin shortcuts shown where they act.
+
+The "pause animations" idea was dropped: nothing loops or runs past 5 s, and all motion waits for `prefers-reduced-motion: no-preference`.
+
+Waiting for the owner's picks.

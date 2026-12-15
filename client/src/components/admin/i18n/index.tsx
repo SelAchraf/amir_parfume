@@ -151,6 +151,8 @@ export function useAdminI18n() {
   const locale: AdminLocale = inst.language === "ar" ? "ar" : "fr";
   const fmt = useMemo(() => formatters(locale), [locale]);
   const pick = useCallback((fr: string | null | undefined, ar: string | null | undefined) => (locale === "ar" && ar?.trim() ? ar : (fr ?? "")), [locale]);
+  /** `lang` for a `pick()` that fell back to French in the Arabic admin (WCAG 3.1.2, a11y audit A7). */
+  const langOf = useCallback((ar: string | null | undefined) => (locale === "ar" && !ar?.trim() ? "fr" : undefined), [locale]);
   const setLocale = useCallback(async (next: AdminLocale) => {
     try {
       localStorage.setItem(KEY, next);
@@ -170,7 +172,7 @@ export function useAdminI18n() {
     },
     [t],
   );
-  return { t, locale, fmt, pick, ago, setLocale };
+  return { t, locale, fmt, pick, langOf, ago, setLocale };
 }
 
 /** Translated enum labels (gender, status, role, concentration, note layer, order status). */

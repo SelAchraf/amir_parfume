@@ -329,6 +329,8 @@ function WebFunnel({ web, period }: { web: NonNullable<DashboardStats["web"]>; p
 
 /** A return rate turns red only once enough parcels were handed over to mean something. */
 const MIN_PARCELS = 5;
+/** Said in words too, not by the red alone (WCAG 1.4.1, a11y audit A14). */
+const high = (w: { returnRate: number | null; delivered: number; returned: number }) => (w.returnRate ?? 0) >= 30 && w.delivered + w.returned >= MIN_PARCELS;
 
 function Wilayas({ rows }: { rows: NonNullable<DashboardStats["web"]>["wilayas"] }) {
   const { t, fmt, pick } = useAdminI18n();
@@ -337,7 +339,8 @@ function Wilayas({ rows }: { rows: NonNullable<DashboardStats["web"]>["wilayas"]
   const shown = all ? rows : rows.slice(0, 10);
   return (
     <>
-      <div className="-mx-5 overflow-x-auto px-5">
+      {/* Focusable so the keyboard can scroll the columns off screen on a phone (WCAG 2.1.1, a11y audit A2). */}
+      <div role="region" tabIndex={0} aria-label={t("dashboard.wilayas")} className="-mx-5 overflow-x-auto px-5 focus-visible:-outline-offset-2">
         <table className="w-full min-w-155 text-sm">
           <thead>
             <tr className="border-trait border-b">
@@ -361,7 +364,7 @@ function Wilayas({ rows }: { rows: NonNullable<DashboardStats["web"]>["wilayas"]
                 <td className={cx(NUM_COL, "num py-2.5")}>{w.cancelled}</td>
                 <td className={cx(NUM_COL, "num py-2.5")}>{w.delivered}</td>
                 <td className={cx(NUM_COL, "num py-2.5")}>{w.returned}</td>
-                <td className={cx(NUM_COL, "py-2.5", (w.returnRate ?? 0) >= 30 && w.delivered + w.returned >= MIN_PARCELS && "text-alerte font-semibold")}><Num>{fmt.percent(w.returnRate)}</Num></td>
+                <td className={cx(NUM_COL, "py-2.5", high(w) && "text-alerte font-semibold")}><Num>{fmt.percent(w.returnRate)}</Num>{high(w) && <span className="ms-1.5 text-xs">{t("dashboard.highReturn")}</span>}</td>
                 <td className={cx(NUM_COL, "py-2.5")}><Num>{fmt.money(w.deliveredDa)}</Num></td>
               </tr>
             ))}

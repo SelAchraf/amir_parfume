@@ -10,6 +10,7 @@ import { WishlistProvider } from "~/features/wishlist/wishlist";
 import type { Card, Product, ProductVariant } from "~/types/store";
 import { AddToCart } from "./add-to-cart";
 import { ProductCard } from "./product-card";
+import { axeViolations } from "~/lib/test/axe";
 
 // UX audit 2026-12: every size shows its price, a décant says what it is, a sold-out size leads somewhere,
 // cash on delivery sits under the button, and a card names the perfume it is inspired by.
@@ -76,5 +77,10 @@ describe("product card", () => {
   it("says nothing for a perfume that is not inspired by another", () => {
     renderIn("fr", <ProductCard card={{ ...card, inspiredByName: null }} />);
     expect(screen.queryByText(fr.inspired.label, { exact: false })).toBeNull();
+  });
+
+  it.each(["fr", "ar"] as const)("passes axe in %s (P1)", async (lang) => {
+    renderIn(lang, <AddToCart product={product([v("b", 100, 6900, 3), v("d5", 5, 700, 5, true), v("s", 50, 4900, 0)])} />);
+    expect(await axeViolations()).toEqual([]);
   });
 });

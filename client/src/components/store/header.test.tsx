@@ -10,6 +10,7 @@ import { CartProvider } from "~/features/cart/cart";
 import { WishlistProvider } from "~/features/wishlist/wishlist";
 import type { Category } from "~/types/store";
 import { Header } from "./header";
+import { axeViolations } from "~/lib/test/axe";
 
 const i18n = { ar: createI18n("ar", ar), fr: createI18n("fr", fr) };
 const category = (slug: string, nameAr: string, count: number): Category => ({ slug, nameFr: slug, nameAr, count, descriptionFr: null, descriptionAr: null, imageUrl: null, seoTitleFr: null, seoTitleAr: null, seoDescFr: null, seoDescAr: null });
@@ -164,5 +165,16 @@ describe("header: order tracking", () => {
     expect(within(menu).getAllByRole("link", { name: dict.nav.track }).map((a) => a.getAttribute("href"))).toEqual([`${url === "/" ? "" : url}/suivi`]);
     expect(within(menu).queryByRole("heading")).toBeNull();
     expect(menu.querySelector('a[href^="tel:"]')).toBeNull();
+  });
+
+  it.each(["/", "/ar"])("passes axe at %s: bar, categories menu open, phone menu open (P1)", async (url) => {
+    await renderHeader(url);
+    const dict = url.startsWith("/ar") ? ar : fr;
+    vi.useRealTimers();
+    expect(await axeViolations()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: dict.nav.categories }));
+    expect(await axeViolations()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: dict.nav.menu }));
+    expect(await axeViolations()).toEqual([]);
   });
 });

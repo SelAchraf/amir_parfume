@@ -140,8 +140,8 @@ function Ledger() {
 }
 
 // ───────────── Tabbed shop, asymmetric grid ─────────────
-function Shop({ newest, best, promo }: { newest: Card[]; best: Card[]; promo: Card[] }) {
-  const { t, path } = useLocale();
+export function Shop({ newest, best, promo }: { newest: Card[]; best: Card[]; promo: Card[] }) {
+  const { t, path, rtl } = useLocale();
   const tabs = [
     { key: "new", label: t("home.tabNew"), items: newest },
     { key: "best", label: t("home.tabBest"), items: best },
@@ -153,6 +153,10 @@ function Shop({ newest, best, promo }: { newest: Card[]; best: Card[]; promo: Ca
   const bar = useActiveInView<HTMLDivElement>(current?.key);
   if (!current) return null;
   const items = current.items.slice(0, 5);
+  const choose = (key: string) => {
+    setActive(key);
+    if (key !== current.key) replay(panel.current, "page-in");
+  };
   return (
     <section aria-labelledby="h-shop" className="py-16 lg:py-28">
       <div className={WRAP}>
@@ -162,25 +166,41 @@ function Shop({ newest, best, promo }: { newest: Card[]; best: Card[]; promo: Ca
             {t("home.allPerfumes")} <Icon name="arrow" className="flip-rtl size-4" />
           </Link>
         </div>
-        <div ref={bar} role="tablist" aria-label={t("home.shopTitle")} className={tabBarClass}>
+        <div
+          ref={bar}
+          role="tablist"
+          aria-label={t("home.shopTitle")}
+          className={tabBarClass}
+          onKeyDown={(e) => {
+            // Tabs pattern (a11y audit A6): arrows move and select, mirrored in Arabic; Home and End.
+            const i = tabs.indexOf(current);
+            const back = rtl ? "ArrowRight" : "ArrowLeft";
+            const next = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : e.key === back ? i - 1 : e.key === (back === "ArrowLeft" ? "ArrowRight" : "ArrowLeft") ? i + 1 : null;
+            if (next === null) return;
+            e.preventDefault();
+            const n = (next + tabs.length) % tabs.length;
+            const tab = tabs[n];
+            if (tab) choose(tab.key);
+            e.currentTarget.querySelectorAll<HTMLElement>("[role=tab]")[n]?.focus();
+          }}
+        >
           {tabs.map((tab) => (
             <button
               key={tab.key}
+              id={`shop-tab-${tab.key}`}
               role="tab"
               type="button"
               aria-selected={tab.key === current.key}
+              tabIndex={tab.key === current.key ? 0 : -1}
               aria-controls="shop-panel"
-              onClick={() => {
-                setActive(tab.key);
-                if (tab.key !== current.key) replay(panel.current, "page-in");
-              }}
+              onClick={() => choose(tab.key)}
               className={tabClass}
             >
               {tab.label}
             </button>
           ))}
         </div>
-        <div ref={panel} id="shop-panel" role="tabpanel" className="mt-8 grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 lg:grid-cols-4">
+        <div ref={panel} id="shop-panel" role="tabpanel" aria-labelledby={`shop-tab-${current.key}`} className="mt-8 grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 lg:grid-cols-4">
           {items.map((c, i) => (
             <div key={c.id} className={i === 0 ? "col-span-2 lg:row-span-2 lg:flex lg:flex-col" : ""}>
               <ProductCard card={c} large={i === 0} />

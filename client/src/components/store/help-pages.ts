@@ -9,4 +9,5 @@ export const HELP_PAGES = [
   { slug: "a-propos", label: "footer.aboutPage" },
   { slug: "cgv", label: "footer.terms", footer: "footer.termsFull" },
   { slug: "confidentialite", label: "footer.privacy" },
+  { slug: "accessibilite", label: "footer.accessibility" },
 ] as const;

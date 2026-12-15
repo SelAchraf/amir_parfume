@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { singleKeysOn } from "~/components/admin/single-keys";
 import type { FocusEvent, KeyboardEvent as ReactKeyboardEvent, PointerEvent } from "react";
 import { NavLink, Outlet, redirect, useLocation, useNavigate, useNavigation, useRevalidator, useRouteLoaderData } from "react-router";
 import { Trans } from "react-i18next";
@@ -168,7 +169,7 @@ function Shell({ loaderData }: Route.ComponentProps) {
   useEffect(() => {
     if (atTill) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || isTyping(e.target) || document.querySelector("dialog[open]")) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || isTyping(e.target) || document.querySelector("dialog[open]") || !singleKeysOn()) return;
       if (e.key === "?" || e.key === "؟") {
         e.preventDefault();
         setShortcuts(true);
@@ -373,12 +374,12 @@ function Shell({ loaderData }: Route.ComponentProps) {
                   type="button"
                   onClick={switchLanguage}
                   disabled={switching}
-                  aria-label={t("shell.switchLabel")}
                   data-tip={t("shell.switchTo")}
                   className={cx(rowClass(rail, true), idleRow, "shrink-0 text-xs disabled:opacity-60")}
                 >
                   <AdminIcon name="translate" className="size-5 shrink-0" />
                   <span lang={t("shell.switchToLang")} className={cx(rail && "lg:sr-only")}>{t("shell.switchTo")}</span>
+                  <span className="sr-only"> — {t("shell.switchLabel")}</span>
                 </button>
                 <button type="button" onClick={logout} data-tip={t("shell.logout")} className={cx(rowClass(rail, true), idleRow, "min-w-0 text-xs")}>
                   <AdminIcon name="logout" className="size-5 shrink-0 rtl:-scale-x-100" />

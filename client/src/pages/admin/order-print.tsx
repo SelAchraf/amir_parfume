@@ -46,7 +46,7 @@ export default function OrderPrint({ loaderData }: Route.ComponentProps) {
   }, []);
 
   return (
-    <div className="min-h-svh bg-[#e9e7e2] py-8 text-[#111] print:bg-white print:py-0">
+    <main className="min-h-svh bg-[#e9e7e2] py-8 text-[#111] print:bg-white print:py-0">
       <style>{"@page { size: A4; margin: 14mm; } body { background: #fff; }"}</style>
       <div className="mx-auto mb-4 flex max-w-[210mm] justify-end gap-2 px-4 print:hidden">
         <button type="button" onClick={() => window.print()} className="h-10 rounded-xs bg-[#18181a] px-4 text-sm font-semibold text-white">Imprimer</button>
@@ -146,6 +146,6 @@ export default function OrderPrint({ loaderData }: Route.ComponentProps) {
           </p>
         )}
       </article>
-    </div>
+    </main>
   );
 }

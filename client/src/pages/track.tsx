@@ -10,6 +10,7 @@ import { useLocale } from "~/lib/use-locale";
 import { isEnded, StatusTimeline, useOrderDates } from "~/components/store/order-status";
 import { ShopContact } from "~/components/store/shop-contact";
 import { Field, FormAlert, fieldClass } from "~/components/store/form";
+import { RequiredNote } from "~/components/ui/required-mark";
 import { readLastOrder } from "~/features/cart/last-order";
 import { formatAlgerianMobile } from "~/lib/phone";
 import { normalizeAlgerianMobile, normalizeOrderNumber } from "@shared/rules.js";
@@ -75,6 +76,7 @@ export default function Track() {
     <div className="mx-auto min-h-[60svh] max-w-330 px-4 pt-8 pb-16 sm:px-8 lg:pt-12 *:max-w-176 *:data-wide:max-w-264">
       <h1 className="page-title">{t("track.title")}</h1>
       <p className="text-brume mt-3">{t("track.lede")}</p>
+      <RequiredNote className="text-brume text-small mt-2">{t("checkout.requiredNote")}</RequiredNote>
       <form onSubmit={submit} noValidate className="mt-8 grid items-start gap-4 sm:grid-cols-[1fr_1fr_auto]">
         <Field id="t-number" label={t("track.number")} required error={invalid.number ? t(invalid.number === "empty" ? "track.errNumber" : "track.errFormat") : undefined}>
           {(c) => (

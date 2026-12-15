@@ -10,6 +10,7 @@ import { WILAYA_KEY } from "~/lib/wilaya-memory";
 import { HttpError } from "~/services/api";
 import { store } from "~/services/store";
 import type { Quote, Wilaya } from "~/types/store";
+import { axeViolations } from "~/lib/test/axe";
 import Checkout, { SHOPPER_KEY } from "./checkout";
 
 // UX audit 2026-12: the wilaya already given is preselected, the optional note waits behind a link,
@@ -298,5 +299,49 @@ describe("checkout", () => {
     await settle();
     expect(communes).toHaveBeenCalledTimes(2);
     expect(screen.queryByText(fr.checkout.communesFailed)).toBeNull();
+  });
+
+  it("lists two or more fields to fix above the form, focuses the list, and links each field (P3)", async () => {
+    renderCheckout("fr");
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: fr.checkout.place }));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    const box = document.getElementById("err-summary");
+    expect(box).toBeTruthy();
+    expect(document.activeElement).toBe(box);
+    const heading = screen.getByRole("heading", { name: /champs à corriger/ });
+    expect(box?.getAttribute("aria-labelledby")).toBe(heading.id);
+    const links = screen.getAllByRole("link", { name: (n) => [fr.checkout.errName, fr.checkout.errPhone, fr.checkout.errWilaya].includes(n) });
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["#f-name", "#f-phone", "#f-wilaya"]);
+    fireEvent.click(links[1] as HTMLElement);
+    expect(document.activeElement?.id).toBe("f-phone");
+    // Fixed fields leave the list; the last one gone, the list goes.
+    fireEvent.change(screen.getByLabelText(new RegExp(fr.checkout.name)), { target: { value: "Sarah Benali" } });
+    expect(screen.queryByRole("link", { name: fr.checkout.errName })).toBeNull();
+    vi.useRealTimers();
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it("keeps a single error on its field, with no summary", async () => {
+    localStorage.setItem(WILAYA_KEY, "16");
+    renderCheckout("ar");
+    await settle();
+    fill(ar, { phone: "123" });
+    fireEvent.click(screen.getByRole("button", { name: ar.checkout.place }));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(document.getElementById("err-summary")).toBeNull();
+    expect(document.activeElement?.id).toBe("f-phone");
+  });
+
+  it("passes axe in French and Arabic (P1)", async () => {
+    for (const lang of ["fr", "ar"] as const) {
+      localStorage.setItem(WILAYA_KEY, "16");
+      renderCheckout(lang);
+      await settle();
+      vi.useRealTimers();
+      expect(await axeViolations()).toEqual([]);
+      cleanup();
+      vi.useFakeTimers();
+    }
   });
 });

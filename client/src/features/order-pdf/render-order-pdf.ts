@@ -201,7 +201,7 @@ export async function renderOrderPdf(data: OrderPdfData, fonts: Record<FontName,
     return { pdf, chars: new Set(pdf.getCharacterSet()) };
   };
   const [latin, latinBold, display, arabic, arabicBold] = await Promise.all([embed("latin"), embed("latinBold"), embed("display"), embed("arabic"), embed("arabicBold")]);
-  doc.setTitle(`${data.title} ${data.number[1]}`);
+  doc.setTitle(`${data.title} ${data.number[1]}`, { showInWindowTitleBar: true });
   doc.setAuthor(data.shop.name);
   doc.setSubject(data.title);
   doc.setLanguage(data.locale === "ar" ? "ar-DZ" : "fr-DZ");
@@ -330,5 +330,22 @@ export async function renderOrderPdf(data: OrderPdfData, fonts: Record<FontName,
   w.y += 8;
   w.para(data.footnote, small, { offset: 0, width: WIDTH });
 
+  fixLigatureText(arabic, arabicBold);
   return doc.save();
+}
+
+/**
+ * The text layer of an Arabic ligature (lam-alef). fontkit returns Arabic glyphs in visual order and pdf-lib maps a
+ * ligature glyph to its code points in logical order (« لا »). A reader that copies or reads the line aloud reverses
+ * the visual run, so « الولاية » came out « الوالية ». Each multi-letter Arabic glyph's code points are reversed
+ * once, after drawing and before saving: drawing is unchanged (a11y audit A8).
+ */
+function fixLigatureText(...fonts: Font[]) {
+  for (const f of fonts) {
+    const glyphs = (f.pdf as unknown as { embedder?: { glyphs?: ({ codePoints?: number[] } | undefined)[] } }).embedder?.glyphs ?? [];
+    for (const g of glyphs) {
+      const cp = g?.codePoints;
+      if (g && cp && cp.length > 1 && cp.every((c) => ARABIC.test(String.fromCodePoint(c)))) g.codePoints = [...cp].reverse();
+    }
+  }
 }

@@ -41,7 +41,7 @@ const BULK_ACTIONS = ["activate", "draft", "archive", "flagNew", "unflagNew", "f
 
 export default function Products({ loaderData }: Route.ComponentProps) {
   const { list, categories, brands } = loaderData;
-  const { t, fmt, pick } = useAdminI18n();
+  const { t, fmt, pick, langOf } = useAdminI18n();
   const labels = useLabels();
   const { params, setParams, setParam, loading } = useListParams();
   const search = useListSearch();
@@ -201,7 +201,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
                         </span>
                         <span>
                           <span className="text-encre-2 block text-micro font-semibold">{p.brand.name}</span>
-                          <span className="font-semibold">{pick(p.nameFr, p.nameAr)}</span>
+                          <span lang={langOf(p.nameAr)} className="font-semibold">{pick(p.nameFr, p.nameAr)}</span>
                           <span className="ms-2 inline-flex gap-1 align-middle">
                             {p.isNew && <Badge>{t("products.badgeNew")}</Badge>}
                             {p.isBestSeller && <Badge>{t("products.badgeBest")}</Badge>}

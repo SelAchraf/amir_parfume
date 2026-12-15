@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { singleKeysOn } from "~/components/admin/single-keys";
 import { Link } from "react-router";
 import { Trans } from "react-i18next";
 import type { Route } from "./+types/pos";
@@ -303,7 +304,7 @@ export default function Pos() {
         hideResults();
       } else if (!isTyping(document.activeElement) && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (document.querySelector("[data-pos-done]")) {
-          if (e.key === "p" || e.key === "P") {
+          if ((e.key === "p" || e.key === "P") && singleKeysOn()) {
             e.preventDefault();
             printReceipt();
           }

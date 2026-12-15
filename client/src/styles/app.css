@@ -262,12 +262,13 @@
 @custom-variant short (@media (max-height: 30rem));
 @custom-variant tall (@media (min-height: 30.01rem));
 /* Plum shade under the hero words only: from the top on upright screens, from the reading side on wide ones. */
+/* Deeper on wide screens since the a11y audit (A11): the title stays at 3:1 or more over the photo's highlights. */
 @utility hero-scrim {
   --shade: var(--color-prune);
   background: linear-gradient(to bottom, color-mix(in oklab, var(--shade) 68%, transparent), color-mix(in oklab, var(--shade) 46%, transparent) 30%, transparent 46%);
   @media (min-aspect-ratio: 1/1) {
-    background: linear-gradient(to right, color-mix(in oklab, var(--shade) 72%, transparent), color-mix(in oklab, var(--shade) 52%, transparent) 38%, transparent 66%);
-    [dir="rtl"] & { background: linear-gradient(to left, color-mix(in oklab, var(--shade) 72%, transparent), color-mix(in oklab, var(--shade) 52%, transparent) 38%, transparent 66%); }
+    background: linear-gradient(to right, color-mix(in oklab, var(--shade) 76%, transparent), color-mix(in oklab, var(--shade) 60%, transparent) 40%, transparent 70%);
+    [dir="rtl"] & { background: linear-gradient(to left, color-mix(in oklab, var(--shade) 76%, transparent), color-mix(in oklab, var(--shade) 60%, transparent) 40%, transparent 70%); }
   }
 }
 /* One button pair (DESIGN.md §5): steps on hover, presses on click. Height and padding are set where used. */
@@ -560,5 +561,53 @@
 @media (pointer: coarse) {
   :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]), select, textarea):not(.text-lg) {
     font-size: 1rem;
+  }
+}
+
+/* Windows high contrast (forced colours, accessibility P4, D-102). The system repaints every fill and border in
+   its own few colours, so a filled button loses its edge and a choice shown by fill or weight alone looks like the
+   others. Unlayered, so it wins over the utilities. System colours only: the palette (D-051) is not in play here. */
+@media (forced-colors: active) {
+  /* Filled buttons get the edge a system button has. */
+  .btn-primary,
+  :is(button, a).bg-accent {
+    border: 1px solid ButtonText;
+  }
+  .btn-primary:is(:disabled, [aria-disabled="true"]),
+  :is(button, a).bg-accent:is(:disabled, [aria-disabled="true"]) {
+    border-color: GrayText;
+    color: GrayText;
+  }
+  /* What is chosen (a size, a tab, a filter chip, the page in the menu) takes the system highlight. */
+  [aria-pressed="true"],
+  [role="tab"][aria-selected="true"],
+  a[aria-current="page"] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    color: Highlight;
+  }
+  [aria-pressed="true"] *,
+  [role="tab"][aria-selected="true"] *,
+  a[aria-current="page"] * {
+    forced-color-adjust: none;
+    color: inherit;
+  }
+  /* The switch: its thumb is a fill, which the system would erase. */
+  [role="switch"] {
+    forced-color-adjust: none;
+    border-color: ButtonText;
+    background: Canvas;
+  }
+  [role="switch"] > span {
+    forced-color-adjust: none;
+    background: ButtonText;
+    box-shadow: none;
+  }
+  [role="switch"][aria-checked="true"] {
+    border-color: Highlight;
+    background: Highlight;
+  }
+  [role="switch"][aria-checked="true"] > span {
+    background: HighlightText;
   }
 }

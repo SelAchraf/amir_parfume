@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { useBlocker, useNavigate, useOutletContext, useRevalidator, useSearchParams } from "react-router";
 import type { Route } from "./+types/account";
 import { auth, toApiError } from "~/services/admin";
+import { useSingleKeys } from "~/components/admin/single-keys";
 import { Button, ErrorNote, Field, Input, PageHeader, Panel, SectionTabs, Switch, sectionPanelProps, useLeaveGuard, useToast, type SectionTab, FieldErrors, useFieldErrors } from "~/components/admin/ui";
 import type { useOrderAlerts } from "~/components/admin/order-alerts";
 import { adminTitle, useAdminI18n } from "~/components/admin/i18n";
@@ -23,12 +24,13 @@ const localPhone = (e164: string | null) => {
   return `${n.slice(0, 4)} ${n.slice(4, 6)} ${n.slice(6, 8)} ${n.slice(8, 10)}`;
 };
 
-type AccountSection = "info" | "password" | "alerts" | "totp" | "sessions";
+type AccountSection = "info" | "password" | "alerts" | "keys" | "totp" | "sessions";
 
 export default function Account({ loaderData }: Route.ComponentProps) {
   const me = useMe();
   const toast = useToast();
   const { t } = useAdminI18n();
+  const singleKeys = useSingleKeys();
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   const { profile } = loaderData;
@@ -38,6 +40,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
     { id: "info", label: t("account.info") },
     { id: "password", label: t("account.passwordTitle") },
     ...(showAlerts ? [{ id: "alerts" as const, label: t("account.alerts") }] : []),
+    { id: "keys", label: t("account.keys") },
     { id: "totp", label: t("totp.title") },
     { id: "sessions", label: t("account.sessions") },
   ];
@@ -276,6 +279,11 @@ export default function Account({ loaderData }: Route.ComponentProps) {
               checked={!alerts.muted}
               onChange={alerts.toggleMute}
             />
+          </Panel>,
+        )}
+        {section("keys",
+          <Panel title={t("account.keys")} description={t("account.alertsHint")}>
+            <Switch label={t("account.singleKeys")} hint={t("account.singleKeysHint")} checked={singleKeys.on} onChange={singleKeys.toggle} />
           </Panel>,
         )}
         {section("totp", <TwoFactorPanel

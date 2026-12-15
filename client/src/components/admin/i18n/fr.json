@@ -15,6 +15,7 @@
     "results_one": "{{count}} résultat",
     "pagination": "Pagination",
     "noChanges": "Aucune modification à enregistrer",
+    "requiredNote": "Les champs marqués * sont obligatoires.",
     "deleteConfirm": "Supprimer « {{name}} » ?",
     "visible": "Visible",
     "hiddenF": "Masquée",
@@ -220,6 +221,7 @@
     "million": "M"
   },
   "dashboard": {
+    "highReturn": "élevé",
     "mineIn": "Vos ventes en boutique {{range}}.",
     "allIn": "Ventes encaissées {{range}}.",
     "byMonth": "Encaissé par mois",
@@ -699,6 +701,9 @@
     "alertsHint": "Réglage propre à ce navigateur.",
     "sound": "Son des nouvelles commandes",
     "soundHint": "Deux notes douces quand une commande arrive sur le site.",
+    "keys": "Clavier",
+    "singleKeys": "Raccourcis à une touche",
+    "singleKeysHint": "« ? » ouvre l’aide, « / » la recherche et, à la caisse, « P » imprime le ticket. Désactivez-les si vous dictez au micro ou si une touche les déclenche par erreur.",
     "sessions": "Sessions",
     "sessionsHint": "Déconnecte ce navigateur et tous vos autres appareils (téléphone, caisse…).",
     "logoutAll": "Se déconnecter partout",
@@ -935,6 +940,7 @@
     "reportError": "Le fichier n’a pas pu être préparé. Réessayez."
   },
   "login": {
+    "codeMissing": "Saisissez les 6 chiffres du code.",
     "title": "Connexion",
     "codeIntro": "Ouvrez votre application d’authentification et saisissez le code à 6 chiffres affiché pour Amir Parfume.",
     "code": "Code de vérification",
